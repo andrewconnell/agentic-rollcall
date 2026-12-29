@@ -54,6 +54,8 @@ The loader validates everything and fails the build with the file and the path o
 
 The homepage plays a video of each report, under two tabs. `reportTour.views` in `site.yml` names a still for each; a `.webm` and an `.mp4` of the same name must be beside it, or the build fails. The page shows the still alone with reduced motion or without JavaScript.
 
+The same recording makes the two GIFs in `docs/images/` that `README.md` shows, and so the Marketplace listing: GitHub plays no video from a README.
+
 Record them again after a change to the looks of a report, from the repo root:
 
 ```bash

@@ -6,6 +6,18 @@ This project runs no checks of its own. Every verdict is a scanner's.
 
 Project site: [agentic-rollcall.andrewconnell.com](https://agentic-rollcall.andrewconnell.com/). The action is also on the [GitHub Marketplace](https://github.com/marketplace/actions/rollcall-for-agent-readiness).
 
+## What the report looks like
+
+One scan of the project site, shown both ways. These recordings leave out the parts that quote the scanners.
+
+The scorecard in the GitHub job summary:
+
+![A scroll through the scorecard in a GitHub job summary: the count of rules by verdict, the result of each scanner, the "Fix first" table of jobs, and the table of all rules with each scanner's verdict](docs/images/report-job-summary.gif)
+
+The HTML report, `report.html`:
+
+![A scroll through the HTML report: a bar of the rules by verdict, a card for each scanner, the jobs to fix first, and the rules by category](docs/images/report-html.gif)
+
 ## Quick start
 
 As a step in a GitHub Actions job:

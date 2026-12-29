@@ -1,0 +1,4 @@
+# Left out of the archive that a `uses:` step downloads on every run (and of
+# a release's source archives): nothing here is needed to run the action.
+/site export-ignore
+/docs/images export-ignore

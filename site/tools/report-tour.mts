@@ -1,6 +1,7 @@
 // Records the homepage's report tours from a real run: the scorecard as
 // GitHub shows it in a job summary (light and dark), and report.html.
-// Writes a still, a .webm and an .mp4 of each to content/images/.
+// Writes a still, a .webm and an .mp4 of each to content/images/, and the
+// README's two GIFs to docs/images/: GitHub plays no video from a README.
 //
 //   gh run download <run id> --name agentic-rollcall --dir <folder>
 //   npm --prefix site run report-tour -- <folder>
@@ -25,6 +26,8 @@ type Step =
 
 interface Tour {
   name: string;
+  /** The README's GIF of this tour, if it shows one. */
+  gif?: string;
   open(page: Page): Promise<unknown>;
   steps: Step[];
 }
@@ -38,6 +41,7 @@ function summaryTour(theme: "light" | "dark", html: string): Tour {
   const allRules = "details:has(> summary:has-text('All rules'))";
   return {
     name: `tour-summary-${theme}`,
+    ...(theme === "light" ? { gif: "report-job-summary" } : {}),
     open: (page) =>
       page.setContent(
         `<!doctype html><style>${css} body { margin: 0; } .markdown-body { padding: 28px 32px; min-height: 100vh; box-sizing: border-box; }</style><article class="markdown-body">${html}</article>`,
@@ -63,6 +67,7 @@ function htmlTour(dir: string): Tour {
   const discovery = "details.category >> nth=0";
   return {
     name: "tour-html",
+    gif: "report-html",
     open: async (page) => {
       await page.goto(pathToFileURL(join(dir, "report.html")).href);
       await page.evaluate(() => {
@@ -107,6 +112,10 @@ async function record(browser: Browser, tour: Tour): Promise<void> {
     encoder(`${base}.webm`, ["-c:v", "libvpx-vp9", "-crf", "38", "-b:v", "0", "-row-mt", "1", "-pix_fmt", "yuv420p"]),
     encoder(`${base}.mp4`, ["-vf", "scale=1440:-2:flags=lanczos", "-c:v", "libx264", "-crf", "33", "-preset", "veryslow", "-tune", "animation", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]),
   ];
+  if (tour.gif) {
+    const filter = "fps=10,scale=800:-2:flags=area,split[a][b];[a]palettegen=max_colors=64:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle";
+    encoders.push(encoder(join(root, "..", "docs", "images", `${tour.gif}.gif`), ["-vf", filter]));
+  }
   let frame = await page.screenshot();
   writeFileSync(`${base}.png`, frame);
   let frames = 0;
