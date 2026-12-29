@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/andrewconnell/agentic-rollcall/compare/v0.3.0...v0.4.0) (2026-12-29)
+
+
+### Features
+
+* run the CLI with npx (PR [#24](https://github.com/andrewconnell/agentic-rollcall/issues/24)) ([5890b64](https://github.com/andrewconnell/agentic-rollcall/commit/5890b64560d34077919fe184c011ffd3a35fa62f)), refs [#21](https://github.com/andrewconnell/agentic-rollcall/issues/21)
+
 ## [0.3.0](https://github.com/andrewconnell/agentic-rollcall/compare/v0.2.1...v0.3.0) (2026-12-29)
 
 
