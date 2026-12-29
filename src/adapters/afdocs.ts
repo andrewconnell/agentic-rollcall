@@ -5,9 +5,10 @@ import type {
   AgentDocsConfig, CheckScore, ReportResult, RunnerOptions, ScoreResult, TagScore,
 } from 'afdocs';
 import { computeTagScores } from 'afdocs/scoring';
-import type { Adapter, CheckResult, Deps, ScannerRun, ScanInput, Status } from '../types.ts';
-import { inline, shorten } from '../render/markdown.ts';
-import { cell, isObject, points, RANK, text } from './shared.ts';
+import type {
+  Adapter, CheckResult, Deps, DetailBlock, ScannerRun, ScanInput, Status,
+} from '../types.ts';
+import { isObject, points, RANK, text } from './shared.ts';
 
 type Runner = typeof runChecks;
 
@@ -126,37 +127,28 @@ async function run(runner: Runner, input: ScanInput, deps: Deps): Promise<Scanne
   }
 }
 
-function sectionTable(tags: unknown): string[] {
+function sectionTable(tags: unknown): DetailBlock[] {
   if (!isObject(tags)) return [];
-  const rows = Object.entries(tags).flatMap(([tag, value]) =>
-    isObject(value)
-      ? [`| ${cell(tag)} | ${points(value.score)} | ${cell(value.grade)} | ${points(value.pageCount)} |`]
-      : [],
-  );
+  const rows = Object.entries(tags).flatMap(([tag, value]) => (isObject(value)
+    ? [[tag, points(value.score), text(value.grade), points(value.pageCount)]]
+    : []));
   if (rows.length === 0) return [];
-  return [
-    '### Score by section', '',
-    '| Section | Score | Grade | Pages |', '| --- | --- | --- | --- |',
-    ...rows, '',
-  ];
+  const columns = ['Section', 'Score', 'Grade', 'Pages'];
+  return [{ kind: 'table', heading: 'Score by section', columns, rows }];
 }
 
-function diagnosticList(diagnostics: unknown): string[] {
+function diagnosticList(diagnostics: unknown): DetailBlock[] {
   if (!Array.isArray(diagnostics)) return [];
-  const items = diagnostics.filter(isObject).flatMap((item) => {
-    const resolution = inline(shorten(text(item.resolution)));
-    return [
-      `- **${inline(shorten(text(item.severity)))}:** ${inline(shorten(text(item.message)))}`,
-      ...(resolution === '' ? [] : [`  - What to do: ${resolution}`]),
-    ];
-  });
-  return items.length === 0 ? [] : ['### Diagnostics', '', ...items, ''];
+  const items = diagnostics.filter(isObject).map((item) => ({
+    severity: text(item.severity), message: text(item.message), resolution: text(item.resolution),
+  }));
+  return items.length === 0 ? [] : [{ kind: 'findings', heading: 'Diagnostics', items }];
 }
 
-function renderDetail(raw: unknown): string {
+function detail(raw: unknown): DetailBlock[] {
   const score = isObject(raw) ? raw.score : undefined;
-  if (!isObject(score)) return '';
-  return [...sectionTable(score.tagScores), ...diagnosticList(score.diagnostics)].join('\n');
+  if (!isObject(score)) return [];
+  return [...sectionTable(score.tagScores), ...diagnosticList(score.diagnostics)];
 }
 
 export function createAfdocs(runner: Runner): Adapter {
@@ -164,7 +156,7 @@ export function createAfdocs(runner: Runner): Adapter {
     id: 'afdocs',
     sendsUrlsTo: null,
     run: (input, deps) => run(runner, input, deps),
-    renderDetail,
+    detail,
   };
 }
 

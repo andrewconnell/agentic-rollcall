@@ -2,8 +2,10 @@
 // its SDK starts the scan and polls until it ends. The SDK checks the
 // envelope of a result only, so the rest is narrowed here before use.
 import { createClient, type SdkError } from 'isagentready/sdk';
-import type { Adapter, CheckResult, Deps, Headline, ScannerRun, ScanInput, Status } from '../types.ts';
-import { cell, isObject, points, text } from './shared.ts';
+import type {
+  Adapter, CheckResult, Deps, DetailBlock, Headline, ScannerRun, ScanInput, Status,
+} from '../types.ts';
+import { isObject, points, text } from './shared.ts';
 
 const HOST = 'isagentready.com';
 
@@ -114,19 +116,19 @@ async function run(input: ScanInput, deps: Deps): Promise<ScannerRun> {
   };
 }
 
-function renderDetail(raw: unknown): string {
+function detail(raw: unknown): DetailBlock[] {
   const categories = isObject(raw) ? raw.categories : undefined;
-  if (!Array.isArray(categories)) return '';
+  if (!Array.isArray(categories)) return [];
   const rows = categories
     .filter(isObject)
-    .map((item) => `| ${cell(item.label)} | ${points(item.score)}/${points(item.max_score)} |`);
-  if (rows.length === 0) return '';
-  return ['### Score by category', '', '| Category | Score |', '| --- | --- |', ...rows, ''].join('\n');
+    .map((item) => [text(item.label), `${points(item.score)}/${points(item.max_score)}`]);
+  if (rows.length === 0) return [];
+  return [{ kind: 'table', heading: 'Score by category', columns: ['Category', 'Score'], rows }];
 }
 
 export const isagentready: Adapter = {
   id: 'isagentready',
   sendsUrlsTo: HOST,
   run,
-  renderDetail,
+  detail,
 };

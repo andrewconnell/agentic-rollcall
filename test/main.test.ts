@@ -135,8 +135,13 @@ describe('the action', () => {
   });
 
   it('shortens a scorecard too long for the job summary, and keeps the file whole', async () => {
-    const long = 'x'.repeat(1_100_000);
-    const adapters = stubs({ afdocs: { ...stub('afdocs'), renderDetail: () => long } });
+    const rows = Array.from({ length: 1200 }, (_, index) => [`${index} ${'x'.repeat(900)}`]);
+    const adapters = stubs({
+      afdocs: {
+        ...stub('afdocs'),
+        detail: () => [{ kind: 'table', heading: 'Long', columns: ['Text'], rows }],
+      },
+    });
     const written = new Map<string, string>();
     await main(io({
       runEnv: (log) => stubEnv({
@@ -145,7 +150,7 @@ describe('the action', () => {
     }));
     const summary = await readFile(join(folder, 'summary'), 'utf8');
 
-    expect(written.get(join('out', 'scorecard.md'))).toContain(long);
+    expect(written.get(join('out', 'scorecard.md'))).toContain(`| ${rows.at(-1)![0]} |`);
     expect(summary).toMatch(/^## Rollcall for Agent Readiness: /);
     expect(summary).toContain(`The full scorecard is in the output file ${join('out', 'scorecard.md')}.`);
     expect(summary.length).toBeLessThan(5000);

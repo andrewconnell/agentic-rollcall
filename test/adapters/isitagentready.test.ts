@@ -262,41 +262,45 @@ describe('isitagentready', () => {
   });
 });
 
-describe('isitagentready.renderDetail', () => {
+describe('isitagentready.detail', () => {
   it('lists the requirements for the next level', () => {
     const home = fixture('home');
     const other = { nextLevel: { target: 9, name: 'Other', requirements: [{ check: 'other' }] } };
-    const detail = isitagentready.renderDetail({ [ARTICLE]: other, [HOME]: home }, HOME);
+    const [table, ...rest] = isitagentready.detail({ [ARTICLE]: other, [HOME]: home }, HOME);
     const { target, name, requirements } = home.nextLevel!;
-    const rows = detail.split('\n').filter((line) => line.startsWith('|')).slice(2);
 
-    expect(detail).toContain(`### To reach Level ${target}: ${name}`);
-    expect(rows).toHaveLength(requirements.length);
-    requirements.forEach((requirement, index) => {
-      expect(rows[index]).toContain(`| ${requirement.check} |`);
+    expect(rest).toEqual([]);
+    expect(table).toMatchObject({
+      kind: 'table',
+      heading: `To reach Level ${target}: ${name}`,
+      columns: ['Check', 'What to do', 'Links'],
+      rows: requirements.map(({ check }) => [check, expect.any(String), expect.any(Array)]),
     });
-    expect(rows[0]).toContain('[spec](https://');
-    expect(rows[0]).toContain('[skill](https://isitagentready.com/');
+    expect(table).toHaveProperty('rows.0.2', expect.arrayContaining([
+      { label: 'spec', url: expect.stringMatching(/^https:/) },
+      { label: 'skill', url: expect.stringMatching(/^https:\/\/isitagentready\.com\//) },
+    ]));
   });
 
-  it('keeps a cell on one row and links only web addresses', () => {
-    const detail = isitagentready.renderDetail({
+  it("keeps the scanner's text as it is, and reads what is missing as empty", () => {
+    expect(isitagentready.detail({
       [HOME]: {
         nextLevel: {
           target: 2,
           name: 'Two',
           requirements: [
-            { check: 'a', shortPrompt: 'x | y\nz', specUrls: ['javascript:alert(1)'] },
+            { check: 'a', shortPrompt: 'x | y\nz', specUrls: ['javascript:alert(1)', 7] },
             { check: 'b' },
             null,
           ],
         },
       },
-    }, HOME);
-
-    expect(detail).toContain('| a | x \\| y z |  |');
-    expect(detail).toContain('| b |  |  |');
-    expect(detail).not.toContain('javascript:');
+    }, HOME)).toEqual([{
+      kind: 'table',
+      heading: 'To reach Level 2: Two',
+      columns: ['Check', 'What to do', 'Links'],
+      rows: [['a', 'x | y\nz', [{ label: 'spec', url: 'javascript:alert(1)' }]], ['b', '', []]],
+    }]);
   });
 
   it.each([
@@ -306,23 +310,12 @@ describe('isitagentready.renderDetail', () => {
     ['the response is not an object', { [HOME]: null }],
     ['raw is not an object', undefined],
   ])('adds nothing when %s', (_name, raw) => {
-    expect(isitagentready.renderDetail(raw, HOME)).toBe('');
-  });
-
-  it('cuts a long text of the scanner', () => {
-    const long = 'x'.repeat(5000);
-    const nextLevel = { target: 2, name: long, requirements: [{ check: 'a', shortPrompt: long }] };
-    const detail = isitagentready.renderDetail({ [HOME]: { nextLevel } }, HOME);
-
-    expect(detail.match(/x+…/g)).toHaveLength(2);
-    expect(detail.length).toBeLessThan(5000);
+    expect(isitagentready.detail(raw, HOME)).toEqual([]);
   });
 
   it('says that the primary URL did not answer, and shows no requirements of another', () => {
-    const detail = isitagentready.renderDetail({ [ARTICLE]: fixture('article') }, HOME);
-
-    expect(detail).toContain('The primary URL did not answer');
-    expect(detail).not.toContain('To reach Level');
-    expect(detail).not.toContain('|');
+    expect(isitagentready.detail({ [ARTICLE]: fixture('article') }, HOME)).toEqual([
+      { kind: 'note', text: expect.stringContaining('The primary URL did not answer') },
+    ]);
   });
 });

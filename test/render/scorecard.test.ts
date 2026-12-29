@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MESSAGE_CAP } from '../../src/render/markdown.ts';
 import { renderFailingPages, renderScorecard, renderSummary, SUMMARY_CAP_BYTES } from '../../src/render/scorecard.ts';
-import type { CatalogRule, Cell, PageStatus, Report, Row, ScannerId, Status } from '../../src/types.ts';
+import type { CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status } from '../../src/types.ts';
 
 function page(name: string, status: Status = 'fail'): PageStatus {
   return { url: `https://example.com/${name}`, status };
@@ -64,7 +64,7 @@ function report(extra: Partial<Report> = {}): Report {
 function render(
   extra: Partial<Report> = {},
   cap = 5,
-  detail: Partial<Record<ScannerId, string>> = {},
+  detail: Detail = {},
   rules: Array<Pick<CatalogRule, 'id' | 'description'>> = [],
 ) {
   return renderScorecard(report(extra), { detail, failingPagesCap: cap, rules });
@@ -155,7 +155,7 @@ describe('renderScorecard', () => {
       '- [https://example.com/b](https://example.com/b): &lt;b&gt;\\[x\\](https://evil.test) now',
     ];
 
-    expect(section(render({ scanners }, 5, { isitagentready: 'text' }), 'isitagentready detail'))
+    expect(section(render({ scanners }, 5, { isitagentready: [{ kind: 'note', text: 'text' }] }), 'isitagentready detail'))
       .toEqual([...list, 'text']);
     expect(section(render({ scanners }), 'isitagentready detail')).toEqual(list);
   });
@@ -396,14 +396,15 @@ describe('renderScorecard', () => {
 
   it('adds each non-empty detail under its scanner, one heading level down', () => {
     const markdown = render({}, 5, {
-      afdocs: '### Score by section\n\ntext\n',
-      isagentready: '',
-      isitagentready: 'first\n',
+      afdocs: [{ kind: 'table', heading: 'Score by section', columns: ['A'], rows: [['b']] }],
+      isagentready: [],
+      isitagentready: [{ kind: 'note', text: 'first' }],
     });
 
     expect(markdown.endsWith([
       '### isitagentready detail', '', 'first', '',
-      '### afdocs detail', '', '#### Score by section', '', 'text', '',
+      '### afdocs detail', '', '#### Score by section', '',
+      '| A |', '| --- |', '| b |', '',
     ].join('\n'))).toBe(true);
     expect(markdown).not.toContain('isagentready detail');
   });

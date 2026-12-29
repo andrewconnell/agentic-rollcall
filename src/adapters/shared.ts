@@ -1,6 +1,5 @@
-// What the adapters share: narrowing what a scanner returns, ranking page
-// statuses, and writing a value into markdown.
-import { cell as escapeCell, shorten } from '../render/markdown.ts';
+// What the adapters share: narrowing what a scanner returns, and ranking
+// page statuses.
 import type { Status } from '../types.ts';
 
 // worst last; neither skip nor error is a verdict
@@ -17,11 +16,6 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 
 export function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
-}
-
-// one line of limited length, safe inside a table cell
-export function cell(value: unknown): string {
-  return escapeCell(shorten(text(value)));
 }
 
 export function points(value: unknown): string {

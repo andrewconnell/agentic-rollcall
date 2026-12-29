@@ -109,9 +109,9 @@ describe('run', () => {
     });
     expect(scorecard).toBe(renderScorecard(report, {
       detail: {
-        isitagentready: 'detail of {"from":"isitagentready"}',
-        isagentready: 'detail of {"from":"isagentready"}',
-        afdocs: 'detail of {"from":"afdocs"}',
+        isitagentready: [{ kind: 'note', text: 'detail of {"from":"isitagentready"}' }],
+        isagentready: [{ kind: 'note', text: 'detail of {"from":"isagentready"}' }],
+        afdocs: [{ kind: 'note', text: 'detail of {"from":"afdocs"}' }],
       },
       failingPagesCap: 10,
       rules: loadCatalog().rules,
@@ -137,7 +137,7 @@ describe('run', () => {
   it('tells a scanner section which URL is the primary one', async () => {
     const seen: unknown[] = [];
     const adapters = stubs({
-      afdocs: { ...stub('afdocs'), renderDetail: (...args) => { seen.push(args); return ''; } },
+      afdocs: { ...stub('afdocs'), detail: (...args) => { seen.push(args); return []; } },
     });
     await run(OPTIONS, stubEnv({ adapters }));
     expect(seen).toEqual([[{ from: 'afdocs' }, 'https://a.test/']]);
@@ -389,11 +389,11 @@ describe('run: deadlines', () => {
 
 describe('run: detail', () => {
   it.each<unknown>([new Error('odd data'), 'odd data'])(
-    'writes the files without the section of an adapter whose renderDetail throws %s',
+    'writes the files without the section of an adapter whose detail throws %s',
     async (thrown) => {
       const lines: string[] = [];
       const adapters = stubs({
-        isagentready: { ...stub('isagentready'), renderDetail: () => { throw thrown; } },
+        isagentready: { ...stub('isagentready'), detail: () => { throw thrown; } },
       });
       const written: string[] = [];
 

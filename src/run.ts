@@ -14,7 +14,9 @@ import type { Options } from './inputs.ts';
 import { renderBadge } from './render/badge.ts';
 import { renderJson } from './render/json.ts';
 import { renderFailingPages, renderScorecard, renderSummary } from './render/scorecard.ts';
-import type { Adapter, Catalog, Deps, Report, ScanInput, ScannerId, ScannerRun } from './types.ts';
+import type {
+  Adapter, Catalog, Deps, Detail, DetailBlock, Report, ScanInput, ScannerId, ScannerRun,
+} from './types.ts';
 
 // Read when it runs, not bundled in: a release bumps package.json, and
 // the committed bundles must not change with it. src/ and dist/ both
@@ -114,12 +116,14 @@ async function scan(adapter: Adapter, input: ScanInput, env: RunEnv): Promise<Sc
 }
 
 // a scanner's extra section is not worth losing the report over
-function detailOf(adapter: Adapter, raw: unknown, primary: string, log: Deps['log']): string {
+function detailOf(
+  adapter: Adapter, raw: unknown, primary: string, log: Deps['log'],
+): DetailBlock[] {
   try {
-    return adapter.renderDetail(raw, primary);
+    return adapter.detail(raw, primary);
   } catch (error) {
     log(`${adapter.id}: detail not rendered: ${reasonOf(error)}`);
-    return '';
+    return [];
   }
 }
 
@@ -167,7 +171,7 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
     ? consolidated
     : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs));
   if (options.acceptList !== null) logAccepted(report, env.deps.log);
-  const detail = Object.fromEntries(runs.flatMap((found) => (found.available
+  const detail: Detail = Object.fromEntries(runs.flatMap((found) => (found.available
     ? [[
       found.scanner,
       detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log),

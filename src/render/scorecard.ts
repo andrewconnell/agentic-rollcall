@@ -4,7 +4,8 @@ import { isProblem, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
 import { bySeverity } from '../jobs.ts';
 import { SCANNER_IDS } from '../types.ts';
-import type { CatalogRule, Cell, Headline, Report, Row, ScannerId, Status } from '../types.ts';
+import type { CatalogRule, Cell, Detail, Headline, Report, Row, ScannerId, Status } from '../types.ts';
+import { detailMarkdown } from './detail.ts';
 import { cell, inline, link, shorten, webUrl } from './markdown.ts';
 
 const SCANNERS: Record<ScannerId, { name: string; site: string }> = {
@@ -291,11 +292,9 @@ function unansweredList({ scanners }: Report, id: ScannerId): string[] {
   ));
 }
 
-// An adapter's own headings sit under the scanner's detail heading.
-function details(report: Report, detail: Partial<Record<ScannerId, string>>): string[] {
+function details(report: Report, detail: Detail): string[] {
   return SCANNER_IDS.flatMap((id) => {
-    const own = (detail[id] ?? '').trim().replace(/^###/gm, '####');
-    const body = [...unansweredList(report, id), own].join('\n').trim();
+    const body = [...unansweredList(report, id), detailMarkdown(detail[id] ?? [])].join('\n').trim();
     return block(`### ${id} detail`, body === '' ? [] : [body]);
   });
 }
@@ -324,7 +323,7 @@ function topLines(report: Report, rules: Rules): string[] {
 export function renderScorecard(
   report: Report,
   { detail, failingPagesCap, rules }: {
-    detail: Partial<Record<ScannerId, string>>;
+    detail: Detail;
     failingPagesCap: number;
     rules: Rules;             // the catalog's, for their descriptions
   },

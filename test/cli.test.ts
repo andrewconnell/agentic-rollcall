@@ -154,7 +154,7 @@ describe('the CLI in a workflow step', () => {
         };
       }),
     });
-    adapters.afdocs.renderDetail = () => '';
+    adapters.afdocs.detail = () => [];
     const { out } = await invoke(['scan', ...urls], { adapters });
 
     expect(out).toContain('##\\[set-output name=x;\\]y');

@@ -50,7 +50,9 @@ export function stub(
   run: Adapter['run'] = async () => available(id),
   sendsUrlsTo: string | null = id === 'afdocs' ? null : `${id}.com`,
 ): Adapter {
-  return { id, sendsUrlsTo, run, renderDetail: (raw) => `detail of ${JSON.stringify(raw)}` };
+  return {
+    id, sendsUrlsTo, run, detail: (raw) => [{ kind: 'note', text: `detail of ${JSON.stringify(raw)}` }],
+  };
 }
 
 export function stubs(over: Partial<Record<ScannerId, Adapter>> = {}): Record<ScannerId, Adapter> {

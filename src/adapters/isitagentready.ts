@@ -2,10 +2,10 @@
 // one at a time and merges the answers by check. The endpoint is not a
 // documented contract: everything it returns is narrowed before use.
 import type {
-  Adapter, CheckResult, Deps, Headline, PageStatus, ScannerRun, ScanInput, Status, UnansweredUrl,
+  Adapter, CheckResult, Deps, DetailBlock, DetailLink, Headline, PageStatus, ScannerRun, ScanInput,
+  Status, UnansweredUrl,
 } from '../types.ts';
-import { inline, link, shorten, webUrl } from '../render/markdown.ts';
-import { cell, isObject, isProblem, RANK, text } from './shared.ts';
+import { isObject, isProblem, RANK, text } from './shared.ts';
 
 const ENDPOINT = 'https://isitagentready.com/api/scan';
 const TIMEOUT_MS = 60_000;
@@ -115,46 +115,42 @@ async function run(input: ScanInput, deps: Deps): Promise<ScannerRun> {
   };
 }
 
-function links(requirement: Record<string, unknown>): string {
+function links(requirement: Record<string, unknown>): DetailLink[] {
   const specs: unknown[] = Array.isArray(requirement.specUrls) ? requirement.specUrls : [];
   return [
-    ...specs.map((url) => ['spec', url] as const),
-    ['skill', requirement.skillUrl] as const,
-  ]
-    .flatMap(([label, url]) => {
-      const href = text(url);
-      return webUrl(href) === null ? [] : [link(label, href)];
-    })
-    .join(', ');
+    ...specs.map((url) => ({ label: 'spec', url: text(url) })),
+    { label: 'skill', url: text(requirement.skillUrl) },
+  ].filter(({ url }) => url !== '');
 }
 
 // The requirements for the next level, as the primary URL got them. Those
 // of another URL would not belong to the level in the headline.
-function renderDetail(raw: unknown, primary: string): string {
-  if (!isObject(raw)) return '';
+function detail(raw: unknown, primary: string): DetailBlock[] {
+  if (!isObject(raw)) return [];
   if (!Object.hasOwn(raw, primary)) {
-    return 'The primary URL did not answer, so there is no level and no list of what the next one requires.\n';
+    return [{
+      kind: 'note',
+      text: 'The primary URL did not answer, so there is no level and no list of what the next one requires.',
+    }];
   }
   const response = raw[primary];
   const next = isObject(response) ? response.nextLevel : undefined;
-  if (!isObject(next) || !Array.isArray(next.requirements)) return '';
+  if (!isObject(next) || !Array.isArray(next.requirements)) return [];
   const rows = next.requirements
     .filter(isObject)
-    .map((item) => `| ${cell(item.check)} | ${cell(item.shortPrompt)} | ${links(item)} |`);
-  if (rows.length === 0) return '';
-  return [
-    `### To reach Level ${inline(shorten(String(next.target)))}: ${inline(shorten(text(next.name)))}`,
-    '',
-    '| Check | What to do | Links |',
-    '| --- | --- | --- |',
-    ...rows,
-    '',
-  ].join('\n');
+    .map((item) => [text(item.check), text(item.shortPrompt), links(item)]);
+  if (rows.length === 0) return [];
+  return [{
+    kind: 'table',
+    heading: `To reach Level ${String(next.target)}: ${text(next.name)}`,
+    columns: ['Check', 'What to do', 'Links'],
+    rows,
+  }];
 }
 
 export const isitagentready: Adapter = {
   id: 'isitagentready',
   sendsUrlsTo: 'isitagentready.com',
   run,
-  renderDetail,
+  detail,
 };

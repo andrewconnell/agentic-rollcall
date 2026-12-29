@@ -361,68 +361,48 @@ describe('afdocs', () => {
   });
 });
 
-describe('afdocs.renderDetail', () => {
-  const renderDetail = (raw: unknown) => afdocs.renderDetail(raw, PRIMARY);
+describe('afdocs.detail', () => {
+  const detail = (raw: unknown) => afdocs.detail(raw, PRIMARY);
 
   it('lists the score of each section and the diagnostics', () => {
-    const raw = fixture();
-    const detail = renderDetail(raw);
-    const rows = detail.split('\n').filter((line) => line.startsWith('|')).slice(2);
+    const { score } = fixture();
 
-    expect(rows).toEqual(
-      Object.entries(raw.score.tagScores!).map(
-        ([tag, { score, grade, pageCount }]) => `| ${tag} | ${score} | ${grade} | ${pageCount} |`,
-      ),
-    );
-    expect(raw.score.diagnostics.length).toBeGreaterThan(0);
-    for (const { severity, message, resolution } of raw.score.diagnostics) {
-      expect(detail).toContain(`- **${severity}:** ${message}\n  - What to do: ${resolution}\n`);
-    }
-  });
-
-  it('keeps each value on its line', () => {
-    const detail = renderDetail({
-      score: {
-        tagScores: { 'a | b\nc': { score: 1, grade: 'F', pageCount: 2 } },
-        diagnostics: [{ severity: 'info', message: 'one\ntwo', resolution: 'x\ny' }, null],
+    expect(score.diagnostics.length).toBeGreaterThan(0);
+    expect(detail({ score })).toEqual([
+      {
+        kind: 'table',
+        heading: 'Score by section',
+        columns: ['Section', 'Score', 'Grade', 'Pages'],
+        rows: Object.entries(score.tagScores!).map(
+          ([tag, found]) => [tag, String(found.score), found.grade, String(found.pageCount)],
+        ),
       },
-    });
-
-    expect(detail).toContain('| a \\| b c | 1 | F | 2 |');
-    expect(detail).toContain('- **info:** one two\n  - What to do: x y\n');
-  });
-
-  it('escapes a diagnostic, and leaves out a resolution it does not have', () => {
-    const detail = renderDetail({
-      score: { diagnostics: [
-        { severity: '<b>', message: '[a](https://evil.test)', resolution: '<img src=x>' },
-        { severity: 'info', message: 'no resolution' },
-      ] },
-    });
-
-    expect(detail.split('\n').slice(2)).toEqual([
-      '- **&lt;b&gt;:** \\[a\\](https://evil.test)',
-      '  - What to do: &lt;img src=x&gt;',
-      '- **info:** no resolution',
-      '',
+      {
+        kind: 'findings',
+        heading: 'Diagnostics',
+        items: score.diagnostics.map(({ severity, message, resolution }) => ({ severity, message, resolution })),
+      },
     ]);
   });
 
-  it('cuts a long diagnostic', () => {
-    const long = 'x'.repeat(5000);
-    const detail = renderDetail({
-      score: { diagnostics: [{ severity: 'info', message: long, resolution: long }] },
-    });
-
-    expect(detail.match(/x+…/g)).toHaveLength(2);
-    expect(detail.length).toBeLessThan(5000);
+  it("keeps a diagnostic's text as it is, and reads what is missing as empty", () => {
+    expect(detail({
+      score: { diagnostics: [
+        { severity: '<b>', message: 'one\ntwo', resolution: '[x]' }, null, { message: 'alone' },
+      ] },
+    })).toEqual([{
+      kind: 'findings',
+      heading: 'Diagnostics',
+      items: [
+        { severity: '<b>', message: 'one\ntwo', resolution: '[x]' },
+        { severity: '', message: 'alone', resolution: '' },
+      ],
+    }]);
   });
 
   it('marks a missing value and skips a section that is not an object', () => {
-    const detail = renderDetail({ score: { tagScores: { a: {}, b: null } } });
-    const rows = detail.split('\n').filter((line) => line.startsWith('|')).slice(2);
-
-    expect(rows).toEqual(['| a | – |  | – |']);
+    expect(detail({ score: { tagScores: { a: {}, b: null } } }))
+      .toMatchObject([{ kind: 'table', rows: [['a', '–', '', '–']] }]);
   });
 
   it.each([
@@ -431,6 +411,6 @@ describe('afdocs.renderDetail', () => {
     ['there is no score', {}],
     ['raw is not an object', undefined],
   ])('adds nothing when %s', (_name, raw) => {
-    expect(renderDetail(raw)).toBe('');
+    expect(detail(raw)).toEqual([]);
   });
 });

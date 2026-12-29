@@ -266,27 +266,24 @@ describe('isagentready', () => {
   });
 });
 
-describe('isagentready.renderDetail', () => {
-  const renderDetail = (raw: unknown) => isagentready.renderDetail(raw, HOME);
+describe('isagentready.detail', () => {
+  const detail = (raw: unknown) => isagentready.detail(raw, HOME);
 
   it('lists the score of each category', () => {
     const final = fixture();
-    const detail = renderDetail(final);
-    const rows = detail.split('\n').filter((line) => line.startsWith('|')).slice(2);
 
-    expect(rows).toEqual(
-      final.categories.map(
-        ({ label, score, max_score }) => `| ${label.replaceAll('&', '&amp;')} | ${score}/${max_score} |`,
-      ),
-    );
+    expect(detail(final)).toEqual([{
+      kind: 'table',
+      heading: 'Score by category',
+      columns: ['Category', 'Score'],
+      rows: final.categories.map(({ label, score, max_score }) => [label, `${score}/${max_score}`]),
+    }]);
   });
 
-  it('keeps a label in its cell and marks a missing score', () => {
-    const detail = renderDetail({
+  it('marks a missing score', () => {
+    expect(detail({
       categories: [{ label: 'a | b\nc', score: null, max_score: 3 }, null],
-    });
-
-    expect(detail).toContain('| a \\| b c | –/3 |');
+    })).toMatchObject([{ rows: [['a | b\nc', '–/3']] }]);
   });
 
   it.each([
@@ -294,6 +291,6 @@ describe('isagentready.renderDetail', () => {
     ['categories is not a list', {}],
     ['raw is not an object', undefined],
   ])('adds nothing when %s', (_name, raw) => {
-    expect(renderDetail(raw)).toBe('');
+    expect(detail(raw)).toEqual([]);
   });
 });

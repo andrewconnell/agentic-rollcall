@@ -7,7 +7,7 @@ import { isagentready } from '../../src/adapters/isagentready.ts';
 import { isitagentready } from '../../src/adapters/isitagentready.ts';
 import { loadCatalog } from '../../src/catalog.ts';
 import { consolidate } from '../../src/consolidate.ts';
-import type { Adapter, Deps, Report, ScannerId, ScannerRun } from '../../src/types.ts';
+import type { Adapter, Deps, Detail, Report, ScannerRun } from '../../src/types.ts';
 
 export function recorded<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), 'utf8')) as T;
@@ -30,7 +30,7 @@ function deps(...answers: unknown[]): Deps {
 export async function recordedRuns(): Promise<{
   urls: string[];
   runs: ScannerRun[];
-  detail: Partial<Record<ScannerId, string>>;
+  detail: Detail;
 }> {
   const home = recorded('isitagentready/home.json');
   const article = recorded<{ targetUrl: string }>('isitagentready/article.json');
@@ -52,14 +52,14 @@ export async function recordedRuns(): Promise<{
 
   const detail = Object.fromEntries(scans.map(([adapter], index) => {
     const run = runs[index]!;
-    return [adapter.id, run.available ? adapter.renderDetail(run.raw, urls[0]!) : ''];
+    return [adapter.id, run.available ? adapter.detail(run.raw, urls[0]!) : []];
   }));
   return { urls, runs, detail };
 }
 
 export async function buildReport(): Promise<{
   report: Report;
-  detail: Partial<Record<ScannerId, string>>;
+  detail: Detail;
 }> {
   const { urls, runs, detail } = await recordedRuns();
   const report = consolidate({
