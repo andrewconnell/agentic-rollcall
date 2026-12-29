@@ -1,0 +1,8 @@
+# Fixture site
+
+> A small static site that CI scans with the action.
+
+## Pages
+
+- [Fixture site](http://localhost:8787/): the first page
+- [About the fixture site](http://localhost:8787/about.html): what it is for

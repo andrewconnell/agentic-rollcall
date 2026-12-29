@@ -1,0 +1,154 @@
+{
+  "url": "https://www.andrewconnell.com",
+  "targetUrl": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+  "scannedAt": "2026-12-29T12:55:44.367Z",
+  "level": 4,
+  "levelName": "Agent-Integrated",
+  "checks": {
+    "discoverability": {
+      "robotsTxt": {
+        "status": "pass",
+        "message": "robots.txt exists with valid format"
+      },
+      "sitemap": {
+        "status": "pass",
+        "message": "sitemap.xml exists with valid structure"
+      },
+      "linkHeaders": {
+        "status": "fail",
+        "message": "No Link headers found on target page"
+      },
+      "dnsAid": {
+        "status": "pass",
+        "message": "DNS for AI Discovery (DNS-AID) discovery record found at _index._agents.andrewconnell.com"
+      }
+    },
+    "contentAccessibility": {
+      "markdownNegotiation": {
+        "status": "pass",
+        "message": "Site supports Markdown for Agents"
+      },
+      "searchForAgents": {
+        "status": "fail",
+        "message": "No Search for Agents endpoint found"
+      }
+    },
+    "botAccessControl": {
+      "robotsTxtAiRules": {
+        "status": "pass",
+        "message": "Found rules for AI bots: gptbot, chatgpt-user, oai-searchbot, google-extended, ccbot, anthropic-ai, claude-web, bytespider, perplexitybot, cohere-ai, applebot-extended, amazonbot, meta-externalagent, facebookbot, omgilibot, diffbot, claudebot, claude-searchbot, claude-user, perplexity-user, amzn-searchbot, amzn-user, omgili"
+      },
+      "contentSignals": {
+        "status": "pass",
+        "message": "Content Signals found in robots.txt"
+      },
+      "webBotAuth": {
+        "status": "neutral",
+        "message": "Web Bot Auth directory not found (informational only)"
+      }
+    },
+    "discovery": {
+      "apiCatalog": {
+        "status": "pass",
+        "message": "API Catalog found with 1 API listed"
+      },
+      "oauthDiscovery": {
+        "status": "fail",
+        "message": "No OAuth/OIDC discovery metadata found"
+      },
+      "oauthProtectedResource": {
+        "status": "fail",
+        "message": "No OAuth Protected Resource Metadata found"
+      },
+      "authMd": {
+        "status": "fail",
+        "message": "auth.md exists but agent_auth metadata was not found"
+      },
+      "mcpServerCard": {
+        "status": "pass",
+        "message": "MCP Server Card found at /.well-known/mcp/server-card.json"
+      },
+      "a2aAgentCard": {
+        "status": "fail",
+        "message": "A2A Agent Card not found"
+      },
+      "agentSkills": {
+        "status": "fail",
+        "message": "Agent Skills index not found"
+      },
+      "webMcp": {
+        "status": "fail",
+        "message": "No WebMCP tools detected on page load"
+      },
+      "ard": {
+        "status": "pass",
+        "message": "ARD capability manifest found with 5 agentic resources"
+      },
+      "personalAgentProtocol": {
+        "status": "fail",
+        "message": "Personal Agent Protocol manifest not found"
+      }
+    },
+    "commerce": {
+      "x402": {
+        "status": "neutral",
+        "message": "x402 payment protocol not detected (not a commerce site)"
+      },
+      "mpp": {
+        "status": "neutral",
+        "message": "MPP payment discovery not detected (not a commerce site)"
+      },
+      "ucp": {
+        "status": "neutral",
+        "message": "UCP profile not found (not a commerce site)"
+      },
+      "acp": {
+        "status": "neutral",
+        "message": "ACP discovery document not found (not a commerce site)"
+      },
+      "ap2": {
+        "status": "neutral",
+        "message": "AP2 not detected (no A2A Agent Card) (not a commerce site)"
+      }
+    }
+  },
+  "nextLevel": {
+    "target": 5,
+    "name": "Agent-Native",
+    "requirements": [
+      {
+        "check": "authMd",
+        "description": "(requirement text removed from fixture)",
+        "shortPrompt": "(requirement text removed from fixture)",
+        "specUrls": [
+          "https://workos.com/auth-md",
+          "https://github.com/workos/auth.md"
+        ],
+        "prompt": "(requirement text removed from fixture)",
+        "skillUrl": "https://isitagentready.com/.well-known/agent-skills/auth-md/SKILL.md"
+      },
+      {
+        "check": "a2aAgentCard",
+        "description": "(requirement text removed from fixture)",
+        "shortPrompt": "(requirement text removed from fixture)",
+        "specUrls": [
+          "https://a2a-protocol.org/latest/specification/",
+          "https://a2a-protocol.org/latest/topics/agent-discovery/"
+        ],
+        "prompt": "(requirement text removed from fixture)",
+        "skillUrl": "https://isitagentready.com/.well-known/agent-skills/a2a-agent-card/SKILL.md"
+      },
+      {
+        "check": "agentSkills",
+        "description": "(requirement text removed from fixture)",
+        "shortPrompt": "(requirement text removed from fixture)",
+        "specUrls": [
+          "https://github.com/cloudflare/agent-skills-discovery-rfc",
+          "https://agentskills.io/"
+        ],
+        "prompt": "(requirement text removed from fixture)",
+        "skillUrl": "https://isitagentready.com/.well-known/agent-skills/agent-skills/SKILL.md"
+      }
+    ]
+  }
+}

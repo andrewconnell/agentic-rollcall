@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="122" height="20" role="img" aria-label="agent ready: 49/75">
+  <title>agent ready: 49/75</title>
+  <rect width="79" height="20" fill="#555"/>
+  <rect x="79" width="43" height="20" fill="#e05d44"/>
+  <g fill="#fff" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">
+    <text x="39.5" y="14" textLength="69">agent ready</text>
+    <text x="100.5" y="14" textLength="33">49/75</text>
+  </g>
+</svg>

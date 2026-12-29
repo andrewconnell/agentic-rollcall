@@ -1,0 +1,80 @@
+# The rule catalog
+
+[`catalog/rules.json`](../catalog/rules.json) decides which checks of the three scanners mean the same thing. Each rule becomes one row of the report, with every scanner's verdict beside it. The file is data only: the verdicts always come from a scanner.
+
+`parseCatalog` in [`src/catalog.ts`](../src/catalog.ts) validates the file and reports every problem at once. [`test/catalog-coverage.test.ts`](../test/catalog-coverage.test.ts) fails when a recorded scan has a check that no rule maps, or when a rule maps a check that the recorded scan no longer returns.
+
+## The shape of a rule
+
+```json
+{
+  "id": "sitemap",
+  "title": "An XML sitemap is published",
+  "description": "Crawlers can find a well-formed XML sitemap that lists the pages of the site.",
+  "category": "discovery",
+  "severity": "medium",
+  "scope": "site",
+  "references": ["https://www.sitemaps.org/protocol.html"],
+  "checks": {
+    "isitagentready": ["sitemap"],
+    "isagentready": ["ia.xml-sitemap"]
+  }
+}
+```
+
+| Field | Rule |
+| --- | --- |
+| `id` | Lowercase words joined by hyphens. It names the requirement, never a scanner. Reports use it as a stable key, so do not rename it without a reason. |
+| `title` | A short statement that is true when the site passes. |
+| `description` | One or two plain sentences that say what the rule requires of a site. |
+| `category` | One of the names in `categories`; see below. |
+| `severity` | `high` when agents cannot reach or read content without it, `low` for an emerging protocol, file or convention that few agents or sites support yet, otherwise `medium`. |
+| `scope` | `page` when the recorded answers differ between pages or afdocs reports the check per page, otherwise `site`. |
+| `references` | `https` links to the governing spec or standard, never to a scanner. Leave the list empty when no standard governs the rule. |
+| `checks` | The check ids per scanner. A check id belongs to one rule only. A rule may map one scanner only. |
+
+## Categories
+
+| Category | What belongs in it |
+| --- | --- |
+| `discovery` | Files and signals that let an agent find what a site offers |
+| `access` | Whether automated clients are allowed in and can reach the content |
+| `content` | Whether a fetched page is readable and well structured |
+| `interfaces` | Things an agent can call or act through |
+| `trust` | Security headers, identity, provenance and usage preferences |
+
+The rules for form labels, autocomplete, button names, keyboard access and widget state are `interfaces`, not `content`, because an agent operates those controls to act on the page rather than reads them.
+
+The `llms.txt` rules are `medium`, not `low`, although the format is a proposal: any agent that can fetch a text file can use `llms.txt`, while a `low` rule has an effect only where both sides support the one protocol, file or convention it names.
+
+Rules are listed in the order of the categories, and inside a category from the most fundamental to the least. The report keeps that order.
+
+## When two checks are one rule
+
+Two checks belong to one rule only when a single fix on the site would turn both green. A shared topic is not enough.
+
+- **Same rule:** two scanners each look for an A2A agent card. Publishing the card fixes both.
+- **Different rules:** one scanner asks whether `robots.txt` names AI crawlers, another whether it lets them in. A file that names a crawler in order to block it passes the first and fails the second.
+- **One scanner is finer than another:** write one rule per distinct fix. Map the coarser check to the rule whose fix it tests most directly.
+
+When you are unsure, keep the checks apart. A wrong merge hides a real difference; a missed merge only shows two rows.
+
+Test a merge by reading the scorecard. A row under "Scanners disagree" must be a real difference of opinion about the same thing. If the scanners looked at different things, split the rule.
+
+## Add a scanner check
+
+1. Find the check id in the report, under "Unmapped checks", or in the recorded responses in [`test/fixtures/`](../test/fixtures/).
+1. Work out what the check tests. Use its result message, the scanner's public pages and the governing standard. Follow the licence rule below.
+1. Add the id to the rule that the same fix satisfies, or write a new rule.
+1. If the recorded response does not have the check yet, record it again with [`scripts/record-fixtures.mts`](../scripts/record-fixtures.mts).
+1. Run `npx vitest run test/catalog-coverage.test.ts`.
+1. Run `npx vitest run -u` twice. The first run writes `test/fixtures/report.json`, and the second renders the scorecard and the badge from it.
+1. Read the changes to the scorecard snapshot in [`test/render/__snapshots__/`](../test/render/__snapshots__/) before you commit them.
+1. Run `npm run build` and commit `dist/`, because the bundles contain the catalog.
+
+## Licence rule
+
+- Write every title and description in your own words. Never paste or closely paraphrase a scanner's text.
+- Do not share a run of four or more words with a scanner's text, except a file path, a header name or the proper name of a standard.
+- Never copy fix instructions. Fix guidance is a link: the report adds each scanner's own link for the check, and the rule adds the standard.
+- Never open or copy from the `github.com/isagentready/isagentready` repository. It is AGPL-3.0, and this project is MIT. The `afdocs` and `isagentready` npm packages are MIT and may be read.

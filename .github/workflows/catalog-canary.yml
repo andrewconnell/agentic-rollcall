@@ -1,0 +1,110 @@
+name: Catalog canary
+
+# Scans one site with all three scanners once a week and opens an issue
+# when the rule catalog no longer matches what they return: a check no
+# rule maps, or a mapped id a scanner that answered did not return. The
+# site is the CANARY_URL repository variable; without it, or the url
+# input, nothing is scanned.
+
+defaults:
+  run:
+    shell: bash
+
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: URL to scan instead of the CANARY_URL variable.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    name: Scan and compare with the catalog
+    runs-on: ubuntu-latest
+    # afdocs alone is given 45 minutes
+    timeout-minutes: 60
+    outputs:
+      # base64, so no scanner text can end the output early
+      body: ${{ steps.compare.outputs.body }}
+    steps:
+      - name: 🎯  Check for a URL to scan
+        id: target
+        env:
+          TARGET_URL: ${{ inputs.url || vars.CANARY_URL }}
+        run: |
+          if [ -z "$TARGET_URL" ]; then
+            echo "::notice::the CANARY_URL repository variable is not set, so nothing was scanned"
+          else
+            echo "set=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repo codebase
+        if: steps.target.outputs.set == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: 🔧  Setup Node v24
+        if: steps.target.outputs.set == 'true'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24.x
+
+      # a scanner that is unavailable does not fail this step
+      - name: 📋  Run the action
+        id: rollcall
+        if: steps.target.outputs.set == 'true'
+        uses: ./
+        with:
+          urls: ${{ inputs.url || vars.CANARY_URL }}
+          scanners: isitagentready,isagentready,afdocs
+
+      - name: 🔎  Compare the report with the catalog
+        id: compare
+        if: steps.target.outputs.set == 'true'
+        env:
+          REPORT: ${{ steps.rollcall.outputs.report-json }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          node scripts/canary-report.mts "$REPORT" "$RUN_URL" > "$RUNNER_TEMP/body.md"
+          echo "body=$(base64 -w0 "$RUNNER_TEMP/body.md")" >> "$GITHUB_OUTPUT"
+
+  # A job of its own, so the scan never runs beside a token that can
+  # write.
+  report:
+    name: Report the drift
+    needs: [scan]
+    if: needs.scan.outputs.body != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: 💬  Open or comment on the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BODY: ${{ needs.scan.outputs.body }}
+        run: |
+          set -euo pipefail
+          title="Catalog drift: scanner checks changed"
+          base64 --decode <<< "$BODY" > "$RUNNER_TEMP/body.md"
+          # search matches words, so keep only the exact title
+          number=$(gh issue list --state open --search "in:title \"$title\"" --limit 100 --json number,title \
+            | jq -r --arg title "$title" 'map(select(.title == $title)) | .[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi

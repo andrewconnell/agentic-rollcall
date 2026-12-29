@@ -1,0 +1,4056 @@
+{
+  "schemaVersion": 1,
+  "tool": {
+    "name": "agentic-rollcall",
+    "version": "0.0.0"
+  },
+  "generatedAt": "2026-12-29T00:00:00.000Z",
+  "target": {
+    "primary": "https://www.andrewconnell.com/",
+    "urls": [
+      "https://www.andrewconnell.com/",
+      "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/"
+    ]
+  },
+  "scanners": [
+    {
+      "scanner": "isitagentready",
+      "available": true,
+      "reason": null,
+      "scope": "url-list",
+      "headline": {
+        "kind": "level",
+        "level": 4,
+        "name": "Agent-Integrated"
+      },
+      "scopeCount": 2
+    },
+    {
+      "scanner": "isagentready",
+      "available": true,
+      "reason": null,
+      "scope": "site",
+      "headline": {
+        "kind": "score",
+        "score": 74,
+        "grade": "C"
+      }
+    },
+    {
+      "scanner": "afdocs",
+      "available": true,
+      "reason": null,
+      "scope": "page-list",
+      "headline": {
+        "kind": "score",
+        "score": 98,
+        "grade": "A"
+      },
+      "scopeCount": 10
+    }
+  ],
+  "tally": {
+    "pass": 49,
+    "warn": 10,
+    "fail": 16,
+    "skip": 31,
+    "applicable": 75
+  },
+  "rows": [
+    {
+      "ruleId": "robots-txt",
+      "title": "robots.txt is served",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9309"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "robots.txt exists with valid format",
+          "link": null,
+          "checkIds": [
+            "robotsTxt"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "pass",
+          "message": "Valid robots.txt found at https://www.andrewconnell.com/robots.txt.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.robots-txt",
+          "checkIds": [
+            "ia.robots-txt"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "sitemap",
+      "title": "An XML sitemap is published",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.sitemaps.org/protocol.html"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "sitemap.xml exists with valid structure",
+          "link": null,
+          "checkIds": [
+            "sitemap"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "pass",
+          "message": "Valid XML sitemap found at https://www.andrewconnell.com/sitemap.xml and referenced from robots.txt.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.xml-sitemap",
+          "checkIds": [
+            "ia.xml-sitemap"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "llms-txt",
+      "title": "llms.txt is published",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://llmstxt.org/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Valid llms.txt found at https://www.andrewconnell.com/llms.txt with companion at https://www.andrewconnell.com/llms-full.txt.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.llms-txt",
+          "checkIds": [
+            "ia.llms-txt"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "afdocs": {
+          "status": "pass",
+          "message": "llms.txt found at https://www.andrewconnell.com/llms.txt",
+          "link": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-exists",
+          "checkIds": [
+            "llms-txt-exists"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "llms-txt-structure",
+      "title": "llms.txt is laid out so a parser can read it",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://llmstxt.org/",
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "llms.txt follows the proposed structure (H1, blockquote, heading-delimited link sections)",
+          "link": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-valid",
+          "checkIds": [
+            "llms-txt-valid"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "llms-txt-links-resolve",
+      "title": "Links in llms.txt work",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://llmstxt.org/",
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "All 50 same-origin sampled links resolve (136 total links)",
+          "link": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-links-resolve",
+          "checkIds": [
+            "llms-txt-links-resolve"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "llms-txt-size",
+      "title": "llms.txt is short enough to read whole",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "llms.txt is 21,881 characters (under 50,000 threshold)",
+          "link": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-size",
+          "checkIds": [
+            "llms-txt-size"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "llms-txt-links-markdown",
+      "title": "llms.txt leads to markdown, not HTML",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://llmstxt.org/",
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "50/50 same-origin sampled links point to markdown content (100%)",
+          "link": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-links-markdown",
+          "checkIds": [
+            "llms-txt-links-markdown"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "llms-txt-coverage",
+      "title": "llms.txt covers the site",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "llms.txt covers 100% of 1438 sitemap doc pages; 1 llms.txt links not in sitemap (may indicate stale links or incomplete sitemap)",
+          "link": "https://agentdocsspec.com/spec/web/observability/#llms-txt-coverage",
+          "checkIds": [
+            "llms-txt-coverage"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "llms-txt-pointer-html",
+      "title": "HTML pages point to llms.txt",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "llms.txt directive found in HTML of all 10 pages, near the top of content",
+          "link": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-directive-html",
+          "checkIds": [
+            "llms-txt-directive-html"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "llms-txt-pointer-markdown",
+      "title": "Markdown pages point to llms.txt",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "llms.txt directive found in markdown of all 10 pages, near the top of content",
+          "link": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-directive-md",
+          "checkIds": [
+            "llms-txt-directive-md"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "link-headers",
+      "title": "Responses carry Link headers for agents",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "fail",
+      "flag": "scope-difference",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8288",
+        "https://www.rfc-editor.org/rfc/rfc9727"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "No Link headers found on target page",
+          "link": null,
+          "checkIds": [
+            "linkHeaders"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 1,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "pass",
+          "message": "Visited content links to a verified discovery resource.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.link-headers",
+          "checkIds": [
+            "ia.link-headers"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "api-catalog",
+      "title": "An API catalog is published",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9727"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "API Catalog found with 1 API listed",
+          "link": null,
+          "checkIds": [
+            "apiCatalog"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "pass",
+          "message": "Found valid API Catalog at https://www.andrewconnell.com/.well-known/api-catalog with linkset entries containing service-desc, service-doc, or status link relations.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.api-catalog",
+          "checkIds": [
+            "ia.api-catalog"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "developer-docs-linked",
+      "title": "The home page links to developer documentation",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [],
+      "cells": {
+        "isagentready": {
+          "status": "fail",
+          "message": "The home page does not link to developer documentation (/docs, /developers or /api).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.developer-docs-link",
+          "checkIds": [
+            "ia.developer-docs-link"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "pricing-page",
+      "title": "Pricing has its own page",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped because the site shows no pricing link and no pricing page at /pricing.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.pricing-page",
+          "checkIds": [
+            "ia.pricing-page"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "ai-catalog",
+      "title": "An AI catalog is published",
+      "category": "discovery",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://agenticresourcediscovery.org/",
+        "https://github.com/Agent-Card/ai-catalog"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "ARD capability manifest found with 5 agentic resources",
+          "link": null,
+          "checkIds": [
+            "ard"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "warn",
+          "message": "Validated an AI Catalog at https://www.andrewconnell.com/.well-known/ai-catalog.json, but its homepage head or HTTP Link advertisement is missing.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.ai-catalog",
+          "checkIds": [
+            "ia.ai-catalog"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "agent-skills-index",
+      "title": "Agent Skills are listed in an index",
+      "category": "discovery",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://github.com/cloudflare/agent-skills-discovery-rfc",
+        "https://agentskills.io/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "Agent Skills index not found",
+          "link": null,
+          "checkIds": [
+            "agentSkills"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 2,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "fail",
+          "message": "No Agent Skills index found at /.well-known/agent-skills/index.json or /.well-known/skills/index.json.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.agent-skills-index",
+          "checkIds": [
+            "ia.agent-skills-index"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "dns-aid",
+      "title": "DNS records announce agent endpoints",
+      "category": "discovery",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://datatracker.ietf.org/doc/draft-mozleywilliams-dawn-dnsaid/",
+        "https://www.rfc-editor.org/rfc/rfc9460"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "DNS for AI Discovery (DNS-AID) discovery record found at _index._agents.andrewconnell.com",
+          "link": null,
+          "checkIds": [
+            "dnsAid"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "pass",
+          "message": "Found DNS-AID SVCB/HTTPS records for _index._agents.andrewconnell.com, _mcp._agents.andrewconnell.com.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.dns-aid",
+          "checkIds": [
+            "ia.dns-aid"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "https",
+      "title": "The site uses HTTPS",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9110"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Site is served over HTTPS with a valid SSL certificate.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.https",
+          "checkIds": [
+            "ia.https"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "bot-http-access",
+      "title": "Bots get a normal response",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Page returned HTTP 200 - accessible to bots.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.bot-accessibility",
+          "checkIds": [
+            "ia.bot-accessibility"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "ai-crawlers-allowed",
+      "title": "robots.txt allows AI crawlers",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9309"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "fail",
+          "message": "Some AI crawlers are disallowed at the root: Amazonbot. Full access: ChatGPT-User, Claude-User, PerplexityBot, Claude-SearchBot, OAI-SearchBot, *, Perplexity-User.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.ai-crawler-directives",
+          "checkIds": [
+            "ia.ai-crawler-directives"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "no-login-wall",
+      "title": "Pages open without signing in",
+      "category": "access",
+      "severity": "high",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "All 10 pages are publicly accessible",
+          "link": "https://agentdocsspec.com/spec/web/authentication/#auth-gate-detection",
+          "checkIds": [
+            "auth-gate-detection"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "login-wall-alternative",
+      "title": "Gated content has another way in",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "skip",
+          "message": "All docs pages are publicly accessible; no alternative access paths needed",
+          "link": "https://agentdocsspec.com/spec/web/authentication/#auth-alternative-access",
+          "checkIds": [
+            "auth-alternative-access"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "no-bot-interference",
+      "title": "Repeated requests are not blocked",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "No bot-protection interference observed across 199 requests",
+          "link": "https://agentdocsspec.com/spec/web/authentication/#bot-protection-interference",
+          "checkIds": [
+            "bot-protection-interference"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "indexing-allowed",
+      "title": "Pages allow indexing and snippets",
+      "category": "access",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Directives found: index. No restrictive directives detected.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.meta-robots",
+          "checkIds": [
+            "ia.meta-robots"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "missing-pages-return-404",
+      "title": "Missing pages return an error status",
+      "category": "access",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9110"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "A randomized unknown path (https://www.andrewconnell.com/isagentready-missing-xcIJ1Gm8EbU5ziNQ) returned HTTP 404, so agents can tell missing resources apart from real pages.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.soft-404",
+          "checkIds": [
+            "ia.soft-404"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "afdocs": {
+          "status": "pass",
+          "message": "All 10 pages return proper error codes for bad URLs",
+          "link": "https://agentdocsspec.com/spec/web/url-stability/#http-status-codes",
+          "checkIds": [
+            "http-status-codes"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "redirects-are-simple",
+      "title": "A moved page answers with a simple redirect",
+      "category": "access",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9110",
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "No redirects detected across 10 pages",
+          "link": "https://agentdocsspec.com/spec/web/url-stability/#redirect-behavior",
+          "checkIds": [
+            "redirect-behavior"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "cache-headers",
+      "title": "Cache headers let updates through",
+      "category": "access",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9111",
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "All 11 endpoints have appropriate cache headers",
+          "link": "https://agentdocsspec.com/spec/web/observability/#cache-header-hygiene",
+          "checkIds": [
+            "cache-header-hygiene"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "ai-crawler-rules",
+      "title": "robots.txt names AI crawlers",
+      "category": "access",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9309"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "Found rules for AI bots: gptbot, chatgpt-user, oai-searchbot, google-extended, ccbot, anthropic-ai, claude-web, bytespider, perplexitybot, cohere-ai, applebot-extended, amazonbot, meta-externalagent, facebookbot, omgilibot, diffbot, claudebot, claude-searchbot, claude-user, perplexity-user, amzn-searchbot, amzn-user, omgili",
+          "link": null,
+          "checkIds": [
+            "robotsTxtAiRules"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "server-rendered-content",
+      "title": "Content does not depend on scripts",
+      "category": "content",
+      "severity": "high",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Body contains 6942 characters of visible text (server-side rendered).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.server-rendered-content",
+          "checkIds": [
+            "ia.server-rendered-content"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "afdocs": {
+          "status": "pass",
+          "message": "All 10 pages contain server-rendered content",
+          "link": "https://agentdocsspec.com/spec/web/page-size/#rendering-strategy",
+          "checkIds": [
+            "rendering-strategy"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "markdown-negotiation",
+      "title": "Pages are served as markdown on request",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9110"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "Site supports Markdown for Agents",
+          "link": null,
+          "checkIds": [
+            "markdownNegotiation"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "pass",
+          "message": "The page advertises a verified same-origin Markdown mirror at https://www.andrewconnell.com/index.md.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.markdown-negotiation",
+          "checkIds": [
+            "ia.markdown-negotiation"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "afdocs": {
+          "status": "pass",
+          "message": "10/10 pages support content negotiation (100%)",
+          "link": "https://agentdocsspec.com/spec/web/markdown-availability/#content-negotiation",
+          "checkIds": [
+            "content-negotiation"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "markdown-urls",
+      "title": "Pages have a markdown address",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://llmstxt.org/",
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "10/10 pages support .md URLs (100%)",
+          "link": "https://agentdocsspec.com/spec/web/markdown-availability/#markdown-url-support",
+          "checkIds": [
+            "markdown-url-support"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "markdown-parity",
+      "title": "Markdown and HTML say the same thing",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "fail",
+          "message": "1 of 10 pages have substantive content differences between markdown and HTML (avg 7% missing)",
+          "link": "https://agentdocsspec.com/spec/web/observability/#markdown-content-parity",
+          "checkIds": [
+            "markdown-content-parity"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 1,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "markdown-complete",
+      "title": "Markdown arrives in one piece",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "All 10 markdown pages deliver complete content in one fetch (no pagination detected)",
+          "link": "https://agentdocsspec.com/spec/web/page-size/#single-fetch-completeness",
+          "checkIds": [
+            "single-fetch-completeness"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "markdown-size",
+      "title": "Markdown pages are a readable size",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "All 10 pages under 50K chars (median 18K, max 31K)",
+          "link": "https://agentdocsspec.com/spec/web/page-size/#page-size-markdown",
+          "checkIds": [
+            "page-size-markdown"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "html-text-size",
+      "title": "HTML pages hold a readable amount of text",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "warn",
+          "message": "2 of 10 pages convert to 50K–100K chars (max 287K HTML → 62K markdown (74% boilerplate))",
+          "link": "https://agentdocsspec.com/spec/web/page-size/#page-size-html",
+          "checkIds": [
+            "page-size-html"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "html-download-size",
+      "title": "HTML pages are small to download",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "All 10 pages serve under 1MB (median 101KB served → 27KB content (~4:1))",
+          "link": "https://agentdocsspec.com/spec/web/page-size/#page-size-transfer",
+          "checkIds": [
+            "page-size-transfer"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "content-starts-early",
+      "title": "Content starts near the top",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "Content starts within first 10% on all 10 pages (median 0%)",
+          "link": "https://agentdocsspec.com/spec/web/page-size/#content-start-position",
+          "checkIds": [
+            "content-start-position"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "bulk-data-kept-out",
+      "title": "Bulk data does not swamp a page",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "No bulk data elements detected across 10 pages",
+          "link": "https://agentdocsspec.com/spec/web/content-structure/#embedded-data-serialization",
+          "checkIds": [
+            "embedded-data-serialization"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "tabbed-content-size",
+      "title": "Tabbed content stays small when expanded",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "No tabbed content detected across 10 pages",
+          "link": "https://agentdocsspec.com/spec/web/content-structure/#tabbed-content-serialization",
+          "checkIds": [
+            "tabbed-content-serialization"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "tabbed-content-headings",
+      "title": "Headings inside tabs name their variant",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "No tabbed content found; header quality check not applicable",
+          "link": "https://agentdocsspec.com/spec/web/content-structure/#section-header-quality",
+          "checkIds": [
+            "section-header-quality"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "markdown-links-portable",
+      "title": "Links in markdown are absolute",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "warn",
+          "message": "6 of 10 markdown pages carry links that lose their target once the base URL is gone (root-relative links (6))",
+          "link": "https://agentdocsspec.com/spec/web/content-structure/#markdown-link-portability",
+          "checkIds": [
+            "markdown-link-portability"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "warn"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "warn"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "markdown-code-fences",
+      "title": "Code fences in markdown are closed",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://spec.commonmark.org/",
+        "https://agentdocsspec.com/spec/web/"
+      ],
+      "cells": {
+        "afdocs": {
+          "status": "pass",
+          "message": "All 12 code fences properly closed across 11 pages",
+          "link": "https://agentdocsspec.com/spec/web/content-structure/#markdown-code-fence-validity",
+          "checkIds": [
+            "markdown-code-fence-validity"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/projects/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/videos/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/talks/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 10,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "document-title",
+      "title": "Pages have a descriptive title",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Descriptive page title found: \"Andrew Connell | 23-Year Microsoft MVP & Agentic Engineer\" (57 chars).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.document-title",
+          "checkIds": [
+            "ia.document-title"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "heading-order",
+      "title": "Headings follow a clear order",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "warn",
+          "message": "A heading level is skipped in the document order (for example, <h1> followed by <h3>).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.heading-hierarchy",
+          "checkIds": [
+            "ia.heading-hierarchy"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "semantic-landmarks",
+      "title": "Page regions use semantic elements",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+        "https://www.w3.org/TR/wai-aria-1.2/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "3 landmark types (complementary, contentinfo, main) with useful ARIA attributes (aria-label, aria-hidden).",
+          "link": null,
+          "checkIds": [
+            "ia.semantic-structure"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "page-language",
+      "title": "The page language is declared",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Valid language attribute found: lang=\"en\".",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.lang-attribute",
+          "checkIds": [
+            "ia.lang-attribute"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "image-alt-text",
+      "title": "Images have a text alternative",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "All 5 images have alt attributes.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.image-alt",
+          "checkIds": [
+            "ia.image-alt"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "link-text",
+      "title": "Link text says where the link goes",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "All 50 sampled links have descriptive text.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.link-text",
+          "checkIds": [
+            "ia.link-text"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "aria-hidden-use",
+      "title": "aria-hidden does not hide live controls",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/TR/wai-aria-1.2/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "aria-hidden=\"true\" used correctly - no focusable elements hidden and not on <body>.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.aria-hidden",
+          "checkIds": [
+            "ia.aria-hidden"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "structured-data-valid",
+      "title": "Structured data is valid",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/TR/json-ld11/",
+        "https://schema.org/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "All JSON-LD blocks pass structural validation. No issues detected.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.schema-validation",
+          "checkIds": [
+            "ia.schema-validation"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "structured-data-page-type",
+      "title": "Structured data describes the main content",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "No editorial, product, local-business, or service page surface was established, so a primary content schema is not applicable.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.high-value-schema",
+          "checkIds": [
+            "ia.high-value-schema"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "structured-data-linked",
+      "title": "Structured data entities refer to each other",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/TR/json-ld11/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Found 4 entity/entities with @id. 6 cross-reference(s) detected between entities.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.entity-linking",
+          "checkIds": [
+            "ia.entity-linking"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "faq-structured-data",
+      "title": "Visible FAQs have FAQPage markup",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/FAQPage"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "FAQPage schema is not applicable because no visible FAQ content was found.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.faq-schema",
+          "checkIds": [
+            "ia.faq-schema"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "content-dates",
+      "title": "Editorial pages state their dates",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://schema.org/dateModified"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "fail",
+          "message": "This editorial page has no valid modification or publication date.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.content-freshness",
+          "checkIds": [
+            "ia.content-freshness"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "docs-pages-structured",
+      "title": "Documentation pages are structured text",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped because the scan found no developer docs link (4.24).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.docs-answer",
+          "checkIds": [
+            "ia.docs-answer"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "agent-task-access",
+      "title": "Agents can do tasks through an interface",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "warn",
+      "flag": null,
+      "references": [],
+      "cells": {
+        "isagentready": {
+          "status": "warn",
+          "message": "Task-interface coverage is incomplete or unknown (surfaces: mcp, auth, MCP protocol: false, documented CLI: false).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.agent-task-access",
+          "checkIds": [
+            "ia.agent-task-access"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "openapi-published",
+      "title": "An OpenAPI document is published",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://spec.openapis.org/oas/latest.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "No OpenAPI or Swagger documentation found.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.openapi",
+          "checkIds": [
+            "ia.openapi"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "openapi-detail",
+      "title": "OpenAPI operations are described in full",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://spec.openapis.org/oas/latest.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - prerequisite check not met.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.openapi-quality",
+          "checkIds": [
+            "ia.openapi-quality"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "openapi-works",
+      "title": "The API behaves as its OpenAPI document says",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://spec.openapis.org/oas/latest.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - prerequisite check not met.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.openapi-live",
+          "checkIds": [
+            "ia.openapi-live"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "api-errors",
+      "title": "API errors are structured",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9457"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - prerequisite check not met.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.api-errors",
+          "checkIds": [
+            "ia.api-errors"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "oauth-server-metadata",
+      "title": "OAuth server metadata is published",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8414",
+        "https://openid.net/specs/openid-connect-discovery-1_0.html"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "No OAuth/OIDC discovery metadata found",
+          "link": null,
+          "checkIds": [
+            "oauthDiscovery"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 2,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "oauth-protected-resource",
+      "title": "The protected-resource document names the right resource",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9728"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "No OAuth Protected Resource Metadata found",
+          "link": null,
+          "checkIds": [
+            "oauthProtectedResource"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 2,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "oauth-chain-complete",
+      "title": "OAuth metadata is complete enough to sign in",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9728",
+        "https://www.rfc-editor.org/rfc/rfc8414",
+        "https://www.rfc-editor.org/rfc/rfc7636"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "warn",
+          "message": "The site publishes part of the auth metadata that an agent needs, but not a complete OAuth chain with PKCE S256 and scopes.",
+          "link": null,
+          "checkIds": [
+            "ia.agent-auth-metadata"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "mcp-server-responds",
+      "title": "The MCP server answers",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://modelcontextprotocol.io/specification"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "warn",
+          "message": "The MCP server at https://www.andrewconnell.com/mcp refused the request without credentials (HTTP 401), so the scanner could not verify it. No tools were called.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.mcp-live",
+          "checkIds": [
+            "ia.mcp-live"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "form-labels",
+      "title": "Form fields have labels",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "All 1 form inputs have associated labels.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.form-labels",
+          "checkIds": [
+            "ia.form-labels"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "form-autocomplete",
+      "title": "Form fields declare their purpose",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "fail",
+          "message": "0/1 applicable form inputs have autocomplete attributes (1 missing).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.form-autocomplete",
+          "checkIds": [
+            "ia.form-autocomplete"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "button-names",
+      "title": "Buttons have a name",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "All 1 buttons have accessible names.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.button-names",
+          "checkIds": [
+            "ia.button-names"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "keyboard-access",
+      "title": "Controls work from the keyboard",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "125 interactive elements with proper keyboard accessibility.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.keyboard-navigation",
+          "checkIds": [
+            "ia.keyboard-navigation"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "widget-state",
+      "title": "Interactive widgets expose their state",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/TR/wai-aria-1.2/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "No dynamic widgets or live update regions detected in server HTML.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.widget-state",
+          "checkIds": [
+            "ia.widget-state"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "sdk-or-cli",
+      "title": "An SDK or command-line tool is offered",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [],
+      "cells": {
+        "isagentready": {
+          "status": "fail",
+          "message": "No package registry link, install command or SDK or CLI entry was found.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.sdk-cli",
+          "checkIds": [
+            "ia.sdk-cli"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "mcp-server-card",
+      "title": "MCP servers have a published card",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2127-mcp-server-cards.md"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "MCP Server Card found at /.well-known/mcp/server-card.json",
+          "link": null,
+          "checkIds": [
+            "mcpServerCard"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "warn",
+          "message": "The site publishes its MCP server card at the legacy location https://www.andrewconnell.com/.well-known/mcp/server-card.json.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.mcp-discovery",
+          "checkIds": [
+            "ia.mcp-discovery"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "mcp-server-card-complete",
+      "title": "The MCP server card is complete",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2127-mcp-server-cards.md"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "warn",
+          "message": "Checked MCP discovery document at https://www.andrewconnell.com/.well-known/mcp/server-card.json. Issues: missing auth metadata.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.mcp-server-card",
+          "checkIds": [
+            "ia.mcp-server-card"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "mcp-apps",
+      "title": "MCP tools link their app views",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://github.com/modelcontextprotocol/ext-apps"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped because the live MCP check did not verify an endpoint.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.mcp-apps",
+          "checkIds": [
+            "ia.mcp-apps"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "api-rate-limits",
+      "title": "API responses state their rate limits",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - prerequisite check not met.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.api-rate-limits",
+          "checkIds": [
+            "ia.api-rate-limits"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "a2a-agent-card",
+      "title": "A2A clients can find the agent card",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://a2a-protocol.org/latest/specification/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "A2A Agent Card not found",
+          "link": null,
+          "checkIds": [
+            "a2aAgentCard"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 2,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "fail",
+          "message": "No A2A Agent Card found at /.well-known/agent-card.json or /.well-known/agent.json.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.a2a-agent-card",
+          "checkIds": [
+            "ia.a2a-agent-card"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "auth-md",
+      "title": "auth.md explains agent registration",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://workos.com/auth-md"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "auth.md exists but agent_auth metadata was not found",
+          "link": null,
+          "checkIds": [
+            "authMd"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 2,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "agent-search",
+      "title": "Agents can search the site",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "No Search for Agents endpoint found",
+          "link": null,
+          "checkIds": [
+            "searchForAgents"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 2,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "nlweb-ask",
+      "title": "An NLWeb ask endpoint is offered",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://github.com/nlweb-ai/NLWeb"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "No NLWeb ask endpoint answered at /ask and no MCP ask tool.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.nlweb-ask",
+          "checkIds": [
+            "ia.nlweb-ask"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "personal-agent-protocol",
+      "title": "Personal agents get a discovery file",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://personalagentprotocol.org/docs/1.0/spec"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "Personal Agent Protocol manifest not found",
+          "link": null,
+          "checkIds": [
+            "personalAgentProtocol"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 2,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "webmcp-tools",
+      "title": "The page offers WebMCP tools",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://webmachinelearning.github.io/webmcp/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "fail",
+          "message": "No WebMCP tools detected on page load",
+          "link": null,
+          "checkIds": [
+            "webMcp"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "fail"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "fail"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 2,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "fail",
+          "message": "No WebMCP signals found.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.webmcp-declarative",
+          "checkIds": [
+            "ia.webmcp-declarative"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "webmcp-coverage",
+      "title": "WebMCP covers the main forms",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://webmachinelearning.github.io/webmcp/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "The page has no WebMCP signal, so WebMCP surface coverage does not apply.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.interactive-surface-coverage",
+          "checkIds": [
+            "ia.interactive-surface-coverage"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "webmcp-form-descriptions",
+      "title": "WebMCP forms are well described",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://webmachinelearning.github.io/webmcp/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - prerequisite check not met.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.webmcp-form-quality",
+          "checkIds": [
+            "ia.webmcp-form-quality"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "webmcp-safe-submit",
+      "title": "Sensitive WebMCP forms wait for the user",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://webmachinelearning.github.io/webmcp/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "The page has no WebMCP signal, so the auto-submit risk does not apply.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.auto-submit-risk",
+          "checkIds": [
+            "ia.auto-submit-risk"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "webmcp-tool-safety",
+      "title": "WebMCP tool definitions are safe to expose",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://webmachinelearning.github.io/webmcp/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - no tool definitions found.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.tool-definition-security",
+          "checkIds": [
+            "ia.tool-definition-security"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "agent-checkout",
+      "title": "Checkout accepts agent payments",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.agenticcommerce.dev/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped because the site shows no commerce surface.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.agent-checkout",
+          "checkIds": [
+            "ia.agent-checkout"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "acp",
+      "title": "ACP support is announced",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.agenticcommerce.dev/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "skip",
+          "message": "ACP discovery document not found (not a commerce site)",
+          "link": null,
+          "checkIds": [
+            "acp"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "skip"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "skip"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.acp-manifest",
+          "checkIds": [
+            "ia.acp-manifest"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "ucp",
+      "title": "A UCP profile is published",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://ucp.dev/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "skip",
+          "message": "UCP profile not found (not a commerce site)",
+          "link": null,
+          "checkIds": [
+            "ucp"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "skip"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "skip"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.ucp",
+          "checkIds": [
+            "ia.ucp"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "x402",
+      "title": "x402 payments are supported",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.x402.org/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "skip",
+          "message": "x402 payment protocol not detected (not a commerce site)",
+          "link": null,
+          "checkIds": [
+            "x402"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "skip"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "skip"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.x402",
+          "checkIds": [
+            "ia.x402"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "mpp",
+      "title": "MPP payment terms are published",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://mpp.dev/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "skip",
+          "message": "MPP payment discovery not detected (not a commerce site)",
+          "link": null,
+          "checkIds": [
+            "mpp"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "skip"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "skip"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.mpp",
+          "checkIds": [
+            "ia.mpp"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "ap2",
+      "title": "AP2 support is announced",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://ap2-protocol.org/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "skip",
+          "message": "AP2 not detected (no A2A Agent Card) (not a commerce site)",
+          "link": null,
+          "checkIds": [
+            "ap2"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "skip"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "skip"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        },
+        "isagentready": {
+          "status": "skip",
+          "message": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.ap2",
+          "checkIds": [
+            "ia.ap2"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "hsts",
+      "title": "HSTS is enabled",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "warn",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc6797"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "warn",
+          "message": "HSTS active with max-age=31536000. If you serve content on subdomains, consider adding includeSubDomains.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.hsts",
+          "checkIds": [
+            "ia.hsts"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "content-security-policy",
+      "title": "A Content-Security-Policy is set",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/TR/CSP3/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Content-Security-Policy header is set with meaningful directives.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.csp",
+          "checkIds": [
+            "ia.csp"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "nosniff",
+      "title": "Content type sniffing is turned off",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://fetch.spec.whatwg.org/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "X-Content-Type-Options is set to 'nosniff'.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.x-content-type-options",
+          "checkIds": [
+            "ia.x-content-type-options"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "frame-protection",
+      "title": "The site controls who may frame its pages",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/TR/CSP3/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "CSP frame-ancestors directive is set.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.frame-protection",
+          "checkIds": [
+            "ia.frame-protection"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "referrer-policy",
+      "title": "A Referrer-Policy is set",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "fail",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/TR/referrer-policy/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "fail",
+          "message": "Referrer-Policy header is not set.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.referrer-policy",
+          "checkIds": [
+            "ia.referrer-policy"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "cors-policy",
+      "title": "The API states which origins may call it",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://fetch.spec.whatwg.org/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "CORS was not assessed because no verified cross-origin API probe was available.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.cors",
+          "checkIds": [
+            "ia.cors"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "site-identity",
+      "title": "Structured data identifies the site",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://schema.org/WebSite",
+        "https://schema.org/Organization"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "Found WebSite with required properties (name, url).",
+          "link": null,
+          "checkIds": [
+            "ia.site-identity-schema"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "trust-pages",
+      "title": "The site says who is behind it",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [],
+      "cells": {
+        "isagentready": {
+          "status": "pass",
+          "message": "About, contact and privacy pages are reachable with substantive content.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.trust-pages",
+          "checkIds": [
+            "ia.trust-pages"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "author-attribution",
+      "title": "Editorial pages name their author",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/author"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "Author attribution is evaluated only for editorial pages.",
+          "link": "https://isagentready.com/en/methodology/checkpoints/ia.author-attribution",
+          "checkIds": [
+            "ia.author-attribution"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "training-crawler-policy",
+      "title": "robots.txt states a policy for training crawlers",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9309"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "exposure status: found",
+          "link": null,
+          "checkIds": [
+            "te.2"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "content-signals",
+      "title": "robots.txt states how content may be used",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "pass",
+      "flag": null,
+      "references": [
+        "https://contentsignals.org/",
+        "https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "pass",
+          "message": "Content Signals found in robots.txt",
+          "link": null,
+          "checkIds": [
+            "contentSignals"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "pass"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "pass"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "content-usage",
+      "title": "Content-Usage preferences are stated",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "exposure status: partial",
+          "link": null,
+          "checkIds": [
+            "te.6"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "shared-training-token",
+      "title": "robots.txt uses the shared training token",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "exposure status: not_found",
+          "link": null,
+          "checkIds": [
+            "te.7"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "tdmrep",
+      "title": "A TDMRep declaration is published",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240510/"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "exposure status: not_found",
+          "link": null,
+          "checkIds": [
+            "te.3"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "ai-txt",
+      "title": "An ai.txt policy is published",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://site.spawning.ai/spawning-ai-txt"
+      ],
+      "cells": {
+        "isagentready": {
+          "status": "skip",
+          "message": "exposure status: not_found",
+          "link": null,
+          "checkIds": [
+            "te.4"
+          ],
+          "pages": [],
+          "testedPages": 0,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    },
+    {
+      "ruleId": "web-bot-auth",
+      "title": "Bots the site runs can be verified",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/"
+      ],
+      "cells": {
+        "isitagentready": {
+          "status": "skip",
+          "message": "Web Bot Auth directory not found (informational only)",
+          "link": null,
+          "checkIds": [
+            "webBotAuth"
+          ],
+          "pages": [
+            {
+              "url": "https://www.andrewconnell.com/",
+              "status": "skip"
+            },
+            {
+              "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+              "status": "skip"
+            }
+          ],
+          "testedPages": 2,
+          "failingPages": 0,
+          "mixed": false
+        }
+      }
+    }
+  ],
+  "unmapped": [],
+  "raw": {}
+}

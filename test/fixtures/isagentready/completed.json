@@ -1,0 +1,827 @@
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "domain": "andrewconnell.com",
+  "status": "completed",
+  "overall_score": 74,
+  "letter_grade": "C",
+  "methodology_version": "2027-01",
+  "categories": [
+    {
+      "category": "agent_protocols",
+      "label": "Agent Protocols",
+      "score": 34,
+      "max_score": 150,
+      "checkpoints": [
+        {
+          "id": "4.1",
+          "name": "WebMCP Declarative API",
+          "status": "fail",
+          "score": 0,
+          "max_score": 25,
+          "details": "No WebMCP signals found.",
+          "applicable": true,
+          "checkpoint_id": "ia.webmcp-declarative",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.webmcp-declarative"
+        },
+        {
+          "id": "4.10",
+          "name": "API Catalog (RFC 9727)",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "Found valid API Catalog at https://www.andrewconnell.com/.well-known/api-catalog with linkset entries containing service-desc, service-doc, or status link relations.",
+          "applicable": true,
+          "checkpoint_id": "ia.api-catalog",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.api-catalog"
+        },
+        {
+          "id": "4.11",
+          "name": "Agent Skills index",
+          "status": "fail",
+          "score": 0,
+          "max_score": 10,
+          "details": "No Agent Skills index found at /.well-known/agent-skills/index.json or /.well-known/skills/index.json.",
+          "applicable": true,
+          "checkpoint_id": "ia.agent-skills-index",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.agent-skills-index"
+        },
+        {
+          "id": "4.12",
+          "name": "x402 payments",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "applicable": false,
+          "checkpoint_id": "ia.x402",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.x402"
+        },
+        {
+          "id": "4.13",
+          "name": "MPP (x-payment-info)",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "applicable": false,
+          "checkpoint_id": "ia.mpp",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.mpp"
+        },
+        {
+          "id": "4.14",
+          "name": "UCP (.well-known/ucp)",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "applicable": false,
+          "checkpoint_id": "ia.ucp",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.ucp"
+        },
+        {
+          "id": "4.15",
+          "name": "ACP (.well-known/acp.json)",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "applicable": false,
+          "checkpoint_id": "ia.acp-manifest",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.acp-manifest"
+        },
+        {
+          "id": "4.16",
+          "name": "AP2 (A2A payments capability)",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - no commerce signals detected (no schema:Offer or schema:Product).",
+          "applicable": false,
+          "checkpoint_id": "ia.ap2",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.ap2"
+        },
+        {
+          "id": "4.17",
+          "name": "OpenAPI actionability quality",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - prerequisite check not met.",
+          "applicable": false,
+          "checkpoint_id": "ia.openapi-quality",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.openapi-quality"
+        },
+        {
+          "id": "4.18",
+          "name": "MCP server card quality",
+          "status": "partial",
+          "score": 12,
+          "max_score": 15,
+          "details": "Checked MCP discovery document at https://www.andrewconnell.com/.well-known/mcp/server-card.json. Issues: missing auth metadata.",
+          "applicable": true,
+          "checkpoint_id": "ia.mcp-server-card",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.mcp-server-card"
+        },
+        {
+          "id": "4.19",
+          "name": "Live OpenAPI verification",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - prerequisite check not met.",
+          "applicable": false,
+          "checkpoint_id": "ia.openapi-live",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.openapi-live"
+        },
+        {
+          "id": "4.20",
+          "name": "Live MCP verification",
+          "status": "partial",
+          "score": 0,
+          "max_score": 10,
+          "details": "The MCP server at https://www.andrewconnell.com/mcp refused the request without credentials (HTTP 401), so the scanner could not verify it. No tools were called.",
+          "applicable": true,
+          "checkpoint_id": "ia.mcp-live",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.mcp-live"
+        },
+        {
+          "id": "4.21",
+          "name": "AI Catalog",
+          "status": "partial",
+          "score": 5,
+          "max_score": 10,
+          "details": "Validated an AI Catalog at https://www.andrewconnell.com/.well-known/ai-catalog.json, but its homepage head or HTTP Link advertisement is missing.",
+          "applicable": true,
+          "checkpoint_id": "ia.ai-catalog",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.ai-catalog"
+        },
+        {
+          "id": "4.22",
+          "name": "API error responses",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - prerequisite check not met.",
+          "applicable": false,
+          "checkpoint_id": "ia.api-errors",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.api-errors"
+        },
+        {
+          "id": "4.23",
+          "name": "API rate-limit headers",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - prerequisite check not met.",
+          "applicable": false,
+          "checkpoint_id": "ia.api-rate-limits",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.api-rate-limits"
+        },
+        {
+          "id": "4.24",
+          "name": "Developer docs discoverability",
+          "status": "fail",
+          "score": 0,
+          "max_score": 5,
+          "details": "The home page does not link to developer documentation (/docs, /developers or /api).",
+          "applicable": true,
+          "checkpoint_id": "ia.developer-docs-link",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.developer-docs-link"
+        },
+        {
+          "id": "4.25",
+          "name": "MCP Apps UI resources",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped because the live MCP check did not verify an endpoint.",
+          "applicable": false,
+          "checkpoint_id": "ia.mcp-apps",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.mcp-apps"
+        },
+        {
+          "id": "4.26",
+          "name": "NLWeb ask endpoint",
+          "status": "fail",
+          "score": 0,
+          "max_score": 0,
+          "details": "No NLWeb ask endpoint answered at /ask and no MCP ask tool.",
+          "applicable": false,
+          "checkpoint_id": "ia.nlweb-ask",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.nlweb-ask"
+        },
+        {
+          "id": "4.27",
+          "name": "Agent checkout",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped because the site shows no commerce surface.",
+          "applicable": false,
+          "checkpoint_id": "ia.agent-checkout",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.agent-checkout"
+        },
+        {
+          "id": "4.28",
+          "name": "SDKs and CLI",
+          "status": "fail",
+          "score": 0,
+          "max_score": 5,
+          "details": "No package registry link, install command or SDK or CLI entry was found.",
+          "applicable": true,
+          "checkpoint_id": "ia.sdk-cli",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.sdk-cli"
+        },
+        {
+          "id": "4.29",
+          "name": "Agent task access",
+          "status": "partial",
+          "score": 2,
+          "max_score": 5,
+          "details": "Task-interface coverage is incomplete or unknown (surfaces: mcp, auth, MCP protocol: false, documented CLI: false).",
+          "applicable": true,
+          "checkpoint_id": "ia.agent-task-access",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.agent-task-access"
+        },
+        {
+          "id": "4.3",
+          "name": "A2A Agent Card",
+          "status": "fail",
+          "score": 0,
+          "max_score": 25,
+          "details": "No A2A Agent Card found at /.well-known/agent-card.json or /.well-known/agent.json.",
+          "applicable": true,
+          "checkpoint_id": "ia.a2a-agent-card",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.a2a-agent-card"
+        },
+        {
+          "id": "4.30",
+          "name": "Docs pages that answer",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped because the scan found no developer docs link (4.24).",
+          "applicable": false,
+          "checkpoint_id": "ia.docs-answer",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.docs-answer"
+        },
+        {
+          "id": "4.4",
+          "name": "MCP Discovery",
+          "status": "partial",
+          "score": 5,
+          "max_score": 10,
+          "details": "The site publishes its MCP server card at the legacy location https://www.andrewconnell.com/.well-known/mcp/server-card.json.",
+          "applicable": true,
+          "checkpoint_id": "ia.mcp-discovery",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.mcp-discovery"
+        },
+        {
+          "id": "4.5",
+          "name": "OpenAPI / API documentation",
+          "status": "fail",
+          "score": 0,
+          "max_score": 20,
+          "details": "No OpenAPI or Swagger documentation found.",
+          "applicable": false,
+          "checkpoint_id": "ia.openapi",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.openapi"
+        },
+        {
+          "id": "4.7",
+          "name": "Declarative Form Quality",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - prerequisite check not met.",
+          "applicable": false,
+          "checkpoint_id": "ia.webmcp-form-quality",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.webmcp-form-quality"
+        },
+        {
+          "id": "4.9",
+          "name": "Interactive Surface Coverage",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "The page has no WebMCP signal, so WebMCP surface coverage does not apply.",
+          "applicable": false,
+          "checkpoint_id": "ia.interactive-surface-coverage",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.interactive-surface-coverage"
+        }
+      ]
+    },
+    {
+      "category": "discovery",
+      "label": "AI Content Discovery",
+      "score": 120,
+      "max_score": 150,
+      "checkpoints": [
+        {
+          "id": "1.1",
+          "name": "robots.txt present",
+          "status": "pass",
+          "score": 15,
+          "max_score": 15,
+          "details": "Valid robots.txt found at https://www.andrewconnell.com/robots.txt.",
+          "applicable": true,
+          "checkpoint_id": "ia.robots-txt",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.robots-txt"
+        },
+        {
+          "id": "1.13",
+          "name": "Soft-404 hygiene",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "A randomized unknown path (https://www.andrewconnell.com/isagentready-missing-xcIJ1Gm8EbU5ziNQ) returned HTTP 404, so agents can tell missing resources apart from real pages.",
+          "applicable": true,
+          "checkpoint_id": "ia.soft-404",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.soft-404"
+        },
+        {
+          "id": "1.14",
+          "name": "DNS-AID agent records",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "Found DNS-AID SVCB/HTTPS records for _index._agents.andrewconnell.com, _mcp._agents.andrewconnell.com.",
+          "applicable": true,
+          "checkpoint_id": "ia.dns-aid",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.dns-aid"
+        },
+        {
+          "id": "1.15",
+          "name": "First-party pricing page",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped because the site shows no pricing link and no pricing page at /pricing.",
+          "applicable": false,
+          "checkpoint_id": "ia.pricing-page",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.pricing-page"
+        },
+        {
+          "id": "1.2",
+          "name": "AI crawler directives",
+          "status": "fail",
+          "score": 0,
+          "max_score": 20,
+          "details": "Some AI crawlers are disallowed at the root: Amazonbot. Full access: ChatGPT-User, Claude-User, PerplexityBot, Claude-SearchBot, OAI-SearchBot, *, Perplexity-User.",
+          "applicable": true,
+          "checkpoint_id": "ia.ai-crawler-directives",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.ai-crawler-directives"
+        },
+        {
+          "id": "1.3",
+          "name": "XML Sitemap",
+          "status": "pass",
+          "score": 15,
+          "max_score": 15,
+          "details": "Valid XML sitemap found at https://www.andrewconnell.com/sitemap.xml and referenced from robots.txt.",
+          "applicable": true,
+          "checkpoint_id": "ia.xml-sitemap",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.xml-sitemap"
+        },
+        {
+          "id": "1.4",
+          "name": "llms.txt",
+          "status": "pass",
+          "score": 15,
+          "max_score": 15,
+          "details": "Valid llms.txt found at https://www.andrewconnell.com/llms.txt with companion at https://www.andrewconnell.com/llms-full.txt.",
+          "applicable": true,
+          "checkpoint_id": "ia.llms-txt",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.llms-txt"
+        },
+        {
+          "id": "1.5",
+          "name": "Meta robots / X-Robots-Tag",
+          "status": "pass",
+          "score": 15,
+          "max_score": 15,
+          "details": "Directives found: index. No restrictive directives detected.",
+          "applicable": true,
+          "checkpoint_id": "ia.meta-robots",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.meta-robots"
+        },
+        {
+          "id": "1.6",
+          "name": "Editorial freshness",
+          "status": "fail",
+          "score": 0,
+          "max_score": 10,
+          "details": "This editorial page has no valid modification or publication date.",
+          "applicable": true,
+          "checkpoint_id": "ia.content-freshness",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.content-freshness"
+        },
+        {
+          "id": "1.7",
+          "name": "Content negotiation (text/markdown)",
+          "status": "pass",
+          "score": 15,
+          "max_score": 15,
+          "details": "The page advertises a verified same-origin Markdown mirror at https://www.andrewconnell.com/index.md.",
+          "applicable": true,
+          "checkpoint_id": "ia.markdown-negotiation",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.markdown-negotiation"
+        },
+        {
+          "id": "1.8",
+          "name": "HTTP bot accessibility",
+          "status": "pass",
+          "score": 15,
+          "max_score": 15,
+          "details": "Page returned HTTP 200 - accessible to bots.",
+          "applicable": true,
+          "checkpoint_id": "ia.bot-accessibility",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.bot-accessibility"
+        },
+        {
+          "id": "1.9",
+          "name": "Discovery resource links",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "Visited content links to a verified discovery resource.",
+          "applicable": true,
+          "checkpoint_id": "ia.link-headers",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.link-headers"
+        }
+      ]
+    },
+    {
+      "category": "security",
+      "label": "Security & Trust",
+      "score": 52,
+      "max_score": 67,
+      "checkpoints": [
+        {
+          "id": "5.1",
+          "name": "HTTPS",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "Site is served over HTTPS with a valid SSL certificate.",
+          "applicable": true,
+          "checkpoint_id": "ia.https",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.https"
+        },
+        {
+          "id": "5.10",
+          "name": "Tool Definition Security",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Skipped - no tool definitions found.",
+          "applicable": false,
+          "checkpoint_id": "ia.tool-definition-security",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.tool-definition-security"
+        },
+        {
+          "id": "5.11",
+          "name": "Auto-submit Risk Assessment",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "The page has no WebMCP signal, so the auto-submit risk does not apply.",
+          "applicable": false,
+          "checkpoint_id": "ia.auto-submit-risk",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.auto-submit-risk"
+        },
+        {
+          "id": "5.3",
+          "name": "HSTS header",
+          "status": "partial",
+          "score": 16,
+          "max_score": 20,
+          "details": "HSTS active with max-age=31536000. If you serve content on subdomains, consider adding includeSubDomains.",
+          "applicable": true,
+          "checkpoint_id": "ia.hsts",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.hsts"
+        },
+        {
+          "id": "5.4",
+          "name": "Content-Security-Policy",
+          "status": "pass",
+          "score": 15,
+          "max_score": 15,
+          "details": "Content-Security-Policy header is set with meaningful directives.",
+          "applicable": true,
+          "checkpoint_id": "ia.csp",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.csp"
+        },
+        {
+          "id": "5.5",
+          "name": "X-Content-Type-Options",
+          "status": "pass",
+          "score": 5,
+          "max_score": 5,
+          "details": "X-Content-Type-Options is set to 'nosniff'.",
+          "applicable": true,
+          "checkpoint_id": "ia.x-content-type-options",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.x-content-type-options"
+        },
+        {
+          "id": "5.6",
+          "name": "Frame protection",
+          "status": "pass",
+          "score": 5,
+          "max_score": 5,
+          "details": "CSP frame-ancestors directive is set.",
+          "applicable": true,
+          "checkpoint_id": "ia.frame-protection",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.frame-protection"
+        },
+        {
+          "id": "5.7",
+          "name": "CORS configuration",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "CORS was not assessed because no verified cross-origin API probe was available.",
+          "applicable": false,
+          "checkpoint_id": "ia.cors",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.cors"
+        },
+        {
+          "id": "5.9",
+          "name": "Referrer-Policy",
+          "status": "fail",
+          "score": 0,
+          "max_score": 10,
+          "details": "Referrer-Policy header is not set.",
+          "applicable": true,
+          "checkpoint_id": "ia.referrer-policy",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.referrer-policy"
+        },
+        {
+          "id": "ia.agent-auth-metadata",
+          "name": "Agent auth metadata",
+          "status": "partial",
+          "score": 1,
+          "max_score": 2,
+          "details": "The site publishes part of the auth metadata that an agent needs, but not a complete OAuth chain with PKCE S256 and scopes.",
+          "applicable": true
+        }
+      ]
+    },
+    {
+      "category": "semantics",
+      "label": "Content & Semantics",
+      "score": 220,
+      "max_score": 240,
+      "checkpoints": [
+        {
+          "id": "3.1",
+          "name": "Server-side rendered content",
+          "status": "pass",
+          "score": 20,
+          "max_score": 20,
+          "details": "Body contains 6942 characters of visible text (server-side rendered).",
+          "applicable": true,
+          "checkpoint_id": "ia.server-rendered-content",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.server-rendered-content"
+        },
+        {
+          "id": "3.10",
+          "name": "Form field autocomplete",
+          "status": "fail",
+          "score": 0,
+          "max_score": 10,
+          "details": "0/1 applicable form inputs have autocomplete attributes (1 missing).",
+          "applicable": true,
+          "checkpoint_id": "ia.form-autocomplete",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.form-autocomplete"
+        },
+        {
+          "id": "3.11",
+          "name": "Keyboard navigability",
+          "status": "pass",
+          "score": 5,
+          "max_score": 5,
+          "details": "125 interactive elements with proper keyboard accessibility.",
+          "applicable": true,
+          "checkpoint_id": "ia.keyboard-navigation",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.keyboard-navigation"
+        },
+        {
+          "id": "3.12",
+          "name": "Document title",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "Descriptive page title found: \"Andrew Connell | 23-Year Microsoft MVP & Agentic Engineer\" (57 chars).",
+          "applicable": true,
+          "checkpoint_id": "ia.document-title",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.document-title"
+        },
+        {
+          "id": "3.13",
+          "name": "Button accessible names",
+          "status": "pass",
+          "score": 5,
+          "max_score": 5,
+          "details": "All 1 buttons have accessible names.",
+          "applicable": true,
+          "checkpoint_id": "ia.button-names",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.button-names"
+        },
+        {
+          "id": "3.14",
+          "name": "aria-hidden misuse",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "aria-hidden=\"true\" used correctly - no focusable elements hidden and not on <body>.",
+          "applicable": true,
+          "checkpoint_id": "ia.aria-hidden",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.aria-hidden"
+        },
+        {
+          "id": "3.15",
+          "name": "Dynamic widget state",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "No dynamic widgets or live update regions detected in server HTML.",
+          "applicable": false,
+          "checkpoint_id": "ia.widget-state",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.widget-state"
+        },
+        {
+          "id": "3.2",
+          "name": "Heading hierarchy",
+          "status": "partial",
+          "score": 10,
+          "max_score": 20,
+          "details": "A heading level is skipped in the document order (for example, <h1> followed by <h3>).",
+          "applicable": true,
+          "checkpoint_id": "ia.heading-hierarchy",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.heading-hierarchy"
+        },
+        {
+          "id": "3.5",
+          "name": "Image alt text",
+          "status": "pass",
+          "score": 15,
+          "max_score": 15,
+          "details": "All 5 images have alt attributes.",
+          "applicable": true,
+          "checkpoint_id": "ia.image-alt",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.image-alt"
+        },
+        {
+          "id": "3.6",
+          "name": "Language attribute",
+          "status": "pass",
+          "score": 5,
+          "max_score": 5,
+          "details": "Valid language attribute found: lang=\"en\".",
+          "applicable": true,
+          "checkpoint_id": "ia.lang-attribute",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.lang-attribute"
+        },
+        {
+          "id": "3.7",
+          "name": "Descriptive link texts",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "All 50 sampled links have descriptive text.",
+          "applicable": true,
+          "checkpoint_id": "ia.link-text",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.link-text"
+        },
+        {
+          "id": "3.9",
+          "name": "Form label coverage",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "All 1 form inputs have associated labels.",
+          "applicable": true,
+          "checkpoint_id": "ia.form-labels",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.form-labels"
+        },
+        {
+          "id": "ia.semantic-structure",
+          "name": "Semantic structure and landmarks",
+          "status": "pass",
+          "score": 120,
+          "max_score": 120,
+          "details": "3 landmark types (complementary, contentinfo, main) with useful ARIA attributes (aria-label, aria-hidden).",
+          "applicable": true
+        }
+      ]
+    },
+    {
+      "category": "structured_data",
+      "label": "AI Search Signals",
+      "score": 32,
+      "max_score": 32,
+      "checkpoints": [
+        {
+          "id": "2.3",
+          "name": "Primary page schema",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "No editorial, product, local-business, or service page surface was established, so a primary content schema is not applicable.",
+          "applicable": false,
+          "checkpoint_id": "ia.high-value-schema",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.high-value-schema"
+        },
+        {
+          "id": "2.4",
+          "name": "Entity linking (@id)",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "Found 4 entity/entities with @id. 6 cross-reference(s) detected between entities.",
+          "applicable": true,
+          "checkpoint_id": "ia.entity-linking",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.entity-linking"
+        },
+        {
+          "id": "2.6",
+          "name": "Schema validation",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "All JSON-LD blocks pass structural validation. No issues detected.",
+          "applicable": true,
+          "checkpoint_id": "ia.schema-validation",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.schema-validation"
+        },
+        {
+          "id": "2.7",
+          "name": "FAQPage schema",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "FAQPage schema is not applicable because no visible FAQ content was found.",
+          "applicable": false,
+          "checkpoint_id": "ia.faq-schema",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.faq-schema"
+        },
+        {
+          "id": "2.8",
+          "name": "Author attribution",
+          "status": "skip",
+          "score": 0,
+          "max_score": 0,
+          "details": "Author attribution is evaluated only for editorial pages.",
+          "applicable": false,
+          "checkpoint_id": "ia.author-attribution",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.author-attribution"
+        },
+        {
+          "id": "2.9",
+          "name": "Trust anchor pages",
+          "status": "pass",
+          "score": 10,
+          "max_score": 10,
+          "details": "About, contact and privacy pages are reachable with substantive content.",
+          "applicable": true,
+          "checkpoint_id": "ia.trust-pages",
+          "detail_url": "https://isagentready.com/en/methodology/checkpoints/ia.trust-pages"
+        },
+        {
+          "id": "ia.site-identity-schema",
+          "name": "Site identity in JSON-LD",
+          "status": "pass",
+          "score": 2,
+          "max_score": 2,
+          "details": "Found WebSite with required properties (name, url).",
+          "applicable": true
+        }
+      ]
+    }
+  ],
+  "training_exposure": {
+    "checks": [
+      {
+        "id": "te.2",
+        "status": "found"
+      },
+      {
+        "id": "te.3",
+        "status": "not_found"
+      },
+      {
+        "id": "te.4",
+        "status": "not_found"
+      },
+      {
+        "id": "te.6",
+        "status": "partial"
+      },
+      {
+        "id": "te.7",
+        "status": "not_found"
+      }
+    ]
+  }
+}

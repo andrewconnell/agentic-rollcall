@@ -1,0 +1,277 @@
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { loadCatalog } from '../src/catalog.ts';
+import type { Options } from '../src/inputs.ts';
+import { finish, liveEnv, run, TOOL } from '../src/run.ts';
+import { renderBadge } from '../src/render/badge.ts';
+import { renderJson } from '../src/render/json.ts';
+import { renderFailingPages, renderScorecard } from '../src/render/scorecard.ts';
+import type { ScannerId, ScannerRun } from '../src/types.ts';
+import { available, stub, stubEnv, stubs, tracked } from './stubs.ts';
+
+const OPTIONS: Options = {
+  urls: ['https://a.test/', 'https://a.test/b'],
+  scanners: ['isitagentready', 'isagentready', 'afdocs'],
+  failOn: 'none',
+  outputDir: 'out',
+  afdocsConfig: null,
+};
+
+describe('run', () => {
+  it('calls only the selected adapters', async () => {
+    const { adapters, called } = tracked();
+
+    const { report } = await run({ ...OPTIONS, scanners: ['afdocs'] }, stubEnv({ adapters }));
+
+    expect(called).toEqual(['afdocs']);
+    expect(report.scanners.map((s) => s.scanner)).toEqual(['afdocs']);
+  });
+
+  it('starts every adapter before any of them resolves', async () => {
+    const started: ScannerId[] = [];
+    const finish: Array<() => void> = [];
+    const held = (id: ScannerId) => stub(id, (input) => new Promise<ScannerRun>((resolve) => {
+      expect(input).toEqual({ urls: OPTIONS.urls, afdocsConfig: null });
+      started.push(id);
+      finish.push(() => resolve(available(id)));
+    }));
+    const adapters = stubs({
+      isitagentready: held('isitagentready'),
+      isagentready: held('isagentready'),
+      afdocs: held('afdocs'),
+    });
+
+    const done = run(OPTIONS, stubEnv({ adapters }));
+    expect(started).toEqual(OPTIONS.scanners);
+    for (const resolve of finish) resolve();
+
+    expect((await done).report.scanners.every((s) => s.available)).toBe(true);
+  });
+
+  it('says where the URLs are sent before any scan starts', async () => {
+    const lines: string[] = [];
+    const adapters = stubs({
+      isitagentready: stub('isitagentready', async () => {
+        lines.push('ran');
+        return available('isitagentready');
+      }),
+    });
+
+    await run(OPTIONS, stubEnv({ adapters }, (line) => lines.push(line)));
+
+    expect(lines).toEqual([
+      'isitagentready: sending 2 URLs to isitagentready.com',
+      'isagentready: sending the first URL to isagentready.com, which scans its site',
+      'ran',
+    ]);
+  });
+
+  it('counts one URL in the singular', async () => {
+    const lines: string[] = [];
+    await run(
+      { ...OPTIONS, urls: ['https://a.test/'], scanners: ['isitagentready'] },
+      stubEnv({}, (line) => lines.push(line)),
+    );
+    expect(lines).toEqual(['isitagentready: sending 1 URL to isitagentready.com']);
+  });
+
+  it.each([[new Error('boom'), 'boom'], ['plain', 'plain']])(
+    'records an adapter that throws %s as unavailable',
+    async (thrown, reason) => {
+      const lines: string[] = [];
+      const adapters = stubs({ isagentready: stub('isagentready', async () => { throw thrown; }) });
+
+      const { report } = await run(OPTIONS, stubEnv({ adapters }, (line) => lines.push(line)));
+
+      expect(report.scanners.map((s) => [s.available, s.reason]))
+        .toEqual([[true, null], [false, reason], [true, null]]);
+      expect(lines).toContain(`isagentready: scan failed: ${reason}`);
+    },
+  );
+
+  it('writes the four files with what the renderers give', async () => {
+    const written = new Map<string, string>();
+    const env = stubEnv({ writeFile: async (path, data) => { written.set(path, data); } });
+
+    const { report, scorecard, files } = await run(OPTIONS, env);
+
+    expect(files).toEqual({
+      json: join('out', 'report.json'),
+      scorecard: join('out', 'scorecard.md'),
+      badge: join('out', 'badge.svg'),
+      failingPages: join('out', 'failing-pages.md'),
+    });
+    expect(scorecard).toBe(renderScorecard(report, {
+      detail: {
+        isitagentready: 'detail of {"from":"isitagentready"}',
+        isagentready: 'detail of {"from":"isagentready"}',
+        afdocs: 'detail of {"from":"afdocs"}',
+      },
+      failingPagesCap: 10,
+      rules: loadCatalog().rules,
+    }));
+    expect(Object.fromEntries(written)).toEqual({
+      [files.json]: renderJson(report),
+      [files.scorecard]: scorecard,
+      [files.badge]: renderBadge(report),
+      [files.failingPages]: renderFailingPages(report),
+    });
+  });
+
+  it.each<['none' | 'fail', 0 | 1]>([['fail', 1], ['none', 0]])(
+    'with a failing rule and fail-on %s exits %s',
+    async (failOn, exitCode) => {
+      const adapters = stubs({ afdocs: stub('afdocs', async () => available('afdocs', 'fail')) });
+      const result = await run({ ...OPTIONS, failOn }, stubEnv({ adapters }));
+      expect(result.report.tally.fail).toBeGreaterThan(0);
+      expect(result.exitCode).toBe(exitCode);
+    },
+  );
+
+  it('tells a scanner section which URL is the primary one', async () => {
+    const seen: unknown[] = [];
+    const adapters = stubs({
+      afdocs: { ...stub('afdocs'), renderDetail: (...args) => { seen.push(args); return ''; } },
+    });
+    await run(OPTIONS, stubEnv({ adapters }));
+    expect(seen).toEqual([[{ from: 'afdocs' }, 'https://a.test/']]);
+  });
+
+  it('gives the goal of a failing rule, from the catalog', async () => {
+    const adapters = stubs({ afdocs: stub('afdocs', async () => available('afdocs', 'fail')) });
+    const { report, scorecard } = await run(OPTIONS, stubEnv({ adapters }));
+    const failing = report.rows.find((row) => row.verdict === 'fail')!;
+    const { description } = loadCatalog().rules.find((rule) => rule.id === failing.ruleId)!;
+
+    expect(scorecard).toContain(`**Failing: ${failing.title}**`);
+    expect(scorecard).toContain(`  - Goal: ${description}\n`);
+  });
+
+  it('does not fail when every scanner is unavailable', async () => {
+    const down = (id: ScannerId) => stub(id, async () => ({ scanner: id, available: false, reason: 'down' }));
+    const adapters = stubs({
+      isitagentready: down('isitagentready'),
+      isagentready: down('isagentready'),
+      afdocs: down('afdocs'),
+    });
+    expect((await run({ ...OPTIONS, failOn: 'fail' }, stubEnv({ adapters }))).exitCode).toBe(0);
+  });
+});
+
+describe('run: deadlines', () => {
+  function timers() {
+    const started: Array<{ ms: number; expire: () => void; cancelled: boolean }> = [];
+    const startTimer = (ms: number, expire: () => void) => {
+      const timer = { ms, expire, cancelled: false };
+      started.push(timer);
+      return () => { timer.cancelled = true; };
+    };
+    return { started, startTimer };
+  }
+
+  it.each<[ScannerId, number]>([['isitagentready', 10], ['isagentready', 10], ['afdocs', 45]])(
+    'records %s as unavailable after %i minutes and reports the others',
+    async (hung, minutes) => {
+      const { started, startTimer } = timers();
+      const lines: string[] = [];
+      const adapters = stubs({ [hung]: stub(hung, () => new Promise<ScannerRun>(() => {})) });
+      const written: string[] = [];
+
+      const done = run(OPTIONS, stubEnv(
+        { adapters, startTimer, writeFile: async (path) => { written.push(path); } },
+        (line) => lines.push(line),
+      ));
+      await new Promise((resolve) => setImmediate(resolve));
+      const timer = started[OPTIONS.scanners.indexOf(hung)]!;
+      expect(timer).toMatchObject({ ms: minutes * 60_000, cancelled: false });
+      timer.expire();
+      const { report, exitCode } = await done;
+
+      const reason = `no result within the ${minutes} minute limit`;
+      expect(report.scanners.map((s) => [s.scanner, s.reason]))
+        .toEqual(OPTIONS.scanners.map((id) => [id, id === hung ? reason : null]));
+      expect(lines).toContain(`${hung}: scan failed: ${reason}`);
+      expect(exitCode).toBe(0);
+      expect(written).toHaveLength(4);
+      expect(started.map((t) => t.cancelled)).toEqual([true, true, true]);
+    },
+  );
+
+  it('cancels the timer of an adapter that throws at once', async () => {
+    const { started, startTimer } = timers();
+    const adapters = stubs({ afdocs: stub('afdocs', () => { throw new Error('now'); }) });
+    await run({ ...OPTIONS, scanners: ['afdocs'] }, stubEnv({ adapters, startTimer }));
+    expect(started.map((t) => t.cancelled)).toEqual([true]);
+  });
+});
+
+describe('run: detail', () => {
+  it.each<unknown>([new Error('odd data'), 'odd data'])(
+    'writes the files without the section of an adapter whose renderDetail throws %s',
+    async (thrown) => {
+      const lines: string[] = [];
+      const adapters = stubs({
+        isagentready: { ...stub('isagentready'), renderDetail: () => { throw thrown; } },
+      });
+      const written: string[] = [];
+
+      const { scorecard } = await run(OPTIONS, stubEnv(
+        { adapters, writeFile: async (path) => { written.push(path); } },
+        (line) => lines.push(line),
+      ));
+
+      expect(written).toHaveLength(4);
+      expect(scorecard).not.toContain('### isagentready detail');
+      expect(scorecard).toContain('### afdocs detail');
+      expect(lines).toContain('isagentready: detail not rendered: odd data');
+    },
+  );
+});
+
+describe('finish', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('sets the exit code, and exits after a grace period only if something still runs', () => {
+    vi.useFakeTimers();
+    const exit = vi.fn<() => never>();
+    const proc = { exitCode: undefined as number | undefined, exit };
+
+    finish(1, proc);
+
+    expect(proc.exitCode).toBe(1);
+    vi.advanceTimersByTime(4999);
+    expect(exit).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(exit).toHaveBeenCalledOnce();
+  });
+});
+
+describe('liveEnv', () => {
+  it('has the real adapters and writes files, making their folder', async () => {
+    const lines: string[] = [];
+    const env = liveEnv((line) => lines.push(line));
+
+    expect(Object.entries(env.adapters).map(([key, a]) => [key, a.id]))
+      .toEqual([['isitagentready', 'isitagentready'], ['isagentready', 'isagentready'], ['afdocs', 'afdocs']]);
+    expect(env.tool).toBe(TOOL);
+    expect(env.deps.fetch).toBe(globalThis.fetch);
+    await env.deps.sleep(0);
+    env.deps.log('line');
+    let fired = 0;
+    env.deps.startTimer(0, () => { fired += 1; })();
+    await new Promise<void>((resolve) => env.deps.startTimer(1, resolve));
+    expect(fired).toBe(0);
+    expect(lines).toEqual(['line']);
+
+    const folder = await mkdtemp(join(tmpdir(), 'rollcall-'));
+    try {
+      const path = join(folder, 'a', 'b.txt');
+      await env.writeFile(path, 'data');
+      expect(await readFile(path, 'utf8')).toBe('data');
+    } finally {
+      await rm(folder, { recursive: true });
+    }
+  });
+});

@@ -1,0 +1,116 @@
+// The rule catalog: which check ids in each scanner mean the same thing.
+// parseCatalog narrows unknown data by hand and reports every problem at
+// once, so one edit to catalog/rules.json fixes them all.
+import rules from '../catalog/rules.json' with { type: 'json' };
+import { SCANNER_IDS, type Catalog, type CatalogRule, type ScannerId } from './types.ts';
+
+const RULE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const SEVERITIES = ['high', 'medium', 'low'];
+const SCOPES = ['site', 'page'];
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === 'string' && value !== '';
+}
+
+function isTextList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every(isText);
+}
+
+function isHttpsUrl(value: string): boolean {
+  return URL.parse(value)?.protocol === 'https:';
+}
+
+function checkProblems(checks: unknown): string[] {
+  if (!isObject(checks)) return ['checks must be an object'];
+  const problems: string[] = [];
+  let count = 0;
+  for (const [scanner, ids] of Object.entries(checks)) {
+    if (!SCANNER_IDS.includes(scanner as ScannerId)) {
+      problems.push(`checks has unknown scanner '${scanner}'`);
+    } else if (!isTextList(ids)) {
+      problems.push(`checks.${scanner} must be a list of check ids`);
+    } else {
+      count += ids.length;
+    }
+  }
+  if (problems.length === 0 && count === 0) problems.push('checks has no check ids');
+  return problems;
+}
+
+function ruleProblems(rule: Record<string, unknown>, categories: string[]): string[] {
+  const problems: string[] = [];
+  if (!isText(rule.title)) problems.push('title must be a non-empty string');
+  if (!isText(rule.description)) problems.push('description must be a non-empty string');
+  if (!categories.includes(rule.category as string)) {
+    problems.push('category must be one of categories');
+  }
+  if (!SEVERITIES.includes(rule.severity as string)) {
+    problems.push(`severity must be one of ${SEVERITIES.join(', ')}`);
+  }
+  if (!SCOPES.includes(rule.scope as string)) {
+    problems.push(`scope must be one of ${SCOPES.join(', ')}`);
+  }
+  if (!isTextList(rule.references) || !rule.references.every(isHttpsUrl)) {
+    problems.push('references must be a list of https URLs');
+  }
+  return [...problems, ...checkProblems(rule.checks)];
+}
+
+export function parseCatalog(data: unknown): Catalog {
+  if (!isObject(data)) throw new Error('catalog must be an object');
+  const problems: string[] = [];
+  if (!Number.isInteger(data.version)) problems.push('version must be an integer');
+  const categories = isTextList(data.categories) ? data.categories : [];
+  if (!isTextList(data.categories)) problems.push('categories must be a list of names');
+  if (!Array.isArray(data.rules)) problems.push('rules must be a list');
+
+  const ids = new Set<string>();
+  const owners = new Map<string, string>(); // "scanner checkId" -> rule id
+  const entries: unknown[] = Array.isArray(data.rules) ? data.rules : [];
+  for (const [index, rule] of entries.entries()) {
+    if (!isObject(rule)) {
+      problems.push(`rules[${index}] must be an object`);
+      continue;
+    }
+    const { id, checks } = rule;
+    if (!isText(id) || !RULE_ID.test(id)) {
+      problems.push(`rules[${index}]: id must be lower-case words joined by hyphens`);
+      continue;
+    }
+    if (ids.has(id)) problems.push(`rule '${id}': id is used by more than one rule`);
+    ids.add(id);
+    problems.push(...ruleProblems(rule, categories).map((p) => `rule '${id}': ${p}`));
+
+    for (const scanner of SCANNER_IDS) {
+      const mapped = isObject(checks) ? checks[scanner] : undefined;
+      for (const checkId of isTextList(mapped) ? mapped : []) {
+        const key = `${scanner} ${checkId}`;
+        const owner = owners.get(key);
+        if (owner === undefined) {
+          owners.set(key, id);
+        } else {
+          problems.push(`${scanner} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
+        }
+      }
+    }
+  }
+
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  return data as unknown as Catalog;
+}
+
+export function loadCatalog(): Catalog {
+  return parseCatalog(rules);
+}
+
+export function ruleFor(
+  catalog: Catalog,
+  scanner: ScannerId,
+  checkId: string,
+): CatalogRule | undefined {
+  return catalog.rules.find((rule) => rule.checks[scanner]?.includes(checkId));
+}

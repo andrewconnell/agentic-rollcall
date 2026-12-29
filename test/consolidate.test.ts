@@ -1,0 +1,454 @@
+import { describe, expect, it } from 'vitest';
+import { parseCatalog } from '../src/catalog.ts';
+import { catalogDrift, consolidate, reportDrift, sameUrl } from '../src/consolidate.ts';
+import type { CheckResult, PageStatus, Report, ScannerId, ScannerRun, Status } from '../src/types.ts';
+
+function rule(id: string, category: string, scope: string, checks: Record<string, string[]>) {
+  return {
+    id, title: `${id} title`, description: `${id} description`, category, scope,
+    severity: 'medium', references: [`https://example.com/${id}`], checks,
+  };
+}
+
+// 'llms-txt' is listed first but its category comes second; afdocs has no
+// robots.txt check.
+const catalog = parseCatalog({
+  version: 1,
+  categories: ['discovery', 'content'],
+  rules: [
+    rule('llms-txt', 'content', 'page', {
+      isitagentready: ['llmsTxt'], isagentready: ['llms-txt'], afdocs: ['llms-exists', 'llms-valid'],
+    }),
+    rule('robots-txt', 'discovery', 'site', {
+      isitagentready: ['robotsTxt'], isagentready: ['robots-txt'],
+    }),
+    rule('markdown', 'content', 'page', {
+      isitagentready: ['markdown'], afdocs: ['markdown-negotiation'],
+    }),
+  ],
+});
+
+function check(
+  scanner: ScannerId, checkId: string, status: Status, pages: PageStatus[] = [],
+): CheckResult {
+  return { scanner, checkId, status, message: `${checkId} ${status}`, link: null, pages };
+}
+
+function available(scanner: ScannerId, ...checks: CheckResult[]): ScannerRun {
+  return {
+    scanner, available: true, scope: 'site', headline: null, checks, raw: { from: scanner },
+  };
+}
+
+// one run per scanner, each answering for llms-txt
+function llms(a: Status, b: Status, c: Status): ScannerRun[] {
+  return [
+    available('isitagentready', check('isitagentready', 'llmsTxt', a)),
+    available('isagentready', check('isagentready', 'llms-txt', b)),
+    available('afdocs', check('afdocs', 'llms-exists', c)),
+  ];
+}
+
+function report(runs: ScannerRun[], urls = ['https://x.test/']) {
+  return consolidate({
+    catalog, runs, urls,
+    tool: { name: 'agentic-rollcall', version: '1.2.3' },
+    now: new Date('2026-01-02T03:04:05.000Z'),
+  });
+}
+
+function row(runs: ScannerRun[], id = 'llms-txt', urls?: string[]) {
+  const found = report(runs, urls).rows.find((r) => r.ruleId === id);
+  if (found === undefined) throw new Error(`no row ${id}`);
+  return found;
+}
+
+describe('consolidate: verdicts and flags', () => {
+  it.each<[Status, Status, Status, string, string | null]>([
+    ['pass', 'pass', 'pass', 'pass', null],
+    ['pass', 'fail', 'skip', 'fail', 'disagreement'],
+    ['pass', 'warn', 'skip', 'warn', null],
+    ['pass', 'skip', 'skip', 'pass', null],
+    ['pass', 'error', 'skip', 'pass', null],
+    ['warn', 'fail', 'skip', 'fail', null],
+    ['skip', 'error', 'skip', 'skip', null],
+  ])('%s + %s + %s -> %s, flag %s', (a, b, c, verdict, flag) => {
+    expect(row(llms(a, b, c))).toMatchObject({ verdict, flag });
+  });
+
+  it('does not count a skip row as applicable', () => {
+    const { tally } = report(llms('skip', 'error', 'skip'));
+    expect(tally).toEqual({ pass: 0, warn: 0, fail: 0, skip: 3, applicable: 0 });
+  });
+
+  const scoped = [
+    available('isitagentready', check('isitagentready', 'markdown', 'pass')),
+    available('afdocs', check('afdocs', 'markdown-negotiation', 'fail', [
+      { url: 'https://x.test/a/', status: 'fail' },
+      { url: 'https://x.test/b/', status: 'fail' },
+    ])),
+  ];
+
+  it('flags a scope difference when the failing pages were not listed', () => {
+    expect(row(scoped, 'markdown').flag).toBe('scope-difference');
+  });
+
+  it('takes a site-level pass as an answer for the primary URL only', () => {
+    expect(row(scoped, 'markdown', ['https://x.test/', 'https://x.test/a']).flag)
+      .toBe('scope-difference');
+    expect(row(scoped, 'markdown', ['https://x.test/a', 'https://x.test/']).flag)
+      .toBe('disagreement');
+  });
+
+  const urls = ['https://x.test/', 'https://x.test/a'];
+  // isitagentready judged both URLs, with these answers
+  const perUrl = (primary: Status, secondary: Status, worst: Status): ScannerRun => available(
+    'isitagentready',
+    check('isitagentready', 'llmsTxt', worst, [
+      { url: urls[0]!, status: primary }, { url: urls[1]!, status: secondary },
+    ]),
+  );
+  const sitePass = available('isagentready', check('isagentready', 'llms-txt', 'pass'));
+  const afdocsFails = (url: string): ScannerRun => available(
+    'afdocs', check('afdocs', 'llms-exists', 'fail', [{ url, status: 'fail' }]),
+  );
+
+  it.each<[string, ScannerRun[], string | null]>([
+    ['only a secondary URL fails beside a site-level pass',
+      [perUrl('pass', 'fail', 'fail'), sitePass], 'scope-difference'],
+    ['the primary URL fails beside a site-level pass',
+      [perUrl('fail', 'pass', 'fail'), sitePass], 'disagreement'],
+    ['a URL fails that another scanner passed',
+      [perUrl('pass', 'pass', 'pass'), afdocsFails('https://x.test/a/')], 'disagreement'],
+    ['only one of two passing scanners judged the page that fails',
+      [perUrl('pass', 'pass', 'pass'), sitePass, afdocsFails('https://x.test/a')], 'disagreement'],
+    ['two scanners fail pages the passing one did not judge',
+      [perUrl('pass', 'fail', 'fail'), sitePass, afdocsFails('https://x.test/c')],
+      'scope-difference'],
+    ['a passed page sits in a failing cell and no scanner passes',
+      [perUrl('pass', 'fail', 'fail'), afdocsFails('https://x.test/')], null],
+  ])('when %s', (_name, runs, flag) => {
+    expect(row(runs, 'llms-txt', urls).flag).toBe(flag);
+  });
+
+  // afdocs passes a check on a threshold, so some pages may still fail
+  const afdocsPasses = available('afdocs', check('afdocs', 'llms-exists', 'pass', [
+    { url: 'https://x.test/a', status: 'fail' }, { url: 'https://x.test/b', status: 'pass' },
+  ]));
+  const failsAt = (url: string): ScannerRun => available(
+    'isitagentready', check('isitagentready', 'llmsTxt', 'fail', [{ url, status: 'fail' }]),
+  );
+
+  it('passes a rule whose passing cell has failing pages, and still counts them', () => {
+    expect(row([afdocsPasses])).toMatchObject({
+      verdict: 'pass', flag: null,
+      cells: { afdocs: { status: 'pass', failingPages: 1, testedPages: 2 } },
+    });
+  });
+
+  it.each<[string, ScannerRun, string]>([
+    ['on the page it failed too', failsAt('https://x.test/a/'), 'scope-difference'],
+    ['on a page it passed', failsAt('https://x.test/b'), 'disagreement'],
+    ['and names no page',
+      available('isagentready', check('isagentready', 'llms-txt', 'fail')), 'disagreement'],
+  ])('beside a pass with failing pages, when another scanner fails %s', (_name, run, flag) => {
+    expect(row([run, afdocsPasses])).toMatchObject({ verdict: 'fail', flag });
+  });
+
+  it('flags a disagreement when a failing cell has pages but none failing', () => {
+    const runs = [
+      available('isitagentready', check('isitagentready', 'markdown', 'pass')),
+      available('afdocs', check('afdocs', 'markdown-negotiation', 'fail', [
+        { url: 'https://x.test/a', status: 'pass' },
+      ])),
+    ];
+    expect(row(runs, 'markdown').flag).toBe('disagreement');
+  });
+
+  it('flags a disagreement when any one of two failing cells is one', () => {
+    const runs = [
+      available('isitagentready', check('isitagentready', 'llmsTxt', 'pass')),
+      available('isagentready', check('isagentready', 'llms-txt', 'fail')),
+      available('afdocs', check('afdocs', 'llms-exists', 'fail', [
+        { url: 'https://x.test/a', status: 'fail' },
+      ])),
+    ];
+    expect(row(runs).flag).toBe('disagreement');
+  });
+});
+
+describe('consolidate: cells', () => {
+  it('takes the worst of one scanner\'s mapped checks', () => {
+    const runs = [available(
+      'afdocs',
+      check('afdocs', 'llms-exists', 'pass', [
+        { url: 'https://x.test/a', status: 'pass' },
+        { url: 'https://x.test/b', status: 'fail' },
+      ]),
+      { ...check('afdocs', 'llms-valid', 'fail', [
+        { url: 'https://x.test/a', status: 'fail' },
+        { url: 'https://x.test/b', status: 'pass' },
+        { url: 'https://x.test/c', status: 'pass' },
+      ]), link: 'https://example.com/valid' },
+    )];
+    expect(row(runs).cells).toEqual({
+      afdocs: {
+        status: 'fail',
+        message: 'llms-valid fail',
+        link: 'https://example.com/valid',
+        checkIds: ['llms-exists', 'llms-valid'],
+        pages: [
+          { url: 'https://x.test/a', status: 'fail' },
+          { url: 'https://x.test/b', status: 'fail' },
+          { url: 'https://x.test/c', status: 'pass' },
+        ],
+        testedPages: 3,
+        failingPages: 2,
+        mixed: false, // llms-txt is a page rule
+      },
+    });
+  });
+
+  it('counts a page once when two checks write its URL differently', () => {
+    const { afdocs } = row([available(
+      'afdocs',
+      check('afdocs', 'llms-exists', 'pass', [
+        { url: 'https://x.test/a', status: 'pass' }, { url: 'odd', status: 'pass' },
+      ]),
+      check('afdocs', 'llms-valid', 'fail', [
+        { url: 'https://X.test/a/#top', status: 'fail' },
+        { url: 'odd', status: 'warn' },
+        { url: 'other', status: 'pass' },
+      ]),
+    )]).cells;
+
+    expect(afdocs).toMatchObject({
+      pages: [
+        { url: 'https://x.test/a', status: 'fail' },
+        { url: 'odd', status: 'warn' },
+        { url: 'other', status: 'pass' },
+      ],
+      testedPages: 3,
+      failingPages: 1,
+    });
+  });
+
+  it('holds each check id once', () => {
+    const { afdocs } = row([available(
+      'afdocs',
+      check('afdocs', 'llms-exists', 'pass'),
+      check('afdocs', 'llms-valid', 'pass'),
+      check('afdocs', 'llms-exists', 'warn'),
+    )]).cells;
+
+    expect(afdocs?.checkIds).toEqual(['llms-exists', 'llms-valid']);
+  });
+
+  it('keeps the first of the worst checks, and merges a repeated unmapped one', () => {
+    const answers = (checkId: string): CheckResult[] => [
+      { ...check('afdocs', checkId, 'warn'), message: 'first' },
+      { ...check('afdocs', checkId, 'warn'), message: 'second' },
+      check('afdocs', checkId, 'pass'),
+    ];
+    const result = report([
+      available('afdocs', ...answers('llms-exists'), ...answers('brand-new')),
+    ]);
+    const merged = { status: 'warn', message: 'first' };
+    expect(result.rows[1]!.cells.afdocs).toMatchObject(merged);
+    expect(result.unmapped).toHaveLength(1);
+    expect(result.unmapped[0]!.cells.afdocs).toMatchObject(merged);
+  });
+
+  const pages: PageStatus[] = [
+    { url: 'https://x.test/a', status: 'pass' },
+    { url: 'https://x.test/b', status: 'fail' },
+  ];
+
+  it('marks a site rule with differing pages as mixed', () => {
+    const runs = [available('isitagentready', check('isitagentready', 'robotsTxt', 'fail', pages))];
+    expect(row(runs, 'robots-txt').cells.isitagentready).toMatchObject({
+      status: 'fail', mixed: true, testedPages: 2, failingPages: 1,
+    });
+  });
+
+  it('does not mark a site rule with agreeing pages or none as mixed', () => {
+    const runs = [
+      available('isitagentready', check('isitagentready', 'robotsTxt', 'pass', [pages[0]!])),
+      available('isagentready', check('isagentready', 'robots-txt', 'pass')),
+    ];
+    const { cells } = row(runs, 'robots-txt');
+    expect(cells.isitagentready).toMatchObject({ mixed: false, testedPages: 1 });
+    expect(cells.isagentready).toMatchObject({ mixed: false, testedPages: 0 });
+  });
+});
+
+describe('consolidate: the report', () => {
+  it('orders rows by category then catalog, with a row for a rule nothing ran', () => {
+    const result = report([]);
+    expect(result.rows.map((r) => r.ruleId)).toEqual(['robots-txt', 'llms-txt', 'markdown']);
+    expect(result.rows[0]).toEqual({
+      ruleId: 'robots-txt', title: 'robots-txt title', category: 'discovery',
+      severity: 'medium', scope: 'site', verdict: 'skip', flag: null,
+      references: ['https://example.com/robots-txt'], cells: {},
+    });
+  });
+
+  it('carries the header fields', () => {
+    const urls = ['https://x.test/', 'https://x.test/a'];
+    const headline = { kind: 'level', level: 2, name: 'Level two' } as const;
+    const result = report([
+      { scanner: 'afdocs', available: true, scope: 'page-list', headline, checks: [], raw: [1] },
+    ], urls);
+    expect(result).toMatchObject({
+      schemaVersion: 1,
+      tool: { name: 'agentic-rollcall', version: '1.2.3' },
+      generatedAt: '2026-01-02T03:04:05.000Z',
+      target: { primary: 'https://x.test/', urls },
+      scanners: [
+        { scanner: 'afdocs', available: true, reason: null, scope: 'page-list', headline },
+      ],
+      raw: { afdocs: [1] },
+    });
+  });
+
+  it("carries a scanner's own page count, and no field without one", () => {
+    const { scanners } = report([
+      { ...available('afdocs'), scopeCount: 50 } as ScannerRun, available('isagentready'),
+    ]);
+    expect(scanners[0]).toMatchObject({ scanner: 'afdocs', scopeCount: 50 });
+    expect(scanners[1]).not.toHaveProperty('scopeCount');
+    expect(scanners[1]).not.toHaveProperty('unanswered');
+  });
+
+  it('keeps the URLs that did not answer', () => {
+    const unanswered = [{ url: 'https://a.test/b', reason: 'HTTP 500' }];
+    const { scanners } = report([{ ...available('isitagentready'), unanswered } as ScannerRun]);
+    expect(scanners[0]).toMatchObject({ scanner: 'isitagentready', available: true, unanswered });
+  });
+
+  it('lists an unmapped check once, outside the rows and the tally', () => {
+    const result = report([
+      available(
+        'afdocs',
+        check('afdocs', 'beta', 'pass'),
+        check('afdocs', 'zeta', 'fail'),
+        check('afdocs', 'alpha', 'pass'),
+      ),
+      available(
+        'isitagentready',
+        check('isitagentready', 'new', 'skip', [{ url: 'https://x.test/a', status: 'skip' }]),
+      ),
+    ]);
+    expect(result.unmapped.map((r) => r.ruleId))
+      .toEqual(['isitagentready:new', 'afdocs:alpha', 'afdocs:beta', 'afdocs:zeta']);
+    expect(result.unmapped[3]).toEqual({
+      ruleId: 'afdocs:zeta', title: 'zeta', category: 'unmapped', severity: null, scope: null,
+      verdict: 'fail', flag: null, references: [],
+      cells: {
+        afdocs: {
+          status: 'fail', message: 'zeta fail', link: null, checkIds: ['zeta'],
+          pages: [], testedPages: 0, failingPages: 0, mixed: false,
+        },
+      },
+    });
+    expect(result.unmapped[0]!.verdict).toBe('skip');
+    expect(result.rows.map((r) => r.ruleId)).toEqual(['robots-txt', 'llms-txt', 'markdown']);
+    expect(result.tally).toEqual({ pass: 0, warn: 0, fail: 0, skip: 3, applicable: 0 });
+  });
+
+  it('reports an unavailable scanner with its reason and nothing else', () => {
+    const result = report([
+      { scanner: 'isagentready', available: false, reason: 'HTTP 503' },
+      available('isitagentready', check('isitagentready', 'llmsTxt', 'pass')),
+    ]);
+    expect(result.scanners).toEqual([
+      { scanner: 'isagentready', available: false, reason: 'HTTP 503', scope: null, headline: null },
+      { scanner: 'isitagentready', available: true, reason: null, scope: 'site', headline: null },
+    ]);
+    expect(result.rows.flatMap((r) => Object.keys(r.cells))).toEqual(['isitagentready']);
+    expect(Object.keys(result.raw)).toEqual(['isitagentready']);
+  });
+
+  it('tallies row verdicts', () => {
+    const { tally } = report([available(
+      'isitagentready',
+      check('isitagentready', 'llmsTxt', 'pass'),
+      check('isitagentready', 'robotsTxt', 'warn'),
+      check('isitagentready', 'markdown', 'fail'),
+      check('isitagentready', 'extra', 'fail'),
+    )]);
+    expect(tally).toEqual({ pass: 1, warn: 1, fail: 1, skip: 0, applicable: 3 });
+  });
+
+  it('throws when a scanner has two runs', () => {
+    expect(() => report([available('afdocs'), available('afdocs')]))
+      .toThrow("more than one run for scanner 'afdocs'");
+  });
+});
+
+describe('catalogDrift', () => {
+  it('lists unmapped checks, and stale ids of available scanners only', () => {
+    const runs: ScannerRun[] = [
+      available(
+        'afdocs',
+        check('afdocs', 'llms-exists', 'pass'),
+        check('afdocs', 'markdown-negotiation', 'pass'),
+        check('afdocs', 'brand-new', 'pass'),
+      ),
+      { scanner: 'isagentready', available: false, reason: 'down' },
+    ];
+    expect(catalogDrift(catalog, runs)).toEqual({
+      unmapped: [{ scanner: 'afdocs', checkId: 'brand-new' }],
+      stale: [{ scanner: 'afdocs', checkId: 'llms-valid', ruleId: 'llms-txt' }],
+    });
+  });
+});
+
+describe('reportDrift', () => {
+  const written = (runs: ScannerRun[]) => JSON.parse(JSON.stringify(report(runs))) as Report;
+
+  it('finds in a written report what catalogDrift finds in its runs', () => {
+    const runs: ScannerRun[] = [
+      available(
+        'afdocs',
+        check('afdocs', 'llms-exists', 'pass'),
+        check('afdocs', 'markdown-negotiation', 'pass'),
+        check('afdocs', 'brand-new', 'pass'),
+      ),
+      { scanner: 'isagentready', available: false, reason: 'down' },
+    ];
+    expect(reportDrift(catalog, written(runs))).toEqual(catalogDrift(catalog, runs));
+  });
+
+  it('reads the report against the catalog given, not the one that wrote it', () => {
+    const renamed = parseCatalog({
+      ...catalog,
+      rules: [rule('llms-txt', 'content', 'page', { afdocs: ['llms-present'] })],
+    });
+    const runs = [available('afdocs', check('afdocs', 'llms-exists', 'pass'))];
+    expect(reportDrift(renamed, written(runs))).toEqual({
+      unmapped: [{ scanner: 'afdocs', checkId: 'llms-exists' }],
+      stale: [{ scanner: 'afdocs', checkId: 'llms-present', ruleId: 'llms-txt' }],
+    });
+  });
+});
+
+describe('sameUrl', () => {
+  it.each([
+    ['https://X.test/a#h', 'https://x.test/a/', true],
+    ['https://x.test', 'https://x.test/', true],
+    ['https://x.test/a', 'https://x.test/A', false],
+    ['https://x.test/a?p=1', 'https://x.test/a', false],
+    ['http://x.test/a', 'https://x.test/a', false],
+    ['not a url', 'not a url', false],
+    ['https://x.test/', '/a', false],
+  ])('%s and %s -> %s', (a, b, same) => {
+    expect(sameUrl(a, b)).toBe(same);
+  });
+});
+
+describe('consolidate: URLs', () => {
+  it('throws on an empty list, which would leave no primary URL', () => {
+    expect(() => report([], [])).toThrow('consolidate needs at least one URL');
+  });
+});

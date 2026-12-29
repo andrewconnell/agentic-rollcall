@@ -1,0 +1,14 @@
+# The recorded run: a few pages in two tags, so the report has per-tag
+# scores. Read by scripts/record-fixtures.mts and the adapter tests.
+url: https://www.andrewconnell.com
+pages:
+  - { url: https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/, tag: articles }
+  - { url: https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/, tag: articles }
+  - { url: https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/, tag: articles }
+  - { url: https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/, tag: articles }
+  - { url: https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/, tag: articles }
+  - { url: https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/, tag: pages }
+  - { url: https://www.andrewconnell.com/talks/, tag: pages }
+  - { url: https://www.andrewconnell.com/videos/, tag: pages }
+  - { url: https://www.andrewconnell.com/projects/, tag: pages }
+  - { url: https://www.andrewconnell.com/pages/privacy-policy/, tag: pages }

@@ -1,0 +1,55 @@
+{
+  "name": "agentic-rollcall",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Rollcall for Agent Readiness: one report from three agent-readiness scanners.",
+  "license": "MIT",
+  "author": "Andrew Connell",
+  "homepage": "https://github.com/andrewconnell/agentic-rollcall#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andrewconnell/agentic-rollcall.git"
+  },
+  "bugs": {
+    "url": "https://github.com/andrewconnell/agentic-rollcall/issues"
+  },
+  "keywords": [
+    "agent-readiness",
+    "ai-agents",
+    "cli",
+    "github-action",
+    "llms-txt"
+  ],
+  "type": "module",
+  "bin": {
+    "agentic-rollcall": "dist/cli.js"
+  },
+  "engines": {
+    "node": ">=24.2.0"
+  },
+  "scripts": {
+    "build": "node scripts/bundle-action.mts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "typecheck:scripts": "tsc -p tsconfig.scripts.json",
+    "test:scripts": "node --test scripts/*.test.mts",
+    "lint:workflows": "actionlint -shellcheck= -ignore 'constant expression \"false\" in condition' .github/workflows/*.yml examples/weekly-scan.yml",
+    "lint:workflows:security": "uvx zizmor@1.32.0 --min-severity medium .",
+    "actions:lock": "gh actions-lock --no-narrow --ignore-local-actions",
+    "actions:lock:verify": "gh actions-lock --no-narrow --ignore-local-actions --verify"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "esbuild": "0.28.2",
+    "js-yaml": "^5.6.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "afdocs": "0.24.0",
+    "isagentready": "0.5.0",
+    "yaml": "2.9.1"
+  }
+}

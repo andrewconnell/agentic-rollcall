@@ -1,0 +1,1324 @@
+{
+  "version": 1,
+  "categories": ["discovery", "access", "content", "interfaces", "trust"],
+  "rules": [
+    {
+      "id": "robots-txt",
+      "title": "robots.txt is served",
+      "description": "The site publishes a valid robots.txt file at its root that tells crawlers and agents what they may fetch.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
+      "checks": {
+        "isitagentready": ["robotsTxt"],
+        "isagentready": ["ia.robots-txt"]
+      }
+    },
+    {
+      "id": "sitemap",
+      "title": "An XML sitemap is published",
+      "description": "Crawlers can find a well-formed XML sitemap that lists the pages of the site.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.sitemaps.org/protocol.html"],
+      "checks": {
+        "isitagentready": ["sitemap"],
+        "isagentready": ["ia.xml-sitemap"]
+      }
+    },
+    {
+      "id": "llms-txt",
+      "title": "llms.txt is published",
+      "description": "The site offers an llms.txt file that points agents to its most useful content.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://llmstxt.org/"],
+      "checks": {
+        "isagentready": ["ia.llms-txt"],
+        "afdocs": ["llms-txt-exists"]
+      }
+    },
+    {
+      "id": "llms-txt-structure",
+      "title": "llms.txt is laid out so a parser can read it",
+      "description": "The file has one title, a short summary, and lists of links grouped under headings, as llmstxt.org describes.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["llms-txt-valid"]
+      }
+    },
+    {
+      "id": "llms-txt-links-resolve",
+      "title": "Links in llms.txt work",
+      "description": "Every link in llms.txt leads to a page that exists.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["llms-txt-links-resolve"]
+      }
+    },
+    {
+      "id": "llms-txt-size",
+      "title": "llms.txt is short enough to read whole",
+      "description": "The llms.txt file is small enough that an agent gets all of it in a single read.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["llms-txt-size"]
+      }
+    },
+    {
+      "id": "llms-txt-links-markdown",
+      "title": "llms.txt leads to markdown, not HTML",
+      "description": "An agent that opens an entry in llms.txt gets the markdown version of that page.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["llms-txt-links-markdown"]
+      }
+    },
+    {
+      "id": "llms-txt-coverage",
+      "title": "llms.txt covers the site",
+      "description": "The pages in the sitemap can also be found through llms.txt.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["llms-txt-coverage"]
+      }
+    },
+    {
+      "id": "llms-txt-pointer-html",
+      "title": "HTML pages point to llms.txt",
+      "description": "Each HTML page mentions llms.txt near its start, so an agent that lands on the page learns the index exists.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["llms-txt-directive-html"]
+      }
+    },
+    {
+      "id": "llms-txt-pointer-markdown",
+      "title": "Markdown pages point to llms.txt",
+      "description": "Each markdown page mentions llms.txt near its start, so an agent that reads only markdown learns the index exists.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["llms-txt-directive-md"]
+      }
+    },
+    {
+      "id": "link-headers",
+      "title": "Responses carry Link headers for agents",
+      "description": "Page responses use the HTTP Link header to name related machine-readable resources, such as an API catalog.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://www.rfc-editor.org/rfc/rfc8288", "https://www.rfc-editor.org/rfc/rfc9727"],
+      "checks": {
+        "isitagentready": ["linkHeaders"],
+        "isagentready": ["ia.link-headers"]
+      }
+    },
+    {
+      "id": "api-catalog",
+      "title": "An API catalog is published",
+      "description": "A site with APIs lists them in a linkset at /.well-known/api-catalog.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9727"],
+      "checks": {
+        "isitagentready": ["apiCatalog"],
+        "isagentready": ["ia.api-catalog"]
+      }
+    },
+    {
+      "id": "developer-docs-linked",
+      "title": "The home page links to developer documentation",
+      "description": "Someone who starts at the front page can reach the developer documentation through a visible link.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "checks": {
+        "isagentready": ["ia.developer-docs-link"]
+      }
+    },
+    {
+      "id": "pricing-page",
+      "title": "Pricing has its own page",
+      "description": "A site that sells something states its prices as text on a page of its own.",
+      "category": "discovery",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "checks": {
+        "isagentready": ["ia.pricing-page"]
+      }
+    },
+    {
+      "id": "ai-catalog",
+      "title": "An AI catalog is published",
+      "description": "The site lists its agent resources, such as MCP servers and skills, in /.well-known/ai-catalog.json and links to that file.",
+      "category": "discovery",
+      "severity": "low",
+      "scope": "site",
+      "references": [
+        "https://agenticresourcediscovery.org/",
+        "https://github.com/Agent-Card/ai-catalog"
+      ],
+      "checks": {
+        "isitagentready": ["ard"],
+        "isagentready": ["ia.ai-catalog"]
+      }
+    },
+    {
+      "id": "agent-skills-index",
+      "title": "Agent Skills are listed in an index",
+      "description": "The site lists the skills it offers to agents in /.well-known/agent-skills/index.json.",
+      "category": "discovery",
+      "severity": "low",
+      "scope": "site",
+      "references": [
+        "https://github.com/cloudflare/agent-skills-discovery-rfc",
+        "https://agentskills.io/"
+      ],
+      "checks": {
+        "isitagentready": ["agentSkills"],
+        "isagentready": ["ia.agent-skills-index"]
+      }
+    },
+    {
+      "id": "dns-aid",
+      "title": "DNS records announce agent endpoints",
+      "description": "The domain has records under _agents that tell a DNS client where its agent services are.",
+      "category": "discovery",
+      "severity": "low",
+      "scope": "site",
+      "references": [
+        "https://datatracker.ietf.org/doc/draft-mozleywilliams-dawn-dnsaid/",
+        "https://www.rfc-editor.org/rfc/rfc9460"
+      ],
+      "checks": {
+        "isitagentready": ["dnsAid"],
+        "isagentready": ["ia.dns-aid"]
+      }
+    },
+    {
+      "id": "https",
+      "title": "The site uses HTTPS",
+      "description": "Traffic is encrypted, and ordinary clients accept its certificate without a warning.",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9110"],
+      "checks": {
+        "isagentready": ["ia.https"]
+      }
+    },
+    {
+      "id": "bot-http-access",
+      "title": "Bots get a normal response",
+      "description": "A request that identifies itself as a bot receives the page, not a refusal or a challenge.",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "references": [],
+      "checks": {
+        "isagentready": ["ia.bot-accessibility"]
+      }
+    },
+    {
+      "id": "ai-crawlers-allowed",
+      "title": "robots.txt allows AI crawlers",
+      "description": "AI search crawlers and agents that act for a user may fetch public pages, so no robots.txt rule shuts them out of the whole site.",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
+      "checks": {
+        "isagentready": ["ia.ai-crawler-directives"]
+      }
+    },
+    {
+      "id": "no-login-wall",
+      "title": "Pages open without signing in",
+      "description": "Public content can be read without an account or a login step.",
+      "category": "access",
+      "severity": "high",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["auth-gate-detection"]
+      }
+    },
+    {
+      "id": "login-wall-alternative",
+      "title": "Gated content has another way in",
+      "description": "When pages need a login, agents have a public route to the same content, such as markdown files.",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["auth-alternative-access"]
+      }
+    },
+    {
+      "id": "no-bot-interference",
+      "title": "Repeated requests are not blocked",
+      "description": "An agent that reads many pages in a row is not challenged, stalled or cut off by bot protection.",
+      "category": "access",
+      "severity": "high",
+      "scope": "site",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["bot-protection-interference"]
+      }
+    },
+    {
+      "id": "indexing-allowed",
+      "title": "Pages allow indexing and snippets",
+      "description": "Public pages carry no robots directive, in the markup or in an X-Robots-Tag header, that hides them from search or bars quoting them.",
+      "category": "access",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag"],
+      "checks": {
+        "isagentready": ["ia.meta-robots"]
+      }
+    },
+    {
+      "id": "missing-pages-return-404",
+      "title": "Missing pages return an error status",
+      "description": "An address with nothing behind it answers with status 404 or 410 instead of a success status.",
+      "category": "access",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9110"],
+      "checks": {
+        "isagentready": ["ia.soft-404"],
+        "afdocs": ["http-status-codes"]
+      }
+    },
+    {
+      "id": "redirects-are-simple",
+      "title": "A moved page answers with a simple redirect",
+      "description": "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run.",
+      "category": "access",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9110", "https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["redirect-behavior"]
+      }
+    },
+    {
+      "id": "cache-headers",
+      "title": "Cache headers let updates through",
+      "description": "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published.",
+      "category": "access",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9111", "https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["cache-header-hygiene"]
+      }
+    },
+    {
+      "id": "ai-crawler-rules",
+      "title": "robots.txt names AI crawlers",
+      "description": "The robots.txt file has rules written for specific AI crawlers, so the policy for them is explicit.",
+      "category": "access",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
+      "checks": {
+        "isitagentready": ["robotsTxtAiRules"]
+      }
+    },
+    {
+      "id": "server-rendered-content",
+      "title": "Content does not depend on scripts",
+      "description": "The main text of a page is already in the HTML the server sends, so a client that runs no JavaScript can read it.",
+      "category": "content",
+      "severity": "high",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "isagentready": ["ia.server-rendered-content"],
+        "afdocs": ["rendering-strategy"]
+      }
+    },
+    {
+      "id": "markdown-negotiation",
+      "title": "Pages are served as markdown on request",
+      "description": "A request that asks for text/markdown in its Accept header gets the page as markdown.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9110"],
+      "checks": {
+        "isitagentready": ["markdownNegotiation"],
+        "isagentready": ["ia.markdown-negotiation"],
+        "afdocs": ["content-negotiation"]
+      }
+    },
+    {
+      "id": "markdown-urls",
+      "title": "Pages have a markdown address",
+      "description": "Each page has a markdown version at an address of its own that an agent can derive from the page address.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["markdown-url-support"]
+      }
+    },
+    {
+      "id": "markdown-parity",
+      "title": "Markdown and HTML say the same thing",
+      "description": "The markdown version of a page contains the same substantive content as the HTML version.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["markdown-content-parity"]
+      }
+    },
+    {
+      "id": "markdown-complete",
+      "title": "Markdown arrives in one piece",
+      "description": "One request returns the full markdown page, or the response links clearly to the parts that follow.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["single-fetch-completeness"]
+      }
+    },
+    {
+      "id": "markdown-size",
+      "title": "Markdown pages are a readable size",
+      "description": "A markdown page is short enough that an agent does not cut it off.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["page-size-markdown"]
+      }
+    },
+    {
+      "id": "html-text-size",
+      "title": "HTML pages hold a readable amount of text",
+      "description": "The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["page-size-html"]
+      }
+    },
+    {
+      "id": "html-download-size",
+      "title": "HTML pages are small to download",
+      "description": "The HTML document itself, before any conversion, stays within a modest number of bytes.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["page-size-transfer"]
+      }
+    },
+    {
+      "id": "content-starts-early",
+      "title": "Content starts near the top",
+      "description": "The real content of a page comes early in the response, ahead of long menus, styles and scripts.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["content-start-position"]
+      }
+    },
+    {
+      "id": "bulk-data-kept-out",
+      "title": "Bulk data does not swamp a page",
+      "description": "Large generated tables and data blobs do not make up most of an oversized page.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["embedded-data-serialization"]
+      }
+    },
+    {
+      "id": "tabbed-content-size",
+      "title": "Tabbed content stays small when expanded",
+      "description": "A page with tabs or accordions is still a readable size when every panel is written out in full.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["tabbed-content-serialization"]
+      }
+    },
+    {
+      "id": "tabbed-content-headings",
+      "title": "Headings inside tabs name their variant",
+      "description": "A heading in a tab panel says which variant it belongs to, so it makes sense once the tabs are gone.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["section-header-quality"]
+      }
+    },
+    {
+      "id": "markdown-links-portable",
+      "title": "Links in markdown are absolute",
+      "description": "Markdown pages use full addresses that work, so a link survives when the text is read away from its source.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["markdown-link-portability"]
+      }
+    },
+    {
+      "id": "markdown-code-fences",
+      "title": "Code fences in markdown are closed",
+      "description": "Every code block opened in a markdown page is also closed, so later text is not read as code.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "page",
+      "references": ["https://spec.commonmark.org/", "https://agentdocsspec.com/spec/web/"],
+      "checks": {
+        "afdocs": ["markdown-code-fence-validity"]
+      }
+    },
+    {
+      "id": "document-title",
+      "title": "Pages have a descriptive title",
+      "description": "The title element says what the page is about.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html"],
+      "checks": {
+        "isagentready": ["ia.document-title"]
+      }
+    },
+    {
+      "id": "heading-order",
+      "title": "Headings follow a clear order",
+      "description": "Headings form an outline that goes down one level at a time.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html"],
+      "checks": {
+        "isagentready": ["ia.heading-hierarchy"]
+      }
+    },
+    {
+      "id": "semantic-landmarks",
+      "title": "Page regions use semantic elements",
+      "description": "Elements such as main and nav, or matching ARIA roles, mark the parts of the page.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": [
+        "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
+        "https://www.w3.org/TR/wai-aria-1.2/"
+      ],
+      "checks": {
+        "isagentready": ["ia.semantic-structure"]
+      }
+    },
+    {
+      "id": "page-language",
+      "title": "The page language is declared",
+      "description": "The root element declares, with a valid code, which language the page is written in.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html"],
+      "checks": {
+        "isagentready": ["ia.lang-attribute"]
+      }
+    },
+    {
+      "id": "image-alt-text",
+      "title": "Images have a text alternative",
+      "description": "Every image carries alternative text, or an empty alt attribute when it is only decoration.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"],
+      "checks": {
+        "isagentready": ["ia.image-alt"]
+      }
+    },
+    {
+      "id": "link-text",
+      "title": "Link text says where the link goes",
+      "description": "The text of a link makes its destination clear without the words around it.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html"],
+      "checks": {
+        "isagentready": ["ia.link-text"]
+      }
+    },
+    {
+      "id": "aria-hidden-use",
+      "title": "aria-hidden does not hide live controls",
+      "description": "The aria-hidden attribute is not set on the body or around elements that can take focus.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/TR/wai-aria-1.2/"],
+      "checks": {
+        "isagentready": ["ia.aria-hidden"]
+      }
+    },
+    {
+      "id": "structured-data-valid",
+      "title": "Structured data is valid",
+      "description": "Each JSON-LD block parses and has the properties its type needs.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/TR/json-ld11/", "https://schema.org/"],
+      "checks": {
+        "isagentready": ["ia.schema-validation"]
+      }
+    },
+    {
+      "id": "structured-data-page-type",
+      "title": "Structured data describes the main content",
+      "description": "A page about an article, product or service describes it with the schema.org type that fits.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/"],
+      "checks": {
+        "isagentready": ["ia.high-value-schema"]
+      }
+    },
+    {
+      "id": "structured-data-linked",
+      "title": "Structured data entities refer to each other",
+      "description": "Entities in JSON-LD have an @id, and other entities use it to point to them.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/TR/json-ld11/"],
+      "checks": {
+        "isagentready": ["ia.entity-linking"]
+      }
+    },
+    {
+      "id": "faq-structured-data",
+      "title": "Visible FAQs have FAQPage markup",
+      "description": "A page that shows questions and answers also describes them as a schema.org FAQPage.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/FAQPage"],
+      "checks": {
+        "isagentready": ["ia.faq-schema"]
+      }
+    },
+    {
+      "id": "content-dates",
+      "title": "Editorial pages state their dates",
+      "description": "An editorial page gives its publication or modification date in a form a machine can read.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/dateModified"],
+      "checks": {
+        "isagentready": ["ia.content-freshness"]
+      }
+    },
+    {
+      "id": "docs-pages-structured",
+      "title": "Documentation pages are structured text",
+      "description": "Developer documentation arrives as server-rendered text with headings and code blocks that name their language.",
+      "category": "content",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "checks": {
+        "isagentready": ["ia.docs-answer"]
+      }
+    },
+    {
+      "id": "agent-task-access",
+      "title": "Agents can do tasks through an interface",
+      "description": "A site that expects agents to act lets them do its main tasks through MCP or a command-line tool.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "checks": {
+        "isagentready": ["ia.agent-task-access"]
+      }
+    },
+    {
+      "id": "openapi-published",
+      "title": "An OpenAPI document is published",
+      "description": "An HTTP API has its operations described in an OpenAPI document at a public address.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://spec.openapis.org/oas/latest.html"],
+      "checks": {
+        "isagentready": ["ia.openapi"]
+      }
+    },
+    {
+      "id": "openapi-detail",
+      "title": "OpenAPI operations are described in full",
+      "description": "Each operation has an id and a description, and its parameters and responses have schemas.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://spec.openapis.org/oas/latest.html"],
+      "checks": {
+        "isagentready": ["ia.openapi-quality"]
+      }
+    },
+    {
+      "id": "openapi-works",
+      "title": "The API behaves as its OpenAPI document says",
+      "description": "A safe read operation from the OpenAPI document returns what the document promises.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://spec.openapis.org/oas/latest.html"],
+      "checks": {
+        "isagentready": ["ia.openapi-live"]
+      }
+    },
+    {
+      "id": "api-errors",
+      "title": "API errors are structured",
+      "description": "The API reports a failure as JSON problem details, not as an HTML page.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9457"],
+      "checks": {
+        "isagentready": ["ia.api-errors"]
+      }
+    },
+    {
+      "id": "oauth-server-metadata",
+      "title": "OAuth server metadata is published",
+      "description": "A site with its own OAuth or OpenID Connect server publishes that server's metadata at a well-known address.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc8414",
+        "https://openid.net/specs/openid-connect-discovery-1_0.html"
+      ],
+      "checks": {
+        "isitagentready": ["oauthDiscovery"]
+      }
+    },
+    {
+      "id": "oauth-protected-resource",
+      "title": "The protected-resource document names the right resource",
+      "description": "A site with protected resources serves /.well-known/oauth-protected-resource, and the resource value in it matches the address that agents call.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9728"],
+      "checks": {
+        "isitagentready": ["oauthProtectedResource"]
+      }
+    },
+    {
+      "id": "oauth-chain-complete",
+      "title": "OAuth metadata is complete enough to sign in",
+      "description": "The authorization server that the site names publishes full metadata, including PKCE with S256 and the scopes a client may request.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9728",
+        "https://www.rfc-editor.org/rfc/rfc8414",
+        "https://www.rfc-editor.org/rfc/rfc7636"
+      ],
+      "checks": {
+        "isagentready": ["ia.agent-auth-metadata"]
+      }
+    },
+    {
+      "id": "mcp-server-responds",
+      "title": "The MCP server answers",
+      "description": "The advertised MCP endpoint completes the opening exchange and lists its tools.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://modelcontextprotocol.io/specification"],
+      "checks": {
+        "isagentready": ["ia.mcp-live"]
+      }
+    },
+    {
+      "id": "form-labels",
+      "title": "Form fields have labels",
+      "description": "Every form field has a label that is tied to it in the markup.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
+      "checks": {
+        "isagentready": ["ia.form-labels"]
+      }
+    },
+    {
+      "id": "form-autocomplete",
+      "title": "Form fields declare their purpose",
+      "description": "Fields for common personal details have an autocomplete attribute that says what belongs in them.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
+      "checks": {
+        "isagentready": ["ia.form-autocomplete"]
+      }
+    },
+    {
+      "id": "button-names",
+      "title": "Buttons have a name",
+      "description": "Every button has text or a label that accessibility software can read.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
+      "checks": {
+        "isagentready": ["ia.button-names"]
+      }
+    },
+    {
+      "id": "keyboard-access",
+      "title": "Controls work from the keyboard",
+      "description": "A person or agent with only a keyboard can reach each control, and focus moves through the page in reading order.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"],
+      "checks": {
+        "isagentready": ["ia.keyboard-navigation"]
+      }
+    },
+    {
+      "id": "widget-state",
+      "title": "Interactive widgets expose their state",
+      "description": "Menus, tabs, switches and similar widgets state in ARIA attributes whether they are open, selected or on.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/TR/wai-aria-1.2/"],
+      "checks": {
+        "isagentready": ["ia.widget-state"]
+      }
+    },
+    {
+      "id": "sdk-or-cli",
+      "title": "An SDK or command-line tool is offered",
+      "description": "The site shows how to install an SDK or a command-line tool for its product.",
+      "category": "interfaces",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "checks": {
+        "isagentready": ["ia.sdk-cli"]
+      }
+    },
+    {
+      "id": "mcp-server-card",
+      "title": "MCP servers have a published card",
+      "description": "Each MCP server of the site has a card at a location that clients know to check.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": [
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2127-mcp-server-cards.md"
+      ],
+      "checks": {
+        "isitagentready": ["mcpServerCard"],
+        "isagentready": ["ia.mcp-discovery"]
+      }
+    },
+    {
+      "id": "mcp-server-card-complete",
+      "title": "The MCP server card is complete",
+      "description": "The card tells a client everything it needs before it connects: who the server is, where it answers, what it can do and how to sign in.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": [
+        "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2127-mcp-server-cards.md"
+      ],
+      "checks": {
+        "isagentready": ["ia.mcp-server-card"]
+      }
+    },
+    {
+      "id": "mcp-apps",
+      "title": "MCP tools link their app views",
+      "description": "An MCP tool that has an interactive view gives its ui:// address, and the server delivers the view.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://github.com/modelcontextprotocol/ext-apps"],
+      "checks": {
+        "isagentready": ["ia.mcp-apps"]
+      }
+    },
+    {
+      "id": "api-rate-limits",
+      "title": "API responses state their rate limits",
+      "description": "Responses from the API carry headers with the quota and what remains of it.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/"],
+      "checks": {
+        "isagentready": ["ia.api-rate-limits"]
+      }
+    },
+    {
+      "id": "a2a-agent-card",
+      "title": "A2A clients can find the agent card",
+      "description": "A site that runs an agent describes it in /.well-known/agent-card.json.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://a2a-protocol.org/latest/specification/"],
+      "checks": {
+        "isitagentready": ["a2aAgentCard"],
+        "isagentready": ["ia.a2a-agent-card"]
+      }
+    },
+    {
+      "id": "auth-md",
+      "title": "auth.md explains agent registration",
+      "description": "The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://workos.com/auth-md"],
+      "checks": {
+        "isitagentready": ["authMd"]
+      }
+    },
+    {
+      "id": "agent-search",
+      "title": "Agents can search the site",
+      "description": "One request to /.well-known/search returns results from the whole site.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"],
+      "checks": {
+        "isitagentready": ["searchForAgents"]
+      }
+    },
+    {
+      "id": "nlweb-ask",
+      "title": "An NLWeb ask endpoint is offered",
+      "description": "The site answers plain-language questions at /ask and through an MCP tool of the same name.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://github.com/nlweb-ai/NLWeb"],
+      "checks": {
+        "isagentready": ["ia.nlweb-ask"]
+      }
+    },
+    {
+      "id": "personal-agent-protocol",
+      "title": "Personal agents get a discovery file",
+      "description": "The site tells personal agents how to deal with it in /.well-known/poppy.json, as the Personal Agent Protocol defines.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://personalagentprotocol.org/docs/1.0/spec"],
+      "checks": {
+        "isitagentready": ["personalAgentProtocol"]
+      }
+    },
+    {
+      "id": "webmcp-tools",
+      "title": "The page offers WebMCP tools",
+      "description": "The page exposes its main actions to browser agents as WebMCP tools, through form attributes or a script.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://webmachinelearning.github.io/webmcp/"],
+      "checks": {
+        "isitagentready": ["webMcp"],
+        "isagentready": ["ia.webmcp-declarative"]
+      }
+    },
+    {
+      "id": "webmcp-coverage",
+      "title": "WebMCP covers the main forms",
+      "description": "On a page that uses WebMCP, each important form is available as a tool.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://webmachinelearning.github.io/webmcp/"],
+      "checks": {
+        "isagentready": ["ia.interactive-surface-coverage"]
+      }
+    },
+    {
+      "id": "webmcp-form-descriptions",
+      "title": "WebMCP forms are well described",
+      "description": "Each form offered as a WebMCP tool has a clear name, and both the form and its parameters are described.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://webmachinelearning.github.io/webmcp/"],
+      "checks": {
+        "isagentready": ["ia.webmcp-form-quality"]
+      }
+    },
+    {
+      "id": "webmcp-safe-submit",
+      "title": "Sensitive WebMCP forms wait for the user",
+      "description": "A form that pays, deletes or handles a password is not set to submit without confirmation.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://webmachinelearning.github.io/webmcp/"],
+      "checks": {
+        "isagentready": ["ia.auto-submit-risk"]
+      }
+    },
+    {
+      "id": "webmcp-tool-safety",
+      "title": "WebMCP tool definitions are safe to expose",
+      "description": "Tool definitions contain no secrets and carry the annotations that tell an agent how far to trust them.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://webmachinelearning.github.io/webmcp/"],
+      "checks": {
+        "isagentready": ["ia.tool-definition-security"]
+      }
+    },
+    {
+      "id": "agent-checkout",
+      "title": "Checkout accepts agent payments",
+      "description": "A store lets an agent complete a purchase through a payment method made for agents.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://www.agenticcommerce.dev/"],
+      "checks": {
+        "isagentready": ["ia.agent-checkout"]
+      }
+    },
+    {
+      "id": "acp",
+      "title": "ACP support is announced",
+      "description": "A store that supports the Agentic Commerce Protocol says so in /.well-known/acp.json.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://www.agenticcommerce.dev/"],
+      "checks": {
+        "isitagentready": ["acp"],
+        "isagentready": ["ia.acp-manifest"]
+      }
+    },
+    {
+      "id": "ucp",
+      "title": "A UCP profile is published",
+      "description": "A store that supports the Universal Commerce Protocol publishes its profile at /.well-known/ucp.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://ucp.dev/"],
+      "checks": {
+        "isitagentready": ["ucp"],
+        "isagentready": ["ia.ucp"]
+      }
+    },
+    {
+      "id": "x402",
+      "title": "x402 payments are supported",
+      "description": "A site that charges per request asks for payment with HTTP status 402 and x402 payment terms.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://www.x402.org/"],
+      "checks": {
+        "isitagentready": ["x402"],
+        "isagentready": ["ia.x402"]
+      }
+    },
+    {
+      "id": "mpp",
+      "title": "MPP payment terms are published",
+      "description": "A site that charges for API calls states its Machine Payments Protocol terms in its OpenAPI document.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://mpp.dev/"],
+      "checks": {
+        "isitagentready": ["mpp"],
+        "isagentready": ["ia.mpp"]
+      }
+    },
+    {
+      "id": "ap2",
+      "title": "AP2 support is announced",
+      "description": "A store agent that supports the Agent Payments Protocol declares it in its A2A agent card.",
+      "category": "interfaces",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://ap2-protocol.org/"],
+      "checks": {
+        "isitagentready": ["ap2"],
+        "isagentready": ["ia.ap2"]
+      }
+    },
+    {
+      "id": "hsts",
+      "title": "HSTS is enabled",
+      "description": "Responses carry a Strict-Transport-Security header that keeps clients on HTTPS for a long period.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc6797"],
+      "checks": {
+        "isagentready": ["ia.hsts"]
+      }
+    },
+    {
+      "id": "content-security-policy",
+      "title": "A Content-Security-Policy is set",
+      "description": "Responses carry a policy that limits where scripts and other resources may load from.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/TR/CSP3/"],
+      "checks": {
+        "isagentready": ["ia.csp"]
+      }
+    },
+    {
+      "id": "nosniff",
+      "title": "Content type sniffing is turned off",
+      "description": "Responses carry X-Content-Type-Options with the value nosniff.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://fetch.spec.whatwg.org/"],
+      "checks": {
+        "isagentready": ["ia.x-content-type-options"]
+      }
+    },
+    {
+      "id": "frame-protection",
+      "title": "The site controls who may frame its pages",
+      "description": "A frame-ancestors policy or an X-Frame-Options header names the sites, if any, that may embed the pages.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/TR/CSP3/"],
+      "checks": {
+        "isagentready": ["ia.frame-protection"]
+      }
+    },
+    {
+      "id": "referrer-policy",
+      "title": "A Referrer-Policy is set",
+      "description": "Responses state what part of a page address is passed on when a client follows a link.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.w3.org/TR/referrer-policy/"],
+      "checks": {
+        "isagentready": ["ia.referrer-policy"]
+      }
+    },
+    {
+      "id": "cors-policy",
+      "title": "The API states which origins may call it",
+      "description": "A public API answers browsers with CORS headers chosen on purpose, and never pairs a wildcard origin with credentials.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://fetch.spec.whatwg.org/"],
+      "checks": {
+        "isagentready": ["ia.cors"]
+      }
+    },
+    {
+      "id": "site-identity",
+      "title": "Structured data identifies the site",
+      "description": "The home page names the site or its organization in JSON-LD.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/WebSite", "https://schema.org/Organization"],
+      "checks": {
+        "isagentready": ["ia.site-identity-schema"]
+      }
+    },
+    {
+      "id": "trust-pages",
+      "title": "The site says who is behind it",
+      "description": "Pages about the owner, about how to make contact and about privacy exist and have real content.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "checks": {
+        "isagentready": ["ia.trust-pages"]
+      }
+    },
+    {
+      "id": "author-attribution",
+      "title": "Editorial pages name their author",
+      "description": "The structured data of an editorial page says who wrote it.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/author"],
+      "checks": {
+        "isagentready": ["ia.author-attribution"]
+      }
+    },
+    {
+      "id": "training-crawler-policy",
+      "title": "robots.txt states a policy for training crawlers",
+      "description": "A reader of robots.txt can tell which crawlers that collect model training data are blocked.",
+      "category": "trust",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
+      "checks": {
+        "isagentready": ["te.2"]
+      }
+    },
+    {
+      "id": "content-signals",
+      "title": "robots.txt states how content may be used",
+      "description": "Lines in robots.txt, written as Content-Signal or as the Content-Usage rule of the IETF draft, say whether search, AI answers or training may use the content.",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "references": [
+        "https://contentsignals.org/",
+        "https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"
+      ],
+      "checks": {
+        "isitagentready": ["contentSignals"]
+      }
+    },
+    {
+      "id": "content-usage",
+      "title": "Content-Usage preferences are stated",
+      "description": "The site states its AI usage preferences with the Content-Usage rule from the IETF AI Preferences work.",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"],
+      "checks": {
+        "isagentready": ["te.6"]
+      }
+    },
+    {
+      "id": "shared-training-token",
+      "title": "robots.txt uses the shared training token",
+      "description": "One robots.txt group for the token that AI training crawlers share sets a single rule for every crawler that honors it.",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "references": [],
+      "checks": {
+        "isagentready": ["te.7"]
+      }
+    },
+    {
+      "id": "tdmrep",
+      "title": "A TDMRep declaration is published",
+      "description": "A TDMRep file tells machines whether the site reserves the right to mine its content.",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240510/"],
+      "checks": {
+        "isagentready": ["te.3"]
+      }
+    },
+    {
+      "id": "ai-txt",
+      "title": "An ai.txt policy is published",
+      "description": "An ai.txt file says what AI systems may do with the pages.",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://site.spawning.ai/spawning-ai-txt"],
+      "checks": {
+        "isagentready": ["te.4"]
+      }
+    },
+    {
+      "id": "web-bot-auth",
+      "title": "Bots the site runs can be verified",
+      "description": "A site that sends bots publishes the keys that let other sites check the signatures on their requests.",
+      "category": "trust",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/"],
+      "checks": {
+        "isitagentready": ["webBotAuth"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,61 @@
+name: Rollcall for Agent Readiness
+description: One report from three agent-readiness scanners.
+author: Andrew Connell
+
+inputs:
+  urls:
+    description: >-
+      URLs to scan, newline- or comma-separated, 10 at most. The first is
+      the primary URL.
+    required: true
+  scanners:
+    description: Scanners to run, comma-separated.
+    required: false
+    default: isitagentready,isagentready,afdocs
+  fail-on:
+    description: >-
+      none only reports. fail fails the step when a rule fails.
+    required: false
+    default: none
+  output-dir:
+    description: Folder the report files are written to.
+    required: false
+    default: agentic-rollcall
+  afdocs-config:
+    description: Path to an afdocs config file, with pages and options.
+    required: false
+    default: ''
+
+outputs:
+  report-json:
+    description: Path of the JSON report.
+  scorecard:
+    description: Path of the markdown scorecard.
+  badge:
+    description: Path of the SVG badge.
+  failing-pages:
+    description: Path of the file that lists every failing page.
+  pass:
+    description: Rules that pass.
+  warn:
+    description: Rules with a warning.
+  fail:
+    description: Rules that fail.
+  skip:
+    description: Rules that no scanner gave a verdict.
+  applicable:
+    description: Rules that at least one scanner gave a verdict.
+  isitagentready-level:
+    description: The level isitagentready.com reports.
+  isagentready-score:
+    description: The score isagentready.com reports.
+  afdocs-score:
+    description: The score afdocs reports.
+
+runs:
+  using: node24
+  main: dist/index.js
+
+branding:
+  icon: check-square
+  color: green

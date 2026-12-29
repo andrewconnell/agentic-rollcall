@@ -1,0 +1,190 @@
+# Rollcall for Agent Readiness
+
+`agentic-rollcall` is a GitHub Action and CLI that runs three agent-readiness scanners against a site and writes one report: JSON, a markdown scorecard, a list of failing pages and an SVG badge. A [rule catalog](docs/catalog.md) puts the checks that mean the same thing in one row, with each scanner's verdict beside it. It is for site owners who want one list of what to fix.
+
+This project runs no checks of its own. Every verdict is a scanner's.
+
+## Quick start
+
+As a step in a GitHub Actions job:
+
+```yaml
+- uses: andrewconnell/agentic-rollcall@<commit-sha> # vX.Y.Z
+  with:
+    urls: https://example.com
+```
+
+Replace `<commit-sha>` with the full commit SHA of a [release](https://github.com/andrewconnell/agentic-rollcall/releases), and `vX.Y.Z` with its version. The scorecard appears in the job summary. No secrets and no checkout are needed.
+
+As a CLI, from a clone, with Node.js 24.2 or later:
+
+```bash
+git clone https://github.com/andrewconnell/agentic-rollcall.git
+cd agentic-rollcall
+npm ci
+node dist/cli.js scan https://example.com
+```
+
+The CLI prints the scorecard and writes the report files to `agentic-rollcall/`. `node dist/cli.js --help` lists the options.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | The scan ran |
+| `1` | A rule fails and `--fail-on fail` is set, or the run hit an unexpected error |
+| `2` | The command line or an input is wrong, such as an `afdocs-config` file that cannot be read. Nothing was scanned. |
+
+A complete workflow that scans weekly and keeps the report: [`examples/weekly-scan.yml`](examples/weekly-scan.yml).
+
+## Where your URLs are sent
+
+> [!WARNING]
+> With the default `scanners`, a scan sends your URLs to two third-party services that others run. `isagentready.com` keeps public rankings, so scanning a site there may list it publicly. Do not scan a URL that carries a secret, such as a token in its query string.
+
+| Scanner | What leaves your runner or machine |
+| --- | --- |
+| `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
+| `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
+| `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
+
+To keep a scan local, set `scanners: afdocs`. The run log names each host that receives a URL, and what it is sent.
+
+## Inputs
+
+| Input | Default | Meaning |
+| --- | --- | --- |
+| `urls` | required | URLs to scan, separated by newlines or commas. The first is the primary URL. See [URL rules](#url-rules). |
+| `scanners` | `isitagentready,isagentready,afdocs` | Scanners to run, separated by commas |
+| `fail-on` | `none` | `none` only reports. `fail` fails the step when a rule fails. |
+| `output-dir` | `agentic-rollcall` | Folder the report files are written to, relative to the working directory |
+| `afdocs-config` | empty | Path of an [afdocs config file](#choose-the-pages-afdocs-reads). The job must check out or create the file. |
+
+The CLI takes the URLs as arguments, and each other input as an option of the same name, such as `--fail-on`. `--quiet` stops it printing the scorecard.
+
+### URL rules
+
+- At least one URL and at most 10. Duplicates that differ only in the fragment, a trailing slash or the case of the host count once.
+- All URLs share one host.
+- `http` or `https` only.
+- No user name or password in a URL.
+- A private or local address, such as `localhost` or `192.168.0.1`, is accepted only when `scanners` is exactly `afdocs`. The check reads the host as written and does not resolve names.
+
+### What each scanner judges
+
+| Scanner | Judges | The score or level it reports |
+| --- | --- | --- |
+| `isitagentready` | Each URL in `urls`, one request per URL | The level of the first URL |
+| `isagentready` | The site of the first URL, once | A score and grade for the site |
+| `afdocs` | Its own list of pages for the site of the first URL | A score and grade for those pages |
+
+The result of an afdocs check is afdocs' own verdict, not the worst of its pages. afdocs passes some checks on a threshold, so a rule can pass while some pages fail. `isitagentready` gives one answer per URL and no verdict for the site, so its result is the worst of those answers.
+
+### Choose the pages afdocs reads
+
+afdocs does not scan the `urls` list. Without a config file, it takes a random sample of the site's pages, so its results can differ from run to run. To fix the pages, give `afdocs-config` a file such as [`examples/afdocs-config.yml`](examples/afdocs-config.yml):
+
+| Key | Meaning |
+| --- | --- |
+| `url` | The site afdocs starts from, in place of the first URL |
+| `pages` | The pages to test, each a URL or a `url` with a `tag` |
+| `options` | afdocs options, passed through |
+| `checks` | The only afdocs checks to run |
+| `skipChecks` | afdocs checks to skip |
+
+Any other key is ignored, and the run log names it.
+
+The file is checked before any URL is sent, also when `afdocs` is not among the `scanners`. A file that is missing, is not YAML or gives a key the wrong shape stops the run: the step fails, and the CLI exits `2`. afdocs itself judges the rest when it runs: a check id it does not know in `checks` or `skipChecks`, an invalid `url` and the values under `options`. When it rejects one, it shows as unavailable. With `scanners: afdocs`, such a config gives a green run with nothing judged, so check the scanner's line in the scorecard for `unavailable`.
+
+Tags are optional. With them, the scorecard also shows afdocs' score for each tag. Tag every page or none: when any page has a tag, the failing-page lists and page counts for afdocs cover the tagged pages only.
+
+## Outputs
+
+| Output | Value |
+| --- | --- |
+| `report-json` | Path of `report.json`: the rows, the tally and each scanner's raw response |
+| `scorecard` | Path of `scorecard.md`, which the action also appends to the job summary. When it is too long for a job summary, the summary holds a short version that names this file. |
+| `badge` | Path of `badge.svg` |
+| `failing-pages` | Path of `failing-pages.md`, which lists every failing and warning page that a scanner named |
+| `pass` | Rules that pass |
+| `warn` | Rules with a warning |
+| `fail` | Rules that fail |
+| `skip` | Rules that no scanner gave a verdict |
+| `applicable` | Rules that at least one scanner gave a verdict |
+| `isitagentready-level` | The level `isitagentready.com` reports, empty when it gave none |
+| `isagentready-score` | The score `isagentready.com` reports, empty when it gave none |
+| `afdocs-score` | The score afdocs reports, empty when it gave none |
+
+## Read the scorecard
+
+The scorecard has one line per scanner, the tally, **Fix first** (the failing rules, highest severity first), **Warnings** (the rules with a warning, in the same order), **Scanners disagree**, a table of all rules with a legend, the checks the catalog does not map, **Pages to fix** (the failing and warning pages of each rule, also when the rule passes) and each scanner's own detail. A section with nothing to show is left out. A very long scanner message is cut and ends in `…`; `report.json` has all of it.
+
+A rule's title states what is true when the site passes. An entry under **Fix first** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Fix first** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only.
+
+With several `urls`, the level of `isitagentready` belongs to the first URL, and its line says so. When some URLs did not answer, the line reads such as `2 of 3 URLs`, and the detail of `isitagentready` lists each of them with the reason. When the first URL did not answer, there is no level and no list of what the next level requires. In `report.json`, the scanner's `unanswered` field holds the same list.
+
+| Mark | Meaning |
+| --- | --- |
+| 🟢 | pass |
+| 🟡 | warn |
+| 🔴 | fail |
+| ⚪ | skip: the check does not apply or gives no verdict |
+| ⚫ | error: the scanner could not run the check |
+| empty cell | The scanner has no result for this rule |
+| `(1/2 pages)` | Failing pages out of the pages the scanner tested, beside the scanner's own verdict. 🟢 with a count means that afdocs passed the check on its threshold and those pages still fail. When the pages have no tags, a page that afdocs could not fetch counts only in the checks where afdocs itself counts it. |
+| `(1/2 pages warn)` | Under **Warnings**, the count of pages with a warning. Failing pages there read `(1/2 pages fail)`. |
+| † | The answers differ with the pages judged; see **Scope difference** |
+
+- **Verdict.** A rule takes the worst of `fail`, `warn` and `pass` that any scanner gave it. A rule with only `skip` and `error` results is `skip`.
+- **Scanners disagree.** One scanner passes a rule and another fails it, and the page lists do not show a scope difference. A fail that names no page always counts as a disagreement. A warning beside a pass or a fail does not.
+- **Scope difference (†).** One scanner passes and another fails, and every failing scanner failed only pages that no passing scanner passed. A page that fails under a passing afdocs check is not a page afdocs passed. An answer without a page list counts as an answer about the first URL. The † also marks a site-wide rule that one scanner answered differently from page to page.
+- **Unavailable.** A scanner that cannot return a result shows `unavailable:` and the reason, and its column is empty. Causes include a network error, a rate limit, an afdocs option that afdocs rejects, and a time limit: 10 minutes for each hosted scanner and 45 minutes for afdocs. `isitagentready` is unavailable only when no URL answers. It sends no more URLs after 8 minutes, and reports those left with the reason `time limit`.
+- **Unmapped checks.** A check the [catalog](docs/catalog.md) does not map has its own row. It does not change the tally, the badge or `fail-on`.
+
+## Fail a run
+
+`fail-on: fail` fails the step, and the CLI exits `1`, when at least one rule fails. An error line states how many rules fail and names the scorecard file. An unavailable scanner, a check with an `error` status and an unmapped check never fail a run. A wrong input does, whatever `fail-on` is, except for the values in the `afdocs-config` file that [afdocs itself judges](#choose-the-pages-afdocs-reads).
+
+> [!NOTE]
+> A run in which every scanner is unavailable also succeeds. Its `applicable` output is `0`.
+
+## Publish the badge
+
+`badge.svg` reads `agent ready` and the count of passing rules over applicable rules, such as `40/50`. It is red when a rule fails, yellow when a rule warns, green otherwise, and grey with `n/a` when no rule has a verdict. There is no blended score or grade.
+
+The action writes the file. Your workflow publishes it, for example in one of these ways:
+
+- Commit `agentic-rollcall/badge.svg` to a branch in a later step. That job needs `contents: write`.
+- Copy it into your site's build output before you deploy, then link to it:
+
+  ```markdown
+  ![agent ready](https://example.com/badge.svg)
+  ```
+
+## Limits
+
+- The two hosted scanners fetch your site themselves, so they need a public URL. Use `scanners: afdocs` for a preview or `localhost` build.
+- The hosted scanners set their own rate limits. `isagentready.com` limits requests by address, and a shared GitHub runner address can already be at its limit. The scanner then shows as unavailable.
+- There is no per-rule exclude setting. `scanners`, and `checks` and `skipChecks` in the afdocs config file, narrow what is judged.
+
+## Scanners and credits
+
+| Scanner | Run as | Licence of the code this project uses |
+| --- | --- | --- |
+| [isitagentready.com](https://isitagentready.com/) | A hosted service | No code: this project calls the service |
+| [isagentready.com](https://isagentready.com/) | A hosted service, called through the [`isagentready`](https://github.com/isagentready/isagentready-cli) npm package | MIT |
+| [afdocs](https://afdocs.dev/) | The [`afdocs`](https://github.com/agent-ecosystem/afdocs) npm package | MIT |
+
+Each scanner defines its own checks and verdicts. This project maps them onto one catalog and reports them.
+
+The bundles in `dist/` contain these packages and the packages they depend on, and [`dist/licenses.txt`](dist/licenses.txt) holds the licence notice of each.
+
+## More
+
+- [Rule catalog](docs/catalog.md)
+- [Design](docs/specs/agentic-rollcall-design.md)
+- [Architecture decision records](docs/adrs/README.md)
+- [Contributing](CONTRIBUTING.md)
+- [Security policy](SECURITY.md)
+
+## License
+
+[MIT](LICENSE)

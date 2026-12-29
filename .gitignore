@@ -1,0 +1,9 @@
+.DS_Store
+node_modules/
+.build/
+# dist/ is committed: GitHub runs it as is
+*.log
+*.local.*
+.env
+.claude/worktrees/
+.superpowers/

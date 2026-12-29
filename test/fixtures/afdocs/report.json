@@ -1,0 +1,1481 @@
+{
+  "report": {
+    "url": "https://www.andrewconnell.com",
+    "timestamp": "2026-12-29T13:04:47.229Z",
+    "specUrl": "https://agentdocsspec.com/spec/web/",
+    "afdocsVersion": "0.24.0",
+    "specVersion": "v0.6.0",
+    "results": [
+      {
+        "id": "llms-txt-exists",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "llms.txt found at https://www.andrewconnell.com/llms.txt"
+      },
+      {
+        "id": "llms-txt-valid",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "llms.txt follows the proposed structure (H1, blockquote, heading-delimited link sections)"
+      },
+      {
+        "id": "llms-txt-size",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "llms.txt is 21,881 characters (under 50,000 threshold)"
+      },
+      {
+        "id": "llms-txt-links-resolve",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "All 50 same-origin sampled links resolve (136 total links)"
+      },
+      {
+        "id": "llms-txt-links-markdown",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "50/50 same-origin sampled links point to markdown content (100%)"
+      },
+      {
+        "id": "llms-txt-directive-html",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "llms.txt directive found in HTML of all 10 pages, near the top of content"
+      },
+      {
+        "id": "llms-txt-directive-md",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "llms.txt directive found in markdown of all 10 pages, near the top of content"
+      },
+      {
+        "id": "markdown-url-support",
+        "category": "markdown-availability",
+        "status": "pass",
+        "message": "10/10 pages support .md URLs (100%)"
+      },
+      {
+        "id": "content-negotiation",
+        "category": "markdown-availability",
+        "status": "pass",
+        "message": "10/10 pages support content negotiation (100%)"
+      },
+      {
+        "id": "rendering-strategy",
+        "category": "page-size",
+        "status": "pass",
+        "message": "All 10 pages contain server-rendered content"
+      },
+      {
+        "id": "page-size-markdown",
+        "category": "page-size",
+        "status": "pass",
+        "message": "All 10 pages under 50K chars (median 18K, max 31K)"
+      },
+      {
+        "id": "page-size-html",
+        "category": "page-size",
+        "status": "warn",
+        "message": "2 of 10 pages convert to 50K–100K chars (max 287K HTML → 62K markdown (74% boilerplate))"
+      },
+      {
+        "id": "page-size-transfer",
+        "category": "page-size",
+        "status": "pass",
+        "message": "All 10 pages serve under 1MB (median 101KB served → 27KB content (~4:1))"
+      },
+      {
+        "id": "content-start-position",
+        "category": "page-size",
+        "status": "pass",
+        "message": "Content starts within first 10% on all 10 pages (median 0%)"
+      },
+      {
+        "id": "single-fetch-completeness",
+        "category": "page-size",
+        "status": "pass",
+        "message": "All 10 markdown pages deliver complete content in one fetch (no pagination detected)"
+      },
+      {
+        "id": "tabbed-content-serialization",
+        "category": "content-structure",
+        "status": "pass",
+        "message": "No tabbed content detected across 10 pages"
+      },
+      {
+        "id": "section-header-quality",
+        "category": "content-structure",
+        "status": "pass",
+        "message": "No tabbed content found; header quality check not applicable"
+      },
+      {
+        "id": "markdown-code-fence-validity",
+        "category": "content-structure",
+        "status": "pass",
+        "message": "All 12 code fences properly closed across 11 pages"
+      },
+      {
+        "id": "markdown-link-portability",
+        "category": "content-structure",
+        "status": "warn",
+        "message": "6 of 10 markdown pages carry links that lose their target once the base URL is gone (root-relative links (6))"
+      },
+      {
+        "id": "embedded-data-serialization",
+        "category": "content-structure",
+        "status": "pass",
+        "message": "No bulk data elements detected across 10 pages"
+      },
+      {
+        "id": "http-status-codes",
+        "category": "url-stability",
+        "status": "pass",
+        "message": "All 10 pages return proper error codes for bad URLs"
+      },
+      {
+        "id": "redirect-behavior",
+        "category": "url-stability",
+        "status": "pass",
+        "message": "No redirects detected across 10 pages"
+      },
+      {
+        "id": "llms-txt-coverage",
+        "category": "observability",
+        "status": "pass",
+        "message": "llms.txt covers 100% of 1438 sitemap doc pages; 1 llms.txt links not in sitemap (may indicate stale links or incomplete sitemap)"
+      },
+      {
+        "id": "markdown-content-parity",
+        "category": "observability",
+        "status": "fail",
+        "message": "1 of 10 pages have substantive content differences between markdown and HTML (avg 7% missing)"
+      },
+      {
+        "id": "cache-header-hygiene",
+        "category": "observability",
+        "status": "pass",
+        "message": "All 11 endpoints have appropriate cache headers"
+      },
+      {
+        "id": "auth-gate-detection",
+        "category": "authentication",
+        "status": "pass",
+        "message": "All 10 pages are publicly accessible"
+      },
+      {
+        "id": "auth-alternative-access",
+        "category": "authentication",
+        "status": "skip",
+        "message": "All docs pages are publicly accessible; no alternative access paths needed"
+      },
+      {
+        "id": "bot-protection-interference",
+        "category": "authentication",
+        "status": "pass",
+        "message": "No bot-protection interference observed across 199 requests"
+      }
+    ],
+    "summary": {
+      "total": 28,
+      "pass": 24,
+      "warn": 2,
+      "fail": 1,
+      "skip": 1,
+      "error": 0
+    },
+    "checkDefinitions": {
+      "llms-txt-exists": {
+        "description": "Whether the site has an llms.txt file at a discoverable location",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-exists"
+      },
+      "llms-txt-valid": {
+        "description": "Whether llms.txt follows the proposed structure from llmstxt.org",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-valid"
+      },
+      "llms-txt-size": {
+        "description": "Whether llms.txt fits within agent truncation limits",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-size"
+      },
+      "llms-txt-links-resolve": {
+        "description": "Whether the URLs listed in llms.txt actually resolve",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-links-resolve"
+      },
+      "llms-txt-links-markdown": {
+        "description": "Whether the URLs in llms.txt point to markdown content",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-links-markdown"
+      },
+      "llms-txt-directive-html": {
+        "description": "Whether HTML pages include a directive pointing to llms.txt",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-directive-html"
+      },
+      "llms-txt-directive-md": {
+        "description": "Whether markdown pages include a directive pointing to llms.txt",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-directive-md"
+      },
+      "markdown-url-support": {
+        "description": "Whether appending .md to page URLs returns valid markdown",
+        "specUrl": "https://agentdocsspec.com/spec/web/markdown-availability/#markdown-url-support"
+      },
+      "content-negotiation": {
+        "description": "Whether the server returns markdown when a request sends Accept: text/markdown",
+        "specUrl": "https://agentdocsspec.com/spec/web/markdown-availability/#content-negotiation"
+      },
+      "rendering-strategy": {
+        "description": "Whether pages contain server-rendered content or are client-side rendered SPA shells",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#rendering-strategy"
+      },
+      "page-size-markdown": {
+        "description": "Character count of page when served as markdown",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#page-size-markdown"
+      },
+      "page-size-html": {
+        "description": "Character count of the HTML response and its size after conversion to markdown",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#page-size-html"
+      },
+      "page-size-transfer": {
+        "description": "How many bytes an agent downloads to read one page, measured as the size of the HTML document after decompression",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#page-size-transfer"
+      },
+      "content-start-position": {
+        "description": "How far into the response the actual documentation content begins",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#content-start-position"
+      },
+      "single-fetch-completeness": {
+        "description": "Whether a markdown response delivers its complete content in one fetch or, when it does not, links to the rest in a way agents can follow",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#single-fetch-completeness"
+      },
+      "tabbed-content-serialization": {
+        "description": "Whether tabbed or accordion content becomes oversized output when serialized",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#tabbed-content-serialization"
+      },
+      "section-header-quality": {
+        "description": "Whether headers in tabbed sections carry enough context to make sense without the surrounding UI",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#section-header-quality"
+      },
+      "markdown-code-fence-validity": {
+        "description": "Whether markdown contains unclosed code fences",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#markdown-code-fence-validity"
+      },
+      "markdown-link-portability": {
+        "description": "Whether links in served markdown are absolute and resolve to what they promise",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#markdown-link-portability"
+      },
+      "embedded-data-serialization": {
+        "description": "Whether machine-generated bulk data (large tables, data blobs) dominates oversized pages",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#embedded-data-serialization"
+      },
+      "http-status-codes": {
+        "description": "Whether error pages return correct HTTP status codes",
+        "specUrl": "https://agentdocsspec.com/spec/web/url-stability/#http-status-codes"
+      },
+      "redirect-behavior": {
+        "description": "Whether redirects use standard HTTP redirects and stay on the same host",
+        "specUrl": "https://agentdocsspec.com/spec/web/url-stability/#redirect-behavior"
+      },
+      "llms-txt-coverage": {
+        "description": "How much of the site is represented in llms.txt",
+        "specUrl": "https://agentdocsspec.com/spec/web/observability/#llms-txt-coverage"
+      },
+      "markdown-content-parity": {
+        "description": "Whether markdown and HTML versions contain equivalent content",
+        "specUrl": "https://agentdocsspec.com/spec/web/observability/#markdown-content-parity"
+      },
+      "cache-header-hygiene": {
+        "description": "Whether cache headers on llms.txt and sampled documentation pages allow timely updates",
+        "specUrl": "https://agentdocsspec.com/spec/web/observability/#cache-header-hygiene"
+      },
+      "auth-gate-detection": {
+        "description": "Whether documentation pages require authentication to access content",
+        "specUrl": "https://agentdocsspec.com/spec/web/authentication/#auth-gate-detection"
+      },
+      "auth-alternative-access": {
+        "description": "Whether an auth-gated documentation site provides alternative access paths for agents",
+        "specUrl": "https://agentdocsspec.com/spec/web/authentication/#auth-alternative-access"
+      },
+      "bot-protection-interference": {
+        "description": "Whether bot-protection systems (CDN bot management, web application firewalls, rate limiting) interfered with fetching documentation during the run",
+        "specUrl": "https://agentdocsspec.com/spec/web/authentication/#bot-protection-interference"
+      }
+    },
+    "categories": {
+      "content-discoverability": {
+        "name": "Content Discoverability",
+        "order": 1
+      },
+      "markdown-availability": {
+        "name": "Markdown Availability",
+        "order": 2
+      },
+      "page-size": {
+        "name": "Page Size and Truncation Risk",
+        "order": 3
+      },
+      "content-structure": {
+        "name": "Content Structure",
+        "order": 4
+      },
+      "url-stability": {
+        "name": "URL Stability and Redirects",
+        "order": 5
+      },
+      "observability": {
+        "name": "Observability and Content Health",
+        "order": 6
+      },
+      "authentication": {
+        "name": "Authentication and Access",
+        "order": 7
+      }
+    },
+    "urlTags": {
+      "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/": "articles",
+      "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/": "articles",
+      "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/": "articles",
+      "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/": "articles",
+      "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/": "articles",
+      "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/": "pages",
+      "https://www.andrewconnell.com/talks/": "pages",
+      "https://www.andrewconnell.com/videos/": "pages",
+      "https://www.andrewconnell.com/projects/": "pages",
+      "https://www.andrewconnell.com/pages/privacy-policy/": "pages"
+    },
+    "testedPages": 10,
+    "samplingStrategy": "curated",
+    "requestSummary": {
+      "requests": 199,
+      "stalledBodies": 0,
+      "challengePages": 0,
+      "fetchErrors": 0,
+      "failed": 0,
+      "failureRate": 0
+    }
+  },
+  "score": {
+    "scoringVersion": "0.2.0",
+    "overall": 98,
+    "grade": "A",
+    "categoryScores": {
+      "content-discoverability": {
+        "score": 100,
+        "grade": "A+"
+      },
+      "markdown-availability": {
+        "score": 100,
+        "grade": "A+"
+      },
+      "page-size": {
+        "score": 98,
+        "grade": "A"
+      },
+      "content-structure": {
+        "score": 95,
+        "grade": "A"
+      },
+      "url-stability": {
+        "score": 100,
+        "grade": "A+"
+      },
+      "observability": {
+        "score": 93,
+        "grade": "A"
+      },
+      "authentication": {
+        "score": 100,
+        "grade": "A+"
+      }
+    },
+    "diagnostics": [
+      {
+        "id": "dynamic-content-rendered-statically",
+        "severity": "warning",
+        "message": "3 generated pages show several symptoms of the same flattening problem. https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/: inconsistent (18% of the HTML content is missing from the markdown); unnavigable (5 of 9 links are relative). https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/: inconsistent (8% of the HTML content is missing from the markdown); unnavigable (6 of 16 links are relative). https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/: inconsistent (16% of the HTML content is missing from the markdown); unnavigable (3 of 7 links are relative). Each check flags one symptom, but the cause is shared: the markdown variant is a second rendering pipeline, and it needs the same QA the HTML pipeline gets.",
+        "resolution": "Treat these as one pipeline problem rather than separate findings. Review the generator that produces the agent-facing representation of the affected pages for how it dumps widget data, whether it inherits UI pagination or a default filter, and how it writes links, then re-run embedded-data-serialization, single-fetch-completeness, markdown-content-parity, and markdown-link-portability together on those pages."
+      }
+    ],
+    "resolutions": {
+      "page-size-html": "2 of 10 pages convert to 50K-100K characters of markdown. Review pages for reducible boilerplate (navigation, serialized tabbed content). Consider providing markdown versions as a smaller alternative path for agents.",
+      "markdown-link-portability": "6 of 10 markdown pages link in a way that depends on the base URL (root-relative links on 6). Emit absolute URLs when generating markdown: the canonical host is known at build time, so absolute links cost nothing to produce. Root-relative links resolve only while the fetch URL is still around, and agent pipelines lose it routinely, to summarization, to RAG chunking, or to content being pasted somewhere else.",
+      "markdown-content-parity": "1 pages have substantive content differences between markdown and HTML (avg 7% missing). If unintentional, agents are getting outdated content; regenerate markdown from source or fix the build pipeline. If intentional (audience segmentation), add data-markdown-ignore to human-only HTML elements, or adjust thresholds with --parity-pass-threshold/--parity-warn-threshold."
+    },
+    "tagScores": {
+      "articles": {
+        "score": 98,
+        "grade": "A",
+        "pageCount": 5,
+        "checks": [
+          {
+            "checkId": "llms-txt-directive-html",
+            "category": "content-discoverability",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "llms-txt-directive-md",
+            "category": "content-discoverability",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "markdown-url-support",
+            "category": "markdown-availability",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "content-negotiation",
+            "category": "markdown-availability",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "rendering-strategy",
+            "category": "page-size",
+            "weight": 10,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "page-size-markdown",
+            "category": "page-size",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "page-size-html",
+            "category": "page-size",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "page-size-transfer",
+            "category": "page-size",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "content-start-position",
+            "category": "page-size",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "single-fetch-completeness",
+            "category": "page-size",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "tabbed-content-serialization",
+            "category": "content-structure",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "markdown-code-fence-validity",
+            "category": "content-structure",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "markdown-link-portability",
+            "category": "content-structure",
+            "weight": 4,
+            "proportion": 0.6,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "warn"
+              }
+            ]
+          },
+          {
+            "checkId": "embedded-data-serialization",
+            "category": "content-structure",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "http-status-codes",
+            "category": "url-stability",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "redirect-behavior",
+            "category": "url-stability",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "markdown-content-parity",
+            "category": "observability",
+            "weight": 4,
+            "proportion": 0.85,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "cache-header-hygiene",
+            "category": "observability",
+            "weight": 2,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "auth-gate-detection",
+            "category": "authentication",
+            "weight": 10,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/",
+                "status": "pass"
+              }
+            ]
+          }
+        ]
+      },
+      "pages": {
+        "score": 98,
+        "grade": "A",
+        "pageCount": 5,
+        "checks": [
+          {
+            "checkId": "llms-txt-directive-html",
+            "category": "content-discoverability",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "llms-txt-directive-md",
+            "category": "content-discoverability",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "markdown-url-support",
+            "category": "markdown-availability",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "content-negotiation",
+            "category": "markdown-availability",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "rendering-strategy",
+            "category": "page-size",
+            "weight": 10,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "page-size-markdown",
+            "category": "page-size",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "page-size-html",
+            "category": "page-size",
+            "weight": 7,
+            "proportion": 0.8,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "warn"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "page-size-transfer",
+            "category": "page-size",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "content-start-position",
+            "category": "page-size",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "single-fetch-completeness",
+            "category": "page-size",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "tabbed-content-serialization",
+            "category": "content-structure",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "markdown-code-fence-validity",
+            "category": "content-structure",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "markdown-link-portability",
+            "category": "content-structure",
+            "weight": 4,
+            "proportion": 0.9199999999999999,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "warn"
+              }
+            ]
+          },
+          {
+            "checkId": "embedded-data-serialization",
+            "category": "content-structure",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "http-status-codes",
+            "category": "url-stability",
+            "weight": 7,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "redirect-behavior",
+            "category": "url-stability",
+            "weight": 4,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "markdown-content-parity",
+            "category": "observability",
+            "weight": 4,
+            "proportion": 0.8,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "fail"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "cache-header-hygiene",
+            "category": "observability",
+            "weight": 2,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          },
+          {
+            "checkId": "auth-gate-detection",
+            "category": "authentication",
+            "weight": 10,
+            "proportion": 1,
+            "pages": [
+              {
+                "url": "https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/talks/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/videos/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/projects/",
+                "status": "pass"
+              },
+              {
+                "url": "https://www.andrewconnell.com/pages/privacy-policy/",
+                "status": "pass"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,171 @@
+// One scan from checked options to the report files, shared by the action
+// and the CLI. Every side effect comes in through RunEnv.
+import { readFileSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { afdocs } from './adapters/afdocs.ts';
+import { isagentready } from './adapters/isagentready.ts';
+import { isitagentready } from './adapters/isitagentready.ts';
+import { loadCatalog } from './catalog.ts';
+import { consolidate } from './consolidate.ts';
+import type { Options } from './inputs.ts';
+import { renderBadge } from './render/badge.ts';
+import { renderJson } from './render/json.ts';
+import { renderFailingPages, renderScorecard, renderSummary } from './render/scorecard.ts';
+import type { Adapter, Catalog, Deps, Report, ScanInput, ScannerId, ScannerRun } from './types.ts';
+
+// Read when it runs, not bundled in: a release bumps package.json, and
+// the committed bundles must not change with it. src/ and dist/ both
+// sit one level below package.json.
+const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')) as {
+  version: string;
+};
+
+export const TOOL = { name: 'agentic-rollcall', version };
+
+// pages a scorecard lists for each rule; failing-pages.md has them all
+const FAILING_PAGES_CAP = 10;
+
+// how long a scanner gets before it is recorded as unavailable; afdocs
+// is long because a full-site run is
+const HOSTED_DEADLINE_MINUTES = 10;
+const AFDOCS_DEADLINE_MINUTES = 45;
+
+// how long an abandoned scan may hold the process open after the run
+const EXIT_GRACE_MS = 5000;
+
+export interface RunEnv {
+  adapters: Record<ScannerId, Adapter>;
+  deps: Deps;
+  catalog: Catalog;
+  tool: Report['tool'];
+  now: Date;
+  writeFile: (path: string, data: string) => Promise<void>;
+}
+
+export interface RunResult {
+  report: Report;
+  scorecard: string;
+  summary: string;            // the scorecard, short enough for a job summary
+  files: { json: string; scorecard: string; badge: string; failingPages: string };
+  exitCode: 0 | 1;
+  failure: string | null;     // why the exit code is 1
+}
+
+export function liveEnv(log: (line: string) => void): RunEnv {
+  return {
+    adapters: { isitagentready, isagentready, afdocs },
+    deps: {
+      fetch: globalThis.fetch,
+      sleep: (ms) => sleep(ms),
+      log,
+      startTimer: (ms, expire) => {
+        const timer = setTimeout(expire, ms);
+        return () => clearTimeout(timer);
+      },
+    },
+    catalog: loadCatalog(),
+    tool: TOOL,
+    now: new Date(),
+    writeFile: async (path, data) => {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, data);
+    },
+  };
+}
+
+// Ends the program. A scan given up on at its deadline still runs, so
+// after a grace period the process is made to exit; the timer itself
+// does not keep it alive.
+export function finish(
+  code: number,
+  proc: { exitCode?: number | string | null | undefined; exit: () => never } = process,
+): void {
+  proc.exitCode = code;
+  setTimeout(() => proc.exit(), EXIT_GRACE_MS).unref();
+}
+
+function reasonOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+async function scan(adapter: Adapter, input: ScanInput, env: RunEnv): Promise<ScannerRun> {
+  const minutes = adapter.id === 'afdocs' ? AFDOCS_DEADLINE_MINUTES : HOSTED_DEADLINE_MINUTES;
+  let cancel!: () => void;      // set by the executor below, which runs at once
+  const expired = new Promise<never>((_, reject) => {
+    cancel = env.deps.startTimer(minutes * 60_000, () => {
+      reject(new Error(`no result within the ${minutes} minute limit`));
+    });
+  });
+  try {
+    return await Promise.race([adapter.run(input, env.deps), expired]);
+  } catch (error) {
+    const reason = reasonOf(error);
+    env.deps.log(`${adapter.id}: scan failed: ${reason}`);
+    return { scanner: adapter.id, available: false, reason };
+  } finally {
+    cancel();
+  }
+}
+
+// a scanner's extra section is not worth losing the report over
+function detailOf(adapter: Adapter, raw: unknown, primary: string, log: Deps['log']): string {
+  try {
+    return adapter.renderDetail(raw, primary);
+  } catch (error) {
+    log(`${adapter.id}: detail not rendered: ${reasonOf(error)}`);
+    return '';
+  }
+}
+
+// What leaves for a hosted scanner, named before anything does.
+function sending(id: ScannerId, host: string, urls: string[]): string {
+  return id === 'isagentready'
+    ? `${id}: sending the first URL to ${host}, which scans its site`
+    : `${id}: sending ${urls.length} ${urls.length === 1 ? 'URL' : 'URLs'} to ${host}`;
+}
+
+export async function run(options: Options, env: RunEnv): Promise<RunResult> {
+  const { urls, afdocsConfig } = options;
+  const adapters = options.scanners.map((id) => env.adapters[id]);
+  for (const { id, sendsUrlsTo } of adapters) {
+    if (sendsUrlsTo !== null) env.deps.log(sending(id, sendsUrlsTo, urls));
+  }
+
+  const runs = await Promise.all(
+    adapters.map((adapter) => scan(adapter, { urls, afdocsConfig }, env)),
+  );
+  const report = consolidate({
+    catalog: env.catalog, runs, urls, tool: env.tool, now: env.now,
+  });
+  const detail = Object.fromEntries(runs.flatMap((found) => (found.available
+    ? [[
+      found.scanner,
+      detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log),
+    ]]
+    : [])));
+  const scorecard = renderScorecard(report, {
+    detail, failingPagesCap: FAILING_PAGES_CAP, rules: env.catalog.rules,
+  });
+
+  const files = {
+    json: join(options.outputDir, 'report.json'),
+    scorecard: join(options.outputDir, 'scorecard.md'),
+    badge: join(options.outputDir, 'badge.svg'),
+    failingPages: join(options.outputDir, 'failing-pages.md'),
+  };
+  await env.writeFile(files.json, renderJson(report));
+  await env.writeFile(files.scorecard, scorecard);
+  await env.writeFile(files.badge, renderBadge(report));
+  await env.writeFile(files.failingPages, renderFailingPages(report));
+
+  const summary = renderSummary(report, {
+    scorecard, path: files.scorecard, rules: env.catalog.rules,
+  });
+  const { fail } = report.tally;
+  const failure = options.failOn === 'fail' && fail > 0
+    ? `${fail} ${fail === 1 ? 'rule fails' : 'rules fail'}, and fail-on is fail. See "Fix first" in the scorecard: ${files.scorecard}`
+    : null;
+  return { report, scorecard, summary, files, exitCode: failure === null ? 0 : 1, failure };
+}

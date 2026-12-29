@@ -1,0 +1,68 @@
+// Stub adapters and a run environment that touches no network and no disk.
+import { loadCatalog } from '../src/catalog.ts';
+import type { RunEnv } from '../src/run.ts';
+import type { Adapter, Deps, ScannerId, ScannerRun, Status } from '../src/types.ts';
+
+export function available(scanner: ScannerId, status: Status = 'pass'): ScannerRun {
+  const checkId = loadCatalog().rules.find((rule) => rule.checks[scanner])!.checks[scanner]![0]!;
+  const headline = scanner === 'isitagentready'
+    ? { kind: 'level' as const, level: 3, name: 'Ready' }
+    : { kind: 'score' as const, score: scanner === 'afdocs' ? 91 : 72, grade: 'A' };
+  return {
+    scanner,
+    available: true,
+    scope: 'site',
+    headline,
+    checks: [{ scanner, checkId, status, message: 'stub', link: null, pages: [] }],
+    raw: { from: scanner },
+  };
+}
+
+export function stub(
+  id: ScannerId,
+  run: Adapter['run'] = async () => available(id),
+  sendsUrlsTo: string | null = id === 'afdocs' ? null : `${id}.com`,
+): Adapter {
+  return { id, sendsUrlsTo, run, renderDetail: (raw) => `detail of ${JSON.stringify(raw)}` };
+}
+
+export function stubs(over: Partial<Record<ScannerId, Adapter>> = {}): Record<ScannerId, Adapter> {
+  return {
+    isitagentready: stub('isitagentready'),
+    isagentready: stub('isagentready'),
+    afdocs: stub('afdocs'),
+    ...over,
+  };
+}
+
+// Stubs that note which of them ran.
+export function tracked(): { adapters: Record<ScannerId, Adapter>; called: ScannerId[] } {
+  const called: ScannerId[] = [];
+  const note = (id: ScannerId) => stub(id, async () => {
+    called.push(id);
+    return available(id);
+  });
+  return {
+    adapters: stubs({
+      isitagentready: note('isitagentready'),
+      isagentready: note('isagentready'),
+      afdocs: note('afdocs'),
+    }),
+    called,
+  };
+}
+
+export function stubEnv(
+  { startTimer = () => () => {}, ...over }: Partial<RunEnv & Pick<Deps, 'startTimer'>> = {},
+  log: Deps['log'] = () => {},
+): RunEnv {
+  return {
+    adapters: stubs(),
+    deps: { fetch: async () => new Response(), sleep: async () => {}, log, startTimer },
+    catalog: loadCatalog(),
+    tool: { name: 'agentic-rollcall', version: '0.0.0' },
+    now: new Date('2026-12-29T00:00:00Z'),
+    writeFile: async () => {},
+    ...over,
+  };
+}

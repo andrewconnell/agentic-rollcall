@@ -1,0 +1,617 @@
+{
+  "report": {
+    "url": "http://localhost:8787/",
+    "timestamp": "2026-12-29T14:06:59.063Z",
+    "specUrl": "https://agentdocsspec.com/spec/web/",
+    "afdocsVersion": "0.24.0",
+    "specVersion": "v0.6.0",
+    "results": [
+      {
+        "id": "llms-txt-exists",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "llms.txt found at http://localhost:8787/llms.txt",
+        "details": {}
+      },
+      {
+        "id": "llms-txt-valid",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "llms.txt follows the proposed structure (H1, blockquote, heading-delimited link sections)",
+        "details": {}
+      },
+      {
+        "id": "llms-txt-size",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "llms.txt is 214 characters (under 50,000 threshold)",
+        "details": {}
+      },
+      {
+        "id": "llms-txt-links-resolve",
+        "category": "content-discoverability",
+        "status": "pass",
+        "message": "All 2 same-origin links resolve (2 total links)",
+        "details": {}
+      },
+      {
+        "id": "llms-txt-links-markdown",
+        "category": "content-discoverability",
+        "status": "fail",
+        "message": "Same-origin links point to HTML and no markdown alternatives detected",
+        "details": {}
+      },
+      {
+        "id": "llms-txt-directive-html",
+        "category": "content-discoverability",
+        "status": "fail",
+        "message": "No llms.txt directive found in HTML of any of 2 pages",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "found": false
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "found": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "llms-txt-directive-md",
+        "category": "content-discoverability",
+        "status": "fail",
+        "message": "Could not fetch markdown for any of 2 pages; 2 had no markdown version",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "found": false,
+              "error": true
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "found": false,
+              "error": true
+            }
+          ]
+        }
+      },
+      {
+        "id": "markdown-url-support",
+        "category": "markdown-availability",
+        "status": "fail",
+        "message": "No pages support .md URLs (0/2 tested)",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "supported": false,
+              "status": 0,
+              "error": false
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "supported": false,
+              "status": 0,
+              "error": false
+            }
+          ]
+        }
+      },
+      {
+        "id": "content-negotiation",
+        "category": "markdown-availability",
+        "status": "fail",
+        "message": "Server ignores Accept: text/markdown header (0/2 pages return markdown)",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "classification": "html",
+              "status": 200
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "classification": "html",
+              "status": 200
+            }
+          ]
+        }
+      },
+      {
+        "id": "rendering-strategy",
+        "category": "page-size",
+        "status": "pass",
+        "message": "All 2 pages contain server-rendered content",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "status": "pass"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": "pass"
+            }
+          ]
+        }
+      },
+      {
+        "id": "page-size-markdown",
+        "category": "page-size",
+        "status": "skip",
+        "message": "Skipped: dependency check did not pass",
+        "dependsOn": [
+          "markdown-url-support",
+          "content-negotiation"
+        ]
+      },
+      {
+        "id": "page-size-html",
+        "category": "page-size",
+        "status": "pass",
+        "message": "All 2 pages under 50K chars (median 345 HTML → 173 markdown (51% boilerplate))",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "status": "pass"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": "pass"
+            }
+          ]
+        }
+      },
+      {
+        "id": "page-size-transfer",
+        "category": "page-size",
+        "status": "pass",
+        "message": "All 2 pages serve under 1MB (median 345B served → 173B content (~2:1))",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "status": "pass"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": "pass"
+            }
+          ]
+        }
+      },
+      {
+        "id": "content-start-position",
+        "category": "page-size",
+        "status": "warn",
+        "message": "1 of 2 pages have content starting at 10–50% (worst 16%)",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "status": "pass"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": "warn"
+            }
+          ]
+        }
+      },
+      {
+        "id": "single-fetch-completeness",
+        "category": "page-size",
+        "status": "skip",
+        "message": "Skipped: dependency check did not pass",
+        "dependsOn": [
+          "markdown-url-support",
+          "content-negotiation",
+          "llms-txt-links-markdown"
+        ]
+      },
+      {
+        "id": "tabbed-content-serialization",
+        "category": "content-structure",
+        "status": "pass",
+        "message": "No tabbed content detected across 2 pages",
+        "details": {
+          "tabbedPages": [
+            {
+              "url": "http://localhost:8787/",
+              "status": "pass"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": "pass"
+            }
+          ]
+        }
+      },
+      {
+        "id": "section-header-quality",
+        "category": "content-structure",
+        "status": "pass",
+        "message": "No tabbed content found; header quality check not applicable"
+      },
+      {
+        "id": "markdown-code-fence-validity",
+        "category": "content-structure",
+        "status": "pass",
+        "message": "All 0 code fences properly closed across 1 pages",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/llms.txt",
+              "status": "pass"
+            }
+          ]
+        }
+      },
+      {
+        "id": "markdown-link-portability",
+        "category": "content-structure",
+        "status": "skip",
+        "message": "Skipped: dependency check did not pass",
+        "dependsOn": [
+          "markdown-url-support",
+          "content-negotiation",
+          "llms-txt-links-markdown"
+        ]
+      },
+      {
+        "id": "embedded-data-serialization",
+        "category": "content-structure",
+        "status": "pass",
+        "message": "No bulk data elements detected across 2 pages",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "status": "pass"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": "pass"
+            }
+          ]
+        }
+      },
+      {
+        "id": "http-status-codes",
+        "category": "url-stability",
+        "status": "pass",
+        "message": "All 2 pages return proper error codes for bad URLs",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "status": 404,
+              "classification": "correct-error"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": 404,
+              "classification": "correct-error"
+            }
+          ]
+        }
+      },
+      {
+        "id": "redirect-behavior",
+        "category": "url-stability",
+        "status": "pass",
+        "message": "No redirects detected across 2 pages",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "status": 200,
+              "classification": "no-redirect"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": 200,
+              "classification": "no-redirect"
+            }
+          ]
+        }
+      },
+      {
+        "id": "llms-txt-coverage",
+        "category": "observability",
+        "status": "pass",
+        "message": "llms.txt covers 100% of 1 sitemap doc pages",
+        "details": {}
+      },
+      {
+        "id": "markdown-content-parity",
+        "category": "observability",
+        "status": "skip",
+        "message": "Skipped: dependency check did not pass",
+        "dependsOn": [
+          "markdown-url-support",
+          "content-negotiation"
+        ]
+      },
+      {
+        "id": "cache-header-hygiene",
+        "category": "observability",
+        "status": "fail",
+        "message": "3 of 3 endpoints have aggressive caching or missing cache headers",
+        "details": {
+          "endpointResults": [
+            {
+              "url": "http://localhost:8787/llms.txt",
+              "status": "fail"
+            },
+            {
+              "url": "http://localhost:8787/",
+              "status": "fail"
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "status": "fail"
+            }
+          ]
+        }
+      },
+      {
+        "id": "auth-gate-detection",
+        "category": "authentication",
+        "status": "pass",
+        "message": "All 2 pages are publicly accessible",
+        "details": {
+          "pageResults": [
+            {
+              "url": "http://localhost:8787/",
+              "classification": "accessible",
+              "status": 200
+            },
+            {
+              "url": "http://localhost:8787/about.html",
+              "classification": "accessible",
+              "status": 200
+            }
+          ]
+        }
+      },
+      {
+        "id": "auth-alternative-access",
+        "category": "authentication",
+        "status": "skip",
+        "message": "All docs pages are publicly accessible; no alternative access paths needed"
+      },
+      {
+        "id": "bot-protection-interference",
+        "category": "authentication",
+        "status": "pass",
+        "message": "No bot-protection interference observed across 39 requests; limited evidence: only 39 requests observed",
+        "details": {}
+      }
+    ],
+    "summary": {
+      "total": 28,
+      "pass": 16,
+      "warn": 1,
+      "fail": 6,
+      "skip": 5,
+      "error": 0
+    },
+    "checkDefinitions": {
+      "llms-txt-exists": {
+        "description": "Whether the site has an llms.txt file at a discoverable location",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-exists"
+      },
+      "llms-txt-valid": {
+        "description": "Whether llms.txt follows the proposed structure from llmstxt.org",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-valid"
+      },
+      "llms-txt-size": {
+        "description": "Whether llms.txt fits within agent truncation limits",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-size"
+      },
+      "llms-txt-links-resolve": {
+        "description": "Whether the URLs listed in llms.txt actually resolve",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-links-resolve"
+      },
+      "llms-txt-links-markdown": {
+        "description": "Whether the URLs in llms.txt point to markdown content",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-links-markdown"
+      },
+      "llms-txt-directive-html": {
+        "description": "Whether HTML pages include a directive pointing to llms.txt",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-directive-html"
+      },
+      "llms-txt-directive-md": {
+        "description": "Whether markdown pages include a directive pointing to llms.txt",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-discoverability/#llms-txt-directive-md"
+      },
+      "markdown-url-support": {
+        "description": "Whether appending .md to page URLs returns valid markdown",
+        "specUrl": "https://agentdocsspec.com/spec/web/markdown-availability/#markdown-url-support"
+      },
+      "content-negotiation": {
+        "description": "Whether the server returns markdown when a request sends Accept: text/markdown",
+        "specUrl": "https://agentdocsspec.com/spec/web/markdown-availability/#content-negotiation"
+      },
+      "rendering-strategy": {
+        "description": "Whether pages contain server-rendered content or are client-side rendered SPA shells",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#rendering-strategy"
+      },
+      "page-size-markdown": {
+        "description": "Character count of page when served as markdown",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#page-size-markdown"
+      },
+      "page-size-html": {
+        "description": "Character count of the HTML response and its size after conversion to markdown",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#page-size-html"
+      },
+      "page-size-transfer": {
+        "description": "How many bytes an agent downloads to read one page, measured as the size of the HTML document after decompression",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#page-size-transfer"
+      },
+      "content-start-position": {
+        "description": "How far into the response the actual documentation content begins",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#content-start-position"
+      },
+      "single-fetch-completeness": {
+        "description": "Whether a markdown response delivers its complete content in one fetch or, when it does not, links to the rest in a way agents can follow",
+        "specUrl": "https://agentdocsspec.com/spec/web/page-size/#single-fetch-completeness"
+      },
+      "tabbed-content-serialization": {
+        "description": "Whether tabbed or accordion content becomes oversized output when serialized",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#tabbed-content-serialization"
+      },
+      "section-header-quality": {
+        "description": "Whether headers in tabbed sections carry enough context to make sense without the surrounding UI",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#section-header-quality"
+      },
+      "markdown-code-fence-validity": {
+        "description": "Whether markdown contains unclosed code fences",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#markdown-code-fence-validity"
+      },
+      "markdown-link-portability": {
+        "description": "Whether links in served markdown are absolute and resolve to what they promise",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#markdown-link-portability"
+      },
+      "embedded-data-serialization": {
+        "description": "Whether machine-generated bulk data (large tables, data blobs) dominates oversized pages",
+        "specUrl": "https://agentdocsspec.com/spec/web/content-structure/#embedded-data-serialization"
+      },
+      "http-status-codes": {
+        "description": "Whether error pages return correct HTTP status codes",
+        "specUrl": "https://agentdocsspec.com/spec/web/url-stability/#http-status-codes"
+      },
+      "redirect-behavior": {
+        "description": "Whether redirects use standard HTTP redirects and stay on the same host",
+        "specUrl": "https://agentdocsspec.com/spec/web/url-stability/#redirect-behavior"
+      },
+      "llms-txt-coverage": {
+        "description": "How much of the site is represented in llms.txt",
+        "specUrl": "https://agentdocsspec.com/spec/web/observability/#llms-txt-coverage"
+      },
+      "markdown-content-parity": {
+        "description": "Whether markdown and HTML versions contain equivalent content",
+        "specUrl": "https://agentdocsspec.com/spec/web/observability/#markdown-content-parity"
+      },
+      "cache-header-hygiene": {
+        "description": "Whether cache headers on llms.txt and sampled documentation pages allow timely updates",
+        "specUrl": "https://agentdocsspec.com/spec/web/observability/#cache-header-hygiene"
+      },
+      "auth-gate-detection": {
+        "description": "Whether documentation pages require authentication to access content",
+        "specUrl": "https://agentdocsspec.com/spec/web/authentication/#auth-gate-detection"
+      },
+      "auth-alternative-access": {
+        "description": "Whether an auth-gated documentation site provides alternative access paths for agents",
+        "specUrl": "https://agentdocsspec.com/spec/web/authentication/#auth-alternative-access"
+      },
+      "bot-protection-interference": {
+        "description": "Whether bot-protection systems (CDN bot management, web application firewalls, rate limiting) interfered with fetching documentation during the run",
+        "specUrl": "https://agentdocsspec.com/spec/web/authentication/#bot-protection-interference"
+      }
+    },
+    "categories": {
+      "content-discoverability": {
+        "name": "Content Discoverability",
+        "order": 1
+      },
+      "markdown-availability": {
+        "name": "Markdown Availability",
+        "order": 2
+      },
+      "page-size": {
+        "name": "Page Size and Truncation Risk",
+        "order": 3
+      },
+      "content-structure": {
+        "name": "Content Structure",
+        "order": 4
+      },
+      "url-stability": {
+        "name": "URL Stability and Redirects",
+        "order": 5
+      },
+      "observability": {
+        "name": "Observability and Content Health",
+        "order": 6
+      },
+      "authentication": {
+        "name": "Authentication and Access",
+        "order": 7
+      }
+    },
+    "testedPages": 2,
+    "samplingStrategy": "random",
+    "requestSummary": {
+      "requests": 39,
+      "stalledBodies": 0,
+      "challengePages": 0,
+      "fetchErrors": 0,
+      "failed": 0,
+      "failureRate": 0
+    }
+  },
+  "score": {
+    "scoringVersion": "0.2.0",
+    "overall": 59,
+    "grade": "F",
+    "categoryScores": {
+      "content-discoverability": {
+        "score": 80,
+        "grade": "B"
+      },
+      "markdown-availability": {
+        "score": null,
+        "grade": null
+      },
+      "page-size": {
+        "score": null,
+        "grade": null
+      },
+      "content-structure": {
+        "score": null,
+        "grade": null
+      },
+      "url-stability": {
+        "score": null,
+        "grade": null
+      },
+      "observability": {
+        "score": 100,
+        "grade": "A+"
+      },
+      "authentication": {
+        "score": 100,
+        "grade": "A+"
+      }
+    },
+    "diagnostics": [
+      {
+        "id": "single-page-sample",
+        "severity": "warning",
+        "message": "Only 2 pages were discovered and tested (minimum 5 needed for reliable scoring). Page-level category scores (page size, content structure, URL stability, etc.) may not represent the site. These categories are marked as N/A in the score.",
+        "resolution": "If your site has an llms.txt, ensure it contains working links so the tool can discover more pages. If testing a preview deployment, use --canonical-origin to rewrite cross-origin llms.txt links. You can also provide specific pages with --urls."
+      }
+    ],
+    "resolutions": {
+      "llms-txt-links-markdown": "Your llms.txt links point to HTML pages. Update them to .md URL variants so agents receive markdown instead of converted HTML.",
+      "llms-txt-directive-html": "No agent-facing directive pointing to llms.txt was detected in the HTML of any tested page. Add a visually-hidden element near the top of each page (e.g., a div with CSS clip-rect) containing a link to your llms.txt. If your site serves markdown versions of pages, mention that in the directive too so agents know to request it.",
+      "llms-txt-directive-md": "No llms.txt directive was detected in the markdown of any tested page. Add a blockquote near the top of each markdown page (e.g., \"> For the complete documentation index, see [llms.txt](/llms.txt)\").",
+      "markdown-url-support": "Your pages don't return markdown when .md is appended to the URL. Configure your docs platform to serve .md variants for all documentation pages.",
+      "content-negotiation": "Your server ignores Accept: text/markdown and returns HTML. Some agents (Claude Code, Cursor, OpenCode) request markdown this way. Configure your server to honor content negotiation.",
+      "content-start-position": "1 of 2 pages have documentation content starting 10-50% into the converted output. Reduce navigation, breadcrumb, and sidebar markup that precedes the content area.",
+      "cache-header-hygiene": "3 endpoints have aggressive caching (>24h) or missing cache headers. Set max-age under 3600 or add must-revalidate with ETag/Last-Modified so content updates reach agents promptly."
+    },
+    "cap": {
+      "cap": 59,
+      "checkId": "single-page-sample",
+      "reason": "Too few pages discovered to produce a representative score."
+    }
+  }
+}

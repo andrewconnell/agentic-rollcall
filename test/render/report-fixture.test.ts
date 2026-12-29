@@ -1,0 +1,36 @@
+import { describe, expect, it, vi } from 'vitest';
+import { loadCatalog } from '../../src/catalog.ts';
+import { renderScorecard } from '../../src/render/scorecard.ts';
+import { buildReport, recorded } from './report-fixture.ts';
+import type { Report } from '../../src/types.ts';
+
+// The recorded afdocs report is trimmed, so scoring it again would lose the
+// per-page results. The score recorded from the whole report stands in.
+vi.mock('afdocs', async (original) => ({
+  ...(await original<typeof import('afdocs')>()),
+  computeScore: () => recorded<{ score: unknown }>('afdocs/report.json').score,
+}));
+
+describe('the recorded report', () => {
+  // `raw` is stored as {} in report.json: the scanners' whole answers are
+  // already in their own fixtures and would swamp this one.
+  it('is what the three recorded scans consolidate to', async () => {
+    const { report } = await buildReport();
+
+    expect(report.scanners.every((scanner) => scanner.available)).toBe(true);
+    await expect(`${JSON.stringify({ ...report, raw: {} }, null, 2)}\n`)
+      .toMatchFileSnapshot('../fixtures/report.json');
+  });
+
+  it('renders the scorecard', async () => {
+    const { detail } = await buildReport();
+    const scorecard = renderScorecard(recorded<Report>('report.json'), {
+      detail,
+      failingPagesCap: 5,
+      rules: loadCatalog().rules,
+    });
+
+    expect(scorecard).not.toMatch(/<(?!br>)[a-z/!]/i);
+    await expect(scorecard).toMatchFileSnapshot('./__snapshots__/scorecard.md');
+  });
+});

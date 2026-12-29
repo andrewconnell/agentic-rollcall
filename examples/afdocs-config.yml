@@ -1,0 +1,17 @@
+# Which pages afdocs reads, and how. Pass this file's path as the
+# afdocs-config input, or as --afdocs-config.
+url: https://example.com
+
+# A tag is optional; the scorecard then shows a score for each tag. Tag
+# every page or none: with any tag, only tagged pages are named.
+pages:
+  - url: https://example.com/
+    tag: home
+  - url: https://example.com/docs/getting-started/
+    tag: docs
+  - url: https://example.com/blog/first-post/
+    tag: blog
+
+options:
+  # milliseconds between requests to your site
+  requestDelay: 500
