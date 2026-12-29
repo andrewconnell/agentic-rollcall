@@ -6,7 +6,7 @@ Related docs: [`CLAUDE.md`](../CLAUDE.md) for architecture and commands, [`docs/
 
 ## The whole flow
 
-Every push to `main` runs the tests and release-please. release-please works out whether a version should be cut. A release is a tag, a GitHub Release and a move of the floating major tag. Nothing is published to npm. The one deployment is the project site: `site-pages.yml` publishes `site/` to GitHub Pages on pushes to `main` that touch it or the root `package.json`, so a release redeploys it.
+Every push to `main` runs the tests and release-please. release-please works out whether a version should be cut. A release is a tag, a GitHub Release, a move of the floating major tag and an npm publish. The one deployment is the project site: `site-pages.yml` publishes `site/` to GitHub Pages on pushes to `main` that touch it or the root `package.json`, so a release redeploys it.
 
 ```mermaid
 flowchart TD
@@ -17,6 +17,7 @@ flowchart TD
     F --> G["You merge the release PR"]
     G --> H["release-please cuts the<br/>vX.Y.Z tag + GitHub Release"]
     H --> I["move-major-tag points<br/>the major tag at the release"]
+    H --> J["publish-npm publishes the CLI<br/>with provenance"]
 ```
 
 ## 1. Code
@@ -75,6 +76,8 @@ Tests gate pull requests. Every PR and every push to `main` runs:
 ## 5. Releasing
 
 When release-please creates a release, `move-major-tag` in `release-please.yml` points `v<major>` at the release commit, so `uses: andrewconnell/agentic-rollcall@v1` follows the newest 1.x release. It uses the release-please App token with `contents: write`. Docs pin a full SHA.
+
+**npm.** `publish-npm` in `release-please.yml` publishes the CLI as `@andrewconnell/agentic-rollcall` ([ADR 0009](adrs/0009-releases-publish-to-npm-by-trusted-publishing.md)). It checks out the release commit, installs without a cache and runs `npm publish --provenance` in the `npm-publish` environment. No npm token is stored: npm trusts the workflow through OIDC, and only this job gets `id-token: write`. It fails when `package.json` and the tag disagree, and does nothing when the version is already on npm, so a re-run is safe. The package leaves out `dist/index.js`, because GitHub runs the action from the repository.
 
 **The Marketplace** lists an action from a GitHub Release, under the `name:` in `action.yml`. A person lists it once, by editing a release on GitHub and selecting **Publish this Action to the GitHub Marketplace**. Later releases update the listing.
 
@@ -177,6 +180,25 @@ REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 
 1. Install the release-please GitHub App on this repository by hand. Then set the variable `CI_RELEASE_PLEASE_APP_CLIENT_ID` and the secret `CI_RELEASE_PLEASE_APP_PRIVATE_KEY`.
 
+1. Limit the `npm-publish` environment to `main`, so a workflow edited on another branch cannot publish.
+
+   ```bash
+   gh api -X PUT repos/$REPO/environments/npm-publish --input - <<< '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}'
+   gh api -X POST repos/$REPO/environments/npm-publish/deployment-branch-policies -f name=main -f type=branch
+   ```
+
+1. Publish the first version by hand, because npm adds a trusted publisher only to a package that exists. Publish from an up-to-date `main` whose bundles match the newest release.
+
+   ```bash
+   git switch main && git pull
+   git diff --stat "$(gh release view --json tagName -q .tagName)" -- src dist assets catalog   # prints nothing
+   npm ci
+   npm login
+   npm publish
+   ```
+
+1. On npmjs.com, open the `@andrewconnell/agentic-rollcall` package settings and add a trusted publisher: GitHub Actions, organization or user `andrewconnell`, repository `agentic-rollcall`, workflow `release-please.yml`, environment `npm-publish`. Under **Allowed actions**, tick **Allow npm publish** and leave **Allow npm dist-tag** unticked. Then, under **Publishing access**, select **Require two-factor authentication and disallow tokens**. A new trusted publisher expires when no publish uses it within 2 days, so add it shortly before a release.
+
 1. Set up GitHub Pages for the project site. Verify the parent domain at the account level first (**Settings** → **Pages** → **Verified domains**), so that no other account can claim the name. Then, in the repository's Pages settings, choose **GitHub Actions** as the source and set the custom domain `agentic-rollcall.andrewconnell.com`. Add a CNAME from that name to `andrewconnell.github.io`, DNS only, and turn on **Enforce HTTPS** once GitHub has issued the certificate.
 1. Set the variable `AHREFS_ANALYTICS_ID` to the site's Ahrefs data key. Without it, the site deploys with no analytics.
 1. Set the variable `CANARY_URL` to the site the weekly catalog canary scans. Its URL is sent to the hosted scanners.
@@ -219,6 +241,8 @@ Recovery, with `X.Y.Z` the version in the manifest and `<major>` its first numbe
    gh label create "autorelease: tagged" --force
    gh pr edit <n> --remove-label "autorelease: pending" --add-label "autorelease: tagged"
    ```
+
+**`publish-npm` fails with a 404 or "unable to authenticate".** npm has no trusted publisher for this workflow, the one it had expired unused, it names a different repository, workflow file or environment, or its allowed actions leave out **Allow npm publish**. npm then uploads without credentials and reports a 404 for the package. The tag and the GitHub Release are not affected. Fix it on npmjs.com (section 6), then re-run the failed job.
 
 **release-please fails at the token step.** The job authenticates as a GitHub App, so a failure at `Create the release-please App token` means the App or its settings are wrong, and no release PR or tag gets made until it is fixed. The App needs **Contents** and **Pull requests** read and write, must be installed on this repo, and its client ID and private key live in `CI_RELEASE_PLEASE_APP_CLIENT_ID` and `CI_RELEASE_PLEASE_APP_PRIVATE_KEY`. The token step requests only those two scopes. Requesting a scope the App lacks fails token creation outright.
 

@@ -22,6 +22,7 @@ jobs:
     outputs:
       release-created: ${{ steps.release.outputs.release_created }}
       major: ${{ steps.release.outputs.major }}
+      tag: ${{ steps.release.outputs.tag_name }}
       sha: ${{ steps.release.outputs.sha }}
     concurrency:
       group: ${{ github.workflow }}-${{ github.ref }}
@@ -81,3 +82,68 @@ jobs:
             gh api -X POST "repos/${REPO}/git/refs" -f ref="refs/${ref}" -f sha="${SHA}" >/dev/null
           fi
           echo "v${MAJOR} -> ${SHA}"
+
+  # npm trusted publishing: npm trusts this workflow, in this environment,
+  # through a short-lived OIDC token, so no npm token is stored anywhere,
+  # and the package carries a provenance statement (ADR 0009).
+  publish-npm:
+    name: Publish to npm with provenance
+    needs: release-please
+    if: needs.release-please.outputs.release-created == 'true'
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout the release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.release-please.outputs.sha }}
+          persist-credentials: false
+
+      # no dependency cache in a job that publishes: a poisoned cache
+      # would ship in the package
+      - name: 🔧  Setup Node v24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - name: 🔎  Check npm supports trusted publishing
+        run: |
+          node -e '
+            const [a, b, c] = process.argv[1].split(".").map(Number);
+            if (a < 11 || (a === 11 && (b < 5 || (b === 5 && c < 1)))) {
+              console.error(`npm ${process.argv[1]} cannot use trusted publishing; it needs 11.5.1 or later`);
+              process.exit(1);
+            }' "$(npm --version)"
+
+      - name: ⬇️  Install dependencies
+        run: npm ci
+
+      - name: 📦  Publish
+        env:
+          TAG: ${{ needs.release-please.outputs.tag }}
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "v${version}" != "${TAG}" ]; then
+            echo "::error::package.json says ${version}, the release is ${TAG}"
+            exit 1
+          fi
+          # a re-run after a successful publish has nothing to do
+          name="$(node -p 'require("./package.json").name')"
+          if npm view "${name}@${version}" version >/dev/null 2>&1; then
+            echo "${name}@${version} is already on npm"
+            exit 0
+          fi
+          # npm 11 ignores publishConfig.tag, so pass the dist-tag
+          # explicitly; verbose logging shows the trusted publishing
+          # token exchange when it fails
+          dist_tag="$(node -p 'require("./package.json").publishConfig.tag')"
+          if [ -z "${dist_tag}" ] || [ "${dist_tag}" = "undefined" ]; then
+            echo "::error::package.json has no publishConfig.tag"
+            exit 1
+          fi
+          npm publish --provenance --tag "${dist_tag}" --loglevel verbose

@@ -49,6 +49,7 @@ npm run lint:workflows:security  # zizmor
 | `actionlint-ci.test.mts` | `test-scripts.yml` loses its checksum-verified actionlint job, or the ruleset runbook stops requiring it |
 | `bundle-action.test.mts` | a committed bundle looks for the `package.json` of `afdocs` |
 | `examples.test.mts` | a file in `examples/` or a README table or step differs from `action.yml`, or the example workflow drops out of actionlint |
+| `package-contents.test.mts` | the npm package misses a file the CLI needs, ships the action bundle or sources, or asks npm to install a dependency |
 | `release-title-pattern.test.mts` | the release PR title pattern cannot round-trip through release-please's parser |
 | `third-party-notices.test.mts` | `dist/licenses.txt` misses a package that a committed bundle contains |
 | `typescript-only.test.mts` | a tracked `.js`, `.mjs`, `.cjs` or `.jsx` file is not on the allowlist |

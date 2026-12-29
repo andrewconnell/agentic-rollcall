@@ -40,7 +40,7 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 ## Where your URLs are sent
 
 > [!WARNING]
-> With the default `scanners`, a scan sends your URLs to two third-party services that others run. `isagentready.com` keeps public rankings, so scanning a site there may list it publicly. Do not scan a URL that carries a secret, such as a token in its query string.
+> With the default `scanners`, a scan sends your URLs to two third-party services that others run. `isagentready.com` keeps public rankings, so scanning a site there may list it publicly. Scan only sites you own or have a legitimate reason to scan. Do not scan a URL that carries a secret, such as a token in its query string.
 
 | Scanner | What leaves your runner or machine |
 | --- | --- |

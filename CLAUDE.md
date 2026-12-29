@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Agentic Rollcall (Rollcall for Agent Readiness) is a GitHub Action and CLI that runs three agent-readiness scanners against a site and writes one report that says what is wrong once. The founding design is [`docs/specs/agentic-rollcall-design.md`](docs/specs/agentic-rollcall-design.md). What a caller sees is in [`README.md`](README.md), the rule catalog in [`docs/catalog.md`](docs/catalog.md) and the decisions in [`docs/adrs/`](docs/adrs/README.md).
 
-It is a JavaScript Action and a CLI that share one code path, and `package.json` is `"private": true`. This repo is public: no tokens, account ids or references into private repos' contents are committed.
+It is a JavaScript Action and a CLI that share one code path, and the CLI is the npm package `@andrewconnell/agentic-rollcall`. This repo is public: no tokens, account ids or references into private repos' contents are committed.
 
 The product rules:
 
@@ -39,7 +39,7 @@ npm run actions:lock:verify      # verify the lockfile without rewriting it
 
 Repo tooling is TypeScript run directly by Node type stripping: `node scripts/foo.mts`. See `.claude/rules/TYPESCRIPT.md`.
 
-`dist/` is committed: after any change under `src/`, run `npm run build` and commit `dist/` with it. The tool reads its version from `package.json` when it runs, so a release does not change `dist/`.
+`dist/` is committed: after any change under `src/`, run `npm run build` and commit `dist/` with it. The tool reads its version from `package.json` when it runs, so a release does not change `dist/`. The bundles hold every package they import, so a package that `src/` imports goes in `devDependencies`: an npm install of the CLI then adds nothing else.
 
 The project site has its own commands, run from `site/`: `npm run dev`, `npm run build`, `npm run typecheck`, `npm test` and `npm run test:visual`. `site/test/facts.test.ts` checks the page against `README.md`, `action.yml` and the example workflow, so a change to those can need a change to the page.
 
@@ -84,7 +84,7 @@ The action is one release unit: component `agentic-rollcall`, root `.`, tags `vX
 
 `exclude-paths` in the root package's `release-please-config.json` removes whole directories from the release. Exclusion is **directory-based only**: release-please matches a path prefix (`<path>/`), never file equality, so a root-level file like `README.md` or `CLAUDE.md` is NOT (and cannot be) path-excluded. What keeps a docs-only edit to those files from cutting a release is the **commit type** (`docs:` and `chore:` are hidden, so no release), not the exclude list. Don't add a bare filename to `exclude-paths` expecting it to work. The direction of causation matters: **the bump is decided by commit type; `exclude-paths` only subtracts.** A path being listed is not what causes a bump, and a `docs:` change under a listed path still bumps nothing.
 
-The only deployment is the project site: `site-pages.yml` publishes `site/` to GitHub Pages on pushes to `main` that touch it or the root `package.json`, so a release redeploys it with the new version. Nothing is published to npm. A release is a tag and a GitHub Release, and it moves the floating major tag (`v1`). `[skip ci]` is unusable on a release PR or commit — it would skip release-please's own release job.
+The only deployment is the project site: `site-pages.yml` publishes `site/` to GitHub Pages on pushes to `main` that touch it or the root `package.json`, so a release redeploys it with the new version. A release is a tag, a GitHub Release, a move of the floating major tag (`v1`) and an npm publish of the CLI by trusted publishing ([ADR 0009](docs/adrs/0009-releases-publish-to-npm-by-trusted-publishing.md)). `[skip ci]` is unusable on a release PR or commit — it would skip release-please's own release job.
 
 **A `pull-request-title-pattern` carries NO bracket group.** release-please re-parses its own generated title when the release PR merges, and that is how it recovers the version to tag. The parser shipped in every published `release-please-action` (v4 through v5) escapes only the **first** `[` and the **first** `]`. A second group compiles as a regex character class, the anchored pattern can never match, and the release train stalls **silently**: no tag, no GitHub release, the PR stuck on `autorelease: pending`, and every later run re-finds and re-fails on that same PR while still reporting `success`. This repo's pattern carries no bracket group at all: `chore: release${component} ${version}`, which renders as `chore: release 0.1.0` because the tag carries no component. A guard test round-trips the configured pattern through the shipped parser and fails the build if it regresses. Upstream fixed this on release-please `main`, but it is unreleased, so do not assume an action bump lifts the constraint.
 

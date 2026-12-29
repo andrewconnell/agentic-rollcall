@@ -36,8 +36,15 @@ updates:
     commit-message:
       prefix: build
     groups:
+      # these three are development dependencies only because the bundles
+      # hold their code; each gets its own PR, since an upgrade can change
+      # the report and needs a fresh dist/
       dev-dependencies:
         dependency-type: development
+        exclude-patterns:
+          - afdocs
+          - isagentready
+          - yaml
 
   # The project site (site/) is its own npm package with its own
   # lockfile. It is excluded from release-please, and `build:` is a
