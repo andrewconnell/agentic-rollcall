@@ -127,6 +127,22 @@ describe('renderScorecard', () => {
     expect(markdown(null)).toContain('no score (2 of 3 URLs)');
   });
 
+  it('says so when the URL that did not answer is the first one', () => {
+    const urls = ['https://example.com/', 'https://example.com/a'];
+    const scanners = [{
+      ...report().scanners[0]!,
+      headline: null,
+      scopeCount: 1,
+      unanswered: [{ url: urls[0]!, reason: 'HTTP 500' }],
+    }];
+    const line = '- [IsItAgentReady](https://isitagentready.com/): '
+      + 'no score; the first URL did not answer (1 of 2 URLs)';
+    const whole = render({ target: { primary: urls[0]!, urls }, scanners });
+
+    expect(whole.split('\n')).toContain(line);
+    expect(whole).not.toContain('no score (1 of 2 URLs)');
+  });
+
   it('lists the URLs that did not answer above the rest of the detail', () => {
     const unanswered = [
       { url: 'https://example.com/a', reason: 'HTTP 500' },
@@ -501,6 +517,22 @@ describe('renderSummary', () => {
   it('counts bytes, not characters', () => {
     const scorecard = '🔴'.repeat(SUMMARY_CAP_BYTES / 4 + 1);
     expect(renderSummary(report(), { scorecard, path: PATH, rules: [] })).not.toBe(scorecard);
+  });
+
+  it('still says that the first URL did not answer', () => {
+    const urls = ['https://example.com/', 'https://example.com/a'];
+    const summary = renderSummary(report({
+      target: { primary: urls[0]!, urls },
+      scanners: [{
+        ...report().scanners[0]!,
+        headline: null,
+        scopeCount: 1,
+        unanswered: [{ url: urls[0]!, reason: 'HTTP 500' }],
+      }],
+    }), { scorecard: LONG, path: PATH, rules: [] });
+
+    expect(summary).toContain('no score; the first URL did not answer (1 of 2 URLs)');
+    expect(summary).not.toContain('URLs that did not answer');
   });
 
   it('keeps the headline, the tally, the failures and the warnings, and names the file', () => {

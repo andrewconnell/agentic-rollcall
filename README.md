@@ -121,7 +121,7 @@ The scorecard has one line per scanner, the tally, **Fix first** (the failing ru
 
 A rule's title states what is true when the site passes. An entry under **Fix first** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Fix first** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only.
 
-With several `urls`, the level of `isitagentready` belongs to the first URL, and its line says so. When some URLs did not answer, the line reads such as `2 of 3 URLs`, and the detail of `isitagentready` lists each of them with the reason. When the first URL did not answer, there is no level and no list of what the next level requires. In `report.json`, the scanner's `unanswered` field holds the same list.
+With several `urls`, the level of `isitagentready` belongs to the first URL, and its line says so. When some URLs did not answer, the line reads such as `2 of 3 URLs`, and the detail of `isitagentready` lists each of them with the reason. When the first URL did not answer, there is no level and no list of what the next level requires, and the line says so, such as `no score; the first URL did not answer (1 of 2 URLs)`. The rules below it then hold the results of the URLs that did answer. In `report.json`, the scanner's `unanswered` field holds the same list.
 
 | Mark | Meaning |
 | --- | --- |

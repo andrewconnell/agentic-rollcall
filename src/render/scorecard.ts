@@ -68,10 +68,19 @@ function headlineWords(headline: Headline | null): string {
     : `${inline(shorten(headline.grade))} · ${headline.score}`;
 }
 
+// A scanner that answered for another URL has results, but none of them
+// belong to the URL the scorecard is named after.
+function firstUrlMissing(report: Report, { unanswered = [] }: Scanner): boolean {
+  return unanswered.some(({ url }) => url === report.target.primary);
+}
+
 function scannerLine(report: Report, scanner: Scanner): string {
   const { name, site } = SCANNERS[scanner.scanner];
+  const score = firstUrlMissing(report, scanner)
+    ? 'no score; the first URL did not answer'
+    : headlineWords(scanner.headline);
   const found = scanner.available
-    ? `${headlineWords(scanner.headline)} (${scopeWords(report, scanner)})`
+    ? `${score} (${scopeWords(report, scanner)})`
     : `unavailable: ${inline(shorten(scanner.reason!))}`;
   return `- ${link(name, site)}: ${found}`;
 }

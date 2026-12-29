@@ -54584,9 +54584,13 @@ function headlineWords(headline3) {
   if (headline3 === null) return "no score";
   return headline3.kind === "level" ? `Level ${headline3.level} \u2014 ${inline(shorten(headline3.name))}` : `${inline(shorten(headline3.grade))} \xB7 ${headline3.score}`;
 }
+function firstUrlMissing(report, { unanswered = [] }) {
+  return unanswered.some(({ url }) => url === report.target.primary);
+}
 function scannerLine(report, scanner) {
   const { name, site } = SCANNERS[scanner.scanner];
-  const found = scanner.available ? `${headlineWords(scanner.headline)} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten(scanner.reason))}`;
+  const score = firstUrlMissing(report, scanner) ? "no score; the first URL did not answer" : headlineWords(scanner.headline);
+  const found = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten(scanner.reason))}`;
   return `- ${link(name, site)}: ${found}`;
 }
 function block(heading, lines) {
