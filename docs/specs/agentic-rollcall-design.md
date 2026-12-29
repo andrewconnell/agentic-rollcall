@@ -140,6 +140,8 @@ Phase 3 deletes the current reports, so nothing they show may be lost (Claude's 
 
 The action also sets outputs for the three file paths, the tally and each scanner's native headline. Publishing the badge or keeping the JSON is the caller's job.
 
+A caller can take a deliberate failure out of the tally, the badge and `fail-on` with an accept file: see [the accept list design](issue-003-20261229-accept-list-design.md).
+
 ### Action inputs (Claude's calls; the builder may refine names)
 
 - `urls` (required): one URL or a short list. The first entry is the primary URL. The list is capped at about ten, and calls to a hosted scanner are spaced out.

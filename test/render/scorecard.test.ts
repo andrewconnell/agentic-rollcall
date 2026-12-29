@@ -663,6 +663,14 @@ describe('accepted rules', () => {
     expect(markdown).not.toContain('Pinned:');
   });
 
+  it('says so when a scanner gave no message to show beside a pin', () => {
+    const markdown = accepting([row('bad', {}, { verdict: 'fail' })], {
+      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'afdocs', pinned: 'Old cause.', current: '' }] },
+    });
+
+    expect(markdown.split('\n')).toContain('    - Now: (no message)');
+  });
+
   const HOSTILE = '![x](https://evil.test/a.png) | a\nb ##[error]z <b>';
   const ESCAPED = '!\\[x\\](https://evil.test/a.png) \\| a b ##\\[error\\]z &lt;b&gt;';
 
@@ -699,15 +707,19 @@ describe('accepted rules', () => {
   it.each([
     ['the detail', {}],
     ['the failures', { message: '🔴'.repeat(MESSAGE_CAP) }],
-  ])('keeps the count, titles and reasons in a summary too long because of %s', (_name, extra) => {
+  ])('keeps the count, titles, reasons and unused entries in a summary too long because of %s', (_name, extra) => {
     const rows = Array.from({ length: 'message' in extra ? 1000 : 1 }, (_, index) =>
       row(`r${index}`, { afdocs: found('fail', extra) }, { verdict: 'fail' }));
-    const summary = renderSummary(report({ rows: [...rows, bad()], tally, acceptList }), {
+    const summary = renderSummary(report({
+      rows: [...rows, bad(), row('fine', {})], tally, acceptList: { unused: ['fine'], unmatchedPins: [] },
+    }), {
       scorecard: 'x'.repeat(SUMMARY_CAP_BYTES + 1), path: 'out/scorecard.md', rules: RULES,
     });
 
     expect(summary).toContain('· 1 ☑️ accepted\n');
-    expect(summary).toContain('\n\n### Accepted\n\n- ☑️ **bad title** (high)\n  - Reason: On purpose.\n\nThis scorecard is shortened');
+    expect(summary).toContain('\n\n### Accepted\n\n- ☑️ **bad title** (high)\n  - Reason: On purpose.\n\n'
+      + 'Not needed this run:\n- fine title passes now. If it keeps passing, remove it from the accept file.\n\n'
+      + 'This scorecard is shortened');
     expect(summary).not.toContain('Blocked: Amazonbot.');
     expect(Buffer.byteLength(summary)).toBeLessThanOrEqual(SUMMARY_CAP_BYTES);
   });

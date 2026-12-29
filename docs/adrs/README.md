@@ -14,6 +14,7 @@ Architecture decisions for Agentic Rollcall. Use the [template](0000-adr-templat
 | [0004](0004-scope-difference-is-not-disagreement.md) | A scope difference is not a disagreement | Accepted |
 | [0005](0005-afdocs-cell-uses-afdocs-own-verdict.md) | The afdocs cell uses afdocs' own verdict | Accepted |
 | [0006](0006-input-errors-stop-the-run.md) | Input errors stop the run, scanner outages do not | Accepted |
+| [0007](0007-a-rule-is-accepted-whole.md) | A rule is accepted whole | Accepted |
 
 ---
 

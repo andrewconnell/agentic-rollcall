@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
+import { parseAcceptFile } from '../src/accept.ts';
+import { loadCatalog } from '../src/catalog.ts';
 
 // The files in examples/ are what people copy, and the README is what
 // they read first. An example that passes an input the Action does not
@@ -49,8 +51,8 @@ function table(heading: string): string[][] {
   return lines.slice(2).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim().replaceAll('`', '')));
 }
 
-test('there are the two examples', () => {
-  assert.deepEqual(readdirSync(join(REPO_ROOT, 'examples')).sort(), ['afdocs-config.yml', 'weekly-scan.yml']);
+test('there are the three examples', () => {
+  assert.deepEqual(readdirSync(join(REPO_ROOT, 'examples')).sort(), ['accept.yml', 'afdocs-config.yml', 'weekly-scan.yml']);
 });
 
 test('npm run lint:workflows lints the example workflow', () => {
@@ -128,4 +130,11 @@ test('afdocs-config.yml has only the keys the adapter reads, with tagged pages',
     // with any tag, the report names failing pages for tagged pages only
     assert.ok(page.tag, `${page.url} has no tag`);
   }
+});
+
+// a renamed rule id, or a pin on a scanner that no longer checks the rule,
+// fails here and not in a caller's run
+test('accept.yml parses against the bundled catalog, with a plain and a pinned entry', () => {
+  const entries = parseAcceptFile('examples/accept.yml', read('examples/accept.yml'), loadCatalog());
+  assert.deepEqual(entries.map((entry) => entry.pin !== null), [false, true]);
 });

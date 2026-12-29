@@ -20,11 +20,19 @@ jobs:
     # afdocs alone is given 45 minutes
     timeout-minutes: 60
     steps:
+      # To accept failures you chose, uncomment the checkout and the
+      # accept-file line, and add the file to your repository. See
+      # examples/accept.yml in the action's repository.
+      # - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      #   with:
+      #     persist-credentials: false
+
       - uses: andrewconnell/agentic-rollcall@<commit-sha> # vX.Y.Z
         with:
           urls: |
             https://example.com/
             https://example.com/about/
+          # accept-file: accept.yml
 
       - name: Keep the report
         if: always()

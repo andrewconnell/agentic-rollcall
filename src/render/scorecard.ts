@@ -141,7 +141,7 @@ function pinLines({ acceptList }: Report, { ruleId }: Row): string[] {
           `  - Accepted earlier, but ${scanner} no longer says what was pinned.`,
           `    - Pinned: ${quoted(pinned)}`,
         ]),
-      `    - Now: ${quoted(current)}`,
+      `    - Now: ${current === '' ? '(no message)' : quoted(current)}`,
     ]);
 }
 

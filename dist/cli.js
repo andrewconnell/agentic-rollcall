@@ -54607,7 +54607,7 @@ function pinLines({ acceptList }, { ruleId }) {
       `  - Accepted earlier, but ${scanner} no longer says what was pinned.`,
       `    - Pinned: ${quoted2(pinned)}`
     ],
-    `    - Now: ${quoted2(current)}`
+    `    - Now: ${current === "" ? "(no message)" : quoted2(current)}`
   ]);
 }
 function problemItem(report, row, verdict2, rules) {

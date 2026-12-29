@@ -1,0 +1,17 @@
+# Rules that fail on purpose, for the accept-file input. An accepted rule
+# leaves the tally, the badge and fail-on. The scorecard still shows what
+# each scanner says, beside your reason. See "Accept a failure you chose"
+# in the README.
+#
+# Rule ids are in catalog/rules.json and in report.json.
+accept:
+  # accepted whatever the scanners say about it
+  - rule: ai-crawlers-allowed
+    reason: robots.txt shuts out one training crawler on purpose.
+
+  # accepted only while the scanner says this. Replace the message with the
+  # one in your own report.json, or the rule keeps counting.
+  - rule: referrer-policy
+    reason: The CDN sets this header for the app host only.
+    pin:
+      isagentready: 'No Referrer-Policy header found.'
