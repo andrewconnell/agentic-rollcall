@@ -72,6 +72,7 @@ export interface Cell {
 export type Flag = 'disagreement' | 'scope-difference' | null;
 export interface Row {
   ruleId: string; title: string; category: string;
+  job?: string;            // the job's id; an unmapped row has none
   severity: CatalogRule['severity'] | null; scope: Scope | null;
   verdict: Verdict; flag: Flag; references: string[];
   cells: Partial<Record<ScannerId, Cell>>;

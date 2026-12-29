@@ -108,6 +108,7 @@ function ruleRow(
     ruleId: rule.id,
     title: rule.title,
     category: rule.category,
+    job: rule.job,
     severity: rule.severity,
     scope: rule.scope,
     verdict: verdictOf(found),

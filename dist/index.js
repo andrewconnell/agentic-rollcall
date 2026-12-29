@@ -35266,6 +35266,7 @@ function ruleRow(catalog2, rule, runs, primary) {
     ruleId: rule.id,
     title: rule.title,
     category: rule.category,
+    job: rule.job,
     severity: rule.severity,
     scope: rule.scope,
     verdict: verdictOf(found),
@@ -54697,6 +54698,15 @@ function renderJson(report) {
 `;
 }
 
+// src/jobs.ts
+var SEVERITIES2 = ["high", "medium", "low", null];
+function rank(severity) {
+  return SEVERITIES2.indexOf(severity);
+}
+function bySeverity(rows) {
+  return rows.toSorted((a, b) => rank(a.severity) - rank(b.severity));
+}
+
 // src/render/scorecard.ts
 var SCANNERS = {
   isitagentready: { name: "IsItAgentReady", site: "https://isitagentready.com/" },
@@ -54710,7 +54720,6 @@ var DOTS = {
   skip: "\u26AA",
   error: "\u26AB"
 };
-var SEVERITIES2 = ["high", "medium", "low", null];
 var LEGEND = "Each dot is the scanner's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. (n/m pages) means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. \u2020 means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.";
 var ACCEPTED_LEGEND = "\u2611\uFE0F accepted by the site owner (not counted).";
 var SUMMARY_CAP_BYTES = 1e6;
@@ -54814,9 +54823,6 @@ function problemItem(report, row, verdict2, rules) {
     ...pinLines(report, row),
     ...linkLines(row, cells)
   ];
-}
-function bySeverity(rows) {
-  return rows.toSorted((a, b) => SEVERITIES2.indexOf(a.severity) - SEVERITIES2.indexOf(b.severity));
 }
 function problems(report, verdict2, rules) {
   const rows = report.rows.filter((row) => row.verdict === verdict2 && row.accepted === void 0);

@@ -270,7 +270,7 @@ describe('consolidate: the report', () => {
     const result = report([]);
     expect(result.rows.map((r) => r.ruleId)).toEqual(['robots-txt', 'llms-txt', 'markdown']);
     expect(result.rows[0]).toEqual({
-      ruleId: 'robots-txt', title: 'robots-txt title', category: 'discovery',
+      ruleId: 'robots-txt', title: 'robots-txt title', category: 'discovery', job: 'job',
       severity: 'medium', scope: 'site', verdict: 'skip', flag: null,
       references: ['https://example.com/robots-txt'], cells: {},
     });
@@ -335,6 +335,7 @@ describe('consolidate: the report', () => {
       },
     });
     expect(result.unmapped[0]!.verdict).toBe('skip');
+    expect(result.unmapped[0]).not.toHaveProperty('job');
     expect(result.rows.map((r) => r.ruleId)).toEqual(['robots-txt', 'llms-txt', 'markdown']);
     expect(result.tally).toEqual({ pass: 0, warn: 0, fail: 0, skip: 3, applicable: 0 });
   });

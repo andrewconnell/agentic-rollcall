@@ -2,6 +2,7 @@
 // those the scorecard cuts short. Pure functions, no I/O.
 import { isProblem, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
+import { bySeverity } from '../jobs.ts';
 import { SCANNER_IDS } from '../types.ts';
 import type { CatalogRule, Cell, Headline, Report, Row, ScannerId, Status } from '../types.ts';
 import { cell, inline, link, shorten, webUrl } from './markdown.ts';
@@ -15,8 +16,6 @@ const SCANNERS: Record<ScannerId, { name: string; site: string }> = {
 const DOTS: Record<Status, string> = {
   pass: '🟢', warn: '🟡', fail: '🔴', skip: '⚪', error: '⚫',
 };
-
-const SEVERITIES = ['high', 'medium', 'low', null];
 
 const LEGEND = 'Each dot is the scanner\'s own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the '
   + 'scanner could not run the check). An empty cell means that the scanner does not check the '
@@ -169,10 +168,6 @@ function problemItem(report: Report, row: Row, verdict: 'fail' | 'warn', rules: 
     ...pinLines(report, row),
     ...linkLines(row, cells),
   ];
-}
-
-function bySeverity(rows: Row[]): Row[] {
-  return rows.toSorted((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity));
 }
 
 // The rules with this verdict that are not accepted, the most severe first.
