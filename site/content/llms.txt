@@ -78,6 +78,13 @@ jobs:
         with:
           name: agentic-rollcall
           path: agentic-rollcall
+
+      - name: Keep the readable report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: agentic-rollcall/report.html
+          archive: false
 ```
 
 If the human chose the local scan, add `scanners: afdocs` under `urls`. The action needs no secret and no checkout.
@@ -97,6 +104,6 @@ gh pr create --fill
 
 Report the pull request URL, the site it scans, and which services receive which URLs. Then stop.
 
-The human reviews and merges. After the merge, the scan runs every Monday, and the human can run it at any time from the **Actions** tab. The scorecard is in the job summary, and starts with the failing rules under **Fix first**.
+The human reviews and merges. After the merge, the scan runs every Monday, and the human can run it at any time from the **Actions** tab. The scorecard is in the job summary, and starts with the work to do under **Fix first**. The full report is `report.html`, in the artifacts of the run.
 
 A failing rule does not fail the run. When the human wants that, read [Fail a run]({{repo}}#fail-a-run) and open a second pull request.

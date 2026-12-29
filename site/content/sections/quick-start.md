@@ -36,8 +36,15 @@ docsLink:
             with:
               name: agentic-rollcall
               path: agentic-rollcall
+
+          - name: Keep the readable report
+            if: always()
+            uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+            with:
+              path: agentic-rollcall/report.html
+              archive: false
     ```
 
-1. Run it from the **Actions** tab, and open the job summary. Start with **Fix first**, then see [how to read the rest]({{repo}}#read-the-scorecard).
+1. Run it from the **Actions** tab, and open the job summary. Start with **Fix first**, then open `report.html` from the run's artifacts for [the full report]({{repo}}#open-the-full-report).
 
 1. If you want a failing rule to fail the run, add `fail-on: fail`. First [accept the failures you chose]({{repo}}#accept-a-failure-you-chose), so that they don't count.

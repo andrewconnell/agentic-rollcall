@@ -93,9 +93,9 @@ screenshot:
     src: images/scorecard-light.png
     srcDark: images/scorecard-dark.png
     alt: >-
-      A scorecard for example.com: the result of each scanner, a count of
-      rules that pass, warn, fail and skip, and a "Fix first" list of
-      three failing rules with what each scanner found.
+      A scorecard for example.com: a count of rules that fail, warn, pass
+      and are skipped, the result of each scanner, and a "Fix first" table
+      of three jobs, each with its severity and its number of rules.
   caption: >-
     The top of a scorecard, from a sample scan. It appears in the job
     summary, and the CLI prints it.

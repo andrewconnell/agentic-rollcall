@@ -14,7 +14,7 @@ const root = join(import.meta.dirname, "..");
 const WIDTH = 960;
 const THEMES = ["light", "dark"] as const;
 
-const [top, ...sections] = readFileSync(0, "utf8").split(/^(?=### )/m);
+const [top, ...sections] = readFileSync(0, "utf8").split(/^(?=### |<details>)/m);
 const fixFirst = sections.find((s) => s.startsWith("### Fix first"));
 if (!top?.startsWith("## ") || !fixFirst) {
   console.error('scorecard-image: stdin holds no scorecard with a "Fix first" section');

@@ -57,7 +57,12 @@ export function sampleScorecard(): string {
     tool: { name: 'agentic-rollcall', version: '0.0.0' },
     now: new Date('2027-01-04T13:00:00Z'),
   });
-  return renderScorecard(report, { detail: {}, failingPagesCap: 10, rules: catalog.rules });
+  return renderScorecard(report, {
+    detail: {},
+    failingPagesCap: 10,
+    catalog,
+    fullReport: 'Full report: [report.html](report.html)',
+  });
 }
 
 if (import.meta.main) process.stdout.write(sampleScorecard());

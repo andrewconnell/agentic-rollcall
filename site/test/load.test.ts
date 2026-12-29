@@ -22,7 +22,7 @@ describe("loadSite with the real content", () => {
   });
 
   it("reads image sizes from the files", () => {
-    expect(content.screenshot?.image).toMatchObject({ width: 1920, height: 1392 });
+    expect(content.screenshot?.image).toMatchObject({ width: 1920, height: 1002 });
     expect(meta.socialImage).toMatchObject({ src: "social.png", width: 1200, height: 630 });
   });
 

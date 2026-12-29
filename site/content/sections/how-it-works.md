@@ -18,4 +18,4 @@ A rule takes the worst verdict any scanner gave it. Each scanner's own verdict s
 
 ## Fix what matters first
 
-The scorecard lists the failing rules by severity, with what each scanner found.
+The scorecard groups the failing rules into jobs, the most severe first. Each rule has what the scanners found.

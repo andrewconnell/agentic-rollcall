@@ -66,7 +66,7 @@ describe("App", () => {
     const html = renderToStaticMarkup(<App content={real} />);
     expect(html).toContain('src="images/scorecard-light.png"');
     expect(html).toContain('src="images/scorecard-dark.png"');
-    expect(html).toContain('width="1920" height="1392"');
+    expect(html).toContain('width="1920" height="1002"');
   });
 
   it("breaks a tagline of several sentences only between them, and leaves one sentence alone", () => {

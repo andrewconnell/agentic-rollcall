@@ -14,11 +14,11 @@ test('is the same on every run', () => {
 test('shows every scanner, failures by severity, a warning and a disagreement', () => {
   for (const name of ['IsItAgentReady', 'IsAgentReady', 'afdocs']) assert.ok(markdown.includes(name), name);
   assert.doesNotMatch(markdown, /unavailable:/);
-  const fixFirst = markdown.split('### Fix first')[1]!.split('\n### ')[0]!;
-  assert.ok(fixFirst.indexOf('high') < fixFirst.indexOf('medium'), fixFirst);
-  assert.match(markdown, /### Warnings/);
-  assert.match(markdown, /### Scanners disagree/);
-  assert.doesNotMatch(markdown, /### Unmapped checks/);
+  const fixFirst = markdown.split('### Fix first')[1]!.split('\n<details>')[0]!;
+  assert.ok(fixFirst.indexOf('High') < fixFirst.indexOf('Medium'), fixFirst);
+  assert.match(markdown, /<b>Warnings \(1\)<\/b>/);
+  assert.match(markdown, /<b>Scanners disagree \(1\)<\/b>/);
+  assert.doesNotMatch(markdown, /<b>Unmapped checks/);
 });
 
 test('judges nothing about the content of an llms.txt that is not there', () => {
