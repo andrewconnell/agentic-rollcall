@@ -62,6 +62,6 @@ git worktree add .claude/worktrees/issue-###-<slug> \
 
 A plan is a working file for the PR that executes it. The spec holds the what and why, ADRs hold the decisions, and the PR holds the how — so once the PR lands, the plan has nothing left to say, and a stale copy on `main` only pollutes searches with drifted paths and snippets.
 
-- Delete the PR's plan file(s) from the branch as the last step before the squash merge. The plan stays recoverable from the PR's commits.
+- `/squash-merge` deletes the PR's plan file(s) from the branch as its last step before merging. The plan stays recoverable from the PR's commits.
 - ADRs and specs link to the PR that landed the work, never to a plan path: `- PR: [#NNN](https://github.com/andrewconnell/agentic-rollcall/pull/NNN)`. When the work landed without a PR, link the issue instead.
 - Specs are kept. Only `docs/superpowers/plans/` is purged.

@@ -56,7 +56,7 @@ scripts/           repo tooling and guard tests (.mts)
 site/              the project site, its own npm package (docs/site.md)
 docs/              documentation, specs, and ADRs (docs/adrs/)
 .github/           workflows and composite actions
-.claude/           Claude Code rules
+.claude/           Claude Code rules and commands
 ```
 
 ## Rules
@@ -69,7 +69,7 @@ Topic-specific rules live in `.claude/rules/`: `ADR.md`, `COMMITS.md`, `MARKDOWN
 
 - Branch work from `main` in a worktree: `git worktree add <path> -b <branch> main`
 - PRs target `main`: `gh pr create --base main`
-- Merges are squash-only, and the squash title comes from the PR title.
+- Merges are squash-only, and the squash title comes from the PR title. Use `/squash-merge`.
 
 ## Commit Conventions
 
