@@ -80,6 +80,11 @@ describe("the site agrees with the repository", () => {
     for (const text of [urlSection, JSON.stringify(content.features), quickStart[0]?.text, llms]) expect(text).toContain("`scanners: afdocs`");
   });
 
+  it("names everything the analytics collect in the privacy note", () => {
+    const note = content.analytics?.privacyNote ?? "";
+    for (const item of ["the page", "referrer", "country", "browser", "device type", "copy buttons", "theme button", "links to GitHub", "llms.txt"]) expect(note).toContain(item);
+  });
+
   it("claims no Marketplace listing or npm package, because there is none", () => {
     expect(all).not.toMatch(/marketplace|npmjs|\bnpx\b/i);
     expect(meta.software.marketplaceUrl).toBeUndefined();
@@ -142,6 +147,25 @@ describe("llms.txt", () => {
     expect(scope).toBeLessThan(llms.indexOf("```"));
     expect(llms).toContain("Stop if the human accepts neither.");
     expect(llms).toMatch(/Do not do any of these without separate, explicit approval: merge a pull request/);
+  });
+
+  it("stops when a GitHub runner cannot reach the site, which a scan would report as failures", () => {
+    expect(llms).toMatch(/If a GitHub-hosted runner cannot reach the site, stop/);
+  });
+
+  it("says that afdocs does not scan the urls list, as the README does", () => {
+    expect(readme).toContain("afdocs does not scan the `urls` list");
+    expect(llms).toContain("afdocs does not scan the `urls` list");
+    expect(llms).toContain(`(${repoUrl}#choose-the-pages-afdocs-reads)`);
+  });
+
+  it("branches from the remote default branch, not from the human's current work", () => {
+    expect(llms).toContain("git fetch origin");
+    expect(llms).not.toMatch(/git switch -c \S+$/m);
+  });
+
+  it("does not overwrite a workflow that is already there", () => {
+    expect(llms).toContain("If that file already exists, use another name");
   });
 
   it("is what the agent prompt points at", () => {

@@ -33,7 +33,7 @@ export function Header({ product, nav }: HeaderProps) {
           {product.logo ? (
             <ThemedImage image={product.logo} className="h-6 w-auto" />
           ) : (
-            <span className="truncate text-[17px] font-semibold tracking-tight">{product.name}</span>
+            <span className="truncate text-[12.5px] font-semibold min-[375px]:text-[15px] sm:text-[17px] tracking-tight">{product.name}</span>
           )}
           {/* Hidden while the section links are tight for room. */}
           {product.version && (

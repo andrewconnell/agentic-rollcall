@@ -103,6 +103,17 @@ test.describe("navigation", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
   });
 
+  test("the header shows the whole product name on the narrowest phones", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "wider screens have their own check above");
+    for (const width of [320, 375]) {
+      await page.setViewportSize({ width, height: 812 });
+      await openPage(page, "light");
+      const name = page.locator('header a[href="#top"] span').first();
+      expect(await name.evaluate((el) => el.scrollWidth <= el.clientWidth), `cut off at ${width} px`).toBe(true);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBe(0);
+    }
+  });
+
   test("the skip link is the first tab stop and moves focus past the header", async ({ page }) => {
     await openPage(page, "light");
     await page.keyboard.press("Tab");

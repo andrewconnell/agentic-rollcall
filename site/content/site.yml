@@ -116,7 +116,7 @@ footer:
 analytics:
   privacyNote: >-
     This page counts visits without cookies: the page, the referrer,
-    country, browser, and clicks on the copy buttons and on
-    links to GitHub and `llms.txt`. The analytics store nothing on
+    country, browser, device type, and clicks on the copy buttons, on
+    the theme button and on links to GitHub and `llms.txt`. The analytics store nothing on
     your device; only a theme you pick is saved, in local storage.
     [What runs and why]({{repo}}/blob/main/docs/site.md#analytics).
