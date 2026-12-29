@@ -1,5 +1,7 @@
 # Rollcall for Agent Readiness
 
+[![@andrewconnell/agentic-rollcall on npm](https://img.shields.io/npm/v/@andrewconnell/agentic-rollcall?logo=npm&label=agentic%2Drollcall&color=0E1F43)](https://www.npmjs.com/package/@andrewconnell/agentic-rollcall)
+
 `agentic-rollcall` is a GitHub Action and CLI that runs three agent-readiness scanners against a site and writes one report: JSON, a markdown scorecard, an HTML page, a list of failing pages and an SVG badge. A [rule catalog](docs/catalog.md) puts the checks that mean the same thing in one row, with each scanner's verdict beside it. It is for site owners who want one list of what to fix.
 
 This project runs no checks of its own. Every verdict is a scanner's.
