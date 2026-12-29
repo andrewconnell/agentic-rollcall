@@ -8,16 +8,16 @@ The template comes from the companion projects, [Zonekeeper](https://github.com/
 
 | Path | What it is |
 | --- | --- |
-| `site/content/site.yml` | Metadata, links, the hero, the agent prompt, the screenshot and the footer. Also the robots.txt content signal (`contentSignal`) and the privacy note ([Analytics](#analytics)). |
+| `site/content/site.yml` | Metadata, links, the hero, the agent prompt, the report tour and the footer. Also the robots.txt content signal (`contentSignal`) and the privacy note ([Analytics](#analytics)). |
 | `site/content/sections/*.md` | The prose sections: `how-it-works.md`, `features.md`, `quick-start.md`. A missing file drops its section and its header link. |
 | `site/content/llms.txt` | The agent runbook, served at `/llms.txt`. |
-| `site/content/images/` | Images the content names as `images/<file>`, copied to `dist/images/`. |
+| `site/content/images/` | Images, and the videos beside them, that the content names as `images/<file>`, copied to `dist/images/`. |
 | `site/public/` | Files served as they are: `favicon.svg` and `social.png`. |
 | `site/src/content/` | The typed content loader (`load.ts`), the section parser and the `SiteContent` types. |
 | `site/src/components/` | One React component per section. No product text lives here. |
 | `site/src/generate/` | The head tags (the analytics tags among them), JSON-LD, `index.md`, `robots.txt` and `sitemap.xml` generators. |
 | `site/src/lib/` | Browser code: the theme, copying, and the analytics event dispatcher (`analytics.ts`). |
-| `site/tools/` | Node tooling: `prerender.mts`, `serve.mts`, `social-image.mts`, `scorecard-image.mts`, `test-visual.mts`, `build-analytics-test.mts`, and `monitor.mts`, the live-site monitor. |
+| `site/tools/` | Node tooling: `prerender.mts`, `serve.mts`, `social-image.mts`, `report-tour.mts`, `test-visual.mts`, `build-analytics-test.mts`, and `monitor.mts`, the live-site monitor. |
 | `site/test/` | Vitest tests. `facts.test.ts` checks the site's claims against this repository. |
 | `site/e2e/` | Playwright specs and the visual baselines. |
 
@@ -50,15 +50,21 @@ The loader validates everything and fails the build with the file and the path o
 - Image widths and heights are read from the files. A light and dark pair must be the same size.
 - After changing the product name, tagline or description, redraw the social card with `npm run social-image` and commit `public/social.png`. It is deterministic: the same inputs give the same bytes.
 
-### The scorecard picture
+### The report tour
 
-`content/images/scorecard-light.png` and `scorecard-dark.png` show the top of a made-up scan of `example.com`, drawn by the same code as a real scorecard. Redraw them after a change to the scorecard's looks, from the repo root:
+The homepage plays a video of each report, under two tabs. `reportTour.views` in `site.yml` names a still for each; a `.webm` and an `.mp4` of the same name must be beside it, or the build fails. The page shows the still alone with reduced motion or without JavaScript.
+
+Record them again after a change to the looks of a report, from the repo root:
 
 ```bash
-node scripts/sample-scorecard.mts | npm --prefix site run --silent scorecard-image
+gh run download <run id> --name agentic-rollcall --dir <folder>
+npm --prefix site run report-tour -- <folder>
 ```
 
-It needs macOS for the same emoji, an authenticated `gh` (GitHub's markdown API renders the text) and Playwright's Chromium (`npx playwright install chromium` in `site/`).
+It needs macOS for the same emoji, ffmpeg, an authenticated `gh` (GitHub's markdown API renders the scorecard, so its text is sent there) and Playwright's Chromium (`npx playwright install chromium` in `site/`).
+
+- Use a run whose site you may show. Do not commit the downloaded folder: it holds the scanners' text.
+- The tours open only the table of all rules, which is in this project's own words. The recording leaves out the parts of `report.html` that quote the scanners: the open job, the warnings and the disagreements.
 
 ### The hero
 

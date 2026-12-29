@@ -231,7 +231,7 @@ export function loadSite({ root, version: versionOverride, analytics: analyticsO
     "author",
     "hero",
     "agent",
-    "screenshot",
+    "reportTour",
     "usedOn",
     "footer",
     "analytics",
@@ -298,11 +298,25 @@ export function loadSite({ root, version: versionOverride, analytics: analyticsO
     return l.trim();
   });
 
-  let screenshot: SiteContent["screenshot"];
-  if (top.screenshot !== undefined) {
-    const o = r.obj(top.screenshot, "screenshot", ["image", "caption"]);
-    const caption = r.optStr(o, "caption", "screenshot");
-    screenshot = { image: image(r, root, o.image, "screenshot.image"), ...(caption ? { caption } : {}) };
+  let reportTour: SiteContent["reportTour"];
+  if (top.reportTour !== undefined) {
+    const o = r.obj(top.reportTour, "reportTour", ["views", "caption"]);
+    const caption = r.optStr(o, "caption", "reportTour");
+    const views = r.list(o, "views", "reportTour").map((value, i) => {
+      const path = `reportTour.views[${i}]`;
+      const view = r.obj(value, path, ["label", "image"]);
+      const asset = image(r, root, view.image, `${path}.image`);
+      for (const still of [asset.src, asset.srcDark]) {
+        if (still === undefined) continue;
+        if (!still.endsWith(".png")) r.fail(`${path}.image`, `${still} must be a .png`);
+        for (const ext of [".webm", ".mp4"]) {
+          const video = still.replace(/\.png$/, ext);
+          if (!existsSync(imageFile(root, video))) r.fail(`${path}.image`, `${video} not found beside ${still}`);
+        }
+      }
+      return { label: r.str(view, "label", path), image: asset };
+    });
+    reportTour = { views, ...(caption ? { caption } : {}) };
   }
 
   const analytics = loadAnalytics(r, top.analytics, analyticsOptions);
@@ -324,7 +338,7 @@ export function loadSite({ root, version: versionOverride, analytics: analyticsO
       ...(workflowLine ? { workflowLine } : {}),
     },
     ...(agent ? { agent } : {}),
-    ...(screenshot ? { screenshot } : {}),
+    ...(reportTour ? { reportTour } : {}),
     ...loadSections(root, values),
     ...(usedOn ? { usedOn } : {}),
     footer: {

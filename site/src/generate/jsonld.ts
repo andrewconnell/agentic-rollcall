@@ -65,7 +65,7 @@ export function buildJsonLd({ content, meta }: SiteData): { "@context": string; 
     author: { "@id": ids.person },
     publisher: { "@id": ids.person },
     image: { "@id": ids.image },
-    ...(content.screenshot ? { screenshot: absolute(meta.url, content.screenshot.image.src) } : {}),
+    ...(content.reportTour ? { screenshot: content.reportTour.views.map((view) => absolute(meta.url, view.image.src)) } : {}),
     ...(meta.keywords.length > 0 ? { keywords: meta.keywords.join(", ") } : {}),
     sameAs,
   };

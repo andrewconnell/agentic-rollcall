@@ -1,3 +1,4 @@
+import { rmSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ContentError, fillPlaceholders, imageFile, loadSite } from "../src/content/load.ts";
 import { contentCopy, realSite, SITE_ROOT } from "./helpers.ts";
@@ -22,7 +23,8 @@ describe("loadSite with the real content", () => {
   });
 
   it("reads image sizes from the files", () => {
-    expect(content.screenshot?.image).toMatchObject({ width: 1920, height: 1002 });
+    expect(content.reportTour?.views.map((v) => v.label)).toEqual(["GitHub job summary", "HTML report"]);
+    for (const view of content.reportTour?.views ?? []) expect(view.image).toMatchObject({ width: 1920, height: 1200 });
     expect(meta.socialImage).toMatchObject({ src: "social.png", width: 1200, height: 630 });
   });
 
@@ -70,18 +72,17 @@ describe("loadSite with a version in site.yml", () => {
 });
 
 describe("loadSite optional parts", () => {
-  it("drops sections whose files are missing", async () => {
+  it("drops sections whose files are missing", () => {
     const c = contentCopy();
-    const { rmSync } = await import("node:fs");
     for (const s of ["how-it-works", "features", "quick-start"]) rmSync(`${c.root}/content/sections/${s}.md`);
     c.edit("content/site.yml", /\nagent:\n(?: {2}.*\n|\n)*?(?=\S)/, "\n");
-    c.edit("content/site.yml", /\nscreenshot:\n(?: {2}.*\n)*/, "\n");
+    c.edit("content/site.yml", /\nreportTour:\n(?: {2}.*\n)*/, "\n");
     const { content } = loadSite({ root: c.root });
     expect(content.howItWorks).toBeUndefined();
     expect(content.features).toBeUndefined();
     expect(content.quickStart).toBeUndefined();
     expect(content.agent).toBeUndefined();
-    expect(content.screenshot).toBeUndefined();
+    expect(content.reportTour).toBeUndefined();
     expect(content.usedOn).toBeUndefined();
   });
 
@@ -117,9 +118,11 @@ describe("loadSite rejects bad content with a clear message", () => {
     ["an unknown icon", (c) => c.edit("content/site.yml", "icon: bot", "icon: robot"), /hero.actions\[1\].icon "robot" is not an icon/],
     ["no hero actions", (c) => c.edit("content/site.yml", /  actions:\n(?: {4}.*\n)+/, "  actions: []\n"), /hero.actions must have at least 1 item/],
     ["a bad action href", (c) => c.edit("content/site.yml", 'href: "#quick-start"', "href: javascript:alert(1)"), /must be an https URL, a #fragment or a site path/],
-    ["a missing image", (c) => c.edit("content/site.yml", "images/scorecard-dark.png", "images/nope.png"), /screenshot.image.srcDark images\/nope.png not found/],
-    ["light and dark images of different sizes", (c) => c.edit("content/site.yml", "srcDark: images/scorecard-dark.png", "srcDark: social.png"), /they must match/],
-    ["an image that is not png or svg", (c) => { c.write("content/images/x.gif", "GIF89a"); c.edit("content/site.yml", "images/scorecard-dark.png", "images/x.gif"); }, /images must be .png or .svg/],
+    ["a missing image", (c) => c.edit("content/site.yml", "images/tour-summary-dark.png", "images/nope.png"), /reportTour.views\[0\].image.srcDark images\/nope.png not found/],
+    ["light and dark images of different sizes", (c) => c.edit("content/site.yml", "srcDark: images/tour-summary-dark.png", "srcDark: social.png"), /they must match/],
+    ["a tour still with no video beside it", (c) => rmSync(`${c.root}/content/images/tour-html.webm`), /reportTour.views\[1\].image images\/tour-html.webm not found beside images\/tour-html.png/],
+    ["a tour still that is not a png", (c) => c.edit("content/site.yml", "src: images/tour-html.png", "src: favicon.svg"), /reportTour.views\[1\].image favicon.svg must be a .png/],
+    ["an image that is not png or svg", (c) => { c.write("content/images/x.gif", "GIF89a"); c.edit("content/site.yml", "images/tour-summary-dark.png", "images/x.gif"); }, /images must be .png or .svg/],
     ["a bad content signal", (c) => c.edit("content/site.yml", 'contentSignal: "search=yes, ai-input=yes, ai-train=no"', 'contentSignal: "train please"'), /contentSignal "train please" must look like/],
     ["a bad twitter handle", (c) => c.edit("content/site.yml", '"@andrewconnell_"', "andrewconnell_"), /author.twitter "andrewconnell_" must be an @handle/],
     ["both version and versionFrom", (c) => c.edit("content/site.yml", "versionFrom: ../package.json", "versionFrom: ../package.json\n  version: v1.0.0"), /set version or versionFrom, not both/],
@@ -156,7 +159,6 @@ describe("loadSite rejects bad content with a clear message", () => {
 
   it("fails when llms.txt does not exist", async () => {
     const c = contentCopy();
-    const { rmSync } = await import("node:fs");
     rmSync(`${c.root}/content/llms.txt`);
     expect(() => loadSite({ root: c.root })).toThrow(/content\/llms.txt: not found/);
   });

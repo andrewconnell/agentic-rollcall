@@ -6,6 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 import { analyticsEnv, loadSite } from "./src/content/load.ts";
 import { agentLinks, renderHead } from "./src/generate/head.ts";
 import { MARKERS } from "./src/generate/page.ts";
+import { contentType } from "./tools/serve.mts";
 
 const root = import.meta.dirname;
 const load = () => loadSite({ root, version: process.env.SITE_VERSION || undefined, analytics: analyticsEnv(process.env) });
@@ -44,7 +45,7 @@ function siteContent(): Plugin {
       server.middlewares.use("/images", (req, res, next) => {
         const name = decodeURIComponent((req.url ?? "").split("?")[0] ?? "").replace(/^\/+/, "");
         if (!/^[\w.-]+$/.test(name) || !readdirSync(imagesDir).includes(name)) return next();
-        res.setHeader("Content-Type", name.endsWith(".svg") ? "image/svg+xml" : "image/png");
+        res.setHeader("Content-Type", contentType(name));
         res.end(readFileSync(join(imagesDir, name)));
       });
     },

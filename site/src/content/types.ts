@@ -14,7 +14,7 @@ export interface SiteContent {
   hero: Hero;
   /** Optional agent path: an llms.txt runbook plus a prompt to hand an agent. */
   agent?: AgentRunbook;
-  screenshot?: ScreenshotSection;
+  reportTour?: ReportTourSection;
   howItWorks?: HowItWorksSection;
   features?: FeaturesSection;
   quickStart?: QuickStartSection;
@@ -90,8 +90,15 @@ export interface AgentRunbook {
   runbook: Link;
 }
 
-export interface ScreenshotSection {
+export interface ReportView {
+  /** Tab label. */
+  label: string;
+  /** The still. Each of its files has a .webm and an .mp4 of the same name beside it. */
   image: ImageAsset;
+}
+
+export interface ReportTourSection {
+  views: ReportView[];
   /** Caption under the frame. Inline Markdown allowed. */
   caption?: string;
 }

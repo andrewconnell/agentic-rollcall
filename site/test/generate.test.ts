@@ -123,7 +123,7 @@ describe("JSON-LD", () => {
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
       license: "https://github.com/andrewconnell/agentic-rollcall/blob/main/LICENSE",
       author: { "@id": "https://www.andrewconnell.com/#person" },
-      screenshot: `${URL_}images/scorecard-light.png`,
+      screenshot: [`${URL_}images/tour-summary-light.png`, `${URL_}images/tour-html.png`],
     });
     expect(app.operatingSystem).toBe("GitHub Actions, Node.js");
     expect(app.sameAs).toEqual(["https://github.com/andrewconnell/agentic-rollcall", "https://www.npmjs.com/package/@andrewconnell/agentic-rollcall", "https://github.com/marketplace/actions/rollcall-for-agent-readiness"]);
@@ -153,7 +153,7 @@ describe("JSON-LD", () => {
   it("leaves out optional fields when the content has none", () => {
     const bare: SiteData = {
       ...site,
-      content: { ...site.content, product: { ...site.content.product, version: undefined }, screenshot: undefined },
+      content: { ...site.content, product: { ...site.content.product, version: undefined }, reportTour: undefined },
       meta: { ...site.meta, keywords: [], software: { ...site.meta.software, npmUrl: undefined, marketplaceUrl: undefined } },
     };
     const app = buildJsonLd(bare)["@graph"].find((n) => n["@type"] === "SoftwareApplication") as JsonLdNode;
@@ -186,8 +186,8 @@ describe("index.md", () => {
       content.hero.announcement?.label,
       ...content.hero.actions.map((a) => a.label),
       content.hero.workflowLine,
-      content.screenshot?.image.alt,
-      content.screenshot?.caption,
+      ...(content.reportTour?.views.flatMap((v) => [v.label, v.image.alt]) ?? []),
+      content.reportTour?.caption,
       content.howItWorks?.title,
       content.howItWorks?.intro,
       ...(content.howItWorks?.steps.flatMap((s) => [s.title, s.text]) ?? []),

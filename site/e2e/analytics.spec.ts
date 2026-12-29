@@ -54,7 +54,7 @@ test("copy, theme and link clicks send Ahrefs events, and nothing lands on the d
   await page.getByRole("button", { name: "Copy workflow line" }).click();
   await expect(page.getByText("Copied").first()).toBeAttached();
   await page.getByRole("tab", { name: "Agent" }).click();
-  await page.getByRole("tabpanel").getByRole("button", { name: "Copy agent prompt" }).click();
+  await page.getByRole("tabpanel", { name: "Agent" }).getByRole("button", { name: "Copy agent prompt" }).click();
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
   // a middle click opens no page here: the GitHub host is blocked
   await page.locator('footer a[href="https://github.com/andrewconnell/agentic-rollcall"]').click({ button: "middle" });

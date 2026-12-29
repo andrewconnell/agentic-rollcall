@@ -1,6 +1,7 @@
-import { useId, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useState } from "react";
 import type { EventName } from "../lib/analytics";
 import { CopyButton } from "./CopyButton";
+import { TabList } from "./TabList";
 
 export interface CommandTab {
   /** Tab label, such as "Terminal" or "Agent". */
@@ -43,48 +44,14 @@ function Chip({ tab }: { tab: CommandTab }) {
  */
 export function CommandChip({ tabs, className = "" }: { tabs: CommandTab[]; className?: string }) {
   const [active, setActive] = useState(0);
-  const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const id = useId();
 
   if (tabs.length === 0) return null;
   if (tabs.length === 1) return <div className={className}><Chip tab={tabs[0]} /></div>;
 
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
-    const keys: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
-    if (event.key === "Home" || event.key === "End" || event.key in keys) {
-      event.preventDefault();
-      const next =
-        event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (active + keys[event.key] + tabs.length) % tabs.length;
-      setActive(next);
-      refs.current[next]?.focus();
-    }
-  };
-
   return (
     <div className={className}>
-      <div role="tablist" aria-label="Ways to start" className="mb-2 inline-flex rounded-lg border border-border-subtle bg-surface p-0.5">
-        {tabs.map((tab, i) => (
-          <button
-            key={tab.label}
-            ref={(el) => {
-              refs.current[i] = el;
-            }}
-            type="button"
-            role="tab"
-            id={`${id}-tab-${i}`}
-            aria-selected={i === active}
-            aria-controls={`${id}-panel`}
-            tabIndex={i === active ? 0 : -1}
-            onClick={() => setActive(i)}
-            onKeyDown={onKeyDown}
-            className={`min-h-9 rounded-md px-3.5 text-sm font-medium transition-colors ${
-              i === active ? "bg-card text-content shadow-sm" : "text-muted hover:text-content"
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+      <TabList id={id} label="Ways to start" tabs={tabs.map((tab) => tab.label)} active={active} onSelect={setActive} className="mb-2" />
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${active}`}>
         <Chip tab={tabs[active]} />
       </div>

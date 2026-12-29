@@ -2,9 +2,11 @@ import type { ReactNode, SVGProps } from "react";
 import type { IconName } from "../content/types";
 
 /** UI icons used by the template itself, plus the feature icons in IconName. */
-export type UiIconName = IconName | "copy" | "check" | "sun" | "moon" | "arrow-right" | "external";
+export type UiIconName = IconName | "copy" | "check" | "sun" | "moon" | "arrow-right" | "external" | "play" | "pause";
 
 const paths: Record<UiIconName, ReactNode> = {
+  play: <path d="M8 5.5v13l10.5-6.5L8 5.5Z" fill="currentColor" />,
+  pause: <path d="M9 6v12M15 6v12" strokeWidth="3" />,
   bot: (
     <>
       <rect x="4" y="8" width="16" height="12" rx="3" />

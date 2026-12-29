@@ -62,11 +62,13 @@ describe("App", () => {
     expect(html).toMatch(/class="hidden size-5 dark:block"/);
   });
 
-  it("renders both screenshot variants with their real sizes", () => {
+  it("renders the first report's stills for both themes with their real sizes, and no video", () => {
     const html = renderToStaticMarkup(<App content={real} />);
-    expect(html).toContain('src="images/scorecard-light.png"');
-    expect(html).toContain('src="images/scorecard-dark.png"');
-    expect(html).toContain('width="1920" height="1002"');
+    expect(html).toContain('src="images/tour-summary-light.png"');
+    expect(html).toContain('src="images/tour-summary-dark.png"');
+    expect(html).toContain('width="1920" height="1200"');
+    expect(html).not.toContain("<video");
+    expect(html).not.toContain("Play the video");
   });
 
   it("breaks a tagline of several sentences only between them, and leaves one sentence alone", () => {

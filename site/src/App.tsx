@@ -5,7 +5,7 @@ import { Header, type NavItem } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { HowItWorks, HOW_IT_WORKS_ID } from "./components/HowItWorks";
 import { QuickStart, QUICK_START_ID } from "./components/QuickStart";
-import { Screenshot } from "./components/Screenshot";
+import { ReportTour } from "./components/ReportTour";
 import { UsedOn } from "./components/UsedOn";
 
 /** Header links: the sections that have content, in page order, then the sponsor page. */
@@ -20,13 +20,13 @@ export function buildNav(content: SiteContent): NavItem[] {
 }
 
 export function App({ content }: { content: SiteContent }) {
-  const { product, hero, agent, screenshot, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
+  const { product, hero, agent, reportTour, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
   return (
     <div id="top">
       <Header product={product} nav={buildNav(content)} />
       <main id="main">
         <Hero product={product} hero={hero} agent={agent} />
-        {screenshot && <Screenshot section={screenshot} />}
+        {reportTour && <ReportTour section={reportTour} />}
         {howItWorks && <HowItWorks section={howItWorks} />}
         {features && <Features section={features} />}
         {quickStart && <QuickStart section={quickStart} agent={agent} />}

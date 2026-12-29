@@ -60,10 +60,36 @@ test.describe("agent tabs", () => {
     const agent = page.getByRole("tab", { name: "Agent" });
     await expect(workflow).toHaveAttribute("aria-selected", "true");
     await agent.click();
-    await expect(page.getByRole("tabpanel")).toContainText("https://agentic-rollcall.andrewconnell.com/llms.txt");
+    await expect(page.getByRole("tabpanel", { name: "Agent" })).toContainText("https://agentic-rollcall.andrewconnell.com/llms.txt");
     await agent.press("ArrowLeft");
     await expect(workflow).toBeFocused();
-    await expect(page.getByRole("tabpanel")).toContainText("uses: andrewconnell/agentic-rollcall@v0.0.0");
+    await expect(page.getByRole("tabpanel", { name: "Workflow" })).toContainText("uses: andrewconnell/agentic-rollcall@v0.0.0");
+  });
+});
+
+test.describe("report tour", () => {
+  const playing = (el: HTMLVideoElement) => !el.paused && el.currentTime > 0;
+
+  test("plays the open tab's video for the active theme only, and pauses", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "no-preference" });
+    const fetched: string[] = [];
+    page.on("request", (r) => { if (/\.(webm|mp4)$/.test(r.url())) fetched.push(new URL(r.url()).pathname); });
+    await page.goto("/");
+    const tour = page.getByRole("tabpanel", { name: "GitHub job summary" });
+    await tour.scrollIntoViewIfNeeded();
+    await expect.poll(() => tour.locator("video").nth(1).evaluate(playing)).toBe(true);
+    expect([...new Set(fetched)]).toEqual(["/images/tour-summary-dark.webm"]);
+    await page.getByRole("tab", { name: "HTML report" }).click();
+    const video = page.getByRole("tabpanel", { name: "HTML report" }).locator("video");
+    await expect.poll(() => video.evaluate(playing)).toBe(true);
+    await page.getByRole("button", { name: "Pause the video" }).click();
+    expect(await video.evaluate((el: HTMLVideoElement) => el.paused)).toBe(true);
+  });
+
+  test("shows a still and loads no video with reduced motion", async ({ page }) => {
+    await openPage(page, "light");
+    await expect(page.getByRole("button", { name: "Play the video" })).toBeAttached();
+    await expect(page.locator("video")).toHaveCount(0);
   });
 });
 
@@ -153,13 +179,13 @@ test.describe("layout", () => {
     }
   });
 
-  test("shows the screenshot for the active theme only", async ({ page }) => {
+  test("shows the report still for the active theme only", async ({ page }) => {
     await openPage(page, "light");
-    await expect(page.locator('img[src="images/scorecard-light.png"]')).toBeVisible();
-    await expect(page.locator('img[src="images/scorecard-dark.png"]')).toBeHidden();
+    await expect(page.locator('img[src="images/tour-summary-light.png"]')).toBeVisible();
+    await expect(page.locator('img[src="images/tour-summary-dark.png"]')).toBeHidden();
     await openPage(page, "dark");
-    await expect(page.locator('img[src="images/scorecard-dark.png"]')).toBeVisible();
-    await expect(page.locator('img[src="images/scorecard-light.png"]')).toBeHidden();
+    await expect(page.locator('img[src="images/tour-summary-dark.png"]')).toBeVisible();
+    await expect(page.locator('img[src="images/tour-summary-light.png"]')).toBeHidden();
   });
 });
 

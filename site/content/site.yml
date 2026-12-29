@@ -89,18 +89,28 @@ agent:
     label: Read the agent runbook (llms.txt)
     href: llms.txt
 
-# Drawn from a made-up scan; docs/site.md, "The scorecard picture".
-screenshot:
-  image:
-    src: images/scorecard-light.png
-    srcDark: images/scorecard-dark.png
-    alt: >-
-      A scorecard for example.com: a count of rules that fail, warn, pass
-      and are skipped, the result of each scanner, and a "Fix first" table
-      of three jobs, each with its severity and its number of rules.
+# Recorded from a real scan of this site; docs/site.md, "The report tour".
+reportTour:
+  views:
+    - label: GitHub job summary
+      image:
+        src: images/tour-summary-light.png
+        srcDark: images/tour-summary-dark.png
+        alt: >-
+          The scorecard in a GitHub job summary: a count of the rules that
+          fail, warn, pass and are skipped, the result of each scanner, and
+          a "Fix first" table of jobs, each with its severity and its number
+          of rules.
+    - label: HTML report
+      image:
+        src: images/tour-html.png
+        alt: >-
+          The same scan as an HTML report: a bar of the rules that fail,
+          warn, pass and are skipped, above a card for each scanner with its
+          own score.
   caption: >-
-    The top of a scorecard, from a sample scan. It appears in the job
-    summary, and the CLI prints it.
+    One scan of this site, shown both ways: the scorecard in the job summary,
+    and `report.html`.
 
 footer:
   links:

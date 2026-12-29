@@ -23,7 +23,7 @@ function fence(value: string, language = ""): string {
 export function renderMarkdown({ content, meta }: SiteData): string {
   const abs = (text: string) => absoluteLinks(meta.url, text);
   const url = (href: string) => absolute(meta.url, href);
-  const { product, hero, agent, screenshot, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
+  const { product, hero, agent, reportTour, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
   const out: string[] = [];
 
   out.push(`# ${product.name}: ${product.tagline}`);
@@ -45,9 +45,9 @@ export function renderMarkdown({ content, meta }: SiteData): string {
   if (hero.installCommand) out.push(`Install and start:\n\n${fence(hero.installCommand, "bash")}`);
   if (hero.workflowLine) out.push(`Add it to your workflow:\n\n${fence(hero.workflowLine, "yaml")}`);
 
-  if (screenshot) {
-    out.push(`![${screenshot.image.alt}](${url(screenshot.image.src)})`);
-    if (screenshot.caption) out.push(abs(screenshot.caption));
+  if (reportTour) {
+    for (const { label, image } of reportTour.views) out.push(`${label}:\n\n![${image.alt}](${url(image.src)})`);
+    if (reportTour.caption) out.push(abs(reportTour.caption));
   }
 
   if (howItWorks) {
