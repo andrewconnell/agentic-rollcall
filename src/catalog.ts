@@ -4,7 +4,7 @@
 import rules from '../catalog/rules.json' with { type: 'json' };
 import { SCANNER_IDS, type Catalog, type CatalogRule, type ScannerId } from './types.ts';
 
-const RULE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEVERITIES = ['high', 'medium', 'low'];
 const SCOPES = ['site', 'page'];
 
@@ -41,12 +41,43 @@ function checkProblems(checks: unknown): string[] {
   return problems;
 }
 
-function ruleProblems(rule: Record<string, unknown>, categories: string[]): string[] {
+// The ids that a rule may name, or null when the list is too damaged to
+// tell, so that no rule is blamed for a problem of the list.
+function readJobs(jobs: unknown): { known: Set<string> | null; problems: string[] } {
+  if (!Array.isArray(jobs)) return { known: null, problems: ['jobs must be a list'] };
+  const problems: string[] = [];
+  const known = new Set<string>();
+  let readable = true;
+  for (const [index, job] of (jobs as unknown[]).entries()) {
+    if (!isObject(job)) {
+      problems.push(`jobs[${index}] must be an object`);
+      readable = false;
+      continue;
+    }
+    const { id, title } = job;
+    if (!isText(id) || !ID.test(id)) {
+      problems.push(`jobs[${index}]: id must be lower-case words joined by hyphens`);
+      readable = false;
+    } else {
+      if (known.has(id)) problems.push(`job '${id}': id is used by more than one job`);
+      known.add(id);
+    }
+    if (!isText(title)) problems.push(`jobs[${index}]: title must be a non-empty string`);
+  }
+  return { known: readable ? known : null, problems };
+}
+
+function ruleProblems(
+  rule: Record<string, unknown>, categories: string[], jobs: Set<string> | null,
+): string[] {
   const problems: string[] = [];
   if (!isText(rule.title)) problems.push('title must be a non-empty string');
   if (!isText(rule.description)) problems.push('description must be a non-empty string');
   if (!categories.includes(rule.category as string)) {
     problems.push('category must be one of categories');
+  }
+  if (jobs !== null && !jobs.has(rule.job as string)) {
+    problems.push('job must be one of jobs');
   }
   if (!SEVERITIES.includes(rule.severity as string)) {
     problems.push(`severity must be one of ${SEVERITIES.join(', ')}`);
@@ -66,6 +97,8 @@ export function parseCatalog(data: unknown): Catalog {
   if (!Number.isInteger(data.version)) problems.push('version must be an integer');
   const categories = isTextList(data.categories) ? data.categories : [];
   if (!isTextList(data.categories)) problems.push('categories must be a list of names');
+  const jobs = readJobs(data.jobs);
+  problems.push(...jobs.problems);
   if (!Array.isArray(data.rules)) problems.push('rules must be a list');
 
   const ids = new Set<string>();
@@ -77,13 +110,13 @@ export function parseCatalog(data: unknown): Catalog {
       continue;
     }
     const { id, checks } = rule;
-    if (!isText(id) || !RULE_ID.test(id)) {
+    if (!isText(id) || !ID.test(id)) {
       problems.push(`rules[${index}]: id must be lower-case words joined by hyphens`);
       continue;
     }
     if (ids.has(id)) problems.push(`rule '${id}': id is used by more than one rule`);
     ids.add(id);
-    problems.push(...ruleProblems(rule, categories).map((p) => `rule '${id}': ${p}`));
+    problems.push(...ruleProblems(rule, categories, jobs.known).map((p) => `rule '${id}': ${p}`));
 
     for (const scanner of SCANNER_IDS) {
       const mapped = isObject(checks) ? checks[scanner] : undefined;
@@ -96,6 +129,14 @@ export function parseCatalog(data: unknown): Catalog {
           problems.push(`${scanner} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
         }
       }
+    }
+  }
+
+  // only when both lists can be read: a rule that cannot may name the job
+  if (jobs.problems.length === 0 && Array.isArray(data.rules) && entries.every(isObject)) {
+    const named = new Set(entries.map((rule) => rule.job));
+    for (const id of jobs.known!) {
+      if (!named.has(id)) problems.push(`job '${id}': no rule names it`);
     }
   }
 

@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { parseCatalog } from '../src/catalog.ts';
 import { catalogDrift, consolidate, reportDrift, sameUrl } from '../src/consolidate.ts';
 import type { CheckResult, PageStatus, Report, ScannerRun, Status } from '../src/types.ts';
-import { availableRun as available, catalogRule as rule, checkResult as check } from './stubs.ts';
+import { availableRun as available, catalogRule as rule, checkResult as check, JOBS } from './stubs.ts';
 
 // 'llms-txt' is listed first but its category comes second; afdocs has no
 // robots.txt check.
 const catalog = parseCatalog({
   version: 1,
   categories: ['discovery', 'content'],
+  jobs: JOBS,
   rules: [
     rule('llms-txt', 'content', 'page', {
       isitagentready: ['llmsTxt'], isagentready: ['llms-txt'], afdocs: ['llms-exists', 'llms-valid'],

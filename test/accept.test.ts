@@ -5,13 +5,14 @@ import {
 import { parseCatalog } from '../src/catalog.ts';
 import { consolidate } from '../src/consolidate.ts';
 import type { Catalog, CheckResult, Report, ScannerRun, Status } from '../src/types.ts';
-import { availableRun, catalogRule, checkResult } from './stubs.ts';
+import { availableRun, catalogRule, checkResult, JOBS } from './stubs.ts';
 
 const CATALOG: Catalog = {
   version: 1,
   categories: ['access'],
+  jobs: JOBS,
   rules: ['rule-a', 'rule-b', 'rule-c'].map((id) => ({
-    id, title: id, description: id, category: 'access', severity: 'low', scope: 'site',
+    id, title: id, description: id, category: 'access', job: 'job', severity: 'low', scope: 'site',
     references: [],
     checks: id === 'rule-c' ? { afdocs: [] } : { isagentready: ['one'], afdocs: ['two'] },
   })),
@@ -153,6 +154,7 @@ describe('applyAcceptList', () => {
   const catalog = parseCatalog({
     version: 1,
     categories: ['access'],
+  jobs: JOBS,
     rules: ['rule-a', 'rule-b'].map((id) => catalogRule(id, 'access', 'site', {
       isitagentready: [`${id}-i`], isagentready: [`${id}-g`], afdocs: [`${id}-d`],
     })),
@@ -357,6 +359,7 @@ describe('applyAcceptList', () => {
     const two = parseCatalog({
       version: 1,
       categories: ['access'],
+  jobs: JOBS,
       rules: [catalogRule('rule-a', 'access', 'site', { afdocs: ['x', 'y', 'z'] })],
     });
     const runs = [availableRun(

@@ -33612,12 +33612,30 @@ function points(value) {
 var rules_default = {
   version: 1,
   categories: ["discovery", "access", "content", "interfaces", "trust"],
+  jobs: [
+    { id: "crawler-access", title: "Let crawlers and agents in" },
+    { id: "server-responses", title: "Correct the server responses and headers" },
+    { id: "crawler-policy", title: "State the crawler and content policy" },
+    { id: "llms-txt", title: "Publish a complete llms.txt" },
+    { id: "markdown-output", title: "Repair the markdown output" },
+    { id: "page-weight", title: "Make pages easy to read in one fetch" },
+    { id: "page-templates", title: "Fix the page templates" },
+    { id: "structured-data", title: "Correct the structured data" },
+    { id: "site-pages", title: "Add the pages agents look for" },
+    { id: "sign-in", title: "Publish the sign-in metadata" },
+    { id: "discovery-files", title: "Publish the agent discovery files" },
+    { id: "mcp-server", title: "Finish the MCP server" },
+    { id: "api", title: "Describe the API" },
+    { id: "webmcp", title: "Offer page actions through WebMCP" },
+    { id: "payments", title: "Support agent payments" }
+  ],
   rules: [
     {
       id: "robots-txt",
       title: "robots.txt is served",
       description: "The site publishes a valid robots.txt file at its root that tells crawlers and agents what they may fetch.",
       category: "discovery",
+      job: "crawler-policy",
       severity: "medium",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9309"],
@@ -33631,6 +33649,7 @@ var rules_default = {
       title: "An XML sitemap is published",
       description: "Crawlers can find a well-formed XML sitemap that lists the pages of the site.",
       category: "discovery",
+      job: "site-pages",
       severity: "medium",
       scope: "site",
       references: ["https://www.sitemaps.org/protocol.html"],
@@ -33644,6 +33663,7 @@ var rules_default = {
       title: "llms.txt is published",
       description: "The site offers an llms.txt file that points agents to its most useful content.",
       category: "discovery",
+      job: "llms-txt",
       severity: "medium",
       scope: "site",
       references: ["https://llmstxt.org/"],
@@ -33657,6 +33677,7 @@ var rules_default = {
       title: "llms.txt is laid out so a parser can read it",
       description: "The file has one title, a short summary, and lists of links grouped under headings, as llmstxt.org describes.",
       category: "discovery",
+      job: "llms-txt",
       severity: "medium",
       scope: "site",
       references: ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
@@ -33669,6 +33690,7 @@ var rules_default = {
       title: "Links in llms.txt work",
       description: "Every link in llms.txt leads to a page that exists.",
       category: "discovery",
+      job: "llms-txt",
       severity: "medium",
       scope: "site",
       references: ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
@@ -33681,6 +33703,7 @@ var rules_default = {
       title: "llms.txt is short enough to read whole",
       description: "The llms.txt file is small enough that an agent gets all of it in a single read.",
       category: "discovery",
+      job: "llms-txt",
       severity: "medium",
       scope: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -33693,6 +33716,7 @@ var rules_default = {
       title: "llms.txt leads to markdown, not HTML",
       description: "An agent that opens an entry in llms.txt gets the markdown version of that page.",
       category: "discovery",
+      job: "llms-txt",
       severity: "medium",
       scope: "site",
       references: ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
@@ -33705,6 +33729,7 @@ var rules_default = {
       title: "llms.txt covers the site",
       description: "The pages in the sitemap can also be found through llms.txt.",
       category: "discovery",
+      job: "llms-txt",
       severity: "medium",
       scope: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -33717,6 +33742,7 @@ var rules_default = {
       title: "HTML pages point to llms.txt",
       description: "Each HTML page mentions llms.txt near its start, so an agent that lands on the page learns the index exists.",
       category: "discovery",
+      job: "llms-txt",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -33729,6 +33755,7 @@ var rules_default = {
       title: "Markdown pages point to llms.txt",
       description: "Each markdown page mentions llms.txt near its start, so an agent that reads only markdown learns the index exists.",
       category: "discovery",
+      job: "llms-txt",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -33741,6 +33768,7 @@ var rules_default = {
       title: "Responses carry Link headers for agents",
       description: "Page responses use the HTTP Link header to name related machine-readable resources, such as an API catalog.",
       category: "discovery",
+      job: "server-responses",
       severity: "medium",
       scope: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc8288", "https://www.rfc-editor.org/rfc/rfc9727"],
@@ -33754,6 +33782,7 @@ var rules_default = {
       title: "An API catalog is published",
       description: "A site with APIs lists them in a linkset at /.well-known/api-catalog.",
       category: "discovery",
+      job: "discovery-files",
       severity: "medium",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9727"],
@@ -33767,6 +33796,7 @@ var rules_default = {
       title: "The home page links to developer documentation",
       description: "Someone who starts at the front page can reach the developer documentation through a visible link.",
       category: "discovery",
+      job: "site-pages",
       severity: "medium",
       scope: "site",
       references: [],
@@ -33779,6 +33809,7 @@ var rules_default = {
       title: "Pricing has its own page",
       description: "A site that sells something states its prices as text on a page of its own.",
       category: "discovery",
+      job: "site-pages",
       severity: "medium",
       scope: "site",
       references: [],
@@ -33791,6 +33822,7 @@ var rules_default = {
       title: "An AI catalog is published",
       description: "The site lists its agent resources, such as MCP servers and skills, in /.well-known/ai-catalog.json and links to that file.",
       category: "discovery",
+      job: "discovery-files",
       severity: "low",
       scope: "site",
       references: [
@@ -33807,6 +33839,7 @@ var rules_default = {
       title: "Agent Skills are listed in an index",
       description: "The site lists the skills it offers to agents in /.well-known/agent-skills/index.json.",
       category: "discovery",
+      job: "discovery-files",
       severity: "low",
       scope: "site",
       references: [
@@ -33823,6 +33856,7 @@ var rules_default = {
       title: "DNS records announce agent endpoints",
       description: "The domain has records under _agents that tell a DNS client where its agent services are.",
       category: "discovery",
+      job: "discovery-files",
       severity: "low",
       scope: "site",
       references: [
@@ -33839,6 +33873,7 @@ var rules_default = {
       title: "The site uses HTTPS",
       description: "Traffic is encrypted, and ordinary clients accept its certificate without a warning.",
       category: "access",
+      job: "server-responses",
       severity: "high",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9110"],
@@ -33851,6 +33886,7 @@ var rules_default = {
       title: "Bots get a normal response",
       description: "A request that identifies itself as a bot receives the page, not a refusal or a challenge.",
       category: "access",
+      job: "crawler-access",
       severity: "high",
       scope: "site",
       references: [],
@@ -33863,6 +33899,7 @@ var rules_default = {
       title: "robots.txt allows AI crawlers",
       description: "AI search crawlers and agents that act for a user may fetch public pages, so no robots.txt rule shuts them out of the whole site.",
       category: "access",
+      job: "crawler-access",
       severity: "high",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9309"],
@@ -33875,6 +33912,7 @@ var rules_default = {
       title: "Pages open without signing in",
       description: "Public content can be read without an account or a login step.",
       category: "access",
+      job: "crawler-access",
       severity: "high",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -33887,6 +33925,7 @@ var rules_default = {
       title: "Gated content has another way in",
       description: "When pages need a login, agents have a public route to the same content, such as markdown files.",
       category: "access",
+      job: "crawler-access",
       severity: "high",
       scope: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -33899,6 +33938,7 @@ var rules_default = {
       title: "Repeated requests are not blocked",
       description: "An agent that reads many pages in a row is not challenged, stalled or cut off by bot protection.",
       category: "access",
+      job: "crawler-access",
       severity: "high",
       scope: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -33911,6 +33951,7 @@ var rules_default = {
       title: "Pages allow indexing and snippets",
       description: "Public pages carry no robots directive, in the markup or in an X-Robots-Tag header, that hides them from search or bars quoting them.",
       category: "access",
+      job: "crawler-access",
       severity: "medium",
       scope: "site",
       references: ["https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag"],
@@ -33923,6 +33964,7 @@ var rules_default = {
       title: "Missing pages return an error status",
       description: "An address with nothing behind it answers with status 404 or 410 instead of a success status.",
       category: "access",
+      job: "server-responses",
       severity: "medium",
       scope: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc9110"],
@@ -33936,6 +33978,7 @@ var rules_default = {
       title: "A moved page answers with a simple redirect",
       description: "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run.",
       category: "access",
+      job: "server-responses",
       severity: "medium",
       scope: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc9110", "https://agentdocsspec.com/spec/web/"],
@@ -33948,6 +33991,7 @@ var rules_default = {
       title: "Cache headers let updates through",
       description: "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published.",
       category: "access",
+      job: "server-responses",
       severity: "medium",
       scope: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc9111", "https://agentdocsspec.com/spec/web/"],
@@ -33960,6 +34004,7 @@ var rules_default = {
       title: "robots.txt names AI crawlers",
       description: "The robots.txt file has rules written for specific AI crawlers, so the policy for them is explicit.",
       category: "access",
+      job: "crawler-policy",
       severity: "medium",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9309"],
@@ -33972,6 +34017,7 @@ var rules_default = {
       title: "Content does not depend on scripts",
       description: "The main text of a page is already in the HTML the server sends, so a client that runs no JavaScript can read it.",
       category: "content",
+      job: "page-weight",
       severity: "high",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -33985,6 +34031,7 @@ var rules_default = {
       title: "Pages are served as markdown on request",
       description: "A request that asks for text/markdown in its Accept header gets the page as markdown.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc9110"],
@@ -33999,6 +34046,7 @@ var rules_default = {
       title: "Pages have a markdown address",
       description: "Each page has a markdown version at an address of its own that an agent can derive from the page address.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
@@ -34011,6 +34059,7 @@ var rules_default = {
       title: "Markdown and HTML say the same thing",
       description: "The markdown version of a page contains the same substantive content as the HTML version.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34023,6 +34072,7 @@ var rules_default = {
       title: "Markdown arrives in one piece",
       description: "One request returns the full markdown page, or the response links clearly to the parts that follow.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34035,6 +34085,7 @@ var rules_default = {
       title: "Markdown pages are a readable size",
       description: "A markdown page is short enough that an agent does not cut it off.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34047,6 +34098,7 @@ var rules_default = {
       title: "HTML pages hold a readable amount of text",
       description: "The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.",
       category: "content",
+      job: "page-weight",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34059,6 +34111,7 @@ var rules_default = {
       title: "HTML pages are small to download",
       description: "The HTML document itself, before any conversion, stays within a modest number of bytes.",
       category: "content",
+      job: "page-weight",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34071,6 +34124,7 @@ var rules_default = {
       title: "Content starts near the top",
       description: "The real content of a page comes early in the response, ahead of long menus, styles and scripts.",
       category: "content",
+      job: "page-weight",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34083,6 +34137,7 @@ var rules_default = {
       title: "Bulk data does not swamp a page",
       description: "Large generated tables and data blobs do not make up most of an oversized page.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34095,6 +34150,7 @@ var rules_default = {
       title: "Tabbed content stays small when expanded",
       description: "A page with tabs or accordions is still a readable size when every panel is written out in full.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34107,6 +34163,7 @@ var rules_default = {
       title: "Headings inside tabs name their variant",
       description: "A heading in a tab panel says which variant it belongs to, so it makes sense once the tabs are gone.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34119,6 +34176,7 @@ var rules_default = {
       title: "Links in markdown are absolute",
       description: "Markdown pages use full addresses that work, so a link survives when the text is read away from its source.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
@@ -34131,6 +34189,7 @@ var rules_default = {
       title: "Code fences in markdown are closed",
       description: "Every code block opened in a markdown page is also closed, so later text is not read as code.",
       category: "content",
+      job: "markdown-output",
       severity: "medium",
       scope: "page",
       references: ["https://spec.commonmark.org/", "https://agentdocsspec.com/spec/web/"],
@@ -34143,6 +34202,7 @@ var rules_default = {
       title: "Pages have a descriptive title",
       description: "The title element says what the page is about.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html"],
@@ -34155,6 +34215,7 @@ var rules_default = {
       title: "Headings follow a clear order",
       description: "Headings form an outline that goes down one level at a time.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html"],
@@ -34167,6 +34228,7 @@ var rules_default = {
       title: "Page regions use semantic elements",
       description: "Elements such as main and nav, or matching ARIA roles, mark the parts of the page.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: [
@@ -34182,6 +34244,7 @@ var rules_default = {
       title: "The page language is declared",
       description: "The root element declares, with a valid code, which language the page is written in.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html"],
@@ -34194,6 +34257,7 @@ var rules_default = {
       title: "Images have a text alternative",
       description: "Every image carries alternative text, or an empty alt attribute when it is only decoration.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"],
@@ -34206,6 +34270,7 @@ var rules_default = {
       title: "Link text says where the link goes",
       description: "The text of a link makes its destination clear without the words around it.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html"],
@@ -34218,6 +34283,7 @@ var rules_default = {
       title: "aria-hidden does not hide live controls",
       description: "The aria-hidden attribute is not set on the body or around elements that can take focus.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/TR/wai-aria-1.2/"],
@@ -34230,6 +34296,7 @@ var rules_default = {
       title: "Structured data is valid",
       description: "Each JSON-LD block parses and has the properties its type needs.",
       category: "content",
+      job: "structured-data",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/TR/json-ld11/", "https://schema.org/"],
@@ -34242,6 +34309,7 @@ var rules_default = {
       title: "Structured data describes the main content",
       description: "A page about an article, product or service describes it with the schema.org type that fits.",
       category: "content",
+      job: "structured-data",
       severity: "medium",
       scope: "site",
       references: ["https://schema.org/"],
@@ -34254,6 +34322,7 @@ var rules_default = {
       title: "Structured data entities refer to each other",
       description: "Entities in JSON-LD have an @id, and other entities use it to point to them.",
       category: "content",
+      job: "structured-data",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/TR/json-ld11/"],
@@ -34266,6 +34335,7 @@ var rules_default = {
       title: "Visible FAQs have FAQPage markup",
       description: "A page that shows questions and answers also describes them as a schema.org FAQPage.",
       category: "content",
+      job: "structured-data",
       severity: "medium",
       scope: "site",
       references: ["https://schema.org/FAQPage"],
@@ -34278,6 +34348,7 @@ var rules_default = {
       title: "Editorial pages state their dates",
       description: "An editorial page gives its publication or modification date in a form a machine can read.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://schema.org/dateModified"],
@@ -34290,6 +34361,7 @@ var rules_default = {
       title: "Documentation pages are structured text",
       description: "Developer documentation arrives as server-rendered text with headings and code blocks that name their language.",
       category: "content",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: [],
@@ -34302,6 +34374,7 @@ var rules_default = {
       title: "Agents can do tasks through an interface",
       description: "A site that expects agents to act lets them do its main tasks through MCP or a command-line tool.",
       category: "interfaces",
+      job: "mcp-server",
       severity: "medium",
       scope: "site",
       references: [],
@@ -34314,6 +34387,7 @@ var rules_default = {
       title: "An OpenAPI document is published",
       description: "An HTTP API has its operations described in an OpenAPI document at a public address.",
       category: "interfaces",
+      job: "api",
       severity: "medium",
       scope: "site",
       references: ["https://spec.openapis.org/oas/latest.html"],
@@ -34326,6 +34400,7 @@ var rules_default = {
       title: "OpenAPI operations are described in full",
       description: "Each operation has an id and a description, and its parameters and responses have schemas.",
       category: "interfaces",
+      job: "api",
       severity: "medium",
       scope: "site",
       references: ["https://spec.openapis.org/oas/latest.html"],
@@ -34338,6 +34413,7 @@ var rules_default = {
       title: "The API behaves as its OpenAPI document says",
       description: "A safe read operation from the OpenAPI document returns what the document promises.",
       category: "interfaces",
+      job: "api",
       severity: "medium",
       scope: "site",
       references: ["https://spec.openapis.org/oas/latest.html"],
@@ -34350,6 +34426,7 @@ var rules_default = {
       title: "API errors are structured",
       description: "The API reports a failure as JSON problem details, not as an HTML page.",
       category: "interfaces",
+      job: "api",
       severity: "medium",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9457"],
@@ -34362,6 +34439,7 @@ var rules_default = {
       title: "OAuth server metadata is published",
       description: "A site with its own OAuth or OpenID Connect server publishes that server's metadata at a well-known address.",
       category: "interfaces",
+      job: "sign-in",
       severity: "medium",
       scope: "site",
       references: [
@@ -34377,6 +34455,7 @@ var rules_default = {
       title: "The protected-resource document names the right resource",
       description: "A site with protected resources serves /.well-known/oauth-protected-resource, and the resource value in it matches the address that agents call.",
       category: "interfaces",
+      job: "sign-in",
       severity: "medium",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9728"],
@@ -34389,6 +34468,7 @@ var rules_default = {
       title: "OAuth metadata is complete enough to sign in",
       description: "The authorization server that the site names publishes full metadata, including PKCE with S256 and the scopes a client may request.",
       category: "interfaces",
+      job: "sign-in",
       severity: "medium",
       scope: "site",
       references: [
@@ -34405,6 +34485,7 @@ var rules_default = {
       title: "The MCP server answers",
       description: "The advertised MCP endpoint completes the opening exchange and lists its tools.",
       category: "interfaces",
+      job: "mcp-server",
       severity: "medium",
       scope: "site",
       references: ["https://modelcontextprotocol.io/specification"],
@@ -34417,6 +34498,7 @@ var rules_default = {
       title: "Form fields have labels",
       description: "Every form field has a label that is tied to it in the markup.",
       category: "interfaces",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
@@ -34429,6 +34511,7 @@ var rules_default = {
       title: "Form fields declare their purpose",
       description: "Fields for common personal details have an autocomplete attribute that says what belongs in them.",
       category: "interfaces",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
@@ -34441,6 +34524,7 @@ var rules_default = {
       title: "Buttons have a name",
       description: "Every button has text or a label that accessibility software can read.",
       category: "interfaces",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
@@ -34453,6 +34537,7 @@ var rules_default = {
       title: "Controls work from the keyboard",
       description: "A person or agent with only a keyboard can reach each control, and focus moves through the page in reading order.",
       category: "interfaces",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"],
@@ -34465,6 +34550,7 @@ var rules_default = {
       title: "Interactive widgets expose their state",
       description: "Menus, tabs, switches and similar widgets state in ARIA attributes whether they are open, selected or on.",
       category: "interfaces",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/TR/wai-aria-1.2/"],
@@ -34477,6 +34563,7 @@ var rules_default = {
       title: "An SDK or command-line tool is offered",
       description: "The site shows how to install an SDK or a command-line tool for its product.",
       category: "interfaces",
+      job: "site-pages",
       severity: "medium",
       scope: "site",
       references: [],
@@ -34489,6 +34576,7 @@ var rules_default = {
       title: "MCP servers have a published card",
       description: "Each MCP server of the site has a card at a location that clients know to check.",
       category: "interfaces",
+      job: "mcp-server",
       severity: "low",
       scope: "site",
       references: [
@@ -34504,6 +34592,7 @@ var rules_default = {
       title: "The MCP server card is complete",
       description: "The card tells a client everything it needs before it connects: who the server is, where it answers, what it can do and how to sign in.",
       category: "interfaces",
+      job: "mcp-server",
       severity: "low",
       scope: "site",
       references: [
@@ -34518,6 +34607,7 @@ var rules_default = {
       title: "MCP tools link their app views",
       description: "An MCP tool that has an interactive view gives its ui:// address, and the server delivers the view.",
       category: "interfaces",
+      job: "mcp-server",
       severity: "low",
       scope: "site",
       references: ["https://github.com/modelcontextprotocol/ext-apps"],
@@ -34530,6 +34620,7 @@ var rules_default = {
       title: "API responses state their rate limits",
       description: "Responses from the API carry headers with the quota and what remains of it.",
       category: "interfaces",
+      job: "api",
       severity: "low",
       scope: "site",
       references: ["https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/"],
@@ -34542,6 +34633,7 @@ var rules_default = {
       title: "A2A clients can find the agent card",
       description: "A site that runs an agent describes it in /.well-known/agent-card.json.",
       category: "interfaces",
+      job: "discovery-files",
       severity: "low",
       scope: "site",
       references: ["https://a2a-protocol.org/latest/specification/"],
@@ -34555,6 +34647,7 @@ var rules_default = {
       title: "auth.md explains agent registration",
       description: "The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.",
       category: "interfaces",
+      job: "sign-in",
       severity: "low",
       scope: "site",
       references: ["https://workos.com/auth-md"],
@@ -34567,6 +34660,7 @@ var rules_default = {
       title: "Agents can search the site",
       description: "One request to /.well-known/search returns results from the whole site.",
       category: "interfaces",
+      job: "discovery-files",
       severity: "low",
       scope: "site",
       references: ["https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"],
@@ -34579,6 +34673,7 @@ var rules_default = {
       title: "An NLWeb ask endpoint is offered",
       description: "The site answers plain-language questions at /ask and through an MCP tool of the same name.",
       category: "interfaces",
+      job: "discovery-files",
       severity: "low",
       scope: "site",
       references: ["https://github.com/nlweb-ai/NLWeb"],
@@ -34591,6 +34686,7 @@ var rules_default = {
       title: "Personal agents get a discovery file",
       description: "The site tells personal agents how to deal with it in /.well-known/poppy.json, as the Personal Agent Protocol defines.",
       category: "interfaces",
+      job: "discovery-files",
       severity: "low",
       scope: "site",
       references: ["https://personalagentprotocol.org/docs/1.0/spec"],
@@ -34603,6 +34699,7 @@ var rules_default = {
       title: "The page offers WebMCP tools",
       description: "The page exposes its main actions to browser agents as WebMCP tools, through form attributes or a script.",
       category: "interfaces",
+      job: "webmcp",
       severity: "low",
       scope: "site",
       references: ["https://webmachinelearning.github.io/webmcp/"],
@@ -34616,6 +34713,7 @@ var rules_default = {
       title: "WebMCP covers the main forms",
       description: "On a page that uses WebMCP, each important form is available as a tool.",
       category: "interfaces",
+      job: "webmcp",
       severity: "low",
       scope: "site",
       references: ["https://webmachinelearning.github.io/webmcp/"],
@@ -34628,6 +34726,7 @@ var rules_default = {
       title: "WebMCP forms are well described",
       description: "Each form offered as a WebMCP tool has a clear name, and both the form and its parameters are described.",
       category: "interfaces",
+      job: "webmcp",
       severity: "low",
       scope: "site",
       references: ["https://webmachinelearning.github.io/webmcp/"],
@@ -34640,6 +34739,7 @@ var rules_default = {
       title: "Sensitive WebMCP forms wait for the user",
       description: "A form that pays, deletes or handles a password is not set to submit without confirmation.",
       category: "interfaces",
+      job: "webmcp",
       severity: "low",
       scope: "site",
       references: ["https://webmachinelearning.github.io/webmcp/"],
@@ -34652,6 +34752,7 @@ var rules_default = {
       title: "WebMCP tool definitions are safe to expose",
       description: "Tool definitions contain no secrets and carry the annotations that tell an agent how far to trust them.",
       category: "interfaces",
+      job: "webmcp",
       severity: "low",
       scope: "site",
       references: ["https://webmachinelearning.github.io/webmcp/"],
@@ -34664,6 +34765,7 @@ var rules_default = {
       title: "Checkout accepts agent payments",
       description: "A store lets an agent complete a purchase through a payment method made for agents.",
       category: "interfaces",
+      job: "payments",
       severity: "low",
       scope: "site",
       references: ["https://www.agenticcommerce.dev/"],
@@ -34676,6 +34778,7 @@ var rules_default = {
       title: "ACP support is announced",
       description: "A store that supports the Agentic Commerce Protocol says so in /.well-known/acp.json.",
       category: "interfaces",
+      job: "payments",
       severity: "low",
       scope: "site",
       references: ["https://www.agenticcommerce.dev/"],
@@ -34689,6 +34792,7 @@ var rules_default = {
       title: "A UCP profile is published",
       description: "A store that supports the Universal Commerce Protocol publishes its profile at /.well-known/ucp.",
       category: "interfaces",
+      job: "payments",
       severity: "low",
       scope: "site",
       references: ["https://ucp.dev/"],
@@ -34702,6 +34806,7 @@ var rules_default = {
       title: "x402 payments are supported",
       description: "A site that charges per request asks for payment with HTTP status 402 and x402 payment terms.",
       category: "interfaces",
+      job: "payments",
       severity: "low",
       scope: "site",
       references: ["https://www.x402.org/"],
@@ -34715,6 +34820,7 @@ var rules_default = {
       title: "MPP payment terms are published",
       description: "A site that charges for API calls states its Machine Payments Protocol terms in its OpenAPI document.",
       category: "interfaces",
+      job: "payments",
       severity: "low",
       scope: "site",
       references: ["https://mpp.dev/"],
@@ -34728,6 +34834,7 @@ var rules_default = {
       title: "AP2 support is announced",
       description: "A store agent that supports the Agent Payments Protocol declares it in its A2A agent card.",
       category: "interfaces",
+      job: "payments",
       severity: "low",
       scope: "site",
       references: ["https://ap2-protocol.org/"],
@@ -34741,6 +34848,7 @@ var rules_default = {
       title: "HSTS is enabled",
       description: "Responses carry a Strict-Transport-Security header that keeps clients on HTTPS for a long period.",
       category: "trust",
+      job: "server-responses",
       severity: "medium",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc6797"],
@@ -34753,6 +34861,7 @@ var rules_default = {
       title: "A Content-Security-Policy is set",
       description: "Responses carry a policy that limits where scripts and other resources may load from.",
       category: "trust",
+      job: "server-responses",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/TR/CSP3/"],
@@ -34765,6 +34874,7 @@ var rules_default = {
       title: "Content type sniffing is turned off",
       description: "Responses carry X-Content-Type-Options with the value nosniff.",
       category: "trust",
+      job: "server-responses",
       severity: "medium",
       scope: "site",
       references: ["https://fetch.spec.whatwg.org/"],
@@ -34777,6 +34887,7 @@ var rules_default = {
       title: "The site controls who may frame its pages",
       description: "A frame-ancestors policy or an X-Frame-Options header names the sites, if any, that may embed the pages.",
       category: "trust",
+      job: "server-responses",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/TR/CSP3/"],
@@ -34789,6 +34900,7 @@ var rules_default = {
       title: "A Referrer-Policy is set",
       description: "Responses state what part of a page address is passed on when a client follows a link.",
       category: "trust",
+      job: "server-responses",
       severity: "medium",
       scope: "site",
       references: ["https://www.w3.org/TR/referrer-policy/"],
@@ -34801,6 +34913,7 @@ var rules_default = {
       title: "The API states which origins may call it",
       description: "A public API answers browsers with CORS headers chosen on purpose, and never pairs a wildcard origin with credentials.",
       category: "trust",
+      job: "api",
       severity: "medium",
       scope: "site",
       references: ["https://fetch.spec.whatwg.org/"],
@@ -34813,6 +34926,7 @@ var rules_default = {
       title: "Structured data identifies the site",
       description: "The home page names the site or its organization in JSON-LD.",
       category: "trust",
+      job: "structured-data",
       severity: "medium",
       scope: "site",
       references: ["https://schema.org/WebSite", "https://schema.org/Organization"],
@@ -34825,6 +34939,7 @@ var rules_default = {
       title: "The site says who is behind it",
       description: "Pages about the owner, about how to make contact and about privacy exist and have real content.",
       category: "trust",
+      job: "site-pages",
       severity: "medium",
       scope: "site",
       references: [],
@@ -34837,6 +34952,7 @@ var rules_default = {
       title: "Editorial pages name their author",
       description: "The structured data of an editorial page says who wrote it.",
       category: "trust",
+      job: "page-templates",
       severity: "medium",
       scope: "site",
       references: ["https://schema.org/author"],
@@ -34849,6 +34965,7 @@ var rules_default = {
       title: "robots.txt states a policy for training crawlers",
       description: "A reader of robots.txt can tell which crawlers that collect model training data are blocked.",
       category: "trust",
+      job: "crawler-policy",
       severity: "medium",
       scope: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9309"],
@@ -34861,6 +34978,7 @@ var rules_default = {
       title: "robots.txt states how content may be used",
       description: "Lines in robots.txt, written as Content-Signal or as the Content-Usage rule of the IETF draft, say whether search, AI answers or training may use the content.",
       category: "trust",
+      job: "crawler-policy",
       severity: "low",
       scope: "site",
       references: [
@@ -34876,6 +34994,7 @@ var rules_default = {
       title: "Content-Usage preferences are stated",
       description: "The site states its AI usage preferences with the Content-Usage rule from the IETF AI Preferences work.",
       category: "trust",
+      job: "crawler-policy",
       severity: "low",
       scope: "site",
       references: ["https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"],
@@ -34888,6 +35007,7 @@ var rules_default = {
       title: "robots.txt uses the shared training token",
       description: "One robots.txt group for the token that AI training crawlers share sets a single rule for every crawler that honors it.",
       category: "trust",
+      job: "crawler-policy",
       severity: "low",
       scope: "site",
       references: [],
@@ -34900,6 +35020,7 @@ var rules_default = {
       title: "A TDMRep declaration is published",
       description: "A TDMRep file tells machines whether the site reserves the right to mine its content.",
       category: "trust",
+      job: "crawler-policy",
       severity: "low",
       scope: "site",
       references: ["https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240510/"],
@@ -34912,6 +35033,7 @@ var rules_default = {
       title: "An ai.txt policy is published",
       description: "An ai.txt file says what AI systems may do with the pages.",
       category: "trust",
+      job: "crawler-policy",
       severity: "low",
       scope: "site",
       references: ["https://site.spawning.ai/spawning-ai-txt"],
@@ -34924,6 +35046,7 @@ var rules_default = {
       title: "Bots the site runs can be verified",
       description: "A site that sends bots publishes the keys that let other sites check the signatures on their requests.",
       category: "trust",
+      job: "crawler-policy",
       severity: "low",
       scope: "site",
       references: ["https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/"],
@@ -34938,7 +35061,7 @@ var rules_default = {
 var SCANNER_IDS = ["isitagentready", "isagentready", "afdocs"];
 
 // src/catalog.ts
-var RULE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SEVERITIES = ["high", "medium", "low"];
 var SCOPES = ["site", "page"];
 function isObject2(value) {
@@ -34969,12 +35092,38 @@ function checkProblems(checks) {
   if (problems2.length === 0 && count2 === 0) problems2.push("checks has no check ids");
   return problems2;
 }
-function ruleProblems(rule, categories) {
+function readJobs(jobs) {
+  if (!Array.isArray(jobs)) return { known: null, problems: ["jobs must be a list"] };
+  const problems2 = [];
+  const known = /* @__PURE__ */ new Set();
+  let readable = true;
+  for (const [index2, job] of jobs.entries()) {
+    if (!isObject2(job)) {
+      problems2.push(`jobs[${index2}] must be an object`);
+      readable = false;
+      continue;
+    }
+    const { id, title } = job;
+    if (!isText(id) || !ID.test(id)) {
+      problems2.push(`jobs[${index2}]: id must be lower-case words joined by hyphens`);
+      readable = false;
+    } else {
+      if (known.has(id)) problems2.push(`job '${id}': id is used by more than one job`);
+      known.add(id);
+    }
+    if (!isText(title)) problems2.push(`jobs[${index2}]: title must be a non-empty string`);
+  }
+  return { known: readable ? known : null, problems: problems2 };
+}
+function ruleProblems(rule, categories, jobs) {
   const problems2 = [];
   if (!isText(rule.title)) problems2.push("title must be a non-empty string");
   if (!isText(rule.description)) problems2.push("description must be a non-empty string");
   if (!categories.includes(rule.category)) {
     problems2.push("category must be one of categories");
+  }
+  if (jobs !== null && !jobs.has(rule.job)) {
+    problems2.push("job must be one of jobs");
   }
   if (!SEVERITIES.includes(rule.severity)) {
     problems2.push(`severity must be one of ${SEVERITIES.join(", ")}`);
@@ -34993,6 +35142,8 @@ function parseCatalog(data) {
   if (!Number.isInteger(data.version)) problems2.push("version must be an integer");
   const categories = isTextList(data.categories) ? data.categories : [];
   if (!isTextList(data.categories)) problems2.push("categories must be a list of names");
+  const jobs = readJobs(data.jobs);
+  problems2.push(...jobs.problems);
   if (!Array.isArray(data.rules)) problems2.push("rules must be a list");
   const ids = /* @__PURE__ */ new Set();
   const owners = /* @__PURE__ */ new Map();
@@ -35003,13 +35154,13 @@ function parseCatalog(data) {
       continue;
     }
     const { id, checks } = rule;
-    if (!isText(id) || !RULE_ID.test(id)) {
+    if (!isText(id) || !ID.test(id)) {
       problems2.push(`rules[${index2}]: id must be lower-case words joined by hyphens`);
       continue;
     }
     if (ids.has(id)) problems2.push(`rule '${id}': id is used by more than one rule`);
     ids.add(id);
-    problems2.push(...ruleProblems(rule, categories).map((p) => `rule '${id}': ${p}`));
+    problems2.push(...ruleProblems(rule, categories, jobs.known).map((p) => `rule '${id}': ${p}`));
     for (const scanner of SCANNER_IDS) {
       const mapped = isObject2(checks) ? checks[scanner] : void 0;
       for (const checkId of isTextList(mapped) ? mapped : []) {
@@ -35021,6 +35172,12 @@ function parseCatalog(data) {
           problems2.push(`${scanner} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
         }
       }
+    }
+  }
+  if (jobs.problems.length === 0 && Array.isArray(data.rules) && entries.every(isObject2)) {
+    const named = new Set(entries.map((rule) => rule.job));
+    for (const id of jobs.known) {
+      if (!named.has(id)) problems2.push(`job '${id}': no rule names it`);
     }
   }
   if (problems2.length > 0) throw new Error(problems2.join("\n"));

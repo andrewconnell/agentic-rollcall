@@ -12,6 +12,7 @@
   "title": "An XML sitemap is published",
   "description": "Crawlers can find a well-formed XML sitemap that lists the pages of the site.",
   "category": "discovery",
+  "job": "site-pages",
   "severity": "medium",
   "scope": "site",
   "references": ["https://www.sitemaps.org/protocol.html"],
@@ -28,6 +29,7 @@
 | `title` | A short statement that is true when the site passes. |
 | `description` | One or two plain sentences that say what the rule requires of a site. |
 | `category` | One of the names in `categories`; see below. |
+| `job` | The id of one entry in `jobs`; see [Jobs](#jobs). |
 | `severity` | `high` when agents cannot reach or read content without it, `low` for an emerging protocol, file or convention that few agents or sites support yet, otherwise `medium`. |
 | `scope` | `page` when the recorded answers differ between pages or afdocs reports the check per page, otherwise `site`. |
 | `references` | `https` links to the governing spec or standard, never to a scanner. Leave the list empty when no standard governs the rule. |
@@ -49,6 +51,19 @@ The `llms.txt` rules are `medium`, not `low`, although the format is a proposal:
 
 Rules are listed in the order of the categories, and inside a category from the most fundamental to the least. The report keeps that order.
 
+## Jobs
+
+A job is a piece of work that turns several rules green. Its entry in `jobs` has an `id` and a `title`:
+
+```json
+{ "id": "markdown-output", "title": "Repair the markdown output" }
+```
+
+- **A rule is not a job.** Two checks are one rule only when one fix turns both green. A job groups rules that need different fixes, when the same person would make those fixes in the same place.
+- **Title:** a short instruction in our own words, such as "Publish a complete llms.txt". It must suit any site. It never says how to do the work.
+- **Order:** the report lists the jobs of failing rules by severity, and jobs of equal severity in the order of `jobs`.
+- **Every rule names one job,** and every job is named by at least one rule.
+
 ## When two checks are one rule
 
 Two checks belong to one rule only when a single fix on the site would turn both green. A shared topic is not enough.
@@ -65,7 +80,7 @@ Test a merge by reading the scorecard. A row under "Scanners disagree" must be a
 
 1. Find the check id in the report, under "Unmapped checks", or in the recorded responses in [`test/fixtures/`](../test/fixtures/).
 1. Work out what the check tests. Use its result message, the scanner's public pages and the governing standard. Follow the licence rule below.
-1. Add the id to the rule that the same fix satisfies, or write a new rule.
+1. Add the id to the rule that the same fix satisfies, or write a new rule. A new rule also names the `job` that its fix belongs to.
 1. If the recorded response does not have the check yet, record it again with [`scripts/record-fixtures.mts`](../scripts/record-fixtures.mts).
 1. Run `npx vitest run test/catalog-coverage.test.ts`.
 1. Run `npx vitest run -u` twice. The first run writes `test/fixtures/report.json`, and the second renders the scorecard and the badge from it.
@@ -81,6 +96,7 @@ Callers name rule ids, and scanners under `pin`, in their [accept files](../READ
 | Rename or remove a rule | The run stops with an input error | Treat it as a breaking change |
 | Remove the last check that a rule maps for a scanner | The run stops when the caller pins that scanner | Treat it as a breaking change |
 | Map another check to a rule | An acceptance without a pin also covers the new check. A pin breaks when the new check fails or warns with a message that is not pinned. | Say so in the pull request |
+| Move a rule to another job, or rename a job | None. An accept file names rules, never jobs. | Nothing |
 
 - **Breaking change:** give the pull request a title with `!`, such as `feat!: rename a catalog rule`, so that release-please notes it in the changelog as breaking. Name the old and the new rule id in the description.
 

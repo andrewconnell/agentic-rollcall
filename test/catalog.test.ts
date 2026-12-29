@@ -7,6 +7,7 @@ function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> 
     title: 'llms.txt is published',
     description: 'The site offers an index for agents.',
     category: 'discovery',
+    job: 'files',
     severity: 'medium',
     scope: 'site',
     references: ['https://llmstxt.org/'],
@@ -16,7 +17,12 @@ function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> 
 }
 
 function catalog(...rules: unknown[]): Record<string, unknown> {
-  return { version: 1, categories: ['discovery'], rules };
+  return {
+    version: 1,
+    categories: ['discovery'],
+    jobs: [{ id: 'files', title: 'Publish the files' }],
+    rules,
+  };
 }
 
 function messageOf(data: unknown): string {
@@ -51,6 +57,28 @@ describe('parseCatalog', () => {
     const message = messageOf(catalog(rule(overrides)));
     expect(message).toContain("rule 'llms-txt'");
     expect(message).toContain(field);
+  });
+
+  it.each([
+    ['a missing job', { job: undefined }],
+    ['an unknown job', { job: 'other' }],
+  ])('rejects %s on a rule', (_name, overrides) => {
+    expect(messageOf(catalog(rule(overrides)))).toContain("rule 'llms-txt': job must be one of jobs");
+  });
+
+  it.each([
+    ['no jobs', undefined, 'jobs must be a list'],
+    ['a job that is not an object', ['files'], 'jobs[0] must be an object'],
+    ['a job without a title', [{ id: 'files' }], 'jobs[0]: title must be a non-empty string'],
+    ['a malformed job id', [{ id: 'The Files', title: 'x' }], 'jobs[0]: id must be lower-case words joined by hyphens'],
+  ])('rejects %s, and does not blame the rules for it', (_name, jobs, message) => {
+    expect(messageOf({ ...catalog(rule()), jobs })).toBe(message);
+  });
+
+  it('rejects a job id used twice and a job that no rule names', () => {
+    const files = { id: 'files', title: 'Publish the files' };
+    expect(messageOf({ ...catalog(rule()), jobs: [files, files] })).toBe("job 'files': id is used by more than one job");
+    expect(messageOf({ ...catalog(rule()), jobs: [files, { id: 'spare', title: 'Spare' }] })).toBe("job 'spare': no rule names it");
   });
 
   it('rejects a duplicate rule id', () => {

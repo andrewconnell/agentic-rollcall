@@ -50,13 +50,19 @@ export interface Adapter {
   renderDetail(raw: unknown, primary: string): string;
 }
 
+// work that the same person would do in the same place; it turns several
+// rules green
+export interface CatalogJob { id: string; title: string }
 export interface CatalogRule {
   id: string; title: string; description: string;
-  category: string; severity: 'high' | 'medium' | 'low';
+  category: string; job: string;       // the id of a CatalogJob
+  severity: 'high' | 'medium' | 'low';
   scope: Scope; references: string[];
   checks: Partial<Record<ScannerId, string[]>>;
 }
-export interface Catalog { version: number; categories: string[]; rules: CatalogRule[] }
+export interface Catalog {
+  version: number; categories: string[]; jobs: CatalogJob[]; rules: CatalogRule[];
+}
 
 export interface Cell {
   status: Status; message: string; link: string | null;
