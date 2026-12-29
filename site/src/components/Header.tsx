@@ -35,8 +35,9 @@ export function Header({ product, nav }: HeaderProps) {
           ) : (
             <span className="truncate text-[17px] font-semibold tracking-tight">{product.name}</span>
           )}
+          {/* Hidden while the section links are tight for room. */}
           {product.version && (
-            <span className="hidden shrink-0 rounded-md border border-border-strong px-1.5 py-0.5 font-mono text-xs text-muted sm:inline">
+            <span className="hidden shrink-0 rounded-md border border-border-strong px-1.5 py-0.5 font-mono text-xs text-muted sm:inline md:hidden lg:inline">
               {product.version}
             </span>
           )}

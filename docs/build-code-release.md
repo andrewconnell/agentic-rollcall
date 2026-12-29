@@ -58,6 +58,8 @@ Tests gate pull requests. Every PR and every push to `main` runs:
 | `test-scripts.yml` | `Audit workflows with zizmor` | zizmor at medium severity and above |
 | `test-scripts.yml` | `Verify workflow lockfile` | `gh actions-lock --verify` |
 
+`test-site.yml` type-checks, tests and builds the project site in `site/`, then runs its linux visual snapshots. It is path-filtered, so it is not a required check ([`site.md`](site.md#ci)).
+
 `package-tests` is the roll-up of the test jobs in `test-package.yml`, so the required check keeps one name.
 
 ## 4. Skip markers

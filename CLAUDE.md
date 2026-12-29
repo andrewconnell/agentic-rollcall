@@ -41,6 +41,8 @@ Repo tooling is TypeScript run directly by Node type stripping: `node scripts/fo
 
 `dist/` is committed: after any change under `src/`, run `npm run build` and commit `dist/` with it. The tool reads its version from `package.json` when it runs, so a release does not change `dist/`.
 
+The project site has its own commands, run from `site/`: `npm run dev`, `npm run build`, `npm run typecheck`, `npm test` and `npm run test:visual`. `site/test/facts.test.ts` checks the page against `README.md`, `action.yml` and the example workflow, so a change to those can need a change to the page.
+
 ## Repo Structure
 
 ```text
@@ -51,6 +53,7 @@ catalog/           rules.json, the rule catalog
 examples/          files callers copy; the README tables and these are checked against action.yml
 action.yml         the action's metadata (node24)
 scripts/           repo tooling and guard tests (.mts)
+site/              the project site, its own npm package (docs/site.md)
 docs/              documentation, specs, and ADRs (docs/adrs/)
 .github/           workflows and composite actions
 .claude/           Claude Code rules
@@ -94,7 +97,7 @@ Config lives in `release-please-config.json` + `.release-please-manifest.json`, 
 
 > See [`docs/build-code-release.md`](docs/build-code-release.md) for the flow as a diagram and the runbook.
 
-GitHub Actions tests every PR and every push to `main`. `test-package.yml` type-checks, builds and tests the action and CLI, and fails when the committed `dist/` differs from a fresh build. `test-scripts.yml` runs the guards, actionlint, zizmor and the lockfile check.
+GitHub Actions tests every PR and every push to `main`. `test-package.yml` type-checks, builds and tests the action and CLI, and fails when the committed `dist/` differs from a fresh build. `test-scripts.yml` runs the guards, actionlint, zizmor and the lockfile check. `test-site.yml` tests the project site in `site/`; it runs only for changes to the site or a file the page quotes, so it is not a required check. See [`docs/site.md`](docs/site.md).
 
 `catalog-canary.yml` runs weekly and on demand: it scans the URL in the `CANARY_URL` repository variable with all three scanners and opens an issue, or comments on the open one, when `catalog/rules.json` no longer matches the checks they return. `scripts/canary-report.mts` writes the issue body. With the variable unset it scans nothing.
 
