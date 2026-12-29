@@ -6,7 +6,9 @@ name: Site agent checks
 # Pages deploy (site-pages.yml calls it).
 #
 # Findings are reported, not gated: the step sets no `fail-on`, and an
-# unavailable scanner never fails the action.
+# unavailable scanner never fails the action. A site that does not
+# answer is not scanned: the report would list failures that are not
+# real, and the hosted scanners may publish them.
 
 defaults:
   run:
@@ -32,9 +34,15 @@ on:
 permissions:
   contents: read
 
+env:
+  # empty on the cron, so fall back to the live site
+  URL: ${{ inputs.url || 'https://agentic-rollcall.andrewconnell.com/' }}
+
 jobs:
   scan:
     name: Scan with Agentic Rollcall
+    # a fork would scan the original site, not its own
+    if: github.repository == 'andrewconnell/agentic-rollcall'
     runs-on: ubuntu-latest
     # afdocs alone is given 45 minutes
     timeout-minutes: 60
@@ -51,11 +59,22 @@ jobs:
           node-version: '24.x'
           package-manager-cache: false
 
+      # curl also checks the TLS certificate, which GitHub Pages issues
+      # some time after the domain is set
+      - name: 🩺  Wait for the site to answer
+        id: site
+        run: |
+          if curl -fsSL -o /dev/null --max-time 30 --retry 10 --retry-delay 15 --retry-all-errors "$URL"; then
+            echo "up=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::${URL} did not answer, so it was not scanned."
+          fi
+
       - name: ✅  Scan the site
+        if: steps.site.outputs.up == 'true'
         uses: ./
         with:
-          # empty on the cron, so fall back to the live site
-          urls: ${{ inputs.url || 'https://agentic-rollcall.andrewconnell.com/' }}
+          urls: ${{ env.URL }}
 
       - name: 💾  Keep the report
         if: always()
@@ -63,4 +82,13 @@ jobs:
         with:
           name: agentic-rollcall
           path: agentic-rollcall/
+          if-no-files-found: warn
+
+      # one file and no zip, so it opens in the browser from the run
+      - name: 📄  Keep the readable report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: agentic-rollcall/report.html
+          archive: false
           if-no-files-found: warn

@@ -117,7 +117,7 @@ The site is built to `site/dist/` and served from GitHub Pages at `https://agent
 
 - Only the `deploy` job writes. It gets `pages: write` and `id-token: write`, and every other job keeps the workflow's `contents: read`.
 - The `build` job installs without a dependency cache, so a poisoned cache cannot ship in the site.
-- The `pages` concurrency group runs one deployment at a time and never cancels one in progress.
+- The `pages` concurrency group runs one deployment at a time and never cancels one in progress. The scan after a deploy is part of its run, so the next deployment waits for it; cancel the run if a fix can't wait.
 - The custom domain is a repository Pages setting, so `site/dist` carries no `CNAME` file. The one-time Pages setup is in [`build-code-release.md`](build-code-release.md#repository-settings-one-time-bootstrap).
 
 The post-deploy scan is a job in `site-pages.yml` that calls the reusable `site-agent-checks.yml`, not a `workflow_run` trigger. zizmor's `dangerous-triggers` audit reports every `workflow_run` workflow, and the reusable call scans only after a deployment the same run made, with read-only permissions.
@@ -136,9 +136,9 @@ The run uses `--update-snapshots=all`, which also rewrites baselines carrying su
 
 ### Agent scan
 
-`site-agent-checks.yml` runs the action from the checked-out commit (`uses: ./`) with all three scanners, so the site also tries out the action before a release. The scan sends the site's URL to the two hosted scanners. The scorecard goes to the job summary, and the report files are the `agentic-rollcall` artifact.
+`site-agent-checks.yml` runs the action from the checked-out commit (`uses: ./`) with all three scanners, so the site also tries out the action before a release. The scan sends the site's URL to the two hosted scanners. The scorecard goes to the job summary, and the report files are the `agentic-rollcall` artifact. `report.html` is also uploaded on its own, to open in a browser.
 
-A failing rule is a finding in the report, not a failed run: the step sets no `fail-on`. To scan from a laptop:
+A failing rule is a finding in the report, not a failed run: the step sets no `fail-on`. The job first waits a few minutes for the site to answer over HTTPS. If it never does, the run shows a warning and scans nothing, because the report would list failures that are not real. To scan from a laptop:
 
 ```bash
 node dist/cli.js scan https://agentic-rollcall.andrewconnell.com/

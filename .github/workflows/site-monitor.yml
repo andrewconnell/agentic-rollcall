@@ -32,8 +32,11 @@ concurrency:
 jobs:
   check:
     name: Check the live site
+    # a fork would open issues about the original site
+    if: github.repository == 'andrewconnell/agentic-rollcall'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # every request timing out on every attempt takes about 11 minutes
+    timeout-minutes: 20
     # issues: write to open, comment on and close the monitor issue
     permissions:
       contents: read

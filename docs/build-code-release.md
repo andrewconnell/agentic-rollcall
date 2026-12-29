@@ -6,7 +6,7 @@ Related docs: [`CLAUDE.md`](../CLAUDE.md) for architecture and commands, [`docs/
 
 ## The whole flow
 
-Every push to `main` runs the tests and release-please. release-please works out whether a version should be cut. A release is a tag, a GitHub Release and a move of the floating major tag. Nothing is published to npm. The one deployment is the project site: `site-pages.yml` publishes `site/` to GitHub Pages on pushes to `main` that touch it, independent of any release.
+Every push to `main` runs the tests and release-please. release-please works out whether a version should be cut. A release is a tag, a GitHub Release and a move of the floating major tag. Nothing is published to npm. The one deployment is the project site: `site-pages.yml` publishes `site/` to GitHub Pages on pushes to `main` that touch it or the root `package.json`, so a release redeploys it.
 
 ```mermaid
 flowchart TD

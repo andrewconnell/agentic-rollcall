@@ -30,6 +30,7 @@ permissions:
 # One deployment at a time, and never cancel one in progress: a
 # cancelled Pages deployment can leave the site half-published. A
 # queued run replaces any older queued run, so the newest main wins.
+# The group covers the scan too, so the next deploy waits for it.
 concurrency:
   group: pages
   cancel-in-progress: false

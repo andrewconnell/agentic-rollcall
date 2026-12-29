@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
 
@@ -38,8 +40,8 @@ test('the analytics key is not in the site content', () => {
   assert.doesNotMatch(read('site/content/site.yml'), /ahrefsKey|data-key/);
 });
 
-type Step = { uses?: string; if?: string; env?: Record<string, string>; with?: Record<string, string> };
-type Job = { uses?: string; needs?: string; 'timeout-minutes'?: number; steps: Step[] };
+type Step = { id?: string; run?: string; uses?: string; if?: string; env?: Record<string, string>; with?: Record<string, string> };
+type Job = { if?: string; uses?: string; needs?: string; 'timeout-minutes'?: number; steps: Step[] };
 type Workflow = { permissions: Record<string, string>; jobs: Record<string, Job> };
 
 test('only the build in this repo, not in a fork, carries analytics', () => {
@@ -67,4 +69,31 @@ test('the scan of the live site reports findings and never gates', () => {
   assert.equal(scan!['timeout-minutes'], 60);
   assert.equal(scan!.steps.at(-1)!.if, 'always()');
   assert.deepEqual(checks.permissions, { contents: 'read' });
+});
+
+test('a site that does not answer is not scanned', () => {
+  const { scan } = workflow<Workflow>('site-agent-checks.yml').jobs;
+  const wait = scan!.steps.findIndex((step) => step.id === 'site');
+  const action = scan!.steps.findIndex((step) => step.uses === './');
+  assert.ok(wait >= 0 && wait < action);
+  assert.equal(scan!.steps[action]!.if, "steps.site.outputs.up == 'true'");
+
+  // port 9 on loopback refuses the connection, so curl fails at once
+  const script = scan!.steps[wait]!.run!.replace(/--retry \d+/, '--retry 0');
+  const dir = mkdtempSync(join(tmpdir(), 'site-wait-'));
+  const output = join(dir, 'output');
+  writeFileSync(output, '');
+  const stdout = execFileSync('bash', ['-eo', 'pipefail', '-c', script], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'ignore'],
+    env: { ...process.env, URL: 'https://127.0.0.1:9/', GITHUB_OUTPUT: output },
+  });
+  assert.match(stdout, /^::warning::/m);
+  assert.doesNotMatch(readFileSync(output, 'utf8'), /up=true/);
+});
+
+test('a fork neither scans nor monitors the original site', () => {
+  const only = "github.repository == 'andrewconnell/agentic-rollcall'";
+  assert.equal(workflow<Workflow>('site-agent-checks.yml').jobs.scan!.if, only);
+  assert.equal(workflow<Workflow>('site-monitor.yml').jobs.check!.if, only);
 });
