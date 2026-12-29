@@ -247,6 +247,8 @@ describe('applyAcceptList', () => {
   it.each<[string, Answers]>([
     ['passes', { isagentready: ['pass'], afdocs: ['fail', 'Two.'] }],
     ['is absent', { afdocs: ['fail', 'Two.'] }],
+    ['is an error', { isagentready: ['error'], afdocs: ['fail', 'Two.'] }],
+    ['is a skip', { isagentready: ['skip'], afdocs: ['fail', 'Two.'] }],
   ])('ignores a pinned scanner whose cell %s', (_name, answers) => {
     const found = applyAcceptList(report(answers), [pinned({ isagentready: 'One.', afdocs: 'Two.' })]);
 

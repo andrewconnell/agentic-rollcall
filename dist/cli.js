@@ -54527,6 +54527,7 @@ var DOTS = {
 };
 var SEVERITIES2 = ["high", "medium", "low", null];
 var LEGEND = "Each dot is the scanner's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. (n/m pages) means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. \u2020 means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.";
+var ACCEPTED_LEGEND = "\u2611\uFE0F accepted by the site owner (not counted).";
 var SUMMARY_CAP_BYTES = 1e6;
 function cellsOf(row) {
   return SCANNER_IDS.flatMap((id) => {
@@ -54579,34 +54580,82 @@ var PROBLEMS = {
   fail: { word: "Failing", pages: pageCount },
   warn: { word: "Warning", pages: warnCount }
 };
-function problemItem(row, verdict2, rules) {
-  const { word, pages } = PROBLEMS[verdict2];
-  const cells = cellsOf(row).filter(([, found]) => found.status === verdict2);
-  const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
-  const messages = cells.map(([id, found]) => {
-    const message = found.message === "" ? "" : `: ${inline(shorten(found.message))}`;
-    return `  - ${id}${pages(found)}${message}`;
-  });
+function quoted2(text4) {
+  return cell(shorten(text4));
+}
+function severityWords({ severity }) {
+  return severity === null ? "" : ` (${severity})`;
+}
+function messageLine(lead, { message }) {
+  return `  - ${lead}${message === "" ? "" : `: ${inline(shorten(message))}`}`;
+}
+function linkLines(row, cells) {
   const sources = [
     ...cells.map(([id, found]) => [SCANNERS[id].name, found.link ?? ""]),
-    ...(verdict2 === "fail" ? row.references : []).map((url) => ["reference", url])
+    ...(row.verdict === "fail" ? row.references : []).map((url) => ["reference", url])
   ];
   const links2 = /* @__PURE__ */ new Map();
   for (const [label, url] of sources) {
     const href = webUrl(url);
     if (href !== null && !links2.has(href)) links2.set(href, link(label, url));
   }
-  const severity = row.severity === null ? "" : ` (${row.severity})`;
-  const list3 = links2.size === 0 ? [] : [`  - Links: ${[...links2.values()].join(", ")}`];
+  return links2.size === 0 ? [] : [`  - Links: ${[...links2.values()].join(", ")}`];
+}
+function pinLines({ acceptList }, { ruleId }) {
+  return (acceptList?.unmatchedPins ?? []).filter(({ rule }) => rule === ruleId).flatMap(({ scanner, pinned, current }) => [
+    ...pinned === "" ? [`  - Accepted earlier, but the pin does not cover ${scanner}.`] : [
+      `  - Accepted earlier, but ${scanner} no longer says what was pinned.`,
+      `    - Pinned: ${quoted2(pinned)}`
+    ],
+    `    - Now: ${quoted2(current)}`
+  ]);
+}
+function problemItem(report, row, verdict2, rules) {
+  const { word, pages } = PROBLEMS[verdict2];
+  const cells = cellsOf(row).filter(([, found]) => found.status === verdict2);
+  const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
   return [
-    `- ${DOTS[verdict2]} **${word}: ${inline(row.title)}**${severity}`,
+    `- ${DOTS[verdict2]} **${word}: ${inline(row.title)}**${severityWords(row)}`,
     ...goal === void 0 ? [] : [`  - Goal: ${inline(goal)}`],
-    ...messages,
-    ...list3
+    ...cells.map(([id, found]) => messageLine(`${id}${pages(found)}`, found)),
+    ...pinLines(report, row),
+    ...linkLines(row, cells)
   ];
 }
-function problems(rows, verdict2, rules) {
-  return rows.filter((row) => row.verdict === verdict2).toSorted((a, b) => SEVERITIES2.indexOf(a.severity) - SEVERITIES2.indexOf(b.severity)).flatMap((row) => problemItem(row, verdict2, rules));
+function bySeverity(rows) {
+  return rows.toSorted((a, b) => SEVERITIES2.indexOf(a.severity) - SEVERITIES2.indexOf(b.severity));
+}
+function problems(report, verdict2, rules) {
+  const rows = report.rows.filter((row) => row.verdict === verdict2 && row.accepted === void 0);
+  return bySeverity(rows).flatMap((row) => problemItem(report, row, verdict2, rules));
+}
+function acceptedScanners(row) {
+  const cells = cellsOf(row).filter(
+    (found) => found[1].status === "fail" || found[1].status === "warn"
+  );
+  return [
+    ...cells.map(([id, found]) => messageLine(
+      `${SCANNERS[id].name} ${DOTS[found.status]}${PROBLEMS[found.status].pages(found)}`,
+      found
+    )),
+    ...linkLines(row, cells)
+  ];
+}
+function unusedEntries({ rows, acceptList }) {
+  return (acceptList?.unused ?? []).map((id) => {
+    const row = rows.find(({ ruleId }) => ruleId === id);
+    return row.verdict === "pass" ? `- ${inline(row.title)} passes now. If it keeps passing, remove it from the accept file.` : `- ${inline(row.title)} was not judged this run, so its entry was not used.`;
+  });
+}
+function acceptedLines(report, { short }) {
+  const entries = bySeverity(report.rows.filter((row) => row.accepted !== void 0)).flatMap((row) => [
+    `- \u2611\uFE0F **${inline(row.title)}**${severityWords(row)}`,
+    `  - Reason: ${quoted2(row.accepted.reason)}`,
+    ...short ? [] : acceptedScanners(row)
+  ]);
+  const unused = unusedEntries(report);
+  if (unused.length === 0) return entries;
+  return [...entries, ...entries.length === 0 ? [] : [""], "Not needed this run:", ...unused];
 }
 function disagreements(rows) {
   const lines = rows.filter((row) => row.flag === "disagreement").flatMap((row) => cellsOf(row).map(([id, found], index2) => {
@@ -54627,7 +54676,8 @@ function table(rows) {
   const lines = rows.map((row, index2) => {
     const category = row.category === rows[index2 - 1]?.category ? "" : cell(row.category);
     const statuses = SCANNER_IDS.map((id) => statusCell(row, row.cells[id]));
-    return `| ${[category, cell(row.title), ...statuses].join(" | ")} |`;
+    const title = `${cell(row.title)}${row.accepted === void 0 ? "" : " \u2611\uFE0F"}`;
+    return `| ${[category, title, ...statuses].join(" | ")} |`;
   });
   return [
     `| Category | Rule | ${SCANNER_IDS.join(" | ")} |`,
@@ -54672,25 +54722,30 @@ function details(report, detail) {
     return block(`### ${id} detail`, body === "" ? [] : [body]);
   });
 }
+function legend(rows) {
+  return rows.some((row) => row.accepted !== void 0) ? `${LEGEND} ${ACCEPTED_LEGEND}` : LEGEND;
+}
 function topLines(report, rules) {
-  const { pass, warn, fail, skip } = report.tally;
+  const { pass, warn, fail, skip, accepted = 0 } = report.tally;
+  const acceptedCount = accepted > 0 ? ` \xB7 ${accepted} \u2611\uFE0F accepted` : "";
   return [
     `## Rollcall for Agent Readiness: ${inline(report.target.primary)}`,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
     "",
-    `${pass} \u{1F7E2} pass \xB7 ${warn} \u{1F7E1} warn \xB7 ${fail} \u{1F534} fail \xB7 ${skip} \u26AA skip`,
+    `${pass} \u{1F7E2} pass \xB7 ${warn} \u{1F7E1} warn \xB7 ${fail} \u{1F534} fail \xB7 ${skip} \u26AA skip${acceptedCount}`,
     "",
-    ...block("### Fix first", problems(report.rows, "fail", rules)),
-    ...block("### Warnings", problems(report.rows, "warn", rules))
+    ...block("### Fix first", problems(report, "fail", rules)),
+    ...block("### Warnings", problems(report, "warn", rules))
   ];
 }
 function renderScorecard(report, { detail, failingPagesCap, rules }) {
   const pages = pageLists(report, "####", failingPagesCap);
   const lines = [
     ...topLines(report, rules),
+    ...block("### Accepted", acceptedLines(report, { short: false })),
     ...block("### Scanners disagree", disagreements(report.rows)),
-    ...report.rows.length === 0 ? [] : block("### All rules", [LEGEND, "", ...table(report.rows)]),
+    ...report.rows.length === 0 ? [] : block("### All rules", [legend(report.rows), "", ...table(report.rows)]),
     ...block("### Unmapped checks", table(report.unmapped)),
     ...pages.length === 0 ? [] : ["### Pages to fix", "", ...pages],
     ...details(report, detail)
@@ -54703,14 +54758,18 @@ function renderSummary(report, { scorecard, path, rules }) {
   const note = `
 This scorecard is shortened, because the full one is too long for a job summary. The full scorecard is in the output file ${inline(path)}.
 `;
-  let room = SUMMARY_CAP_BYTES - Buffer.byteLength(note);
+  const accepted = block("### Accepted", acceptedLines(report, { short: true }));
+  const tail = accepted.length === 0 ? "" : `
+
+${accepted.join("\n").trimEnd()}`;
+  let room = SUMMARY_CAP_BYTES - Buffer.byteLength(note) - Buffer.byteLength(tail);
   const kept = [];
   for (const line of topLines(report, rules)) {
     room -= Buffer.byteLength(line) + 1;
     if (room < 0) break;
     kept.push(line);
   }
-  return `${kept.join("\n").trimEnd()}
+  return `${kept.join("\n").trimEnd()}${tail}
 ${note}`;
 }
 function renderFailingPages(report) {
@@ -54782,12 +54841,12 @@ function detailOf(adapter, raw, primary, log) {
     return "";
   }
 }
-function logAccepted({ tally, acceptList }, log) {
+function logAccepted({ rows, tally, acceptList }, log) {
   const { unused, unmatchedPins } = acceptList;
   const count2 = tally.accepted;
   log(`accept-file: ${count2} ${count2 === 1 ? "rule" : "rules"} accepted`);
   for (const rule of unused) {
-    log(`accept-file: '${rule}' did not fail or warn, so its entry is not needed`);
+    log(rows.find(({ ruleId }) => ruleId === rule).verdict === "pass" ? `accept-file: '${rule}' passes, so its entry may no longer be needed` : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }
   for (const rule of new Set(unmatchedPins.map((pin) => pin.rule))) {
     const scanners = unmatchedPins.filter((pin) => pin.rule === rule).map((pin) => pin.scanner);

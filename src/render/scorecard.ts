@@ -24,6 +24,8 @@ const LEGEND = 'Each dot is the scanner\'s own verdict: 🟢 pass, 🟡 warn, �
   + 'fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. '
   + '† means that the answers differ with the pages judged: a site-wide rule varied between '
   + 'pages, or a scanner failed only pages that no passing scanner passed.';
+// only when a row carries the mark
+const ACCEPTED_LEGEND = '☑️ accepted by the site owner (not counted).';
 
 // GitHub drops a job summary over 1 MiB (1,048,576 bytes) for one step
 export const SUMMARY_CAP_BYTES = 1_000_000;
@@ -100,41 +102,111 @@ const PROBLEMS = {
   warn: { word: 'Warning', pages: warnCount },
 };
 
-// One rule that fails or warns. Its title and description say what holds
-// when the site passes, so each gets a word that says it does not yet.
-function problemItem(row: Row, verdict: 'fail' | 'warn', rules: Rules): string[] {
-  const { word, pages } = PROBLEMS[verdict];
-  const cells = cellsOf(row).filter(([, found]) => found.status === verdict);
-  const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
-  const messages = cells.map(([id, found]) => {
-    const message = found.message === '' ? '' : `: ${inline(shorten(found.message))}`;
-    return `  - ${id}${pages(found)}${message}`;
-  });
+// text from the accept file, or from a scanner beside it
+function quoted(text: string): string {
+  return cell(shorten(text));
+}
+
+function severityWords({ severity }: Row): string {
+  return severity === null ? '' : ` (${severity})`;
+}
+
+// What one scanner said, after its name and page counts.
+function messageLine(lead: string, { message }: Cell): string {
+  return `  - ${lead}${message === '' ? '' : `: ${inline(shorten(message))}`}`;
+}
+
+// The scanners' pages for the check, and the references of a rule that fails.
+function linkLines(row: Row, cells: Array<[ScannerId, Cell]>): string[] {
   const sources: Array<[string, string]> = [
     ...cells.map(([id, found]): [string, string] => [SCANNERS[id].name, found.link ?? '']),
-    ...(verdict === 'fail' ? row.references : []).map((url): [string, string] => ['reference', url]),
+    ...(row.verdict === 'fail' ? row.references : []).map((url): [string, string] => ['reference', url]),
   ];
   const links = new Map<string, string>(); // destination -> link, once each
   for (const [label, url] of sources) {
     const href = webUrl(url);
     if (href !== null && !links.has(href)) links.set(href, link(label, url));
   }
-  const severity = row.severity === null ? '' : ` (${row.severity})`;
-  const list = links.size === 0 ? [] : [`  - Links: ${[...links.values()].join(', ')}`];
+  return links.size === 0 ? [] : [`  - Links: ${[...links.values()].join(', ')}`];
+}
+
+// Why a rule the accept list names is still a problem.
+function pinLines({ acceptList }: Report, { ruleId }: Row): string[] {
+  return (acceptList?.unmatchedPins ?? [])
+    .filter(({ rule }) => rule === ruleId)
+    .flatMap(({ scanner, pinned, current }) => [
+      ...(pinned === ''
+        ? [`  - Accepted earlier, but the pin does not cover ${scanner}.`]
+        : [
+          `  - Accepted earlier, but ${scanner} no longer says what was pinned.`,
+          `    - Pinned: ${quoted(pinned)}`,
+        ]),
+      `    - Now: ${quoted(current)}`,
+    ]);
+}
+
+// One rule that fails or warns. Its title and description say what holds
+// when the site passes, so each gets a word that says it does not yet.
+function problemItem(report: Report, row: Row, verdict: 'fail' | 'warn', rules: Rules): string[] {
+  const { word, pages } = PROBLEMS[verdict];
+  const cells = cellsOf(row).filter(([, found]) => found.status === verdict);
+  const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
   return [
-    `- ${DOTS[verdict]} **${word}: ${inline(row.title)}**${severity}`,
+    `- ${DOTS[verdict]} **${word}: ${inline(row.title)}**${severityWords(row)}`,
     ...(goal === undefined ? [] : [`  - Goal: ${inline(goal)}`]),
-    ...messages,
-    ...list,
+    ...cells.map(([id, found]) => messageLine(`${id}${pages(found)}`, found)),
+    ...pinLines(report, row),
+    ...linkLines(row, cells),
   ];
 }
 
-// The rules with this verdict, the most severe first.
-function problems(rows: Row[], verdict: 'fail' | 'warn', rules: Rules): string[] {
-  return rows
-    .filter((row) => row.verdict === verdict)
-    .toSorted((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity))
-    .flatMap((row) => problemItem(row, verdict, rules));
+function bySeverity(rows: Row[]): Row[] {
+  return rows.toSorted((a, b) => SEVERITIES.indexOf(a.severity) - SEVERITIES.indexOf(b.severity));
+}
+
+// The rules with this verdict that are not accepted, the most severe first.
+function problems(report: Report, verdict: 'fail' | 'warn', rules: Rules): string[] {
+  const rows = report.rows.filter((row) => row.verdict === verdict && row.accepted === undefined);
+  return bySeverity(rows).flatMap((row) => problemItem(report, row, verdict, rules));
+}
+
+// What each scanner that fails or warns on an accepted rule says today.
+function acceptedScanners(row: Row): string[] {
+  const cells = cellsOf(row).filter(
+    (found): found is [ScannerId, Cell & { status: keyof typeof PROBLEMS }] =>
+      found[1].status === 'fail' || found[1].status === 'warn',
+  );
+  return [
+    ...cells.map(([id, found]) => messageLine(
+      `${SCANNERS[id].name} ${DOTS[found.status]}${PROBLEMS[found.status].pages(found)}`, found,
+    )),
+    ...linkLines(row, cells),
+  ];
+}
+
+// The entries of the accept list that accepted nothing and need not have.
+function unusedEntries({ rows, acceptList }: Report): string[] {
+  return (acceptList?.unused ?? []).map((id) => {
+    const row = rows.find(({ ruleId }) => ruleId === id)!;
+    return row.verdict === 'pass'
+      ? `- ${inline(row.title)} passes now. If it keeps passing, remove it from the accept file.`
+      : `- ${inline(row.title)} was not judged this run, so its entry was not used.`;
+  });
+}
+
+// The accepted rules, each with its owner's reason; `short` leaves out
+// what the scanners say.
+function acceptedLines(report: Report, { short }: { short: boolean }): string[] {
+  const entries = bySeverity(report.rows.filter((row) => row.accepted !== undefined))
+    .flatMap((row) => [
+      `- ☑️ **${inline(row.title)}**${severityWords(row)}`,
+      `  - Reason: ${quoted(row.accepted!.reason)}`,
+      ...(short ? [] : acceptedScanners(row)),
+    ]);
+  const unused = unusedEntries(report);
+  if (unused.length === 0) return entries;
+  // the blank line ends the list of entries above
+  return [...entries, ...(entries.length === 0 ? [] : ['']), 'Not needed this run:', ...unused];
 }
 
 function disagreements(rows: Row[]): string[] {
@@ -163,7 +235,8 @@ function table(rows: Row[]): string[] {
   const lines = rows.map((row, index) => {
     const category = row.category === rows[index - 1]?.category ? '' : cell(row.category);
     const statuses = SCANNER_IDS.map((id) => statusCell(row, row.cells[id]));
-    return `| ${[category, cell(row.title), ...statuses].join(' | ')} |`;
+    const title = `${cell(row.title)}${row.accepted === undefined ? '' : ' ☑️'}`;
+    return `| ${[category, title, ...statuses].join(' | ')} |`;
   });
   return [
     `| Category | Rule | ${SCANNER_IDS.join(' | ')} |`,
@@ -217,18 +290,24 @@ function details(report: Report, detail: Partial<Record<ScannerId, string>>): st
   });
 }
 
-// The scorecard down to its warnings: what a short version keeps.
+function legend(rows: Row[]): string {
+  return rows.some((row) => row.accepted !== undefined) ? `${LEGEND} ${ACCEPTED_LEGEND}` : LEGEND;
+}
+
+// The scorecard down to its warnings: what a short version keeps, before
+// the accepted rules.
 function topLines(report: Report, rules: Rules): string[] {
-  const { pass, warn, fail, skip } = report.tally;
+  const { pass, warn, fail, skip, accepted = 0 } = report.tally;
+  const acceptedCount = accepted > 0 ? ` · ${accepted} ☑️ accepted` : '';
   return [
     `## Rollcall for Agent Readiness: ${inline(report.target.primary)}`,
     '',
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
     '',
-    `${pass} 🟢 pass · ${warn} 🟡 warn · ${fail} 🔴 fail · ${skip} ⚪ skip`,
+    `${pass} 🟢 pass · ${warn} 🟡 warn · ${fail} 🔴 fail · ${skip} ⚪ skip${acceptedCount}`,
     '',
-    ...block('### Fix first', problems(report.rows, 'fail', rules)),
-    ...block('### Warnings', problems(report.rows, 'warn', rules)),
+    ...block('### Fix first', problems(report, 'fail', rules)),
+    ...block('### Warnings', problems(report, 'warn', rules)),
   ];
 }
 
@@ -243,8 +322,9 @@ export function renderScorecard(
   const pages = pageLists(report, '####', failingPagesCap);
   const lines = [
     ...topLines(report, rules),
+    ...block('### Accepted', acceptedLines(report, { short: false })),
     ...block('### Scanners disagree', disagreements(report.rows)),
-    ...(report.rows.length === 0 ? [] : block('### All rules', [LEGEND, '', ...table(report.rows)])),
+    ...(report.rows.length === 0 ? [] : block('### All rules', [legend(report.rows), '', ...table(report.rows)])),
     ...block('### Unmapped checks', table(report.unmapped)),
     ...(pages.length === 0 ? [] : ['### Pages to fix', '', ...pages]),
     ...details(report, detail),
@@ -261,14 +341,17 @@ export function renderSummary(
   if (Buffer.byteLength(scorecard) <= SUMMARY_CAP_BYTES) return scorecard;
   const note = '\nThis scorecard is shortened, because the full one is too long for a job summary. '
     + `The full scorecard is in the output file ${inline(path)}.\n`;
-  let room = SUMMARY_CAP_BYTES - Buffer.byteLength(note);
+  // the accepted rules come last, and their room is set aside first
+  const accepted = block('### Accepted', acceptedLines(report, { short: true }));
+  const tail = accepted.length === 0 ? '' : `\n\n${accepted.join('\n').trimEnd()}`;
+  let room = SUMMARY_CAP_BYTES - Buffer.byteLength(note) - Buffer.byteLength(tail);
   const kept: string[] = [];
   for (const line of topLines(report, rules)) {
     room -= Buffer.byteLength(line) + 1;
     if (room < 0) break;
     kept.push(line);
   }
-  return `${kept.join('\n').trimEnd()}\n${note}`;
+  return `${kept.join('\n').trimEnd()}${tail}\n${note}`;
 }
 
 export function renderFailingPages(report: Report): string {

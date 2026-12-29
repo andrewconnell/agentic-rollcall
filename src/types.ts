@@ -88,7 +88,7 @@ export interface Report {
   acceptList?: {           // present only when an accept file was given
     unused: string[];      // rule ids whose verdict was pass or skip
     unmatchedPins: Array<{
-      rule: string; scanner: ScannerId; pinned: string; current: string | null;
+      rule: string; scanner: ScannerId; pinned: string; current: string;
     }>;
   };
 }

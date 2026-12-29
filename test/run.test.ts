@@ -209,11 +209,17 @@ describe('run: accept list', () => {
   });
 
   it('logs the count, each unused entry and each broken pin, with no reason or message', async () => {
-    const { lines } = await accepting([entry(unused()), entry(FAILING, { afdocs: 'An old message.' })]);
+    const passing = ruleOf('isitagentready');
+    const { lines, report } = await accepting([
+      entry(unused()), entry(passing), entry(FAILING, { afdocs: 'An old message.' }),
+    ]);
+    const verdict = (id: string) => report.rows.find((row) => row.ruleId === id)!.verdict;
+    expect([verdict(passing), verdict(unused())]).toEqual(['pass', 'skip']);
 
     expect(lines).toEqual([
       'accept-file: 0 rules accepted',
-      `accept-file: '${unused()}' did not fail or warn, so its entry is not needed`,
+      `accept-file: '${unused()}' was not judged this run, so its entry was not used`,
+      `accept-file: '${passing}' passes, so its entry may no longer be needed`,
       `accept-file: '${FAILING}' is not accepted, its pin does not match: afdocs`,
     ]);
   });

@@ -533,3 +533,182 @@ describe('renderSummary', () => {
     expect(summary).toContain(`The full scorecard is in the output file ${PATH}.`);
   });
 });
+
+describe('accepted rules', () => {
+  const RULES = [{ id: 'bad', description: 'The site does the thing.' }];
+  const REASON = { reason: 'On purpose.' };
+  const bad = (extra: Partial<Row> = {}) => row('bad', {
+    isagentready: found('fail', { message: 'Blocked: Amazonbot.', link: 'https://isagentready.com/bad' }),
+    afdocs: found('pass'),
+  }, { verdict: 'fail', severity: 'high', references: ['https://example.com/spec'], accepted: REASON, ...extra });
+  const tally = { pass: 1, warn: 0, fail: 0, skip: 0, applicable: 1, accepted: 1 };
+  const acceptList = { unused: [], unmatchedPins: [] };
+  const accepting = (rows: Row[], extra: Partial<Report> = {}) =>
+    render({ rows, tally, acceptList, ...extra }, 5, {}, RULES);
+  const titleLines = (markdown: string) => markdown.split('\n').filter((line) => line.startsWith('| content |'));
+
+  it('moves an accepted failure from "Fix first" to "Accepted", with its reason and message', () => {
+    const markdown = accepting([bad()]);
+
+    expect(markdown).not.toContain('### Fix first');
+    expect(section(markdown, 'Accepted')).toEqual([
+      '- ☑️ **bad title** (high)',
+      '  - Reason: On purpose.',
+      '  - IsAgentReady 🔴: Blocked: Amazonbot.',
+      '  - Links: [IsAgentReady](https://isagentready.com/bad), [reference](https://example.com/spec)',
+    ]);
+    expect(markdown).toContain('1 🟢 pass · 0 🟡 warn · 0 🔴 fail · 0 ⚪ skip · 1 ☑️ accepted\n');
+    expect(titleLines(markdown)).toEqual(['| content | bad title ☑️ |  | 🔴 | 🟢 |']);
+    expect(section(markdown, 'All rules')[0]).toMatch(/☑️ accepted by the site owner \(not counted\)\.$/);
+  });
+
+  it('moves an accepted warning out of "Warnings", with its page counts', () => {
+    const pages = [page('a', 'warn'), page('b', 'pass')];
+    const markdown = accepting([row('odd', {
+      isitagentready: found('warn', { message: '' }),
+      afdocs: found('warn', { pages }),
+    }, { verdict: 'warn', accepted: REASON })]);
+
+    expect(markdown).not.toContain('### Warnings');
+    expect(section(markdown, 'Accepted')).toEqual([
+      '- ☑️ **odd title** (medium)',
+      '  - Reason: On purpose.',
+      '  - IsItAgentReady 🟡',
+      '  - afdocs 🟡 (1/2 pages warn): warn',
+    ]);
+  });
+
+  it('counts the failing pages of an accepted failure and keeps them under "Pages to fix"', () => {
+    const pages = [page('a'), page('b', 'pass')];
+    const markdown = accepting([row('bad', { afdocs: found('fail', { pages }) }, { verdict: 'fail', accepted: REASON })]);
+
+    expect(section(markdown, 'Accepted')).toContain('  - afdocs 🔴 (1/2 pages): fail');
+    expect(markdown).toContain('#### bad title');
+  });
+
+  it('puts the most severe first, between the warnings and the disagreements', () => {
+    const markdown = accepting([
+      bad({ accepted: undefined, ruleId: 'still', title: 'still title' }),
+      row('odd', { afdocs: found('warn') }, { verdict: 'warn' }),
+      row('minor', { afdocs: found('fail') }, { verdict: 'fail', severity: 'low', accepted: REASON }),
+      bad({ flag: 'disagreement' }),
+    ]);
+    const headings = markdown.split('\n').filter((line) => line.startsWith('### '));
+
+    expect(headings.slice(0, 4)).toEqual(['### Fix first', '### Warnings', '### Accepted', '### Scanners disagree']);
+    expect(section(markdown, 'Accepted').filter((line) => line.startsWith('- '))).toEqual([
+      '- ☑️ **bad title** (high)', '- ☑️ **minor title** (low)',
+    ]);
+    expect(section(markdown, 'Scanners disagree')).toContain('| bad title | isagentready | 🔴 | Blocked: Amazonbot. |');
+  });
+
+  it('says nothing of acceptance when nothing is accepted or unused', () => {
+    const markdown = accepting([bad({ accepted: undefined })], { tally: { ...tally, accepted: 0 } });
+
+    expect(markdown).not.toContain('### Accepted');
+    expect(markdown).not.toContain('☑️');
+  });
+
+  it('lists the entries not needed, by whether the rule passes or was not judged', () => {
+    const rows = [row('fine', {}), row('idle', {}, { verdict: 'skip' })];
+    const markdown = accepting(rows, {
+      tally: { ...tally, accepted: 0 }, acceptList: { unused: ['idle', 'fine'], unmatchedPins: [] },
+    });
+
+    expect(section(markdown, 'Accepted')).toEqual([
+      'Not needed this run:',
+      '- idle title was not judged this run, so its entry was not used.',
+      '- fine title passes now. If it keeps passing, remove it from the accept file.',
+    ]);
+  });
+
+  it('keeps the list of entries not needed out of the last accepted entry', () => {
+    const markdown = accepting([bad(), row('fine', {})], { acceptList: { unused: ['fine'], unmatchedPins: [] } });
+
+    expect(markdown).toContain('(https://example.com/spec)\n\nNot needed this run:\n- fine title');
+  });
+
+  it.each<['fail' | 'warn', string]>([['fail', 'Fix first'], ['warn', 'Warnings']])(
+    'keeps a %s rule with a broken pin under "%s", with what was pinned and what is said now',
+    (status, title) => {
+      const markdown = accepting([row('bad', { afdocs: found(status, { message: 'New cause.' }) }, { verdict: status })], {
+        acceptList: {
+          unused: [],
+          unmatchedPins: [
+            { rule: 'bad', scanner: 'afdocs', pinned: 'Old cause.', current: 'New cause.' },
+            { rule: 'other', scanner: 'afdocs', pinned: 'Not here.', current: 'Nor here.' },
+          ],
+        },
+      });
+
+      expect(section(markdown, title).slice(2)).toEqual([
+        `  - afdocs: New cause.`,
+        '  - Accepted earlier, but afdocs no longer says what was pinned.',
+        '    - Pinned: Old cause.',
+        '    - Now: New cause.',
+      ]);
+      expect(markdown).not.toContain('Not here.');
+    },
+  );
+
+  it('says that a pin does not cover a scanner it does not name', () => {
+    const markdown = accepting([bad({ accepted: undefined, references: [] })], {
+      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'isagentready', pinned: '', current: 'Now this.' }] },
+    });
+
+    expect(section(markdown, 'Fix first').slice(3, 5)).toEqual([
+      '  - Accepted earlier, but the pin does not cover isagentready.',
+      '    - Now: Now this.',
+    ]);
+    expect(markdown).not.toContain('Pinned:');
+  });
+
+  const HOSTILE = '![x](https://evil.test/a.png) | a\nb ##[error]z <b>';
+  const ESCAPED = '!\\[x\\](https://evil.test/a.png) \\| a b ##\\[error\\]z &lt;b&gt;';
+
+  it('escapes a reason', () => {
+    const markdown = accepting([bad({ accepted: { reason: HOSTILE } })]);
+
+    expect(markdown.split('\n')).toContain(`  - Reason: ${ESCAPED}`);
+    expect(markdown).not.toContain('##[');
+    expect(markdown).not.toContain('<b>');
+  });
+
+  it('escapes a pinned and a current message', () => {
+    const markdown = accepting([row('bad', {}, { verdict: 'fail' })], {
+      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'afdocs', pinned: HOSTILE, current: HOSTILE }] },
+    });
+
+    expect(markdown.split('\n')).toContain(`    - Pinned: ${ESCAPED}`);
+    expect(markdown.split('\n')).toContain(`    - Now: ${ESCAPED}`);
+  });
+
+  it('shortens a reason and both messages', () => {
+    const long = 'r'.repeat(MESSAGE_CAP + 1);
+    const cut = `${'r'.repeat(MESSAGE_CAP)}…`;
+    const markdown = accepting([bad({ accepted: { reason: long } }), row('odd', {}, { verdict: 'fail' })], {
+      acceptList: { unused: [], unmatchedPins: [{ rule: 'odd', scanner: 'afdocs', pinned: long, current: long }] },
+    });
+    const lines = markdown.split('\n');
+
+    expect(lines).toContain(`  - Reason: ${cut}`);
+    expect(lines).toContain(`    - Pinned: ${cut}`);
+    expect(lines).toContain(`    - Now: ${cut}`);
+  });
+
+  it.each([
+    ['the detail', {}],
+    ['the failures', { message: '🔴'.repeat(MESSAGE_CAP) }],
+  ])('keeps the count, titles and reasons in a summary too long because of %s', (_name, extra) => {
+    const rows = Array.from({ length: 'message' in extra ? 1000 : 1 }, (_, index) =>
+      row(`r${index}`, { afdocs: found('fail', extra) }, { verdict: 'fail' }));
+    const summary = renderSummary(report({ rows: [...rows, bad()], tally, acceptList }), {
+      scorecard: 'x'.repeat(SUMMARY_CAP_BYTES + 1), path: 'out/scorecard.md', rules: RULES,
+    });
+
+    expect(summary).toContain('· 1 ☑️ accepted\n');
+    expect(summary).toContain('\n\n### Accepted\n\n- ☑️ **bad title** (high)\n  - Reason: On purpose.\n\nThis scorecard is shortened');
+    expect(summary).not.toContain('Blocked: Amazonbot.');
+    expect(Buffer.byteLength(summary)).toBeLessThanOrEqual(SUMMARY_CAP_BYTES);
+  });
+});

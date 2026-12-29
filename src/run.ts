@@ -122,12 +122,14 @@ function detailOf(adapter: Adapter, raw: unknown, primary: string, log: Deps['lo
 
 // What the accept list did, by rule and scanner id: a reason and a message
 // are left to the report.
-function logAccepted({ tally, acceptList }: Report, log: Deps['log']): void {
+function logAccepted({ rows, tally, acceptList }: Report, log: Deps['log']): void {
   const { unused, unmatchedPins } = acceptList!;
   const count = tally.accepted!;
   log(`accept-file: ${count} ${count === 1 ? 'rule' : 'rules'} accepted`);
   for (const rule of unused) {
-    log(`accept-file: '${rule}' did not fail or warn, so its entry is not needed`);
+    log(rows.find(({ ruleId }) => ruleId === rule)!.verdict === 'pass'
+      ? `accept-file: '${rule}' passes, so its entry may no longer be needed`
+      : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }
   for (const rule of new Set(unmatchedPins.map((pin) => pin.rule))) {
     const scanners = unmatchedPins.filter((pin) => pin.rule === rule).map((pin) => pin.scanner);

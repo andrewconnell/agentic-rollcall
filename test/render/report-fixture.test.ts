@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { applyAcceptList } from '../../src/accept.ts';
 import { loadCatalog } from '../../src/catalog.ts';
 import { renderScorecard } from '../../src/render/scorecard.ts';
 import { buildReport, recorded } from './report-fixture.ts';
@@ -32,5 +33,17 @@ describe('the recorded report', () => {
 
     expect(scorecard).not.toMatch(/<(?!br>)[a-z/!]/i);
     await expect(scorecard).toMatchFileSnapshot('./__snapshots__/scorecard.md');
+  });
+
+  it('renders the scorecard with an accepted rule', async () => {
+    const { detail } = await buildReport();
+    const { rules } = loadCatalog();
+    const { id } = rules.find((rule) => rule.checks.isagentready?.includes('ia.ai-crawler-directives'))!;
+    const report = applyAcceptList(recorded<Report>('report.json'), [
+      { rule: id, reason: 'Amazonbot is shut out on purpose.', pin: null },
+    ]);
+    const scorecard = renderScorecard(report, { detail, failingPagesCap: 5, rules });
+
+    await expect(scorecard).toMatchFileSnapshot('./__snapshots__/scorecard-accepted.md');
   });
 });
