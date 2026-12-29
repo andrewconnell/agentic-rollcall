@@ -54763,6 +54763,7 @@ tbody th{width:46%}
 td ul{margin:0;padding-left:16px}
 td a{margin-right:6px}
 .category{margin-top:8px;background:#FAF8F3;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.category>summary:focus-visible,.category>.scroll:focus-visible{outline-offset:-2px}
 .category>summary{padding:12px 16px}
 .category .name{flex:none;width:112px;font-size:15px;font-weight:700;text-transform:capitalize}
 .category .dots{flex:1;font-size:15px;line-height:1.5}

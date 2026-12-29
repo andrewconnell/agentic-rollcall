@@ -401,3 +401,11 @@ it('keeps a scanner id out of the names it shows', () => {
   const id: ScannerId = 'isitagentready';
   expect(section(render(report([failing('a')])), 'rules')).not.toContain(`>${id}<`);
 });
+
+// a category clips what is outside its rounded corners, also the focus
+// ring that the page draws around a control
+it('draws the focus ring of a category inside it', () => {
+  const html = render(report([failing('a')]));
+  expect(html).toMatch(/\.category\{[^}]*overflow:hidden/);
+  expect(html).toContain('.category>summary:focus-visible,.category>.scroll:focus-visible{outline-offset:-2px}');
+});
