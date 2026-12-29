@@ -24,14 +24,14 @@
 
 | Field | Rule |
 | --- | --- |
-| `id` | Lowercase words joined by hyphens. It names the requirement, never a scanner. Reports use it as a stable key, so do not rename it without a reason. |
+| `id` | Lowercase words joined by hyphens. It names the requirement, never a scanner. Reports and callers' accept files use it as a stable key: see [Change a published rule](#change-a-published-rule). |
 | `title` | A short statement that is true when the site passes. |
 | `description` | One or two plain sentences that say what the rule requires of a site. |
 | `category` | One of the names in `categories`; see below. |
 | `severity` | `high` when agents cannot reach or read content without it, `low` for an emerging protocol, file or convention that few agents or sites support yet, otherwise `medium`. |
 | `scope` | `page` when the recorded answers differ between pages or afdocs reports the check per page, otherwise `site`. |
 | `references` | `https` links to the governing spec or standard, never to a scanner. Leave the list empty when no standard governs the rule. |
-| `checks` | The check ids per scanner. A check id belongs to one rule only. A rule may map one scanner only. |
+| `checks` | The check ids per scanner. A check id belongs to one rule only. A rule may map one scanner only. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
 
 ## Categories
 
@@ -71,6 +71,18 @@ Test a merge by reading the scorecard. A row under "Scanners disagree" must be a
 1. Run `npx vitest run -u` twice. The first run writes `test/fixtures/report.json`, and the second renders the scorecard and the badge from it.
 1. Read the changes to the scorecard snapshot in [`test/render/__snapshots__/`](../test/render/__snapshots__/) before you commit them.
 1. Run `npm run build` and commit `dist/`, because the bundles contain the catalog.
+
+## Change a published rule
+
+Callers name rule ids, and scanners under `pin`, in their [accept files](../README.md#accept-a-failure-you-chose). An edit to the catalog can stop their runs or widen what they accepted.
+
+| Edit | Effect on a caller who lists the rule | What to do |
+| --- | --- | --- |
+| Rename or remove a rule | The run stops with an input error | Treat it as a breaking change |
+| Remove the last check that a rule maps for a scanner | The run stops when the caller pins that scanner | Treat it as a breaking change |
+| Map another check to a rule | An acceptance without a pin also covers the new check. A pin breaks when the new check fails or warns with a message that is not pinned. | Say so in the pull request |
+
+- **Breaking change:** give the pull request a title with `!`, such as `feat!: rename a catalog rule`, so that release-please notes it in the changelog as breaking. Name the old and the new rule id in the description.
 
 ## Licence rule
 

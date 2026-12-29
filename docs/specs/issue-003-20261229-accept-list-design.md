@@ -55,7 +55,7 @@ accept:
 ```
 
 - `rule` is a catalog rule id. `reason` is required and not empty.
-- `pin` is optional: a map from scanner id to the exact message that scanner gave when the owner accepted the rule.
+- `pin` is optional: a map from scanner id to the message that scanner gave when the owner accepted the rule, or to a list of its messages. A list is not empty and holds no message twice. (The list form was decided during review.)
 - The file is read and validated once, up front, with the other inputs. A missing file, invalid YAML, a wrong shape, an unknown rule id, a rule listed twice, an unknown scanner id under `pin` or an empty reason is an input error: the run stops before any URL is sent (CLI exit `2`; action `::error::` and exit `1`). The error names the path and the entry, and never echoes file content beyond the rule id.
 
 ### When an entry applies
@@ -63,21 +63,21 @@ accept:
 For each entry, after consolidation:
 
 - **The rule's verdict is `fail` or `warn`, and the entry has no pin:** the row is accepted.
-- **The entry has a pin:** the row is accepted only when every cell of the row whose status is `fail` or `warn` belongs to a scanner named in the pin, and that cell's message equals the pinned message after trimming and collapsing whitespace. Otherwise the row is not accepted, and the scorecard says the pin no longer matches, showing the pinned and the current message.
+- **The entry has a pin:** the row is accepted only when every distinct message that a scanner gave with the status `fail` or `warn` is pinned for that scanner, across all scanned URLs and all checks mapped to the rule. Messages are compared after trimming and collapsing whitespace. A pinned message that no longer occurs does not break the pin. Otherwise the row is not accepted, and the scorecard shows the pinned messages and every current message that is not pinned. (Decided during review: the first version compared one message for each scanner, so a new cause on another URL stayed accepted and unseen.)
 - **The rule's verdict is `pass` or `skip`:** nothing to accept. The entry is reported as not needed. This is not an error, because a scanner being unavailable can turn a failing rule into `skip` for one run.
 
 ### The report
 
-- `Row` gains an optional `accepted: { reason: string }`. `verdict`, `flag` and `cells` are unchanged.
+- `Row` gains an optional `accepted: { reason: string; messages?: Partial<Record<ScannerId, string[]>> }`. `messages` lists every distinct failing or warning message, because a cell keeps only one. `verdict`, `flag` and `cells` are unchanged.
 - `Tally` gains an optional `accepted: number`. An accepted row is counted there and in none of `pass`, `warn`, `fail`, `skip` or `applicable`.
-- `Report` gains an optional `acceptList: { unused: string[]; unmatchedPins: Array<{ rule: string; scanner: string; pinned: string; current: string }> }`, present only when a file was given.
+- `Report` gains an optional `acceptList: { unused: string[]; unmatchedPins: Array<{ rule: string; scanner: string; pinned: string[]; current: string }> }`, present only when a file was given. `unmatchedPins` has one item for each message that is not pinned; `pinned` is empty when the pin does not name the scanner.
 - The badge and `fail-on` read the tally as today, so both follow without their own rule.
 
 ### The scorecard
 
 - The tally line gains `N ☑️ accepted` when N is above zero.
-- A new section, `### Accepted`, after "Warnings": one entry per accepted row with its title, the owner's reason, and each scanner's status and current message, so a change in the cause is visible every run.
-- A rule whose pin no longer matches stays under "Fix first" or "Warnings" with an extra line: the pinned message and the current one.
+- A new section, `### Accepted`, after "Warnings": one entry per accepted row with its title, the owner's reason, and each scanner's status and every distinct current message, so a change in the cause is visible every run.
+- A rule whose pin no longer matches stays under "Fix first" or "Warnings" with extra lines: the pinned messages and every current one that is not pinned.
 - Under "Accepted", a short list of entries that are not needed, with the words "passes now; remove it from the accept file".
 - In "All rules", an accepted row keeps its real dots and gets ☑️ beside its title. The legend explains it.
 - All text from the file goes through the same escaping as scanner text, and through the log neutraliser when logged.
@@ -86,11 +86,11 @@ For each entry, after consolidation:
 
 - New action input `accept-file` (default empty) and CLI flag `--accept-file`.
 - New action output `accepted`.
-- The run log states how many rules were accepted and names entries that are not needed or whose pin no longer matches.
+- The run log states how many rules were accepted, names them up to a cap, and names entries that are not needed or whose pin no longer matches.
 
 ### Docs
 
-- A README section with the file format, the Amazonbot example, and how to copy a message into a pin from the scorecard.
+- A README section with the file format, the Amazonbot example, and how to copy a message into a pin from `report.json`.
 - An ADR: a rule is accepted whole, the verdict is never rewritten, pins are optional.
 - An example file under `examples/`, checked by the examples test.
 
