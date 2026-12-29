@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rollcall for Agent Readiness: https://www.andrewconnell.com/</title>
+<style>
+:root{color-scheme:light;--ink:#0E1F43;--soft:#55617A;--line:#E3DECF;--strong:#D7D1BF;--accent:#D96200}
+*{box-sizing:border-box}
+body{margin:0;background:#EFEBE0;color:var(--ink);font:14px/1.6 Sora,system-ui,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+main{max-width:1120px;min-height:100vh;margin:0 auto;padding:48px;background:#F4F1EA}
+section+section{margin-top:56px}
+h1{max-width:18em;margin:8px 0 32px;font-size:48px;font-weight:800;line-height:1.12;letter-spacing:-.02em}
+h2{margin:0 0 8px;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+h3{margin:28px 0 8px;font-size:18px;font-weight:700}
+h4{margin:20px 0 8px;font-size:14px;font-weight:700}
+p{margin:0}
+b{font-weight:700}
+small{font-size:inherit;font-weight:400;color:var(--soft)}
+ul{margin:4px 0;padding-left:20px}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.target{font-size:15px;font-weight:600;color:var(--soft)}
+.target a{color:var(--ink)}
+.intro{max-width:52em;margin-bottom:20px;color:var(--soft)}
+.dot{display:inline-block;font-style:normal;line-height:1}
+.card{padding:24px;background:#FFFFFF;border:1px solid var(--line);border-radius:12px}
+.bar{display:flex;gap:3px;height:28px;margin-bottom:16px;border-radius:6px;overflow:hidden}
+.bar span{min-width:4px;flex-basis:0}
+.bar .fail{background:#DD2E44}
+.bar .warn{background:#F9C937}
+.bar .pass{background:#1F8A5B}
+.bar .skip{background:#FFFFFF;border:1px solid #8A8675;border-radius:0 6px 6px 0}
+.bar .skip:first-child{border-radius:6px}
+.tally ul{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0;padding:0;list-style:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:32px}
+.cards h2{margin:0 0 8px;font-size:15px;letter-spacing:0}
+.cards p{color:var(--soft)}
+.cards .figure{margin-bottom:8px;font-size:32px;font-weight:800;line-height:1.25;color:var(--ink)}
+.figure small{font-size:15px}
+.meter{height:8px;margin-bottom:12px;background:var(--line);border-radius:2px}
+.meter span{display:block;height:100%;background:var(--ink);border-radius:2px}
+summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 4px 12px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}
+.jobs{background:#FFFFFF;border:1px solid var(--line);border-radius:12px}
+.job+.job{border-top:1px solid var(--strong)}
+.job>summary{padding:20px 24px}
+.job .number{flex:none;width:40px;font-size:24px;font-weight:800}
+.job .name{flex:1;font-size:18px;font-weight:700;line-height:1.35}
+.job>.rule{margin:0 24px 0 72px}
+.job>.rule:last-child{padding-bottom:28px}
+.tag{flex:none;padding:3px 8px;background:#F4F1EA;border:1px solid var(--line);border-radius:2px;font-size:12px;font-weight:700;color:var(--soft)}
+.tag.high{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+.rule{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.rule>.dot{flex:none;margin-top:4px}
+.rule>div{flex:1;min-width:0}
+.rule p,.rule li{color:var(--soft)}
+.rule b{color:var(--ink)}
+.rule .goal{margin-bottom:4px;font-style:normal}
+.links a{margin-left:6px;color:var(--ink)}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin-top:20px}
+.scroll{overflow-x:auto;background:#FFFFFF;border:1px solid var(--line);border-radius:12px}
+table{width:100%;min-width:600px;border-collapse:collapse}
+th,td{padding:12px 14px;text-align:left;vertical-align:top;font-weight:400}
+thead th{background:#FAF8F3;font-size:12px;font-weight:700;color:var(--soft)}
+tbody tr{border-top:1px solid var(--line)}
+tbody th{width:46%}
+td ul{margin:0;padding-left:16px}
+td a{margin-right:6px}
+.category{margin-top:8px;background:#FAF8F3;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.category>summary{padding:12px 16px}
+.category .name{flex:none;width:112px;font-size:15px;font-weight:700;text-transform:capitalize}
+.category .dots{flex:1;font-size:15px;line-height:1.5}
+.category .counts{flex:none;max-width:40%;font-size:12px;color:var(--soft)}
+.category>.scroll{border-width:1px 0 0;border-radius:0}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--strong);font-size:12px;color:var(--soft)}
+@media (max-width:760px){
+main{padding:20px}
+h1{font-size:34px}
+h2{font-size:24px}
+.columns{grid-template-columns:minmax(0,1fr)}
+.job>summary{flex-wrap:wrap;position:relative;padding:16px 44px 16px 16px}
+.job .number{width:24px}
+.job .name{flex:1 0 calc(100% - 32px)}
+.job .number+.name+.tag{margin-left:32px}
+.job>summary::after{position:absolute;top:24px;right:16px}
+.job>.rule{margin:0 16px}
+.category>summary{flex-wrap:wrap}
+.category .name{flex:1}
+.category .dots{order:1;flex:1 0 100%}
+.category .counts{order:2;flex:1 0 100%;max-width:none}
+}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+main{max-width:none;padding:0}
+details::details-content{content-visibility:visible;block-size:auto}
+.scroll{overflow:visible}
+.rule,tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="summary">
+<p class="target">Rollcall for Agent Readiness: <a href="https://www.andrewconnell.com/">https://www.andrewconnell.com/</a></p>
+<h1>16 rules fail, in 8 jobs</h1>
+<div class="card tally">
+<div class="bar" aria-hidden="true"><span class="fail" style="flex-grow:16"></span><span class="warn" style="flex-grow:10"></span><span class="pass" style="flex-grow:49"></span><span class="skip" style="flex-grow:31"></span></div>
+<ul>
+<li><span class="dot" role="img" aria-label="fail">🔴</span> <b>16</b> fail</li>
+<li><span class="dot" role="img" aria-label="warn">🟡</span> <b>10</b> warn</li>
+<li><span class="dot" role="img" aria-label="pass">🟢</span> <b>49</b> pass</li>
+<li><span class="dot" role="img" aria-label="skipped">⚪</span> <b>31</b> skipped (does not apply, or no verdict)</li>
+</ul>
+</div>
+<div class="cards">
+<article class="card">
+<h2><a href="https://isitagentready.com/">IsItAgentReady</a></h2>
+<p class="figure">Level 4</p>
+<p>Agent-Integrated</p>
+<p>Judged: first URL; 2 URLs scanned</p>
+</article>
+<article class="card">
+<h2><a href="https://isagentready.com/">IsAgentReady</a></h2>
+<p class="figure">74 <small>grade C</small></p>
+<div class="meter"><span style="width:74%"></span></div>
+<p>Judged: site</p>
+</article>
+<article class="card">
+<h2><a href="https://afdocs.dev/">afdocs</a></h2>
+<p class="figure">98 <small>grade A</small></p>
+<div class="meter"><span style="width:98%"></span></div>
+<p>Judged: 10 pages</p>
+</article>
+</div>
+</section>
+<section id="fix-first">
+<h2>Fix first</h2>
+<p class="intro">Each job is one piece of work that fixes the rules inside it. Open a job to see them.</p>
+<div class="jobs">
+<details class="job" open>
+<summary><span class="number">1</span> <span class="name">Let crawlers and agents in</span>
+<span class="tag high">🔴 High</span> <span class="tag">1 rule</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>robots.txt allows AI crawlers</b> <small>(high)</small></p>
+<p class="goal">AI search crawlers and agents that act for a user may fetch public pages, so no robots.txt rule shuts them out of the whole site.</p>
+<p><b>IsAgentReady:</b> Some AI crawlers are disallowed at the root: Amazonbot. Full access: ChatGPT-User, Claude-User, PerplexityBot, Claude-SearchBot, OAI-SearchBot, *, Perplexity-User.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.ai-crawler-directives">IsAgentReady</a> <a href="https://www.rfc-editor.org/rfc/rfc9309">reference</a></p>
+</div></div>
+</details>
+<details class="job">
+<summary><span class="number">2</span> <span class="name">Correct the server responses and headers</span>
+<span class="tag medium">🟡 Medium</span> <span class="tag">2 rules</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>Responses carry Link headers for agents</b> <small>(medium)</small></p>
+<p class="goal">Page responses use the HTTP Link header to name related machine-readable resources, such as an API catalog.</p>
+<p><b>IsItAgentReady (1 of 2 pages fail):</b> No Link headers found on target page</p>
+<p class="links">Links: <a href="https://www.rfc-editor.org/rfc/rfc8288">reference</a> <a href="https://www.rfc-editor.org/rfc/rfc9727">reference</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>A Referrer-Policy is set</b> <small>(medium)</small></p>
+<p class="goal">Responses state what part of a page address is passed on when a client follows a link.</p>
+<p><b>IsAgentReady:</b> Referrer-Policy header is not set.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.referrer-policy">IsAgentReady</a> <a href="https://www.w3.org/TR/referrer-policy/">reference</a></p>
+</div></div>
+</details>
+<details class="job">
+<summary><span class="number">3</span> <span class="name">Repair the markdown output</span>
+<span class="tag medium">🟡 Medium</span> <span class="tag">1 rule</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>Markdown and HTML say the same thing</b> <small>(medium)</small></p>
+<p class="goal">The markdown version of a page contains the same substantive content as the HTML version.</p>
+<p><b>afdocs (1 of 10 pages fail, 3 of 10 pages warn):</b> 1 of 10 pages have substantive content differences between markdown and HTML (avg 7% missing)</p>
+<p class="links">Links: <a href="https://agentdocsspec.com/spec/web/observability/#markdown-content-parity">afdocs</a> <a href="https://agentdocsspec.com/spec/web/">reference</a></p>
+</div></div>
+</details>
+<details class="job">
+<summary><span class="number">4</span> <span class="name">Fix the page templates</span>
+<span class="tag medium">🟡 Medium</span> <span class="tag">2 rules</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>Editorial pages state their dates</b> <small>(medium)</small></p>
+<p class="goal">An editorial page gives its publication or modification date in a form a machine can read.</p>
+<p><b>IsAgentReady:</b> This editorial page has no valid modification or publication date.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.content-freshness">IsAgentReady</a> <a href="https://schema.org/dateModified">reference</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>Form fields declare their purpose</b> <small>(medium)</small></p>
+<p class="goal">Fields for common personal details have an autocomplete attribute that says what belongs in them.</p>
+<p><b>IsAgentReady:</b> 0/1 applicable form inputs have autocomplete attributes (1 missing).</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.form-autocomplete">IsAgentReady</a> <a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html">reference</a></p>
+</div></div>
+</details>
+<details class="job">
+<summary><span class="number">5</span> <span class="name">Add the pages agents look for</span>
+<span class="tag medium">🟡 Medium</span> <span class="tag">2 rules</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>The home page links to developer documentation</b> <small>(medium)</small></p>
+<p class="goal">Someone who starts at the front page can reach the developer documentation through a visible link.</p>
+<p><b>IsAgentReady:</b> The home page does not link to developer documentation (/docs, /developers or /api).</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.developer-docs-link">IsAgentReady</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>An SDK or command-line tool is offered</b> <small>(medium)</small></p>
+<p class="goal">The site shows how to install an SDK or a command-line tool for its product.</p>
+<p><b>IsAgentReady:</b> No package registry link, install command or SDK or CLI entry was found.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.sdk-cli">IsAgentReady</a></p>
+</div></div>
+</details>
+<details class="job">
+<summary><span class="number">6</span> <span class="name">Publish the sign-in metadata</span>
+<span class="tag medium">🟡 Medium</span> <span class="tag">3 rules</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>OAuth server metadata is published</b> <small>(medium)</small></p>
+<p class="goal">A site with its own OAuth or OpenID Connect server publishes that server&#39;s metadata at a well-known address.</p>
+<p><b>IsItAgentReady (2 of 2 pages fail):</b> No OAuth/OIDC discovery metadata found</p>
+<p class="links">Links: <a href="https://www.rfc-editor.org/rfc/rfc8414">reference</a> <a href="https://openid.net/specs/openid-connect-discovery-1_0.html">reference</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>The protected-resource document names the right resource</b> <small>(medium)</small></p>
+<p class="goal">A site with protected resources serves /.well-known/oauth-protected-resource, and the resource value in it matches the address that agents call.</p>
+<p><b>IsItAgentReady (2 of 2 pages fail):</b> No OAuth Protected Resource Metadata found</p>
+<p class="links">Links: <a href="https://www.rfc-editor.org/rfc/rfc9728">reference</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>auth.md explains agent registration</b> <small>(low)</small></p>
+<p class="goal">The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.</p>
+<p><b>IsItAgentReady (2 of 2 pages fail):</b> auth.md exists but agent_auth metadata was not found</p>
+<p class="links">Links: <a href="https://workos.com/auth-md">reference</a></p>
+</div></div>
+</details>
+<details class="job">
+<summary><span class="number">7</span> <span class="name">Publish the agent discovery files</span>
+<span class="tag low">⚪ Low</span> <span class="tag">4 rules</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>Agent Skills are listed in an index</b> <small>(low)</small></p>
+<p class="goal">The site lists the skills it offers to agents in /.well-known/agent-skills/index.json.</p>
+<p><b>IsItAgentReady (2 of 2 pages fail):</b> Agent Skills index not found</p>
+<p><b>IsAgentReady:</b> No Agent Skills index found at /.well-known/agent-skills/index.json or /.well-known/skills/index.json.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.agent-skills-index">IsAgentReady</a> <a href="https://github.com/cloudflare/agent-skills-discovery-rfc">reference</a> <a href="https://agentskills.io/">reference</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>A2A clients can find the agent card</b> <small>(low)</small></p>
+<p class="goal">A site that runs an agent describes it in /.well-known/agent-card.json.</p>
+<p><b>IsItAgentReady (2 of 2 pages fail):</b> A2A Agent Card not found</p>
+<p><b>IsAgentReady:</b> No A2A Agent Card found at /.well-known/agent-card.json or /.well-known/agent.json.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.a2a-agent-card">IsAgentReady</a> <a href="https://a2a-protocol.org/latest/specification/">reference</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>Agents can search the site</b> <small>(low)</small></p>
+<p class="goal">One request to /.well-known/search returns results from the whole site.</p>
+<p><b>IsItAgentReady (2 of 2 pages fail):</b> No Search for Agents endpoint found</p>
+<p class="links">Links: <a href="https://developers.cloudflare.com/ai-search/how-to/search-for-agents/">reference</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>Personal agents get a discovery file</b> <small>(low)</small></p>
+<p class="goal">The site tells personal agents how to deal with it in /.well-known/poppy.json, as the Personal Agent Protocol defines.</p>
+<p><b>IsItAgentReady (2 of 2 pages fail):</b> Personal Agent Protocol manifest not found</p>
+<p class="links">Links: <a href="https://personalagentprotocol.org/docs/1.0/spec">reference</a></p>
+</div></div>
+</details>
+<details class="job">
+<summary><span class="number">8</span> <span class="name">Offer page actions through WebMCP</span>
+<span class="tag low">⚪ Low</span> <span class="tag">1 rule</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>The page offers WebMCP tools</b> <small>(low)</small></p>
+<p class="goal">The page exposes its main actions to browser agents as WebMCP tools, through form attributes or a script.</p>
+<p><b>IsItAgentReady (2 of 2 pages fail):</b> No WebMCP tools detected on page load</p>
+<p><b>IsAgentReady:</b> No WebMCP signals found.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.webmcp-declarative">IsAgentReady</a> <a href="https://webmachinelearning.github.io/webmcp/">reference</a></p>
+</div></div>
+</details>
+</div>
+</section>
+<section id="pages">
+<h2>9 pages to fix</h2>
+<p class="intro">Every page that a scanner failed or warned about, once each.</p>
+<div class="scroll" role="region" aria-label="Pages to fix" tabindex="0">
+<table>
+<thead><tr><th scope="col">Page</th><th scope="col">Fails</th><th scope="col">Warns</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/">/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/</a></th><td><ul>
+<li>Responses carry Link headers for agents</li>
+<li>Agent Skills are listed in an index</li>
+<li>OAuth server metadata is published</li>
+<li>The protected-resource document names the right resource</li>
+<li>A2A clients can find the agent card</li>
+<li>auth.md explains agent registration</li>
+<li>Agents can search the site</li>
+<li>Personal agents get a discovery file</li>
+<li>The page offers WebMCP tools</li>
+</ul></td><td><ul>
+<li>Markdown and HTML say the same thing</li>
+<li>Links in markdown are absolute</li>
+</ul></td></tr>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/">https://www.andrewconnell.com/</a></th><td><ul>
+<li>Agent Skills are listed in an index</li>
+<li>OAuth server metadata is published</li>
+<li>The protected-resource document names the right resource</li>
+<li>A2A clients can find the agent card</li>
+<li>auth.md explains agent registration</li>
+<li>Agents can search the site</li>
+<li>Personal agents get a discovery file</li>
+<li>The page offers WebMCP tools</li>
+</ul></td><td></td></tr>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/courses/mastering-the-sharepoint-framework/">/courses/mastering-the-sharepoint-framework/</a></th><td><ul>
+<li>Markdown and HTML say the same thing</li>
+</ul></td><td><ul>
+<li>HTML pages hold a readable amount of text</li>
+</ul></td></tr>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/">/articles/better-agent-instructions-pto-agent-prompting/</a></th><td></td><td><ul>
+<li>Markdown and HTML say the same thing</li>
+<li>Links in markdown are absolute</li>
+</ul></td></tr>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/">/articles/agent-instructions-simplified-technical-english-asd-ste100/</a></th><td></td><td><ul>
+<li>Markdown and HTML say the same thing</li>
+<li>Links in markdown are absolute</li>
+</ul></td></tr>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/talks/">/talks/</a></th><td></td><td><ul>
+<li>HTML pages hold a readable amount of text</li>
+</ul></td></tr>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/">/articles/microsoft-365-copilot-mcp-apps-01-interactive-widgets/</a></th><td></td><td><ul>
+<li>Links in markdown are absolute</li>
+</ul></td></tr>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/articles/microsoft-teams-sdk-evolution-2025/">/articles/microsoft-teams-sdk-evolution-2025/</a></th><td></td><td><ul>
+<li>Links in markdown are absolute</li>
+</ul></td></tr>
+<tr><th scope="row"><a href="https://www.andrewconnell.com/pages/privacy-policy/">/pages/privacy-policy/</a></th><td></td><td><ul>
+<li>Links in markdown are absolute</li>
+</ul></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="warnings">
+<h2>10 warnings</h2>
+<div class="columns">
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>HTML pages hold a readable amount of text</b> <small>(medium)</small></p>
+<p class="goal">The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.</p>
+<p><b>afdocs (2 of 10 pages warn):</b> 2 of 10 pages convert to 50K–100K chars (max 287K HTML → 62K markdown (74% boilerplate))</p>
+<p class="links">Links: <a href="https://agentdocsspec.com/spec/web/page-size/#page-size-html">afdocs</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>Links in markdown are absolute</b> <small>(medium)</small></p>
+<p class="goal">Markdown pages use full addresses that work, so a link survives when the text is read away from its source.</p>
+<p><b>afdocs (6 of 10 pages warn):</b> 6 of 10 markdown pages carry links that lose their target once the base URL is gone (root-relative links (6))</p>
+<p class="links">Links: <a href="https://agentdocsspec.com/spec/web/content-structure/#markdown-link-portability">afdocs</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>Headings follow a clear order</b> <small>(medium)</small></p>
+<p class="goal">Headings form an outline that goes down one level at a time.</p>
+<p><b>IsAgentReady:</b> A heading level is skipped in the document order (for example, &lt;h1&gt; followed by &lt;h3&gt;).</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.heading-hierarchy">IsAgentReady</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>Agents can do tasks through an interface</b> <small>(medium)</small></p>
+<p class="goal">A site that expects agents to act lets them do its main tasks through MCP or a command-line tool.</p>
+<p><b>IsAgentReady:</b> Task-interface coverage is incomplete or unknown (surfaces: mcp, auth, MCP protocol: false, documented CLI: false).</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.agent-task-access">IsAgentReady</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>OAuth metadata is complete enough to sign in</b> <small>(medium)</small></p>
+<p class="goal">The authorization server that the site names publishes full metadata, including PKCE with S256 and the scopes a client may request.</p>
+<p><b>IsAgentReady:</b> The site publishes part of the auth metadata that an agent needs, but not a complete OAuth chain with PKCE S256 and scopes.</p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>The MCP server answers</b> <small>(medium)</small></p>
+<p class="goal">The advertised MCP endpoint completes the opening exchange and lists its tools.</p>
+<p><b>IsAgentReady:</b> The MCP server at https://www.andrewconnell.com/mcp refused the request without credentials (HTTP 401), so the scanner could not verify it. No tools were called.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.mcp-live">IsAgentReady</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>HSTS is enabled</b> <small>(medium)</small></p>
+<p class="goal">Responses carry a Strict-Transport-Security header that keeps clients on HTTPS for a long period.</p>
+<p><b>IsAgentReady:</b> HSTS active with max-age=31536000. If you serve content on subdomains, consider adding includeSubDomains.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.hsts">IsAgentReady</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>An AI catalog is published</b> <small>(low)</small></p>
+<p class="goal">The site lists its agent resources, such as MCP servers and skills, in /.well-known/ai-catalog.json and links to that file.</p>
+<p><b>IsAgentReady:</b> Validated an AI Catalog at https://www.andrewconnell.com/.well-known/ai-catalog.json, but its homepage head or HTTP Link advertisement is missing.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.ai-catalog">IsAgentReady</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>MCP servers have a published card</b> <small>(low)</small></p>
+<p class="goal">Each MCP server of the site has a card at a location that clients know to check.</p>
+<p><b>IsAgentReady:</b> The site publishes its MCP server card at the legacy location https://www.andrewconnell.com/.well-known/mcp/server-card.json.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.mcp-discovery">IsAgentReady</a></p>
+</div></div>
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>The MCP server card is complete</b> <small>(low)</small></p>
+<p class="goal">The card tells a client everything it needs before it connects: who the server is, where it answers, what it can do and how to sign in.</p>
+<p><b>IsAgentReady:</b> Checked MCP discovery document at https://www.andrewconnell.com/.well-known/mcp/server-card.json. Issues: missing auth metadata.</p>
+<p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.mcp-server-card">IsAgentReady</a></p>
+</div></div>
+</div>
+</section>
+<section id="rules">
+<h2>All 106 rules</h2>
+<p class="intro">One dot per rule, with its worst verdict. Open a category to see its rules. Each dot is the scanner&#39;s own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. &quot;n of m pages&quot; means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. † means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.</p>
+<details class="category" open>
+<summary><span class="name">discovery</span>
+<span class="dots"><span class="dot" role="img" aria-label="pass" title="robots.txt is served">🟢</span> <span class="dot" role="img" aria-label="pass" title="An XML sitemap is published">🟢</span> <span class="dot" role="img" aria-label="pass" title="llms.txt is published">🟢</span> <span class="dot" role="img" aria-label="pass" title="llms.txt is laid out so a parser can read it">🟢</span> <span class="dot" role="img" aria-label="pass" title="Links in llms.txt work">🟢</span> <span class="dot" role="img" aria-label="pass" title="llms.txt is short enough to read whole">🟢</span> <span class="dot" role="img" aria-label="pass" title="llms.txt leads to markdown, not HTML">🟢</span> <span class="dot" role="img" aria-label="pass" title="llms.txt covers the site">🟢</span> <span class="dot" role="img" aria-label="pass" title="HTML pages point to llms.txt">🟢</span> <span class="dot" role="img" aria-label="pass" title="Markdown pages point to llms.txt">🟢</span> <span class="dot" role="img" aria-label="fail" title="Responses carry Link headers for agents">🔴</span> <span class="dot" role="img" aria-label="pass" title="An API catalog is published">🟢</span> <span class="dot" role="img" aria-label="fail" title="The home page links to developer documentation">🔴</span> <span class="dot" role="img" aria-label="skipped" title="Pricing has its own page">⚪</span> <span class="dot" role="img" aria-label="warn" title="An AI catalog is published">🟡</span> <span class="dot" role="img" aria-label="fail" title="Agent Skills are listed in an index">🔴</span> <span class="dot" role="img" aria-label="pass" title="DNS records announce agent endpoints">🟢</span></span>
+<span class="counts">3 fail, 1 warn, 12 pass, 1 skipped</span></summary>
+<div class="scroll" role="region" aria-label="Rules: discovery" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">IsItAgentReady</th><th scope="col">IsAgentReady</th><th scope="col">afdocs</th></tr></thead>
+<tbody>
+<tr><th scope="row">Responses carry Link headers for agents</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 1 of 2 pages <span class="mark">†</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">The home page links to developer documentation</th><td></td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">Agent Skills are listed in an index</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 2 pages</td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">An AI catalog is published</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td><td></td></tr>
+<tr><th scope="row">robots.txt is served</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">An XML sitemap is published</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">llms.txt is published</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">llms.txt is laid out so a parser can read it</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Links in llms.txt work</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">llms.txt is short enough to read whole</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">llms.txt leads to markdown, not HTML</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">llms.txt covers the site</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">HTML pages point to llms.txt</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Markdown pages point to llms.txt</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">An API catalog is published</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">DNS records announce agent endpoints</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Pricing has its own page</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="category" open>
+<summary><span class="name">access</span>
+<span class="dots"><span class="dot" role="img" aria-label="pass" title="The site uses HTTPS">🟢</span> <span class="dot" role="img" aria-label="pass" title="Bots get a normal response">🟢</span> <span class="dot" role="img" aria-label="fail" title="robots.txt allows AI crawlers">🔴</span> <span class="dot" role="img" aria-label="pass" title="Pages open without signing in">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Gated content has another way in">⚪</span> <span class="dot" role="img" aria-label="pass" title="Repeated requests are not blocked">🟢</span> <span class="dot" role="img" aria-label="pass" title="Pages allow indexing and snippets">🟢</span> <span class="dot" role="img" aria-label="pass" title="Missing pages return an error status">🟢</span> <span class="dot" role="img" aria-label="pass" title="A moved page answers with a simple redirect">🟢</span> <span class="dot" role="img" aria-label="pass" title="Cache headers let updates through">🟢</span> <span class="dot" role="img" aria-label="pass" title="robots.txt names AI crawlers">🟢</span></span>
+<span class="counts">1 fail, 0 warn, 9 pass, 1 skipped</span></summary>
+<div class="scroll" role="region" aria-label="Rules: access" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">IsItAgentReady</th><th scope="col">IsAgentReady</th><th scope="col">afdocs</th></tr></thead>
+<tbody>
+<tr><th scope="row">robots.txt allows AI crawlers</th><td></td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">The site uses HTTPS</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Bots get a normal response</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Pages open without signing in</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Repeated requests are not blocked</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Pages allow indexing and snippets</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Missing pages return an error status</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">A moved page answers with a simple redirect</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Cache headers let updates through</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">robots.txt names AI crawlers</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td><td></td></tr>
+<tr><th scope="row">Gated content has another way in</th><td></td><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="category" open>
+<summary><span class="name">content</span>
+<span class="dots"><span class="dot" role="img" aria-label="pass" title="Content does not depend on scripts">🟢</span> <span class="dot" role="img" aria-label="pass" title="Pages are served as markdown on request">🟢</span> <span class="dot" role="img" aria-label="pass" title="Pages have a markdown address">🟢</span> <span class="dot" role="img" aria-label="fail" title="Markdown and HTML say the same thing">🔴</span> <span class="dot" role="img" aria-label="pass" title="Markdown arrives in one piece">🟢</span> <span class="dot" role="img" aria-label="pass" title="Markdown pages are a readable size">🟢</span> <span class="dot" role="img" aria-label="warn" title="HTML pages hold a readable amount of text">🟡</span> <span class="dot" role="img" aria-label="pass" title="HTML pages are small to download">🟢</span> <span class="dot" role="img" aria-label="pass" title="Content starts near the top">🟢</span> <span class="dot" role="img" aria-label="pass" title="Bulk data does not swamp a page">🟢</span> <span class="dot" role="img" aria-label="pass" title="Tabbed content stays small when expanded">🟢</span> <span class="dot" role="img" aria-label="pass" title="Headings inside tabs name their variant">🟢</span> <span class="dot" role="img" aria-label="warn" title="Links in markdown are absolute">🟡</span> <span class="dot" role="img" aria-label="pass" title="Code fences in markdown are closed">🟢</span> <span class="dot" role="img" aria-label="pass" title="Pages have a descriptive title">🟢</span> <span class="dot" role="img" aria-label="warn" title="Headings follow a clear order">🟡</span> <span class="dot" role="img" aria-label="pass" title="Page regions use semantic elements">🟢</span> <span class="dot" role="img" aria-label="pass" title="The page language is declared">🟢</span> <span class="dot" role="img" aria-label="pass" title="Images have a text alternative">🟢</span> <span class="dot" role="img" aria-label="pass" title="Link text says where the link goes">🟢</span> <span class="dot" role="img" aria-label="pass" title="aria-hidden does not hide live controls">🟢</span> <span class="dot" role="img" aria-label="pass" title="Structured data is valid">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Structured data describes the main content">⚪</span> <span class="dot" role="img" aria-label="pass" title="Structured data entities refer to each other">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Visible FAQs have FAQPage markup">⚪</span> <span class="dot" role="img" aria-label="fail" title="Editorial pages state their dates">🔴</span> <span class="dot" role="img" aria-label="skipped" title="Documentation pages are structured text">⚪</span></span>
+<span class="counts">2 fail, 3 warn, 19 pass, 3 skipped</span></summary>
+<div class="scroll" role="region" aria-label="Rules: content" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">IsItAgentReady</th><th scope="col">IsAgentReady</th><th scope="col">afdocs</th></tr></thead>
+<tbody>
+<tr><th scope="row">Markdown and HTML say the same thing</th><td></td><td></td><td><span class="dot" role="img" aria-label="fail">🔴</span> 1 of 10 pages</td></tr>
+<tr><th scope="row">Editorial pages state their dates</th><td></td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">HTML pages hold a readable amount of text</th><td></td><td></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td></tr>
+<tr><th scope="row">Links in markdown are absolute</th><td></td><td></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td></tr>
+<tr><th scope="row">Headings follow a clear order</th><td></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td><td></td></tr>
+<tr><th scope="row">Content does not depend on scripts</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Pages are served as markdown on request</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Pages have a markdown address</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Markdown arrives in one piece</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Markdown pages are a readable size</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">HTML pages are small to download</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Content starts near the top</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Bulk data does not swamp a page</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Tabbed content stays small when expanded</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Headings inside tabs name their variant</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Code fences in markdown are closed</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
+<tr><th scope="row">Pages have a descriptive title</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Page regions use semantic elements</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">The page language is declared</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Images have a text alternative</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Link text says where the link goes</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">aria-hidden does not hide live controls</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Structured data is valid</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Structured data entities refer to each other</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Structured data describes the main content</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">Visible FAQs have FAQPage markup</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">Documentation pages are structured text</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="category" open>
+<summary><span class="name">interfaces</span>
+<span class="dots"><span class="dot" role="img" aria-label="warn" title="Agents can do tasks through an interface">🟡</span> <span class="dot" role="img" aria-label="skipped" title="An OpenAPI document is published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="OpenAPI operations are described in full">⚪</span> <span class="dot" role="img" aria-label="skipped" title="The API behaves as its OpenAPI document says">⚪</span> <span class="dot" role="img" aria-label="skipped" title="API errors are structured">⚪</span> <span class="dot" role="img" aria-label="fail" title="OAuth server metadata is published">🔴</span> <span class="dot" role="img" aria-label="fail" title="The protected-resource document names the right resource">🔴</span> <span class="dot" role="img" aria-label="warn" title="OAuth metadata is complete enough to sign in">🟡</span> <span class="dot" role="img" aria-label="warn" title="The MCP server answers">🟡</span> <span class="dot" role="img" aria-label="pass" title="Form fields have labels">🟢</span> <span class="dot" role="img" aria-label="fail" title="Form fields declare their purpose">🔴</span> <span class="dot" role="img" aria-label="pass" title="Buttons have a name">🟢</span> <span class="dot" role="img" aria-label="pass" title="Controls work from the keyboard">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Interactive widgets expose their state">⚪</span> <span class="dot" role="img" aria-label="fail" title="An SDK or command-line tool is offered">🔴</span> <span class="dot" role="img" aria-label="warn" title="MCP servers have a published card">🟡</span> <span class="dot" role="img" aria-label="warn" title="The MCP server card is complete">🟡</span> <span class="dot" role="img" aria-label="skipped" title="MCP tools link their app views">⚪</span> <span class="dot" role="img" aria-label="skipped" title="API responses state their rate limits">⚪</span> <span class="dot" role="img" aria-label="fail" title="A2A clients can find the agent card">🔴</span> <span class="dot" role="img" aria-label="fail" title="auth.md explains agent registration">🔴</span> <span class="dot" role="img" aria-label="fail" title="Agents can search the site">🔴</span> <span class="dot" role="img" aria-label="skipped" title="An NLWeb ask endpoint is offered">⚪</span> <span class="dot" role="img" aria-label="fail" title="Personal agents get a discovery file">🔴</span> <span class="dot" role="img" aria-label="fail" title="The page offers WebMCP tools">🔴</span> <span class="dot" role="img" aria-label="skipped" title="WebMCP covers the main forms">⚪</span> <span class="dot" role="img" aria-label="skipped" title="WebMCP forms are well described">⚪</span> <span class="dot" role="img" aria-label="skipped" title="Sensitive WebMCP forms wait for the user">⚪</span> <span class="dot" role="img" aria-label="skipped" title="WebMCP tool definitions are safe to expose">⚪</span> <span class="dot" role="img" aria-label="skipped" title="Checkout accepts agent payments">⚪</span> <span class="dot" role="img" aria-label="skipped" title="ACP support is announced">⚪</span> <span class="dot" role="img" aria-label="skipped" title="A UCP profile is published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="x402 payments are supported">⚪</span> <span class="dot" role="img" aria-label="skipped" title="MPP payment terms are published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="AP2 support is announced">⚪</span></span>
+<span class="counts">9 fail, 5 warn, 3 pass, 18 skipped</span></summary>
+<div class="scroll" role="region" aria-label="Rules: interfaces" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">IsItAgentReady</th><th scope="col">IsAgentReady</th><th scope="col">afdocs</th></tr></thead>
+<tbody>
+<tr><th scope="row">OAuth server metadata is published</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 2 pages</td><td></td><td></td></tr>
+<tr><th scope="row">The protected-resource document names the right resource</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 2 pages</td><td></td><td></td></tr>
+<tr><th scope="row">Form fields declare their purpose</th><td></td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">An SDK or command-line tool is offered</th><td></td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">A2A clients can find the agent card</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 2 pages</td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">auth.md explains agent registration</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 2 pages</td><td></td><td></td></tr>
+<tr><th scope="row">Agents can search the site</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 2 pages</td><td></td><td></td></tr>
+<tr><th scope="row">Personal agents get a discovery file</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 2 pages</td><td></td><td></td></tr>
+<tr><th scope="row">The page offers WebMCP tools</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 2 pages</td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">Agents can do tasks through an interface</th><td></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td><td></td></tr>
+<tr><th scope="row">OAuth metadata is complete enough to sign in</th><td></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td><td></td></tr>
+<tr><th scope="row">The MCP server answers</th><td></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td><td></td></tr>
+<tr><th scope="row">MCP servers have a published card</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td><td></td></tr>
+<tr><th scope="row">The MCP server card is complete</th><td></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td><td></td></tr>
+<tr><th scope="row">Form fields have labels</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Buttons have a name</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Controls work from the keyboard</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">An OpenAPI document is published</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">OpenAPI operations are described in full</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">The API behaves as its OpenAPI document says</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">API errors are structured</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">Interactive widgets expose their state</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">MCP tools link their app views</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">API responses state their rate limits</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">An NLWeb ask endpoint is offered</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">WebMCP covers the main forms</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">WebMCP forms are well described</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">Sensitive WebMCP forms wait for the user</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">WebMCP tool definitions are safe to expose</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">Checkout accepts agent payments</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">ACP support is announced</th><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">A UCP profile is published</th><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">x402 payments are supported</th><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">MPP payment terms are published</th><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">AP2 support is announced</th><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="category" open>
+<summary><span class="name">trust</span>
+<span class="dots"><span class="dot" role="img" aria-label="warn" title="HSTS is enabled">🟡</span> <span class="dot" role="img" aria-label="pass" title="A Content-Security-Policy is set">🟢</span> <span class="dot" role="img" aria-label="pass" title="Content type sniffing is turned off">🟢</span> <span class="dot" role="img" aria-label="pass" title="The site controls who may frame its pages">🟢</span> <span class="dot" role="img" aria-label="fail" title="A Referrer-Policy is set">🔴</span> <span class="dot" role="img" aria-label="skipped" title="The API states which origins may call it">⚪</span> <span class="dot" role="img" aria-label="pass" title="Structured data identifies the site">🟢</span> <span class="dot" role="img" aria-label="pass" title="The site says who is behind it">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Editorial pages name their author">⚪</span> <span class="dot" role="img" aria-label="skipped" title="robots.txt states a policy for training crawlers">⚪</span> <span class="dot" role="img" aria-label="pass" title="robots.txt states how content may be used">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Content-Usage preferences are stated">⚪</span> <span class="dot" role="img" aria-label="skipped" title="robots.txt uses the shared training token">⚪</span> <span class="dot" role="img" aria-label="skipped" title="A TDMRep declaration is published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="An ai.txt policy is published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="Bots the site runs can be verified">⚪</span></span>
+<span class="counts">1 fail, 1 warn, 6 pass, 8 skipped</span></summary>
+<div class="scroll" role="region" aria-label="Rules: trust" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">IsItAgentReady</th><th scope="col">IsAgentReady</th><th scope="col">afdocs</th></tr></thead>
+<tbody>
+<tr><th scope="row">A Referrer-Policy is set</th><td></td><td><span class="dot" role="img" aria-label="fail">🔴</span></td><td></td></tr>
+<tr><th scope="row">HSTS is enabled</th><td></td><td><span class="dot" role="img" aria-label="warn">🟡</span></td><td></td></tr>
+<tr><th scope="row">A Content-Security-Policy is set</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Content type sniffing is turned off</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">The site controls who may frame its pages</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">Structured data identifies the site</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">The site says who is behind it</th><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td></tr>
+<tr><th scope="row">robots.txt states how content may be used</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td><td></td></tr>
+<tr><th scope="row">The API states which origins may call it</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">Editorial pages name their author</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">robots.txt states a policy for training crawlers</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">Content-Usage preferences are stated</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">robots.txt uses the shared training token</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">A TDMRep declaration is published</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">An ai.txt policy is published</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">Bots the site runs can be verified</th><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</section>
+<section id="detail">
+<h2>Scanner detail</h2>
+<h3>IsItAgentReady</h3>
+<h4>To reach Level 5: Agent-Native</h4>
+<div class="scroll" role="region" aria-label="To reach Level 5: Agent-Native" tabindex="0">
+<table>
+<thead><tr><th scope="col">Check</th><th scope="col">What to do</th><th scope="col">Links</th></tr></thead>
+<tbody>
+<tr><th scope="row">authMd</th><td>(requirement text removed from fixture)</td><td><a href="https://workos.com/auth-md">spec</a> <a href="https://github.com/workos/auth.md">spec</a> <a href="https://isitagentready.com/.well-known/agent-skills/auth-md/SKILL.md">skill</a></td></tr>
+<tr><th scope="row">a2aAgentCard</th><td>(requirement text removed from fixture)</td><td><a href="https://a2a-protocol.org/latest/specification/">spec</a> <a href="https://a2a-protocol.org/latest/topics/agent-discovery/">spec</a> <a href="https://isitagentready.com/.well-known/agent-skills/a2a-agent-card/SKILL.md">skill</a></td></tr>
+<tr><th scope="row">agentSkills</th><td>(requirement text removed from fixture)</td><td><a href="https://github.com/cloudflare/agent-skills-discovery-rfc">spec</a> <a href="https://agentskills.io/">spec</a> <a href="https://isitagentready.com/.well-known/agent-skills/agent-skills/SKILL.md">skill</a></td></tr>
+</tbody>
+</table>
+</div>
+<h3>IsAgentReady</h3>
+<h4>Score by category</h4>
+<div class="scroll" role="region" aria-label="Score by category" tabindex="0">
+<table>
+<thead><tr><th scope="col">Category</th><th scope="col">Score</th></tr></thead>
+<tbody>
+<tr><th scope="row">Agent Protocols</th><td>34/150</td></tr>
+<tr><th scope="row">AI Content Discovery</th><td>120/150</td></tr>
+<tr><th scope="row">Security &amp; Trust</th><td>52/67</td></tr>
+<tr><th scope="row">Content &amp; Semantics</th><td>220/240</td></tr>
+<tr><th scope="row">AI Search Signals</th><td>32/32</td></tr>
+</tbody>
+</table>
+</div>
+<h3>afdocs</h3>
+<h4>Score by section</h4>
+<div class="scroll" role="region" aria-label="Score by section" tabindex="0">
+<table>
+<thead><tr><th scope="col">Section</th><th scope="col">Score</th><th scope="col">Grade</th><th scope="col">Pages</th></tr></thead>
+<tbody>
+<tr><th scope="row">articles</th><td>98</td><td>A</td><td>5</td></tr>
+<tr><th scope="row">pages</th><td>98</td><td>A</td><td>5</td></tr>
+</tbody>
+</table>
+</div>
+<h4>Diagnostics</h4>
+<ul>
+<li><b>warning:</b> 3 generated pages show several symptoms of the same flattening problem. https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/: inconsistent (18% of the HTML content is missing from the markdown); unnavigable (5 of 9 links are relative). https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/: inconsistent (8% of the HTML content is missing from the markdown); unnavigable (6 of 16 links are relative). https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/: inconsistent (16% of the HTML content is missing from the markdown); unnavigable (3 of 7 links are relative). Each check flags one symptom, but the cause is shared: the markdown variant is a second rendering pipeline, and it needs the same QA the HTML pipeline gets.<p>What to do: Treat these as one pipeline problem rather than separate findings. Review the generator that produces the agent-facing representation of the affected pages for how it dumps widget data, whether it inherits UI pagination or a default filter, and how it writes links, then re-run embedded-data-serialization, single-fetch-completeness, markdown-content-parity, and markdown-link-portability together on those pages.</p></li>
+</ul>
+</section>
+<footer>agentic-rollcall 0.0.0 · 2026-12-29 00:00 UTC</footer>
+</main>
+</body>
+</html>

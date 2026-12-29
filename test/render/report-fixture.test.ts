@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { applyAcceptList, problemMessages } from '../../src/accept.ts';
 import { loadCatalog } from '../../src/catalog.ts';
+import { renderHtml } from '../../src/render/html.ts';
 import { renderScorecard } from '../../src/render/scorecard.ts';
 import { buildReport, recorded, recordedRuns } from './report-fixture.ts';
 import type { Report } from '../../src/types.ts';
@@ -38,6 +39,13 @@ describe('the recorded report', () => {
 
     expect(scorecard).not.toMatch(STRAY_TAG);
     await expect(scorecard).toMatchFileSnapshot('./__snapshots__/scorecard.md');
+  });
+
+  it('renders the HTML report', async () => {
+    const { detail } = await buildReport();
+    const html = renderHtml(recorded<Report>('report.json'), { detail, catalog: loadCatalog(), font: '' });
+
+    await expect(html).toMatchFileSnapshot('./__snapshots__/report.html');
   });
 
   it('renders the scorecard with an accepted rule', async () => {

@@ -54751,7 +54751,7 @@ var SEVERITY_WORDS = {
   medium: "\u{1F7E1} Medium",
   low: "\u26AA Low"
 };
-var LEGEND = "Each dot is the scanner's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. (n/m pages) means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. \u2020 means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.";
+var LEGEND = (counts) => `Each dot is the scanner's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. ${counts} means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. \u2020 means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.`;
 var ACCEPTED_LEGEND = "\u2611\uFE0F accepted by the site owner (not counted).";
 var SUMMARY_CAP_BYTES = 1e6;
 function cellsOf(row) {
@@ -54829,7 +54829,7 @@ function severityWords({ severity }) {
 function messageLine(lead, { message }) {
   return `  - ${lead}${message === "" ? "" : `: ${inline(shorten3(message))}`}`;
 }
-function linkLines(row, cells) {
+function linksOf(row, cells) {
   const sources = [
     ...cells.map(([id, found]) => [SCANNERS[id].name, found.link ?? ""]),
     ...(row.verdict === "fail" ? row.references : []).map((url) => ["reference", url])
@@ -54837,22 +54837,33 @@ function linkLines(row, cells) {
   const links2 = /* @__PURE__ */ new Map();
   for (const [label, url] of sources) {
     const href = webUrl(url);
-    if (href !== null && !links2.has(href)) links2.set(href, link2(label, url));
+    if (href !== null && !links2.has(href)) links2.set(href, label);
   }
-  return links2.size === 0 ? [] : [`  - Links: ${[...links2.values()].join(", ")}`];
+  return [...links2].map(([href, label]) => ({ label, href }));
 }
-function pinLines({ acceptList }, { ruleId }) {
+function linkLines(row, cells) {
+  const links2 = linksOf(row, cells).map(({ label, href }) => link2(label, href));
+  return links2.length === 0 ? [] : [`  - Links: ${links2.join(", ")}`];
+}
+function brokenPins2({ acceptList }, { ruleId }) {
   const broken = (acceptList?.unmatchedPins ?? []).filter(({ rule }) => rule === ruleId);
   return SCANNER_IDS.flatMap((id) => {
     const own3 = broken.filter(({ scanner }) => scanner === id);
     const [first] = own3;
     if (first === void 0) return [];
-    return [
-      first.pinned.length === 0 ? `  - In the accept file, but the pin does not cover ${id}.` : `  - In the accept file, but ${id} says something that is not pinned.`,
-      ...first.pinned.map((message) => `    - Pinned: ${quoted2(message)}`),
-      ...own3.map(({ current }) => `    - Now: ${quoted2(current)}`)
-    ];
+    return [{
+      why: first.pinned.length === 0 ? `In the accept file, but the pin does not cover ${id}.` : `In the accept file, but ${id} says something that is not pinned.`,
+      pinned: first.pinned,
+      current: own3.map(({ current }) => current)
+    }];
   });
+}
+function pinLines(report, row) {
+  return brokenPins2(report, row).flatMap(({ why, pinned, current }) => [
+    `  - ${why}`,
+    ...pinned.map((message) => `    - Pinned: ${quoted2(message)}`),
+    ...current.map((message) => `    - Now: ${quoted2(message)}`)
+  ]);
 }
 function problemItem(report, row, verdict2, rules) {
   const { word, pages } = PROBLEMS[verdict2];
@@ -54899,8 +54910,11 @@ function acceptedScanners(row) {
 }
 function unusedEntries({ rows, acceptList }) {
   return (acceptList?.unused ?? []).map((id) => {
-    const row = rows.find(({ ruleId }) => ruleId === id);
-    return row.verdict === "pass" ? `- ${inline(row.title)} passes now. If it keeps passing, remove it from the accept file.` : `- ${inline(row.title)} was not judged this run, so its entry was not used.`;
+    const { title, verdict: verdict2 } = rows.find(({ ruleId }) => ruleId === id);
+    return {
+      title,
+      note: verdict2 === "pass" ? "passes now. If it keeps passing, remove it from the accept file." : "was not judged this run, so its entry was not used."
+    };
   });
 }
 function acceptedLines(report, { short }) {
@@ -54909,7 +54923,7 @@ function acceptedLines(report, { short }) {
     `  - Reason: ${quoted2(row.accepted.reason)}`,
     ...short ? [] : acceptedScanners(row)
   ]);
-  const unused = unusedEntries(report);
+  const unused = unusedEntries(report).map(({ title, note }) => `- ${inline(title)} ${note}`);
   if (unused.length === 0) return entries;
   return [...entries, ...entries.length === 0 ? [] : [""], "Not needed this run:", ...unused];
 }
@@ -54978,16 +54992,18 @@ function details(report, detail4) {
     return collapsed2(`${id} detail`, null, body === "" ? [] : [body]);
   });
 }
-function legend(rows) {
-  return rows.some((row) => row.accepted !== void 0) ? `${LEGEND} ${ACCEPTED_LEGEND}` : LEGEND;
+function legend(rows, counts) {
+  const accepted = rows.some((row) => row.accepted !== void 0);
+  return `${LEGEND(counts)}${accepted ? ` ${ACCEPTED_LEGEND}` : ""}`;
 }
-function headingText2(report, open) {
-  const { fail, applicable, accepted = 0 } = report.tally;
-  const target = inline(report.target.primary);
+function headingWords({ tally: { fail, applicable, accepted = 0 } }, open) {
   if (fail > 0) {
-    return `${count(fail, "rule")} ${fail === 1 ? "fails" : "fail"} on ${target}, in ${count(open.length, "job")}`;
+    return {
+      what: `${count(fail, "rule")} ${fail === 1 ? "fails" : "fail"}`,
+      jobs: `, in ${count(open.length, "job")}`
+    };
   }
-  return `No rule ${applicable + accepted > 0 ? "fails" : "was judged"} on ${target}`;
+  return { what: `No rule ${applicable + accepted > 0 ? "fails" : "was judged"}`, jobs: "" };
 }
 function jobsTable(open) {
   return open.length === 0 ? [] : [
@@ -54999,8 +55015,9 @@ function jobsTable(open) {
 function renderBrief(report, { catalog: catalog2, fullReport }) {
   const { pass, warn, fail, skip, accepted = 0 } = report.tally;
   const open = jobsOf(report, catalog2.jobs);
+  const { what, jobs } = headingWords(report, open);
   const lines = [
-    `## ${headingText2(report, open)}`,
+    `## ${what} on ${inline(report.target.primary)}${jobs}`,
     "",
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip} skipped${accepted > 0 ? ` \xB7 \u2611\uFE0F ${accepted} accepted` : ""}`,
     "",
@@ -55029,7 +55046,7 @@ function renderScorecard(report, options) {
       acceptedLines(report, { short: false })
     ),
     ...disagreements(rows),
-    ...collapsed2("All rules", rows.length, rows.length === 0 ? [] : [legend(rows), "", ...table(rows)]),
+    ...collapsed2("All rules", rows.length, rows.length === 0 ? [] : [legend(rows, "(n/m pages)"), "", ...table(rows)]),
     ...collapsed2("Unmapped checks", unmapped.length, table(unmapped)),
     ...collapsed2("Pages to fix", pages.size, pageLists(report, "####", failingPagesCap)),
     ...details(report, detail4)

@@ -10,23 +10,25 @@ import type {
 import { detailMarkdown } from './detail.ts';
 import { cell, inline, link, shorten, webUrl } from './markdown.ts';
 
-const SCANNERS: Record<ScannerId, { name: string; site: string }> = {
+// Exported from here on is what render/html.ts says in the same way. None
+// of it is escaped, unless a comment says so.
+export const SCANNERS: Record<ScannerId, { name: string; site: string }> = {
   isitagentready: { name: 'IsItAgentReady', site: 'https://isitagentready.com/' },
   isagentready: { name: 'IsAgentReady', site: 'https://isagentready.com/' },
   afdocs: { name: 'afdocs', site: 'https://afdocs.dev/' },
 };
 
-const DOTS: Record<Status, string> = {
+export const DOTS: Record<Status, string> = {
   pass: '🟢', warn: '🟡', fail: '🔴', skip: '⚪', error: '⚫',
 };
 
-const SEVERITY_WORDS: Record<Severity, string> = {
+export const SEVERITY_WORDS: Record<Severity, string> = {
   high: '🔴 High', medium: '🟡 Medium', low: '⚪ Low',
 };
 
-const LEGEND = 'Each dot is the scanner\'s own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the '
+const LEGEND = (counts: string): string => 'Each dot is the scanner\'s own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the '
   + 'scanner could not run the check). An empty cell means that the scanner does not check the '
-  + 'rule or was unavailable. (n/m pages) means that n of the m pages the scanner tested '
+  + `rule or was unavailable. ${counts} means that n of the m pages the scanner tested `
   + 'fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. '
   + '† means that the answers differ with the pages judged: a site-wide rule varied between '
   + 'pages, or a scanner failed only pages that no passing scanner passed.';
@@ -48,18 +50,18 @@ export interface ScorecardOptions {
 type BriefOptions = Pick<ScorecardOptions, 'catalog' | 'fullReport'>;
 
 // A row's cells, in the order of the columns.
-function cellsOf(row: Row): Array<[ScannerId, Cell]> {
+export function cellsOf(row: Row): Array<[ScannerId, Cell]> {
   return SCANNER_IDS.flatMap((id) => {
     const found = row.cells[id];
     return found === undefined ? [] : [[id, found]];
   });
 }
 
-function count(total: number, noun: string): string {
+export function count(total: number, noun: string): string {
   return `${total} ${noun}${total === 1 ? '' : 's'}`;
 }
 
-function scopeWords(report: Report, { scanner, scope, scopeCount, headline }: Scanner): string {
+export function scopeWords(report: Report, { scanner, scope, scopeCount, headline }: Scanner): string {
   if (scope === 'url-list') {
     const total = report.target.urls.length;
     const answered = scopeCount ?? total;
@@ -84,7 +86,7 @@ function headlineWords(headline: Headline | null): string {
 
 // A scanner that answered for another URL has results, but none of them
 // belong to the URL the scorecard is named after.
-function firstUrlMissing(report: Report, { unanswered = [] }: Scanner): boolean {
+export function firstUrlMissing(report: Report, { unanswered = [] }: Scanner): boolean {
   return unanswered.some(({ url }) => url === report.target.primary);
 }
 
@@ -150,35 +152,55 @@ function messageLine(lead: string, { message }: Pick<Cell, 'message'>): string {
   return `  - ${lead}${message === '' ? '' : `: ${inline(shorten(message))}`}`;
 }
 
-// The scanners' pages for the check, and the references of a rule that fails.
-function linkLines(row: Row, cells: Array<[ScannerId, Cell]>): string[] {
+// The scanners' pages for the check, and the references of a rule that
+// fails: web addresses only, once each. `href` is a safe link destination
+// in markdown.
+export function linksOf(
+  row: Row, cells: Array<[ScannerId, Cell]>,
+): Array<{ label: string; href: string }> {
   const sources: Array<[string, string]> = [
     ...cells.map(([id, found]): [string, string] => [SCANNERS[id].name, found.link ?? '']),
     ...(row.verdict === 'fail' ? row.references : []).map((url): [string, string] => ['reference', url]),
   ];
-  const links = new Map<string, string>(); // destination -> link, once each
+  const links = new Map<string, string>(); // destination -> label
   for (const [label, url] of sources) {
     const href = webUrl(url);
-    if (href !== null && !links.has(href)) links.set(href, link(label, url));
+    if (href !== null && !links.has(href)) links.set(href, label);
   }
-  return links.size === 0 ? [] : [`  - Links: ${[...links.values()].join(', ')}`];
+  return [...links].map(([href, label]) => ({ label, href }));
 }
 
-// Why a rule the accept list names is still a problem.
-function pinLines({ acceptList }: Report, { ruleId }: Row): string[] {
+function linkLines(row: Row, cells: Array<[ScannerId, Cell]>): string[] {
+  const links = linksOf(row, cells).map(({ label, href }) => link(label, href));
+  return links.length === 0 ? [] : [`  - Links: ${links.join(', ')}`];
+}
+
+// Why a rule the accept list names is still a problem: one item for each
+// scanner whose messages its pin does not cover.
+export function brokenPins(
+  { acceptList }: Report, { ruleId }: Row,
+): Array<{ why: string; pinned: string[]; current: string[] }> {
   const broken = (acceptList?.unmatchedPins ?? []).filter(({ rule }) => rule === ruleId);
   return SCANNER_IDS.flatMap((id) => {
     const own = broken.filter(({ scanner }) => scanner === id);
     const [first] = own;
     if (first === undefined) return [];
-    return [
-      first.pinned.length === 0
-        ? `  - In the accept file, but the pin does not cover ${id}.`
-        : `  - In the accept file, but ${id} says something that is not pinned.`,
-      ...first.pinned.map((message) => `    - Pinned: ${quoted(message)}`),
-      ...own.map(({ current }) => `    - Now: ${quoted(current)}`),
-    ];
+    return [{
+      why: first.pinned.length === 0
+        ? `In the accept file, but the pin does not cover ${id}.`
+        : `In the accept file, but ${id} says something that is not pinned.`,
+      pinned: first.pinned,
+      current: own.map(({ current }) => current),
+    }];
   });
+}
+
+function pinLines(report: Report, row: Row): string[] {
+  return brokenPins(report, row).flatMap(({ why, pinned, current }) => [
+    `  - ${why}`,
+    ...pinned.map((message) => `    - Pinned: ${quoted(message)}`),
+    ...current.map((message) => `    - Now: ${quoted(message)}`),
+  ]);
 }
 
 // One rule that fails or warns. Its title and description say what holds
@@ -232,13 +254,17 @@ function acceptedScanners(row: Row): string[] {
   ];
 }
 
-// The entries of the accept list that accepted nothing and need not have.
-function unusedEntries({ rows, acceptList }: Report): string[] {
+// The entries of the accept list that accepted nothing and need not have:
+// each rule's title, and what to say after it.
+export function unusedEntries({ rows, acceptList }: Report): Array<{ title: string; note: string }> {
   return (acceptList?.unused ?? []).map((id) => {
-    const row = rows.find(({ ruleId }) => ruleId === id)!;
-    return row.verdict === 'pass'
-      ? `- ${inline(row.title)} passes now. If it keeps passing, remove it from the accept file.`
-      : `- ${inline(row.title)} was not judged this run, so its entry was not used.`;
+    const { title, verdict } = rows.find(({ ruleId }) => ruleId === id)!;
+    return {
+      title,
+      note: verdict === 'pass'
+        ? 'passes now. If it keeps passing, remove it from the accept file.'
+        : 'was not judged this run, so its entry was not used.',
+    };
   });
 }
 
@@ -251,7 +277,7 @@ function acceptedLines(report: Report, { short }: { short: boolean }): string[] 
       `  - Reason: ${quoted(row.accepted!.reason)}`,
       ...(short ? [] : acceptedScanners(row)),
     ]);
-  const unused = unusedEntries(report);
+  const unused = unusedEntries(report).map(({ title, note }) => `- ${inline(title)} ${note}`);
   if (unused.length === 0) return entries;
   // the blank line ends the list of entries above
   return [...entries, ...(entries.length === 0 ? [] : ['']), 'Not needed this run:', ...unused];
@@ -268,7 +294,7 @@ function disagreements(all: Row[]): string[] {
     : ['| Rule | Scanner | Result | Message |', '| --- | --- | --- | --- |', ...lines]);
 }
 
-function marked(row: Row, found: Cell): boolean {
+export function marked(row: Row, found: Cell): boolean {
   return found.mixed || (row.flag === 'scope-difference' && found.status === 'fail');
 }
 
@@ -294,7 +320,7 @@ function table(rows: Row[]): string[] {
 
 // The pages that fail or warn, whatever the row's verdict, each once with the worst status any
 // scanner gave it, failures first.
-function badPages(row: Row): Array<{ url: string; status: Status; scanners: ScannerId[] }> {
+export function badPages(row: Row): Array<{ url: string; status: Status; scanners: ScannerId[] }> {
   const pages = new Map<string, { url: string; status: Status; scanners: ScannerId[] }>();
   for (const [id, found] of cellsOf(row)) {
     for (const { url, status } of found.pages) {
@@ -335,19 +361,24 @@ function details(report: Report, detail: Detail): string[] {
   });
 }
 
-function legend(rows: Row[]): string {
-  return rows.some((row) => row.accepted !== undefined) ? `${LEGEND} ${ACCEPTED_LEGEND}` : LEGEND;
+// `counts` is how the table writes a count of pages
+export function legend(rows: Row[], counts: string): string {
+  const accepted = rows.some((row) => row.accepted !== undefined);
+  return `${LEGEND(counts)}${accepted ? ` ${ACCEPTED_LEGEND}` : ''}`;
 }
 
 // What fails, where, and in how many pieces of work. Nothing fails also
 // when no scanner judged anything, and that is no good news.
-function headingText(report: Report, open: OpenJob[]): string {
-  const { fail, applicable, accepted = 0 } = report.tally;
-  const target = inline(report.target.primary);
+export function headingWords(
+  { tally: { fail, applicable, accepted = 0 } }: Report, open: OpenJob[],
+): { what: string; jobs: string } {
   if (fail > 0) {
-    return `${count(fail, 'rule')} ${fail === 1 ? 'fails' : 'fail'} on ${target}, in ${count(open.length, 'job')}`;
+    return {
+      what: `${count(fail, 'rule')} ${fail === 1 ? 'fails' : 'fail'}`,
+      jobs: `, in ${count(open.length, 'job')}`,
+    };
   }
-  return `No rule ${applicable + accepted > 0 ? 'fails' : 'was judged'} on ${target}`;
+  return { what: `No rule ${applicable + accepted > 0 ? 'fails' : 'was judged'}`, jobs: '' };
 }
 
 function jobsTable(open: OpenJob[]): string[] {
@@ -362,8 +393,9 @@ function jobsTable(open: OpenJob[]): string[] {
 export function renderBrief(report: Report, { catalog, fullReport }: BriefOptions): string {
   const { pass, warn, fail, skip, accepted = 0 } = report.tally;
   const open = jobsOf(report, catalog.jobs);
+  const { what, jobs } = headingWords(report, open);
   const lines = [
-    `## ${headingText(report, open)}`,
+    `## ${what} on ${inline(report.target.primary)}${jobs}`,
     '',
     `🔴 ${fail} fail · 🟡 ${warn} warn · 🟢 ${pass} pass · ⚪ ${skip} skipped${accepted > 0 ? ` · ☑️ ${accepted} accepted` : ''}`,
     '',
@@ -391,7 +423,7 @@ export function renderScorecard(report: Report, options: ScorecardOptions): stri
       acceptedLines(report, { short: false }),
     ),
     ...disagreements(rows),
-    ...collapsed('All rules', rows.length, rows.length === 0 ? [] : [legend(rows), '', ...table(rows)]),
+    ...collapsed('All rules', rows.length, rows.length === 0 ? [] : [legend(rows, '(n/m pages)'), '', ...table(rows)]),
     ...collapsed('Unmapped checks', unmapped.length, table(unmapped)),
     ...collapsed('Pages to fix', pages.size, pageLists(report, '####', failingPagesCap)),
     ...details(report, detail),
