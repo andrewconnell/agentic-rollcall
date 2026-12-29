@@ -1,6 +1,6 @@
 # Rollcall for Agent Readiness
 
-`agentic-rollcall` is a GitHub Action and CLI that runs three agent-readiness scanners against a site and writes one report: JSON, a markdown scorecard, a list of failing pages and an SVG badge. A [rule catalog](docs/catalog.md) puts the checks that mean the same thing in one row, with each scanner's verdict beside it. It is for site owners who want one list of what to fix.
+`agentic-rollcall` is a GitHub Action and CLI that runs three agent-readiness scanners against a site and writes one report: JSON, a markdown scorecard, an HTML page, a list of failing pages and an SVG badge. A [rule catalog](docs/catalog.md) puts the checks that mean the same thing in one row, with each scanner's verdict beside it. It is for site owners who want one list of what to fix.
 
 This project runs no checks of its own. Every verdict is a scanner's.
 
@@ -25,7 +25,7 @@ npm ci
 node dist/cli.js scan https://example.com
 ```
 
-The CLI prints the scorecard and writes the report files to `agentic-rollcall/`. `node dist/cli.js --help` lists the options.
+The CLI prints the top of the scorecard and writes the report files to `agentic-rollcall/`. `node dist/cli.js --help` lists the options.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -59,7 +59,7 @@ To keep a scan local, set `scanners: afdocs`. The run log names each host that r
 | `afdocs-config` | empty | Path of an [afdocs config file](#choose-the-pages-afdocs-reads). The job must check out or create the file. |
 | `accept-file` | empty | Path of a YAML file of [rules that fail on purpose](#accept-a-failure-you-chose). The job must check out or create the file. |
 
-The CLI takes the URLs as arguments, and each other input as an option of the same name, such as `--fail-on`. `--quiet` stops it printing the scorecard.
+The CLI takes the URLs as arguments, and each other input as an option of the same name, such as `--fail-on`. `--quiet` stops it printing the top of the scorecard.
 
 ### URL rules
 
@@ -118,9 +118,26 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 
 ## Read the scorecard
 
-The scorecard has one line per scanner, the tally, **Fix first** (the failing rules, highest severity first), **Warnings** (the rules with a warning, in the same order), **Accepted** (the rules that [`accept-file`](#accept-a-failure-you-chose) takes out of the two lists before it), **Scanners disagree**, a table of all rules with a legend, the checks the catalog does not map, **Pages to fix** (the failing and warning pages of each rule, also when the rule passes) and each scanner's own detail. A section with nothing to show is left out. A very long scanner message is cut and ends in `…`; `report.json` has all of it.
+The top of the scorecard says how many rules fail, in how many jobs. Below that are the tally, where the full report is, one line per scanner, and **Fix first**: a table of the jobs, the most severe first. The CLI prints this part only.
 
-A rule's title states what is true when the site passes. An entry under **Fix first** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Fix first** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only.
+A job is a piece of work that fixes several rules, such as "Repair the markdown output". The [catalog](docs/catalog.md#jobs) gives every rule one job. A job is listed when at least one of its rules fails and is not [accepted](#accept-a-failure-you-chose), and its severity is that of its most severe failing rule.
+
+The sections below the jobs are collapsed, and most titles have a count. Select a title to open the section:
+
+| Section | Content |
+| --- | --- |
+| **Failing rules** | The failing rules of each job, in the order of the jobs |
+| **Warnings** | The rules with a warning, highest severity first |
+| **Accepted** | The rules that [`accept-file`](#accept-a-failure-you-chose) takes out of the two sections before it |
+| **Scanners disagree** | What each scanner said about a rule that one passes and another fails |
+| **All rules** | Every rule with each scanner's result, and a legend |
+| **Unmapped checks** | The checks that the catalog does not map |
+| **Pages to fix** | The failing and warning pages of each rule, also when the rule passes |
+| Detail of each scanner | What the scanner says beyond its checks, and the URLs that did not answer |
+
+A section with nothing to show is left out. A very long scanner message is cut and ends in `…`; `report.json` has all of it. A scorecard that is too long for a job summary is shortened there to its top and the accepted rules.
+
+A rule's title states what is true when the site passes. An entry under **Failing rules** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Failing rules** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only.
 
 With several `urls`, the level of `isitagentready` belongs to the first URL, and its line says so. When some URLs did not answer, the line reads such as `2 of 3 URLs`, and the detail of `isitagentready` lists each of them with the reason. When the first URL did not answer, there is no level and no list of what the next level requires, and the line says so, such as `no score; the first URL did not answer (1 of 2 URLs)`. The rules below it then hold the results of the URLs that did answer. In `report.json`, the scanner's `unanswered` field holds the same list.
 
@@ -142,6 +159,25 @@ With several `urls`, the level of `isitagentready` belongs to the first URL, and
 - **Scope difference (†).** One scanner passes and another fails, and every failing scanner failed only pages that no passing scanner passed. A page that fails under a passing afdocs check is not a page afdocs passed. An answer without a page list counts as an answer about the first URL. The † also marks a site-wide rule that one scanner answered differently from page to page.
 - **Unavailable.** A scanner that cannot return a result shows `unavailable:` and the reason, and its column is empty. Causes include a network error, a rate limit, an afdocs option that afdocs rejects, and a time limit: 10 minutes for each hosted scanner and 45 minutes for afdocs. `isitagentready` is unavailable only when no URL answers. It sends no more URLs after 8 minutes, and reports those left with the reason `time limit`.
 - **Unmapped checks.** A check the [catalog](docs/catalog.md) does not map has its own row. It does not change the tally, the badge or `fail-on`.
+
+## Open the full report
+
+`report.html` shows the same results as one page: the jobs with their rules, every page to fix with the rules it fails, and all rules by category. The file needs no other file and no network, and holds no script. You can send it to someone as it is.
+
+To open it from the page of a workflow run, upload it without a zip:
+
+```yaml
+- name: Keep the readable report
+  if: always()
+  uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+  with:
+    path: agentic-rollcall/report.html
+    archive: false
+```
+
+- `archive: false` needs `actions/upload-artifact` v7 or later. The artifact takes the name of the file.
+- The job summary links to the artifacts of the run. It cannot know whether your workflow uploads the file.
+- Anyone who can read the repository's workflow runs can open the artifact.
 
 ## Accept a failure you chose
 
@@ -185,7 +221,7 @@ A rule is accepted whole. You cannot accept it for one page, one scanner or one 
 
 An entry takes effect when its rule fails or warns, and its [pin](#pin-a-message), if it has one, matches. Then:
 
-- The rule leaves **Fix first** or **Warnings** and is listed under **Accepted**: its title, your reason, and below them every distinct message of each scanner that fails or warns.
+- The rule leaves **Failing rules** or **Warnings** and is listed under **Accepted**: its title, your reason, and below them every distinct message of each scanner that fails or warns.
 - The tally counts it under ☑️ `accepted` only. It is not in `pass`, `warn`, `fail`, `skip` or `applicable`.
 - The badge and `fail-on` leave it out. When every rule with a verdict is accepted, the badge reads `n/a`.
 - The table of all rules keeps each scanner's dot and adds ☑️ beside the title.
@@ -205,7 +241,7 @@ To write a pin:
 1. In `report.json`, find the entry of `rows` with your `ruleId`. Its `accepted.messages` lists every message to pin, under the id of each scanner that fails or warns.
 1. Copy each message into `pin`, under the same scanner id, together with its double quotes. A JSON string is a valid YAML double-quoted value, so change nothing inside the quotes. For a scanner with several messages, write a list.
 
-Do not copy from the scorecard: markdown escapes some characters, and a very long message is cut. **Fix first** is not complete either. It lists only the scanners whose status is `fail`, with one message for each, while a pin must also cover a scanner that warns.
+Do not copy from the scorecard: markdown escapes some characters, and a very long message is cut. **Failing rules** is not complete either. It lists only the scanners whose status is `fail`, with one message for each, while a pin must also cover a scanner that warns.
 
 | Rule | Behavior |
 | --- | --- |
@@ -218,7 +254,7 @@ Do not copy from the scorecard: markdown escapes some characters, and a very lon
 
 A message that holds a page count changes when the count changes.
 
-When a pin stops matching, the rule counts again. It returns to **Fix first** or **Warnings** with every current message that is not pinned, and with the messages that are pinned for that scanner. When the pin does not name the scanner, only the current messages are shown. In `report.json`, `acceptList.unmatchedPins` has one item for each message that is not pinned, whole, in `current`. The run log names the rule and the scanners.
+When a pin stops matching, the rule counts again. It returns to **Failing rules** or **Warnings** with every current message that is not pinned, and with the messages that are pinned for that scanner. When the pin does not name the scanner, only the current messages are shown. In `report.json`, `acceptList.unmatchedPins` has one item for each message that is not pinned, whole, in `current`. The run log names the rule and the scanners.
 
 > [!NOTE]
 > A pin compares messages, not the status or the pages. A new failure that gives a message you already pinned stays accepted, and so does one that a scanner reports without a new message. Without a pin, an accepted rule stays accepted whatever the scanners say. To let you notice a change, the scorecard shows the current messages beside your reason. The shortened job summary leaves them out, and a very long message is cut.
@@ -278,7 +314,7 @@ The action writes the file. Your workflow publishes it, for example in one of th
 
 Each scanner defines its own checks and verdicts. This project maps them onto one catalog and reports them.
 
-The bundles in `dist/` contain these packages and the packages they depend on, and [`dist/licenses.txt`](dist/licenses.txt) holds the licence notice of each.
+The bundles in `dist/` contain these packages and the packages they depend on, and [`dist/licenses.txt`](dist/licenses.txt) holds the licence notice of each. `report.html` embeds the [Sora](https://github.com/sora-xor/sora-font) font, whose licence is in [`assets/sora-LICENSE.txt`](assets/sora-LICENSE.txt).
 
 ## More
 

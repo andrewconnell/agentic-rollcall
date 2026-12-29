@@ -23,7 +23,7 @@ Agentic Rollcall is one tool Andrew owns that runs all three scanners, maps thei
 
 - One GitHub Action and one CLI, sharing one code path, that scan a public URL with all three scanners.
 - One rule catalog: each canonical rule lists the check ids that mean the same thing in each scanner.
-- One report in three forms: JSON, a markdown scorecard, an SVG badge.
+- One report in several forms: JSON, a markdown scorecard, an HTML page, an SVG badge.
 - Each canonical rule appears once, with every scanner's verdict beside it.
 - Easy to adopt: one `uses:` step with a URL, sensible defaults, no secrets.
 - Listed on the GitHub Marketplace, with a project site like the other project sites.
@@ -72,7 +72,7 @@ Within the aggregator, two shapes were also weighed against it and deferred: an 
 1. Read inputs: the URL, which scanners to run, scanner options.
 1. Run the selected scanner adapters concurrently. Each returns its native score and a list of normalized check results, or an "unavailable" result with the reason.
 1. Join the results to the catalog to build one row per canonical rule.
-1. Render the JSON report, the markdown scorecard and the SVG badge.
+1. Render the JSON report, the markdown scorecard, the HTML page and the SVG badge.
 1. In an action run, append the scorecard to the job summary, shortened when it passes GitHub's size limit, and set outputs.
 
 ### Scanner adapters
@@ -135,10 +135,11 @@ Phase 3 deletes the current reports, so nothing they show may be lost (Claude's 
 | Output | Content |
 | --- | --- |
 | `report.json` | Versioned schema: target, time, tool version, each scanner's native headline and availability, the URLs that did not answer, the consolidated rows, the unmapped rows, the tally |
-| `scorecard.md` | Headline line per scanner, the tally, one table of rows grouped by category with one column per scanner, disagreements and failures called out first, a "what to fix" list with links |
+| `scorecard.md` | How many rules fail in how many jobs, the tally, a headline line per scanner and a table of the jobs to fix first. Below that, in collapsed sections: the failing rules of each job with links, warnings, disagreements, one table of rows grouped by category with one column per scanner, the pages to fix and each scanner's detail |
+| `report.html` | The same results as one page that opens in a browser, with no script and no request: see [the readable report design](issue-008-20261229-readable-report-design.md) |
 | `badge.svg` | Label "agent ready" and the consolidated tally of passing rules over applicable rules, colored by whether any rule fails (Claude's call, since phase 1 has no blended score) |
 
-The action also sets outputs for the three file paths, the tally and each scanner's native headline. Publishing the badge or keeping the JSON is the caller's job.
+The action also sets outputs for the file paths (`report-html` for `report.html`), the tally and each scanner's native headline. Publishing the badge or keeping the JSON is the caller's job.
 
 A caller can take a deliberate failure out of the tally, the badge and `fail-on` with an accept file: see [the accept list design](issue-003-20261229-accept-list-design.md).
 
@@ -147,12 +148,12 @@ A caller can take a deliberate failure out of the tally, the badge and `fail-on`
 - `urls` (required): one URL or a short list. The first entry is the primary URL. The list is capped at about ten, and calls to a hosted scanner are spaced out.
 - `scanners`: which to run; default all three (Andrew's decision). The run log and the README name every service the URLs are sent to.
 - `fail-on`: `none` (default, report only, as the workflows behave today) or `fail` (exit non-zero when any consolidated rule fails). An unavailable scanner never fails the run.
-- `output-dir`: where the three files go.
+- `output-dir`: where the files go.
 - `afdocs-config`: an afdocs config file (pages and options) passed to the afdocs adapter. afdocs is used as a library, so options such as the parity exclusions go in this file's `options` block, not in command-line arguments. The file is the caller's own input: one that is missing or malformed stops the run before any URL is sent ([ADR 0006](../adrs/0006-input-errors-stop-the-run.md)).
 
 ### CLI
 
-The same entry point as a command: `agentic-rollcall scan <url>` with flags matching the inputs, printing the scorecard and writing the files. In phase 1 it runs from a clone of the repo. Publishing it to npm for `npx` use is part of phase 2 (Claude's call).
+The same entry point as a command: `agentic-rollcall scan <url>` with flags matching the inputs, printing the top of the scorecard and writing the files. In phase 1 it runs from a clone of the repo. Publishing it to npm for `npx` use is part of phase 2 (Claude's call).
 
 ### Project site
 

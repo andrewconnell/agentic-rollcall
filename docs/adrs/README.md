@@ -15,6 +15,7 @@ Architecture decisions for Agentic Rollcall. Use the [template](0000-adr-templat
 | [0005](0005-afdocs-cell-uses-afdocs-own-verdict.md) | The afdocs cell uses afdocs' own verdict | Accepted |
 | [0006](0006-input-errors-stop-the-run.md) | Input errors stop the run, scanner outages do not | Accepted |
 | [0007](0007-a-rule-is-accepted-whole.md) | A rule is accepted whole | Accepted |
+| [0008](0008-every-rule-belongs-to-one-job.md) | Every rule belongs to one job | Accepted |
 
 ---
 
