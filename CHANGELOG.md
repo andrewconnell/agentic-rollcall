@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/andrewconnell/agentic-rollcall/compare/v0.1.0...v0.2.0) (2026-12-29)
+
+
+### Features
+
+* accept list for deliberate failures (PR [#9](https://github.com/andrewconnell/agentic-rollcall/issues/9)) ([81b5a9a](https://github.com/andrewconnell/agentic-rollcall/commit/81b5a9a92c0bfd6c8976ef968251ab0617f90270)), refs [#3](https://github.com/andrewconnell/agentic-rollcall/issues/3)
+
 ## 0.1.0 (2026-12-29)
 
 
