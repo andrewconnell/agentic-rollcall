@@ -1,6 +1,6 @@
 {
   "name": "agentic-rollcall",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "description": "Rollcall for Agent Readiness: one report from three agent-readiness scanners.",
   "license": "MIT",
