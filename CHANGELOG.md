@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/andrewconnell/agentic-rollcall/compare/v0.2.0...v0.2.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* say when the first URL did not answer (PR [#12](https://github.com/andrewconnell/agentic-rollcall/issues/12)) ([232d3bf](https://github.com/andrewconnell/agentic-rollcall/commit/232d3bf6d5d6b8a0ea48da19912867c81645840b)), refs [#4](https://github.com/andrewconnell/agentic-rollcall/issues/4)
+
 ## [0.2.0](https://github.com/andrewconnell/agentic-rollcall/compare/v0.1.0...v0.2.0) (2026-12-29)
 
 
