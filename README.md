@@ -18,16 +18,13 @@ As a step in a GitHub Actions job:
 
 Replace `<commit-sha>` with the full commit SHA of a [release](https://github.com/andrewconnell/agentic-rollcall/releases), and `vX.Y.Z` with its version. The scorecard appears in the job summary. No secrets and no checkout are needed.
 
-As a CLI, from a clone, with Node.js 24.2 or later:
+As a CLI, from [npm](https://www.npmjs.com/package/@andrewconnell/agentic-rollcall), with Node.js 24.2 or later:
 
 ```bash
-git clone https://github.com/andrewconnell/agentic-rollcall.git
-cd agentic-rollcall
-npm ci
-node dist/cli.js scan https://example.com
+npx @andrewconnell/agentic-rollcall scan https://example.com
 ```
 
-The CLI prints the top of the scorecard and writes the report files to `agentic-rollcall/`. `node dist/cli.js --help` lists the options.
+The CLI prints the top of the scorecard and writes the report files to `agentic-rollcall/`. `npx @andrewconnell/agentic-rollcall --help` lists the options.
 
 | Exit code | Meaning |
 | --- | --- |

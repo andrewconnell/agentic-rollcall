@@ -10,7 +10,7 @@ import { SITE_ROOT } from "./helpers.ts";
 
 const repo = (rel: string) => readFileSync(join(SITE_ROOT, "..", rel), "utf8");
 const readme = repo("README.md");
-const pkg = JSON.parse(repo("package.json")) as { version: string; license: string };
+const pkg = JSON.parse(repo("package.json")) as { name: string; version: string; license: string; engines: { node: string } };
 const action = parseYaml(repo("action.yml")) as { name: string; inputs: Record<string, unknown> };
 // analytics on, so the privacy note is checked too
 const { content, llms, meta } = loadSite({ root: SITE_ROOT, analytics: { on: true, ahrefsKey: "test-ahrefs-key" } });
@@ -85,10 +85,19 @@ describe("the site agrees with the repository", () => {
     for (const item of ["the page", "referrer", "country", "browser", "device type", "copy buttons", "theme button", "links to GitHub", "llms.txt"]) expect(note).toContain(item);
   });
 
-  it("claims no Marketplace listing or npm package, because there is none", () => {
-    expect(all).not.toMatch(/marketplace|npmjs|\bnpx\b/i);
+  it("claims no Marketplace listing, because there is none", () => {
+    expect(all).not.toMatch(/marketplace/i);
     expect(meta.software.marketplaceUrl).toBeUndefined();
-    expect(meta.software.npmUrl).toBeUndefined();
+  });
+
+  it("names the npm package that package.json publishes, as the README does", () => {
+    expect(meta.software.npmUrl).toBe(`https://www.npmjs.com/package/${pkg.name}`);
+    const node = pkg.engines.node.replace(">=", "").replace(/\.0$/, "");
+    for (const text of [readme, content.quickStart?.intro]) {
+      expect(text).toContain(`npx ${pkg.name} scan `);
+      expect(text).toContain(`Node.js ${node} or later`);
+    }
+    for (const [, name] of `${all}\n${llms}\n${readme}`.matchAll(/\bnpx (\S+)/g)) expect(name).toBe(pkg.name);
   });
 
   it("gives no count of checks or rules", () => {

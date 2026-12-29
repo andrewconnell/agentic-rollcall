@@ -1,6 +1,6 @@
 ---
 title: Quick start
-intro: You need a public site and a GitHub repository. To scan from your own machine instead, use the [CLI]({{repo}}#quick-start).
+intro: You need a public site and a GitHub repository. To scan from your own machine instead, run `npx @andrewconnell/agentic-rollcall scan https://example.com/` with Node.js 24.2 or later.
 docsLink:
   label: Read the full docs
   href: "{{repo}}#readme"

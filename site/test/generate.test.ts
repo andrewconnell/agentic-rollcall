@@ -126,7 +126,7 @@ describe("JSON-LD", () => {
       screenshot: `${URL_}images/scorecard-light.png`,
     });
     expect(app.operatingSystem).toBe("GitHub Actions, Node.js");
-    expect(app.sameAs).toEqual(["https://github.com/andrewconnell/agentic-rollcall"]);
+    expect(app.sameAs).toEqual(["https://github.com/andrewconnell/agentic-rollcall", "https://www.npmjs.com/package/@andrewconnell/agentic-rollcall"]);
   });
 
   it("lists the npm and Marketplace pages when the content has them", () => {

@@ -14,7 +14,7 @@
 Confirm with the human, before any command:
 
 - The site's URL. This runbook writes `https://example.com/`; substitute the real one everywhere. The URL must hold no secret, such as a token in its query string.
-- Whether the site is public. If a GitHub-hosted runner cannot reach the site, stop: this workflow cannot scan it, and would report failures that are not real. Tell the human to run the [CLI]({{repo}}#quick-start) with `--scanners afdocs` from a machine that can reach the site.
+- Whether the site is public. If a GitHub-hosted runner cannot reach the site, stop: this workflow cannot scan it, and would report failures that are not real. Tell the human to run `npx @andrewconnell/agentic-rollcall scan <url> --scanners afdocs` from a machine that can reach the site ([CLI]({{repo}}#quick-start)).
 - Whether its URLs may be sent to `isitagentready.com` and `isagentready.com`, two services that others run. `isagentready.com` keeps public rankings, so the site may be listed there. If the human does not accept that, offer `scanners: afdocs`, which sends no URL to a scanning service. Stop if the human accepts neither.
 - Whether the repository already runs an agent-readiness scan. Keep it, unless the human asks you to replace it.
 

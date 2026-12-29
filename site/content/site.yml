@@ -49,6 +49,7 @@ product:
 software:
   applicationCategory: DeveloperApplication
   operatingSystem: GitHub Actions, Node.js
+  npmUrl: https://www.npmjs.com/package/@andrewconnell/agentic-rollcall
   license:
     label: MIT
     href: "{{repo}}/blob/main/LICENSE"
