@@ -1,10 +1,11 @@
 // What a caller asks for, checked once for the action and the CLI.
 import type { AgentDocsConfig } from 'afdocs';
-import { readFileSync } from 'node:fs';
 import { BlockList, isIP } from 'node:net';
-import { parse, YAMLParseError } from 'yaml';
+import { parseAcceptFile, type AcceptEntry } from './accept.ts';
 import { isObject } from './adapters/shared.ts';
+import { loadCatalog } from './catalog.ts';
 import { sameUrl } from './consolidate.ts';
+import { parseYaml, readText } from './files.ts';
 import { SCANNER_IDS, type Deps, type ScanInput, type ScannerId } from './types.ts';
 
 export interface RawInputs {
@@ -13,6 +14,7 @@ export interface RawInputs {
   failOn: string;
   outputDir: string;
   afdocsConfig: string;
+  acceptFile: string;
 }
 
 export interface Options {
@@ -21,6 +23,7 @@ export interface Options {
   failOn: 'none' | 'fail';
   outputDir: string;
   afdocsConfig: ScanInput['afdocsConfig'];
+  acceptList: AcceptEntry[] | null;   // null when no file was given
 }
 
 const MAX_URLS = 10;
@@ -115,32 +118,11 @@ const CONFIG_KEYS: Array<[keyof AgentDocsConfig, (value: unknown) => boolean]> =
   ['pages', (value) => Array.isArray(value) && value.every(isPage)],
 ];
 
-function readText(path: string): string {
-  try {
-    return readFileSync(path, 'utf8');
-  } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
-    throw new Error(`afdocs-config: cannot read ${path}: ${code === 'ENOENT' ? 'no such file' : code}`);
-  }
-}
-
-// The parser's messages and warnings quote the file, which may be the
-// wrong one and hold a secret, so an error gives the position only.
-function parseYaml(path: string, content: string): unknown {
-  try {
-    return parse(content, { logLevel: 'error' });
-  } catch (error) {
-    const [at] = (error instanceof YAMLParseError && error.linePos) || [];
-    const where = at === undefined ? '' : ` (line ${at.line}, column ${at.col})`;
-    throw new Error(`afdocs-config: ${path} is not valid YAML${where}`);
-  }
-}
-
 // Checks the shape only. Unknown check ids, an invalid `url` and the
 // values under `options` are left to afdocs, which shows as unavailable
 // when it rejects one.
 function readAfdocsConfig(path: string, log: Deps['log']): Partial<AgentDocsConfig> {
-  const config = parseYaml(path, readText(path));
+  const config = parseYaml('afdocs-config', path, readText('afdocs-config', path));
   if (!isObject(config)) throw new Error(`afdocs-config: ${path} is not a mapping`);
   for (const [key, valid] of CONFIG_KEYS) {
     if (config[key] !== undefined && !valid(config[key])) {
@@ -155,6 +137,10 @@ function readAfdocsConfig(path: string, log: Deps['log']): Partial<AgentDocsConf
   return config;
 }
 
+function readAcceptFile(path: string): AcceptEntry[] {
+  return parseAcceptFile(path, readText('accept-file', path), loadCatalog());
+}
+
 // An empty value means the default, the same one action.yml declares.
 // Throws on anything wrong, so that a caller's mistake stops the run
 // before any URL is sent; only a scanner's own failure is reported.
@@ -166,11 +152,13 @@ export function parseInputs(raw: RawInputs, log: Deps['log']): Options {
   }
   const urls = parseUrls(raw.urls, scanners.some((id) => id !== 'afdocs'));
   const configPath = raw.afdocsConfig.trim();
+  const acceptPath = raw.acceptFile.trim();
   return {
     urls,
     scanners,
     failOn,
     outputDir: raw.outputDir.trim() || 'agentic-rollcall',
     afdocsConfig: configPath === '' ? null : readAfdocsConfig(configPath, log),
+    acceptList: acceptPath === '' ? null : readAcceptFile(acceptPath),
   };
 }

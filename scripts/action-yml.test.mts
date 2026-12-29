@@ -41,6 +41,7 @@ test('action.yml declares the documented inputs and their defaults', () => {
     'fail-on': 'none',
     'output-dir': 'agentic-rollcall',
     'afdocs-config': '',
+    'accept-file': '',
   });
   const required = Object.entries(action.inputs).filter(([, i]) => i.required).map(([name]) => name);
   assert.deepEqual(required, ['urls']);

@@ -16,6 +16,7 @@ Options:
   --fail-on <none|fail>    exit 1 when a rule fails (default: none)
   --output-dir <dir>       folder for the report files (default: agentic-rollcall)
   --afdocs-config <path>   afdocs config file, with pages and options
+  --accept-file <path>     YAML file of rules that fail on purpose
   --quiet                  do not print the scorecard
 
 A scan sends the URLs to the hosted scanners it runs.
@@ -52,6 +53,7 @@ function parseCommand(argv: string[], log: (line: string) => void): Command {
       'fail-on': { type: 'string', default: '' },
       'output-dir': { type: 'string', default: '' },
       'afdocs-config': { type: 'string', default: '' },
+      'accept-file': { type: 'string', default: '' },
       quiet: { type: 'boolean', default: false },
       version: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -68,6 +70,7 @@ function parseCommand(argv: string[], log: (line: string) => void): Command {
     failOn: values['fail-on'],
     outputDir: values['output-dir'],
     afdocsConfig: values['afdocs-config'],
+    acceptFile: values['accept-file'],
   }, log);
   return { kind: 'scan', options, quiet: values.quiet };
 }

@@ -57,6 +57,7 @@ To keep a scan local, set `scanners: afdocs`. The run log names each host that r
 | `fail-on` | `none` | `none` only reports. `fail` fails the step when a rule fails. |
 | `output-dir` | `agentic-rollcall` | Folder the report files are written to, relative to the working directory |
 | `afdocs-config` | empty | Path of an [afdocs config file](#choose-the-pages-afdocs-reads). The job must check out or create the file. |
+| `accept-file` | empty | Path of a YAML file of rules that fail on purpose. The job must check out or create the file. |
 
 The CLI takes the URLs as arguments, and each other input as an option of the same name, such as `--fail-on`. `--quiet` stops it printing the scorecard.
 

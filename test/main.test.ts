@@ -203,6 +203,24 @@ describe('the action', () => {
     expect(called).toEqual([]);
   });
 
+  it.each([
+    ['is missing', 'test/no-such.yml', 'cannot read test/no-such.yml: no such file'],
+    ['is not YAML', 'README.md', 'README.md is not valid YAML'],
+    ['has the wrong shape', '.nvmrc', '.nvmrc is not a mapping with an accept list'],
+  ])('exits 1 before any scan when the accept file %s', async (_name, path, message) => {
+    const { adapters, called } = tracked();
+    const code = await main(io({
+      env: env({ 'INPUT_ACCEPT-FILE': path }),
+      runEnv: (log) => stubEnv({ adapters }, log),
+    }));
+
+    expect(code).toBe(1);
+    expect(err).toMatch(/^::error::.*\n$/);
+    expect(err).toContain(`::error::accept-file: ${message}`);
+    expect(out).toBe('');
+    expect(called).toEqual([]);
+  });
+
   it('gives a valid afdocs config to afdocs', async () => {
     const seen: unknown[] = [];
     const adapters = stubs({

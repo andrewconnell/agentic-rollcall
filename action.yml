@@ -25,6 +25,10 @@ inputs:
     description: Path to an afdocs config file, with pages and options.
     required: false
     default: ''
+  accept-file:
+    description: Path to a YAML file of rules that fail on purpose.
+    required: false
+    default: ''
 
 outputs:
   report-json:

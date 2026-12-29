@@ -17,6 +17,7 @@ const OPTIONS: Options = {
   failOn: 'none',
   outputDir: 'out',
   afdocsConfig: null,
+  acceptList: null,
 };
 
 describe('run', () => {

@@ -3,9 +3,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
+import { loadCatalog } from '../src/catalog.ts';
 import { parseInputs } from '../src/inputs.ts';
 
-const RAW = { urls: 'https://a.test/', scanners: '', failOn: '', outputDir: '', afdocsConfig: '' };
+const RAW = { urls: 'https://a.test/', scanners: '', failOn: '', outputDir: '', afdocsConfig: '', acceptFile: '' };
 const parse = (over: Partial<typeof RAW>, log: (line: string) => void = () => {}) =>
   parseInputs({ ...RAW, ...over }, log);
 const urls = (count: number) => Array.from({ length: count }, (_, i) => `https://a.test/${i}`).join('\n');
@@ -25,6 +26,7 @@ describe('parseInputs', () => {
       failOn: 'none',
       outputDir: 'agentic-rollcall',
       afdocsConfig: null,
+      acceptList: null,
     });
   });
 
@@ -243,5 +245,37 @@ describe('parseInputs: afdocs-config', () => {
     read('url: !MARKER a');
 
     for (const spy of warned) expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('parseInputs: accept-file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'inputs-accept-'));
+  const path = join(dir, 'accept.yml');
+  const rule = loadCatalog().rules[0]!.id;
+  const read = (content: string) => {
+    writeFileSync(path, content);
+    return parse({ acceptFile: ` ${path} ` }).acceptList;
+  };
+  afterAll(() => rmSync(dir, { recursive: true }));
+
+  it('gives the entries of the file', () => {
+    expect(read(`accept:\n  - rule: ${rule}\n    reason: On purpose.`))
+      .toEqual([{ rule, reason: 'On purpose.', pin: null }]);
+  });
+
+  it('gives no list for a blank value', () => {
+    expect(parse({ acceptFile: '  ' }).acceptList).toBeNull();
+  });
+
+  it('throws when the file is missing', () => {
+    const given = join(dir, 'missing.yml');
+
+    expect(() => parse({ acceptFile: given }))
+      .toThrow(`accept-file: cannot read ${given}: no such file`);
+  });
+
+  it('checks the rule ids against the bundled catalog', () => {
+    expect(() => read('accept: [{ rule: no-such-rule, reason: x }]'))
+      .toThrow("unknown rule 'no-such-rule'");
   });
 });

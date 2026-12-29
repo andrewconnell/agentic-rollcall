@@ -8087,10 +8087,10 @@ var require_node2 = __commonJS({
       return node2.type === domelementtype_1.ElementType.CDATA;
     }
     exports.isCDATA = isCDATA;
-    function isText3(node2) {
+    function isText4(node2) {
       return node2.type === domelementtype_1.ElementType.Text;
     }
-    exports.isText = isText3;
+    exports.isText = isText4;
     function isComment(node2) {
       return node2.type === domelementtype_1.ElementType.Comment;
     }
@@ -8112,7 +8112,7 @@ var require_node2 = __commonJS({
         recursive = false;
       }
       var result;
-      if (isText3(node2)) {
+      if (isText4(node2)) {
         result = new Text(node2.data);
       } else if (isComment(node2)) {
         result = new Comment(node2.data);
@@ -33564,8 +33564,6 @@ import { randomUUID } from "node:crypto";
 import { appendFile } from "node:fs/promises";
 
 // src/inputs.ts
-var import_yaml = __toESM(require_dist(), 1);
-import { readFileSync } from "node:fs";
 import { BlockList, isIP } from "node:net";
 
 // src/render/markdown.ts
@@ -33605,6 +33603,74 @@ function cell2(value) {
 }
 function points(value) {
   return typeof value === "number" ? String(value) : "\u2013";
+}
+
+// src/files.ts
+var import_yaml = __toESM(require_dist(), 1);
+import { readFileSync } from "node:fs";
+function readText(input2, path) {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (error) {
+    const { code } = error;
+    throw new Error(`${input2}: cannot read ${path}: ${code === "ENOENT" ? "no such file" : code}`);
+  }
+}
+function parseYaml(input2, path, content3) {
+  try {
+    return (0, import_yaml.parse)(content3, { logLevel: "error" });
+  } catch (error) {
+    const [at] = error instanceof import_yaml.YAMLParseError && error.linePos || [];
+    const where = at === void 0 ? "" : ` (line ${at.line}, column ${at.col})`;
+    throw new Error(`${input2}: ${path} is not valid YAML${where}`);
+  }
+}
+
+// src/types.ts
+var SCANNER_IDS = ["isitagentready", "isagentready", "afdocs"];
+
+// src/accept.ts
+var ENTRY_KEYS = ["rule", "reason", "pin"];
+function isText(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+function checkKeys(map, known, where) {
+  const unknown = Object.keys(map).find((key) => !known.includes(key));
+  if (unknown !== void 0) throw new Error(`${where}: unknown key '${unknown}'`);
+}
+function parsePin(value, where) {
+  if (value === void 0) return null;
+  if (!isObject(value)) throw new Error(`${where}: 'pin' must be a mapping of scanner to message`);
+  for (const [scanner, message] of Object.entries(value)) {
+    if (!SCANNER_IDS.includes(scanner)) {
+      throw new Error(`${where}: unknown scanner '${scanner}' under 'pin', use ${SCANNER_IDS.join(", ")}`);
+    }
+    if (!isText(message)) throw new Error(`${where}: the pin for '${scanner}' must be a message`);
+  }
+  return value;
+}
+function parseAcceptFile(path, content3, catalog2) {
+  const file = `accept-file: ${path}`;
+  const data = parseYaml("accept-file", path, content3);
+  if (data === null) return [];
+  if (isObject(data)) checkKeys(data, ["accept"], file);
+  if (!isObject(data) || !Array.isArray(data.accept)) {
+    throw new Error(`${file} is not a mapping with an accept list`);
+  }
+  const seen = /* @__PURE__ */ new Set();
+  return data.accept.map((entry, index2) => {
+    const at = `${file}: entry ${index2 + 1}`;
+    if (!isObject(entry)) throw new Error(`${at} is not a mapping`);
+    checkKeys(entry, ENTRY_KEYS, at);
+    const { rule, reason, pin } = entry;
+    if (!isText(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
+    if (!catalog2.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule '${rule}'`);
+    if (seen.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
+    seen.add(rule);
+    const where = `${at} (${rule})`;
+    if (!isText(reason)) throw new Error(`${where}: 'reason' must be text that is not empty`);
+    return { rule, reason, pin: parsePin(pin, where) };
+  });
 }
 
 // catalog/rules.json
@@ -34933,9 +34999,6 @@ var rules_default = {
   ]
 };
 
-// src/types.ts
-var SCANNER_IDS = ["isitagentready", "isagentready", "afdocs"];
-
 // src/catalog.ts
 var RULE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SEVERITIES = ["high", "medium", "low"];
@@ -34943,11 +35006,11 @@ var SCOPES = ["site", "page"];
 function isObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function isText(value) {
+function isText2(value) {
   return typeof value === "string" && value !== "";
 }
 function isTextList(value) {
-  return Array.isArray(value) && value.every(isText);
+  return Array.isArray(value) && value.every(isText2);
 }
 function isHttpsUrl(value) {
   return URL.parse(value)?.protocol === "https:";
@@ -34970,8 +35033,8 @@ function checkProblems(checks) {
 }
 function ruleProblems(rule, categories) {
   const problems2 = [];
-  if (!isText(rule.title)) problems2.push("title must be a non-empty string");
-  if (!isText(rule.description)) problems2.push("description must be a non-empty string");
+  if (!isText2(rule.title)) problems2.push("title must be a non-empty string");
+  if (!isText2(rule.description)) problems2.push("description must be a non-empty string");
   if (!categories.includes(rule.category)) {
     problems2.push("category must be one of categories");
   }
@@ -35002,7 +35065,7 @@ function parseCatalog(data) {
       continue;
     }
     const { id, checks } = rule;
-    if (!isText(id) || !RULE_ID.test(id)) {
+    if (!isText2(id) || !RULE_ID.test(id)) {
       problems2.push(`rules[${index2}]: id must be lower-case words joined by hyphens`);
       continue;
     }
@@ -35268,25 +35331,8 @@ var CONFIG_KEYS = [
   ["options", isObject],
   ["pages", (value) => Array.isArray(value) && value.every(isPage)]
 ];
-function readText(path) {
-  try {
-    return readFileSync(path, "utf8");
-  } catch (error) {
-    const { code } = error;
-    throw new Error(`afdocs-config: cannot read ${path}: ${code === "ENOENT" ? "no such file" : code}`);
-  }
-}
-function parseYaml(path, content3) {
-  try {
-    return (0, import_yaml.parse)(content3, { logLevel: "error" });
-  } catch (error) {
-    const [at] = error instanceof import_yaml.YAMLParseError && error.linePos || [];
-    const where = at === void 0 ? "" : ` (line ${at.line}, column ${at.col})`;
-    throw new Error(`afdocs-config: ${path} is not valid YAML${where}`);
-  }
-}
 function readAfdocsConfig(path, log) {
-  const config = parseYaml(path, readText(path));
+  const config = parseYaml("afdocs-config", path, readText("afdocs-config", path));
   if (!isObject(config)) throw new Error(`afdocs-config: ${path} is not a mapping`);
   for (const [key, valid] of CONFIG_KEYS) {
     if (config[key] !== void 0 && !valid(config[key])) {
@@ -35300,6 +35346,9 @@ function readAfdocsConfig(path, log) {
   }
   return config;
 }
+function readAcceptFile(path) {
+  return parseAcceptFile(path, readText("accept-file", path), loadCatalog());
+}
 function parseInputs(raw, log) {
   const scanners = parseScanners(raw.scanners);
   const failOn = raw.failOn.trim() || "none";
@@ -35308,12 +35357,14 @@ function parseInputs(raw, log) {
   }
   const urls = parseUrls(raw.urls, scanners.some((id) => id !== "afdocs"));
   const configPath = raw.afdocsConfig.trim();
+  const acceptPath = raw.acceptFile.trim();
   return {
     urls,
     scanners,
     failOn,
     outputDir: raw.outputDir.trim() || "agentic-rollcall",
-    afdocsConfig: configPath === "" ? null : readAfdocsConfig(configPath, log)
+    afdocsConfig: configPath === "" ? null : readAfdocsConfig(configPath, log),
+    acceptList: acceptPath === "" ? null : readAcceptFile(acceptPath)
   };
 }
 
@@ -36587,14 +36638,14 @@ async function checkLlmsTxtExists(ctx) {
     try {
       const response = await ctx.http.fetch(url);
       const contentType = response.headers.get("content-type") ?? "";
-      const isText3 = contentType.includes("text/");
+      const isText4 = contentType.includes("text/");
       checkedUrls.push({
         url,
         status: response.status,
         redirected: response.redirected,
         finalUrl: response.redirected ? response.url : void 0
       });
-      if (response.ok && isText3) {
+      if (response.ok && isText4) {
         const content3 = await response.text();
         const trimmed = content3.trimStart().toLowerCase();
         const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
@@ -36642,14 +36693,14 @@ async function checkLlmsTxtExists(ctx) {
       try {
         const response = await ctx.http.fetch(fallbackUrl);
         const contentType = response.headers.get("content-type") ?? "";
-        const isText3 = contentType.includes("text/");
+        const isText4 = contentType.includes("text/");
         checkedUrls.push({
           url: fallbackUrl,
           status: response.status,
           redirected: response.redirected,
           finalUrl: response.redirected ? response.url : void 0
         });
-        if (response.ok && isText3) {
+        if (response.ok && isText4) {
           const content3 = await response.text();
           const trimmed = content3.trimStart().toLowerCase();
           const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
@@ -53803,7 +53854,7 @@ var ApiTransportError = class extends Error {
 };
 var isRecord = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var isScanResult = (value) => isRecord(value) && typeof value.id === "string" && typeof value.domain === "string" && typeof value.status === "string" && ["pending", "running", "completed", "failed", "canceled"].includes(value.status) && (value.retry_after === void 0 || typeof value.retry_after === "number" && Number.isFinite(value.retry_after) && value.retry_after >= 0);
-var isText2 = (value) => typeof value === "string";
+var isText3 = (value) => typeof value === "string";
 var optional = (check24) => (value) => value === void 0 || value === null || check24(value);
 var listOf = (check24) => (value) => Array.isArray(value) && value.every(check24);
 var shape = (fields) => (value) => isRecord(value) && Object.entries(fields).every(([key, check24]) => check24(value[key]));
@@ -53813,44 +53864,44 @@ var CATEGORY_STATES = ["scored", "not_applicable", "unavailable"];
 var hasPercentageOfState = (value) => isRecord(value) && CATEGORY_STATES.includes(value.state) && (value.state !== "scored" || isPercentage(value.percentage));
 var allOf = (...checks) => (value) => checks.every((check24) => check24(value));
 var isReportCheckpoint = shape({
-  checkpoint_id: isText2,
-  legacy_ids: listOf(isText2),
-  name: isText2,
-  role: isText2,
-  status: isText2,
+  checkpoint_id: isText3,
+  legacy_ids: listOf(isText3),
+  name: isText3,
+  role: isText3,
+  status: isText3,
   score: optional(isAmount),
   max_score: optional(isAmount),
   applicable: (value) => typeof value === "boolean",
-  details: optional(isText2),
-  stage: optional(isText2),
-  strength: optional(isText2),
-  fix: optional(shape({ summary: isText2, steps: listOf(shape({ order: isAmount, action: isText2 })) })),
-  verify: optional(shape({ command: optional(isText2) }))
+  details: optional(isText3),
+  stage: optional(isText3),
+  strength: optional(isText3),
+  fix: optional(shape({ summary: isText3, steps: listOf(shape({ order: isAmount, action: isText3 })) })),
+  verify: optional(shape({ command: optional(isText3) }))
 });
-var isGateMessage = shape({ message: shape({ text: isText2 }) });
+var isGateMessage = shape({ message: shape({ text: isText3 }) });
 var isReportShape = shape({
-  id: isText2,
-  domain: isText2,
-  outcome: shape({ status: isText2, reason: optional(isText2) }),
+  id: isText3,
+  domain: isText3,
+  outcome: shape({ status: isText3, reason: optional(isText3) }),
   access_gate: shape({
     checkpoint: optional(isReportCheckpoint),
     blocker: optional(isGateMessage),
     remedy: optional(isGateMessage)
   }),
   categories: listOf(allOf(shape({
-    label: isText2,
+    label: isText3,
     weight: isPercentage,
-    unavailable_reason: optional(isText2),
+    unavailable_reason: optional(isText3),
     checkpoints: listOf(isReportCheckpoint)
   }), hasPercentageOfState)),
-  panels: listOf(shape({ label: isText2, checkpoints: listOf(isReportCheckpoint) })),
+  panels: listOf(shape({ label: isText3, checkpoints: listOf(isReportCheckpoint) })),
   issues: listOf(shape({
-    checkpoint_id: isText2,
-    name: isText2,
-    status: isText2,
-    stage: optional(isText2),
-    strength: optional(isText2),
-    recommendation: optional(isText2),
+    checkpoint_id: isText3,
+    name: isText3,
+    status: isText3,
+    stage: optional(isText3),
+    strength: optional(isText3),
+    recommendation: optional(isText3),
     score_impact: optional(shape({ score_delta: isAmount, exact_score_delta: isAmount }))
   }))
 });
@@ -54777,7 +54828,8 @@ async function main({ env, runEnv, stdout, stderr, delimiter }) {
       scanners: input(env, "scanners"),
       failOn: input(env, "fail-on"),
       outputDir: input(env, "output-dir"),
-      afdocsConfig: input(env, "afdocs-config")
+      afdocsConfig: input(env, "afdocs-config"),
+      acceptFile: input(env, "accept-file")
     }, log);
     const result = await run4(options, runEnv(log));
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, result.summary);

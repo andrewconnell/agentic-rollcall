@@ -27,6 +27,7 @@ describe('the CLI', () => {
     const result = await invoke(['--help']);
     expect(result).toMatchObject({ code: 0, err: '' });
     expect(result.out).toContain('agentic-rollcall scan <url...>');
+    expect(result.out).toContain('--accept-file <path>');
   });
 
   it.each<[string, string[], string]>([
@@ -73,6 +74,19 @@ describe('the CLI', () => {
     expect(seen).toEqual({ urls: ['http://localhost:1/'], afdocsConfig: {
       url: 'https://example.com', pages: expect.any(Array), options: { requestDelay: 500 },
     } });
+  });
+
+  it.each([
+    ['is missing', 'test/no-such.yml', 'cannot read test/no-such.yml: no such file'],
+    ['is not YAML', 'README.md', 'README.md is not valid YAML'],
+    ['has the wrong shape', '.nvmrc', '.nvmrc is not a mapping with an accept list'],
+  ])('exits 2 before any scan when the accept file %s', async (_name, path, message) => {
+    const { adapters, called } = tracked();
+    const result = await invoke(['scan', 'https://a.test/', '--accept-file', path], { adapters });
+
+    expect(result).toMatchObject({ code: 2, out: '', written: [] });
+    expect(result.err).toContain(`agentic-rollcall: accept-file: ${message}`);
+    expect(called).toEqual([]);
   });
 
   it.each([
