@@ -10,7 +10,7 @@ import type { Options } from '../src/inputs.ts';
 import { finish, liveEnv, run, TOOL } from '../src/run.ts';
 import { renderBadge } from '../src/render/badge.ts';
 import { renderJson } from '../src/render/json.ts';
-import { renderFailingPages, renderScorecard } from '../src/render/scorecard.ts';
+import { renderBrief, renderFailingPages, renderScorecard } from '../src/render/scorecard.ts';
 import type { ScannerId, ScannerRun } from '../src/types.ts';
 import { available, availableRun, checkResult, stub, stubEnv, stubs, tracked } from './stubs.ts';
 
@@ -99,7 +99,7 @@ describe('run', () => {
     const written = new Map<string, string>();
     const env = stubEnv({ writeFile: async (path, data) => { written.set(path, data); } });
 
-    const { report, scorecard, files } = await run(OPTIONS, env);
+    const { report, scorecard, brief, files } = await run(OPTIONS, env);
 
     expect(files).toEqual({
       json: join('out', 'report.json'),
@@ -107,14 +107,18 @@ describe('run', () => {
       badge: join('out', 'badge.svg'),
       failingPages: join('out', 'failing-pages.md'),
     });
+    const given = {
+      catalog: loadCatalog(), fullReport: 'Full report: [report.html](report.html)',
+    };
+    expect(brief).toBe(renderBrief(report, given));
     expect(scorecard).toBe(renderScorecard(report, {
+      ...given,
       detail: {
         isitagentready: [{ kind: 'note', text: 'detail of {"from":"isitagentready"}' }],
         isagentready: [{ kind: 'note', text: 'detail of {"from":"isagentready"}' }],
         afdocs: [{ kind: 'note', text: 'detail of {"from":"afdocs"}' }],
       },
       failingPagesCap: 10,
-      rules: loadCatalog().rules,
     }));
     expect(Object.fromEntries(written)).toEqual({
       [files.json]: renderJson(report),
@@ -403,8 +407,8 @@ describe('run: detail', () => {
       ));
 
       expect(written).toHaveLength(4);
-      expect(scorecard).not.toContain('### isagentready detail');
-      expect(scorecard).toContain('### afdocs detail');
+      expect(scorecard).not.toContain('<b>isagentready detail</b>');
+      expect(scorecard).toContain('<b>afdocs detail</b>');
       expect(lines).toContain('isagentready: detail not rendered: odd data');
     },
   );

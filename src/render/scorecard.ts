@@ -1,10 +1,12 @@
-// The markdown a person reads: the scorecard, and every failing page for
-// those the scorecard cuts short. Pure functions, no I/O.
+// The markdown a person reads: the scorecard, its top alone, and every
+// failing page for those the scorecard cuts short. Pure functions, no I/O.
 import { isProblem, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
-import { bySeverity } from '../jobs.ts';
+import { bySeverity, jobsOf, type OpenJob, type Severity } from '../jobs.ts';
 import { SCANNER_IDS } from '../types.ts';
-import type { CatalogRule, Cell, Detail, Headline, Report, Row, ScannerId, Status } from '../types.ts';
+import type {
+  Catalog, Cell, Detail, Headline, Report, Row, ScannerId, Status,
+} from '../types.ts';
 import { detailMarkdown } from './detail.ts';
 import { cell, inline, link, shorten, webUrl } from './markdown.ts';
 
@@ -16,6 +18,10 @@ const SCANNERS: Record<ScannerId, { name: string; site: string }> = {
 
 const DOTS: Record<Status, string> = {
   pass: '🟢', warn: '🟡', fail: '🔴', skip: '⚪', error: '⚫',
+};
+
+const SEVERITY_WORDS: Record<Severity, string> = {
+  high: '🔴 High', medium: '🟡 Medium', low: '⚪ Low',
 };
 
 const LEGEND = 'Each dot is the scanner\'s own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the '
@@ -31,7 +37,15 @@ const ACCEPTED_LEGEND = '☑️ accepted by the site owner (not counted).';
 export const SUMMARY_CAP_BYTES = 1_000_000;
 
 type Scanner = Report['scanners'][number];
-type Rules = ReadonlyArray<Pick<CatalogRule, 'id' | 'description'>>;
+type Rules = Catalog['rules'];
+
+export interface ScorecardOptions {
+  detail: Detail;
+  failingPagesCap: number;
+  catalog: Pick<Catalog, 'jobs' | 'rules'>;
+  fullReport: string;       // where the HTML report is: one line of markdown, already safe
+}
+type BriefOptions = Pick<ScorecardOptions, 'catalog' | 'fullReport'>;
 
 // A row's cells, in the order of the columns.
 function cellsOf(row: Row): Array<[ScannerId, Cell]> {
@@ -88,6 +102,17 @@ function scannerLine(report: Report, scanner: Scanner): string {
 // A heading and its lines, or nothing when there are no lines.
 function block(heading: string, lines: string[]): string[] {
   return lines.length === 0 ? [] : [heading, '', ...lines, ''];
+}
+
+// A section folded away, with how many things are in it, or nothing when
+// it has no lines. GitHub renders the markdown inside only with the blank
+// lines around it.
+function collapsed(title: string, total: number | null, lines: string[]): string[] {
+  if (lines.length === 0) return [];
+  return [
+    `<details><summary><b>${title}${total === null ? '' : ` (${total})`}</b></summary>`,
+    '', lines.join('\n').trimEnd(), '', '</details>', '',
+  ];
 }
 
 // how many of the pages a scanner tested failed, when it tested several
@@ -171,10 +196,22 @@ function problemItem(report: Report, row: Row, verdict: 'fail' | 'warn', rules: 
   ];
 }
 
-// The rules with this verdict that are not accepted, the most severe first.
-function problems(report: Report, verdict: 'fail' | 'warn', rules: Rules): string[] {
-  const rows = report.rows.filter((row) => row.verdict === verdict && row.accepted === undefined);
-  return bySeverity(rows).flatMap((row) => problemItem(report, row, verdict, rules));
+// The failing rules under their jobs, in the order of the jobs table.
+function failures(report: Report, open: OpenJob[], rules: Rules): string[] {
+  const lines = open.flatMap(({ title, rows }) => block(
+    `#### ${inline(title)}`, rows.flatMap((row) => problemItem(report, row, 'fail', rules)),
+  ));
+  return collapsed('Failing rules', open.flatMap(({ rows }) => rows).length, lines);
+}
+
+// The rules that warn and are not accepted, the most severe first.
+function warnings(report: Report, rules: Rules): string[] {
+  const rows = bySeverity(
+    report.rows.filter((row) => row.verdict === 'warn' && row.accepted === undefined),
+  );
+  return collapsed(
+    'Warnings', rows.length, rows.flatMap((row) => problemItem(report, row, 'warn', rules)),
+  );
 }
 
 // What each scanner that fails or warns on an accepted rule says today:
@@ -220,16 +257,15 @@ function acceptedLines(report: Report, { short }: { short: boolean }): string[] 
   return [...entries, ...(entries.length === 0 ? [] : ['']), 'Not needed this run:', ...unused];
 }
 
-function disagreements(rows: Row[]): string[] {
-  const lines = rows
-    .filter((row) => row.flag === 'disagreement')
-    .flatMap((row) => cellsOf(row).map(([id, found], index) => {
-      const title = index === 0 ? cell(row.title) : '';
-      return `| ${title} | ${id} | ${DOTS[found.status]} | ${cell(shorten(found.message))} |`;
-    }));
-  return lines.length === 0
+function disagreements(all: Row[]): string[] {
+  const rows = all.filter((row) => row.flag === 'disagreement');
+  const lines = rows.flatMap((row) => cellsOf(row).map(([id, found], index) => {
+    const title = index === 0 ? cell(row.title) : '';
+    return `| ${title} | ${id} | ${DOTS[found.status]} | ${cell(shorten(found.message))} |`;
+  }));
+  return collapsed('Scanners disagree', rows.length, lines.length === 0
     ? []
-    : ['| Rule | Scanner | Result | Message |', '| --- | --- | --- | --- |', ...lines];
+    : ['| Rule | Scanner | Result | Message |', '| --- | --- | --- | --- |', ...lines]);
 }
 
 function marked(row: Row, found: Cell): boolean {
@@ -295,7 +331,7 @@ function unansweredList({ scanners }: Report, id: ScannerId): string[] {
 function details(report: Report, detail: Detail): string[] {
   return SCANNER_IDS.flatMap((id) => {
     const body = [...unansweredList(report, id), detailMarkdown(detail[id] ?? [])].join('\n').trim();
-    return block(`### ${id} detail`, body === '' ? [] : [body]);
+    return collapsed(`${id} detail`, null, body === '' ? [] : [body]);
   });
 }
 
@@ -303,64 +339,81 @@ function legend(rows: Row[]): string {
   return rows.some((row) => row.accepted !== undefined) ? `${LEGEND} ${ACCEPTED_LEGEND}` : LEGEND;
 }
 
-// The scorecard down to its warnings: what a short version keeps, before
-// the accepted rules.
-function topLines(report: Report, rules: Rules): string[] {
-  const { pass, warn, fail, skip, accepted = 0 } = report.tally;
-  const acceptedCount = accepted > 0 ? ` · ${accepted} ☑️ accepted` : '';
-  return [
-    `## Rollcall for Agent Readiness: ${inline(report.target.primary)}`,
-    '',
-    ...report.scanners.map((scanner) => scannerLine(report, scanner)),
-    '',
-    `${pass} 🟢 pass · ${warn} 🟡 warn · ${fail} 🔴 fail · ${skip} ⚪ skip${acceptedCount}`,
-    '',
-    ...block('### Fix first', problems(report, 'fail', rules)),
-    ...block('### Warnings', problems(report, 'warn', rules)),
+// What fails, where, and in how many pieces of work. Nothing fails also
+// when no scanner judged anything, and that is no good news.
+function headingText(report: Report, open: OpenJob[]): string {
+  const { fail, applicable, accepted = 0 } = report.tally;
+  const target = inline(report.target.primary);
+  if (fail > 0) {
+    return `${count(fail, 'rule')} ${fail === 1 ? 'fails' : 'fail'} on ${target}, in ${count(open.length, 'job')}`;
+  }
+  return `No rule ${applicable + accepted > 0 ? 'fails' : 'was judged'} on ${target}`;
+}
+
+function jobsTable(open: OpenJob[]): string[] {
+  return open.length === 0 ? [] : [
+    '| # | Job | Severity | Rules |', '| --- | --- | --- | --- |',
+    ...open.map(({ title, severity, rows }, index) =>
+      `| ${index + 1} | ${cell(title)} | ${SEVERITY_WORDS[severity]} | ${rows.length} |`),
   ];
 }
 
-export function renderScorecard(
-  report: Report,
-  { detail, failingPagesCap, rules }: {
-    detail: Detail;
-    failingPagesCap: number;
-    rules: Rules;             // the catalog's, for their descriptions
-  },
-): string {
-  const pages = pageLists(report, '####', failingPagesCap);
+/** The part of the scorecard above its collapsed sections. It holds no HTML. */
+export function renderBrief(report: Report, { catalog, fullReport }: BriefOptions): string {
+  const { pass, warn, fail, skip, accepted = 0 } = report.tally;
+  const open = jobsOf(report, catalog.jobs);
   const lines = [
-    ...topLines(report, rules),
-    ...block('### Accepted', acceptedLines(report, { short: false })),
-    ...block('### Scanners disagree', disagreements(report.rows)),
-    ...(report.rows.length === 0 ? [] : block('### All rules', [legend(report.rows), '', ...table(report.rows)])),
-    ...block('### Unmapped checks', table(report.unmapped)),
-    ...(pages.length === 0 ? [] : ['### Pages to fix', '', ...pages]),
+    `## ${headingText(report, open)}`,
+    '',
+    `🔴 ${fail} fail · 🟡 ${warn} warn · 🟢 ${pass} pass · ⚪ ${skip} skipped${accepted > 0 ? ` · ☑️ ${accepted} accepted` : ''}`,
+    '',
+    fullReport,
+    '',
+    ...report.scanners.map((scanner) => scannerLine(report, scanner)),
+    '',
+    ...block('### Fix first', jobsTable(open)),
+  ];
+  return `${lines.join('\n').trimEnd()}\n`;
+}
+
+export function renderScorecard(report: Report, options: ScorecardOptions): string {
+  const { rows, unmapped } = report;
+  const { detail, failingPagesCap, catalog } = options;
+  const pages = new Set(
+    [...rows, ...unmapped].flatMap((row) => badPages(row).map(({ url }) => pageKey(url))),
+  );
+  const lines = [
+    renderBrief(report, options),
+    ...failures(report, jobsOf(report, catalog.jobs), catalog.rules),
+    ...warnings(report, catalog.rules),
+    ...collapsed(
+      'Accepted', rows.filter((row) => row.accepted !== undefined).length,
+      acceptedLines(report, { short: false }),
+    ),
+    ...disagreements(rows),
+    ...collapsed('All rules', rows.length, rows.length === 0 ? [] : [legend(rows), '', ...table(rows)]),
+    ...collapsed('Unmapped checks', unmapped.length, table(unmapped)),
+    ...collapsed('Pages to fix', pages.size, pageLists(report, '####', failingPagesCap)),
     ...details(report, detail),
   ];
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
-// The scorecard for a job summary: whole when it fits, else its top and
-// where the whole one is.
+/**
+ * The scorecard for a job summary: whole when it fits, else its top, the
+ * accepted rules in short and where the whole one is, `path`.
+ */
 export function renderSummary(
-  report: Report,
-  { scorecard, path, rules }: { scorecard: string; path: string; rules: Rules },
+  report: Report, options: ScorecardOptions & { path: string },
 ): string {
+  const scorecard = renderScorecard(report, options);
   if (Buffer.byteLength(scorecard) <= SUMMARY_CAP_BYTES) return scorecard;
-  const note = '\nThis scorecard is shortened, because the full one is too long for a job summary. '
-    + `The full scorecard is in the output file ${inline(path)}.\n`;
-  // the accepted rules come last, and their room is set aside first
-  const accepted = block('### Accepted', acceptedLines(report, { short: true }));
-  const tail = accepted.length === 0 ? '' : `\n\n${accepted.join('\n').trimEnd()}`;
-  let room = SUMMARY_CAP_BYTES - Buffer.byteLength(note) - Buffer.byteLength(tail);
-  const kept: string[] = [];
-  for (const line of topLines(report, rules)) {
-    room -= Buffer.byteLength(line) + 1;
-    if (room < 0) break;
-    kept.push(line);
-  }
-  return `${kept.join('\n').trimEnd()}${tail}\n${note}`;
+  return [
+    renderBrief(report, options),
+    ...block('### Accepted', acceptedLines(report, { short: true })),
+    'This scorecard is shortened, because the full one is too long for a job summary. '
+      + `The full scorecard is in the output file ${inline(options.path)}.\n`,
+  ].join('\n');
 }
 
 export function renderFailingPages(report: Report): string {

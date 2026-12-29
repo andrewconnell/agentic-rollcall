@@ -1,33 +1,77 @@
-## Rollcall for Agent Readiness: https://www.andrewconnell.com/
+## 16 rules fail on https://www.andrewconnell.com/, in 8 jobs
+
+🔴 16 fail · 🟡 10 warn · 🟢 49 pass · ⚪ 31 skipped
+
+Full report: [report.html](report.html)
 
 - [IsItAgentReady](https://isitagentready.com/): Level 4 — Agent-Integrated (first URL; 2 URLs scanned)
 - [IsAgentReady](https://isagentready.com/): C · 74 (site)
 - [afdocs](https://afdocs.dev/): A · 98 (10 pages)
 
-49 🟢 pass · 10 🟡 warn · 16 🔴 fail · 31 ⚪ skip
-
 ### Fix first
+
+| # | Job | Severity | Rules |
+| --- | --- | --- | --- |
+| 1 | Let crawlers and agents in | 🔴 High | 1 |
+| 2 | Correct the server responses and headers | 🟡 Medium | 2 |
+| 3 | Repair the markdown output | 🟡 Medium | 1 |
+| 4 | Fix the page templates | 🟡 Medium | 2 |
+| 5 | Add the pages agents look for | 🟡 Medium | 2 |
+| 6 | Publish the sign-in metadata | 🟡 Medium | 3 |
+| 7 | Publish the agent discovery files | ⚪ Low | 4 |
+| 8 | Offer page actions through WebMCP | ⚪ Low | 1 |
+
+<details><summary><b>Failing rules (16)</b></summary>
+
+#### Let crawlers and agents in
 
 - 🔴 **Failing: robots.txt allows AI crawlers** (high)
   - Goal: AI search crawlers and agents that act for a user may fetch public pages, so no robots.txt rule shuts them out of the whole site.
   - isagentready: Some AI crawlers are disallowed at the root: Amazonbot. Full access: ChatGPT-User, Claude-User, PerplexityBot, Claude-SearchBot, OAI-SearchBot, *, Perplexity-User.
   - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.ai-crawler-directives), [reference](https://www.rfc-editor.org/rfc/rfc9309)
+
+#### Correct the server responses and headers
+
 - 🔴 **Failing: Responses carry Link headers for agents** (medium)
   - Goal: Page responses use the HTTP Link header to name related machine-readable resources, such as an API catalog.
   - isitagentready (1/2 pages): No Link headers found on target page
   - Links: [reference](https://www.rfc-editor.org/rfc/rfc8288), [reference](https://www.rfc-editor.org/rfc/rfc9727)
-- 🔴 **Failing: The home page links to developer documentation** (medium)
-  - Goal: Someone who starts at the front page can reach the developer documentation through a visible link.
-  - isagentready: The home page does not link to developer documentation (/docs, /developers or /api).
-  - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.developer-docs-link)
+- 🔴 **Failing: A Referrer-Policy is set** (medium)
+  - Goal: Responses state what part of a page address is passed on when a client follows a link.
+  - isagentready: Referrer-Policy header is not set.
+  - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.referrer-policy), [reference](https://www.w3.org/TR/referrer-policy/)
+
+#### Repair the markdown output
+
 - 🔴 **Failing: Markdown and HTML say the same thing** (medium)
   - Goal: The markdown version of a page contains the same substantive content as the HTML version.
   - afdocs (1/10 pages): 1 of 10 pages have substantive content differences between markdown and HTML (avg 7% missing)
   - Links: [afdocs](https://agentdocsspec.com/spec/web/observability/#markdown-content-parity), [reference](https://agentdocsspec.com/spec/web/)
+
+#### Fix the page templates
+
 - 🔴 **Failing: Editorial pages state their dates** (medium)
   - Goal: An editorial page gives its publication or modification date in a form a machine can read.
   - isagentready: This editorial page has no valid modification or publication date.
   - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.content-freshness), [reference](https://schema.org/dateModified)
+- 🔴 **Failing: Form fields declare their purpose** (medium)
+  - Goal: Fields for common personal details have an autocomplete attribute that says what belongs in them.
+  - isagentready: 0/1 applicable form inputs have autocomplete attributes (1 missing).
+  - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.form-autocomplete), [reference](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html)
+
+#### Add the pages agents look for
+
+- 🔴 **Failing: The home page links to developer documentation** (medium)
+  - Goal: Someone who starts at the front page can reach the developer documentation through a visible link.
+  - isagentready: The home page does not link to developer documentation (/docs, /developers or /api).
+  - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.developer-docs-link)
+- 🔴 **Failing: An SDK or command-line tool is offered** (medium)
+  - Goal: The site shows how to install an SDK or a command-line tool for its product.
+  - isagentready: No package registry link, install command or SDK or CLI entry was found.
+  - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.sdk-cli)
+
+#### Publish the sign-in metadata
+
 - 🔴 **Failing: OAuth server metadata is published** (medium)
   - Goal: A site with its own OAuth or OpenID Connect server publishes that server's metadata at a well-known address.
   - isitagentready (2/2 pages): No OAuth/OIDC discovery metadata found
@@ -36,18 +80,13 @@
   - Goal: A site with protected resources serves /.well-known/oauth-protected-resource, and the resource value in it matches the address that agents call.
   - isitagentready (2/2 pages): No OAuth Protected Resource Metadata found
   - Links: [reference](https://www.rfc-editor.org/rfc/rfc9728)
-- 🔴 **Failing: Form fields declare their purpose** (medium)
-  - Goal: Fields for common personal details have an autocomplete attribute that says what belongs in them.
-  - isagentready: 0/1 applicable form inputs have autocomplete attributes (1 missing).
-  - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.form-autocomplete), [reference](https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html)
-- 🔴 **Failing: An SDK or command-line tool is offered** (medium)
-  - Goal: The site shows how to install an SDK or a command-line tool for its product.
-  - isagentready: No package registry link, install command or SDK or CLI entry was found.
-  - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.sdk-cli)
-- 🔴 **Failing: A Referrer-Policy is set** (medium)
-  - Goal: Responses state what part of a page address is passed on when a client follows a link.
-  - isagentready: Referrer-Policy header is not set.
-  - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.referrer-policy), [reference](https://www.w3.org/TR/referrer-policy/)
+- 🔴 **Failing: auth.md explains agent registration** (low)
+  - Goal: The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.
+  - isitagentready (2/2 pages): auth.md exists but agent_auth metadata was not found
+  - Links: [reference](https://workos.com/auth-md)
+
+#### Publish the agent discovery files
+
 - 🔴 **Failing: Agent Skills are listed in an index** (low)
   - Goal: The site lists the skills it offers to agents in /.well-known/agent-skills/index.json.
   - isitagentready (2/2 pages): Agent Skills index not found
@@ -58,10 +97,6 @@
   - isitagentready (2/2 pages): A2A Agent Card not found
   - isagentready: No A2A Agent Card found at /.well-known/agent-card.json or /.well-known/agent.json.
   - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.a2a-agent-card), [reference](https://a2a-protocol.org/latest/specification/)
-- 🔴 **Failing: auth.md explains agent registration** (low)
-  - Goal: The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.
-  - isitagentready (2/2 pages): auth.md exists but agent_auth metadata was not found
-  - Links: [reference](https://workos.com/auth-md)
 - 🔴 **Failing: Agents can search the site** (low)
   - Goal: One request to /.well-known/search returns results from the whole site.
   - isitagentready (2/2 pages): No Search for Agents endpoint found
@@ -70,13 +105,18 @@
   - Goal: The site tells personal agents how to deal with it in /.well-known/poppy.json, as the Personal Agent Protocol defines.
   - isitagentready (2/2 pages): Personal Agent Protocol manifest not found
   - Links: [reference](https://personalagentprotocol.org/docs/1.0/spec)
+
+#### Offer page actions through WebMCP
+
 - 🔴 **Failing: The page offers WebMCP tools** (low)
   - Goal: The page exposes its main actions to browser agents as WebMCP tools, through form attributes or a script.
   - isitagentready (2/2 pages): No WebMCP tools detected on page load
   - isagentready: No WebMCP signals found.
   - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.webmcp-declarative), [reference](https://webmachinelearning.github.io/webmcp/)
 
-### Warnings
+</details>
+
+<details><summary><b>Warnings (10)</b></summary>
 
 - 🟡 **Warning: HTML pages hold a readable amount of text** (medium)
   - Goal: The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.
@@ -118,7 +158,9 @@
   - isagentready: Checked MCP discovery document at https://www.andrewconnell.com/.well-known/mcp/server-card.json. Issues: missing auth metadata.
   - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.mcp-server-card)
 
-### All rules
+</details>
+
+<details><summary><b>All rules (106)</b></summary>
 
 Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. (n/m pages) means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. † means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.
 
@@ -231,7 +273,9 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 |  | An ai.txt policy is published |  | ⚪ |  |
 |  | Bots the site runs can be verified | ⚪ |  |  |
 
-### Pages to fix
+</details>
+
+<details><summary><b>Pages to fix (9)</b></summary>
 
 #### Responses carry Link headers for agents
 
@@ -298,7 +342,9 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 - 🔴 [https://www.andrewconnell.com/](https://www.andrewconnell.com/) (isitagentready)
 - 🔴 [https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/](https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/) (isitagentready)
 
-### isitagentready detail
+</details>
+
+<details><summary><b>isitagentready detail</b></summary>
 
 #### To reach Level 5: Agent-Native
 
@@ -308,7 +354,9 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 | a2aAgentCard | (requirement text removed from fixture) | [spec](https://a2a-protocol.org/latest/specification/), [spec](https://a2a-protocol.org/latest/topics/agent-discovery/), [skill](https://isitagentready.com/.well-known/agent-skills/a2a-agent-card/SKILL.md) |
 | agentSkills | (requirement text removed from fixture) | [spec](https://github.com/cloudflare/agent-skills-discovery-rfc), [spec](https://agentskills.io/), [skill](https://isitagentready.com/.well-known/agent-skills/agent-skills/SKILL.md) |
 
-### isagentready detail
+</details>
+
+<details><summary><b>isagentready detail</b></summary>
 
 #### Score by category
 
@@ -320,7 +368,9 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 | Content &amp; Semantics | 220/240 |
 | AI Search Signals | 32/32 |
 
-### afdocs detail
+</details>
+
+<details><summary><b>afdocs detail</b></summary>
 
 #### Score by section
 
@@ -333,3 +383,5 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 
 - **warning:** 3 generated pages show several symptoms of the same flattening problem. https://www.andrewconnell.com/articles/better-agent-instructions-pto-agent-prompting/: inconsistent (18% of the HTML content is missing from the markdown); unnavigable (5 of 9 links are relative). https://www.andrewconnell.com/articles/microsoft-365-copilot-spfx-copilot-ux-01-what-spfx-does-for-you/: inconsistent (8% of the HTML content is missing from the markdown); unnavigable (6 of 16 links are relative). https://www.andrewconnell.com/articles/agent-instructions-simplified-technical-english-asd-ste100/: inconsistent (16% of the HTML content is missing from the markdown); unnavigable (3 of 7 links are relative). Each check flags one symptom, but the cause is shared: the markdown variant is a second rendering pipeline, and it needs the same QA the HTML pipeline gets.
   - What to do: Treat these as one pipeline problem rather than separate findings. Review the generator that produces the agent-facing representation of the affected pages for how it dumps widget data, whether it inherits UI pagination or a default filter, and how it writes links, then re-run embedded-data-serialization, single-fetch-completeness, markdown-content-parity, and markdown-link-portability together on those pages.
+
+</details>

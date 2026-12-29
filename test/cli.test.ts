@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cli, liveIo, type CliIo } from '../src/cli.ts';
 import type { RunEnv } from '../src/run.ts';
@@ -10,12 +11,13 @@ async function invoke(argv: string[], over: Partial<RunEnv> = {}) {
   let out = '';
   let err = '';
   const written: string[] = [];
+  const contents = new Map<string, string>();
   const io: CliIo = {
     stdout: (text) => { out += text; },
     stderr: (text) => { err += text; },
-    runEnv: (log) => stubEnv({ writeFile: async (path) => { written.push(path); }, ...over }, log),
+    runEnv: (log) => stubEnv({ writeFile: async (path, data) => { written.push(path); contents.set(path, data); }, ...over }, log),
   };
-  return { code: await cli(argv, io), out, err, written };
+  return { code: await cli(argv, io), out, err, written, contents };
 }
 
 describe('the CLI', () => {
@@ -28,6 +30,7 @@ describe('the CLI', () => {
     expect(result).toMatchObject({ code: 0, err: '' });
     expect(result.out).toContain('agentic-rollcall scan <url...>');
     expect(result.out).toContain('--accept-file <path>');
+    expect(result.out).toContain('do not print the summary');
   });
 
   it.each<[string, string[], string]>([
@@ -44,16 +47,18 @@ describe('the CLI', () => {
     expect(result.err).toContain('Usage:');
   });
 
-  it('scans, prints the scorecard and writes the files', async () => {
+  it('scans, prints the top of the scorecard and where the files are', async () => {
     const result = await invoke(['scan', 'https://a.test/', 'https://a.test/b', '--output-dir', 'out']);
     expect(result.code).toBe(0);
-    expect(result.out).toMatch(/^## Rollcall for Agent Readiness: /);
+    expect(result.out).toMatch(/^## No rule fails on https:\/\/a\.test\/\n/);
+    expect(result.out).not.toContain('<details>');
+    expect(result.out.endsWith('\n\nFiles: out\n')).toBe(true);
     expect(result.err).toContain('isitagentready: sending 2 URLs to isitagentready.com\n');
     expect(result.written).toHaveLength(4);
     expect(result.written[0]).toMatch(/^out/);
   });
 
-  it('passes the other flags on, and --quiet prints no scorecard', async () => {
+  it('passes the other flags on, and --quiet prints no summary', async () => {
     let seen: unknown;
     const adapters = stubs({
       afdocs: stub('afdocs', async (input) => {
@@ -135,7 +140,7 @@ describe('the CLI in a workflow step', () => {
     for (const { out, err } of [logged, usage, failed]) expect(out + err).not.toContain('##[');
   });
 
-  it('prints a scorecard with no such command, wherever a scanner or a URL puts one', async () => {
+  it('prints and writes no such command, wherever a scanner or a URL puts one', async () => {
     const link = `https://b.test/${COMMAND}`;
     const urls = [`https://a.test/${COMMAND}`];
     const adapters = stubs({
@@ -155,11 +160,13 @@ describe('the CLI in a workflow step', () => {
       }),
     });
     adapters.afdocs.detail = () => [];
-    const { out } = await invoke(['scan', ...urls], { adapters });
+    const { out, contents } = await invoke(['scan', ...urls, '--output-dir', COMMAND], { adapters });
+    const scorecard = contents.get(join(COMMAND, 'scorecard.md'))!;
 
-    expect(out).toContain('##\\[set-output name=x;\\]y');
-    expect(out).toContain('](https://b.test/##%5Bset-output%20name=x;]y)');
-    expect(out).not.toContain('##[');
+    expect(out).toContain('unavailable: ##\\[set-output name=x;\\]y');
+    expect(out).toContain('\nFiles: ##\\[set-output name=x;\\]y\n');
+    expect(scorecard).toContain('](https://b.test/##%5Bset-output%20name=x;]y)');
+    expect(out + scorecard).not.toContain('##[');
   });
 });
 

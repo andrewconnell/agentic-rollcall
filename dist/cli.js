@@ -35051,89 +35051,89 @@ function isHttpsUrl(value) {
 }
 function checkProblems(checks) {
   if (!isObject2(checks)) return ["checks must be an object"];
-  const problems2 = [];
+  const problems = [];
   let count2 = 0;
   for (const [scanner, ids] of Object.entries(checks)) {
     if (!SCANNER_IDS.includes(scanner)) {
-      problems2.push(`checks has unknown scanner '${scanner}'`);
+      problems.push(`checks has unknown scanner '${scanner}'`);
     } else if (!isTextList(ids)) {
-      problems2.push(`checks.${scanner} must be a list of check ids`);
+      problems.push(`checks.${scanner} must be a list of check ids`);
     } else {
       count2 += ids.length;
     }
   }
-  if (problems2.length === 0 && count2 === 0) problems2.push("checks has no check ids");
-  return problems2;
+  if (problems.length === 0 && count2 === 0) problems.push("checks has no check ids");
+  return problems;
 }
 function readJobs(jobs) {
   if (!Array.isArray(jobs)) return { known: null, problems: ["jobs must be a list"] };
-  const problems2 = [];
+  const problems = [];
   const known = /* @__PURE__ */ new Set();
   let readable = true;
   for (const [index2, job] of jobs.entries()) {
     if (!isObject2(job)) {
-      problems2.push(`jobs[${index2}] must be an object`);
+      problems.push(`jobs[${index2}] must be an object`);
       readable = false;
       continue;
     }
     const { id, title } = job;
     if (!isText(id) || !ID.test(id)) {
-      problems2.push(`jobs[${index2}]: id must be lower-case words joined by hyphens`);
+      problems.push(`jobs[${index2}]: id must be lower-case words joined by hyphens`);
       readable = false;
     } else {
-      if (known.has(id)) problems2.push(`job '${id}': id is used by more than one job`);
+      if (known.has(id)) problems.push(`job '${id}': id is used by more than one job`);
       known.add(id);
     }
-    if (!isText(title)) problems2.push(`jobs[${index2}]: title must be a non-empty string`);
+    if (!isText(title)) problems.push(`jobs[${index2}]: title must be a non-empty string`);
   }
-  return { known: readable ? known : null, problems: problems2 };
+  return { known: readable ? known : null, problems };
 }
 function ruleProblems(rule, categories, jobs) {
-  const problems2 = [];
-  if (!isText(rule.title)) problems2.push("title must be a non-empty string");
-  if (!isText(rule.description)) problems2.push("description must be a non-empty string");
+  const problems = [];
+  if (!isText(rule.title)) problems.push("title must be a non-empty string");
+  if (!isText(rule.description)) problems.push("description must be a non-empty string");
   if (!categories.includes(rule.category)) {
-    problems2.push("category must be one of categories");
+    problems.push("category must be one of categories");
   }
   if (jobs !== null && !jobs.has(rule.job)) {
-    problems2.push("job must be one of jobs");
+    problems.push("job must be one of jobs");
   }
   if (!SEVERITIES.includes(rule.severity)) {
-    problems2.push(`severity must be one of ${SEVERITIES.join(", ")}`);
+    problems.push(`severity must be one of ${SEVERITIES.join(", ")}`);
   }
   if (!SCOPES.includes(rule.scope)) {
-    problems2.push(`scope must be one of ${SCOPES.join(", ")}`);
+    problems.push(`scope must be one of ${SCOPES.join(", ")}`);
   }
   if (!isTextList(rule.references) || !rule.references.every(isHttpsUrl)) {
-    problems2.push("references must be a list of https URLs");
+    problems.push("references must be a list of https URLs");
   }
-  return [...problems2, ...checkProblems(rule.checks)];
+  return [...problems, ...checkProblems(rule.checks)];
 }
 function parseCatalog(data) {
   if (!isObject2(data)) throw new Error("catalog must be an object");
-  const problems2 = [];
-  if (!Number.isInteger(data.version)) problems2.push("version must be an integer");
+  const problems = [];
+  if (!Number.isInteger(data.version)) problems.push("version must be an integer");
   const categories = isTextList(data.categories) ? data.categories : [];
-  if (!isTextList(data.categories)) problems2.push("categories must be a list of names");
+  if (!isTextList(data.categories)) problems.push("categories must be a list of names");
   const jobs = readJobs(data.jobs);
-  problems2.push(...jobs.problems);
-  if (!Array.isArray(data.rules)) problems2.push("rules must be a list");
+  problems.push(...jobs.problems);
+  if (!Array.isArray(data.rules)) problems.push("rules must be a list");
   const ids = /* @__PURE__ */ new Set();
   const owners = /* @__PURE__ */ new Map();
   const entries = Array.isArray(data.rules) ? data.rules : [];
   for (const [index2, rule] of entries.entries()) {
     if (!isObject2(rule)) {
-      problems2.push(`rules[${index2}] must be an object`);
+      problems.push(`rules[${index2}] must be an object`);
       continue;
     }
     const { id, checks } = rule;
     if (!isText(id) || !ID.test(id)) {
-      problems2.push(`rules[${index2}]: id must be lower-case words joined by hyphens`);
+      problems.push(`rules[${index2}]: id must be lower-case words joined by hyphens`);
       continue;
     }
-    if (ids.has(id)) problems2.push(`rule '${id}': id is used by more than one rule`);
+    if (ids.has(id)) problems.push(`rule '${id}': id is used by more than one rule`);
     ids.add(id);
-    problems2.push(...ruleProblems(rule, categories, jobs.known).map((p) => `rule '${id}': ${p}`));
+    problems.push(...ruleProblems(rule, categories, jobs.known).map((p) => `rule '${id}': ${p}`));
     for (const scanner of SCANNER_IDS) {
       const mapped = isObject2(checks) ? checks[scanner] : void 0;
       for (const checkId of isTextList(mapped) ? mapped : []) {
@@ -35142,7 +35142,7 @@ function parseCatalog(data) {
         if (owner === void 0) {
           owners.set(key, id);
         } else {
-          problems2.push(`${scanner} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
+          problems.push(`${scanner} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
         }
       }
     }
@@ -35150,10 +35150,10 @@ function parseCatalog(data) {
   if (jobs.problems.length === 0 && Array.isArray(data.rules) && entries.every(isObject2)) {
     const named = new Set(entries.map((rule) => rule.job));
     for (const id of jobs.known) {
-      if (!named.has(id)) problems2.push(`job '${id}': no rule names it`);
+      if (!named.has(id)) problems.push(`job '${id}': no rule names it`);
     }
   }
-  if (problems2.length > 0) throw new Error(problems2.join("\n"));
+  if (problems.length > 0) throw new Error(problems.join("\n"));
   return data;
 }
 function loadCatalog() {
@@ -35587,6 +35587,30 @@ function logLine(text5) {
   return neutralise(text5.replace(/[\r\n]+/g, " "));
 }
 
+// src/render/markdown.ts
+var ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
+var MESSAGE_CAP = 1e3;
+function shorten(text5) {
+  if (text5.length <= MESSAGE_CAP) return text5;
+  return `${text5.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
+}
+function inline(text5) {
+  return text5.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found) => ENTITIES[found]);
+}
+function cell(text5) {
+  return inline(text5).replaceAll("|", "\\|");
+}
+function webUrl(url) {
+  const parsed = URL.parse(url);
+  if (parsed?.protocol !== "https:" && parsed?.protocol !== "http:") return null;
+  return parsed.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found) => `%${found.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+function link(text5, url) {
+  const href = webUrl(url);
+  if (href === null) return inline(text5);
+  return `[${cell(text5)}](${href})`;
+}
+
 // src/run.ts
 import { readFileSync as readFileSync2 } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -35711,7 +35735,7 @@ function validateUrl(value, field) {
 }
 function validateRunnerOptions(options) {
   const errors = [];
-  const warnings = [];
+  const warnings2 = [];
   const pushError = (issue) => {
     if (issue)
       errors.push(issue);
@@ -35836,7 +35860,7 @@ function validateRunnerOptions(options) {
   return {
     valid: errors.length === 0,
     errors,
-    warnings
+    warnings: warnings2
   };
 }
 
@@ -44752,7 +44776,7 @@ function promisesMarkdownUrl(url) {
     return false;
   }
 }
-function shorten(text5) {
+function shorten2(text5) {
   const flat = text5.replace(/\s+/g, " ").trim();
   return flat.length > MAX_TEXT ? `${flat.slice(0, MAX_TEXT - 1)}\u2026` : flat;
 }
@@ -44828,7 +44852,7 @@ function describe(rawUrl, text5, baseUrl) {
   const linkClass = classifyLink(url);
   const link3 = {
     url,
-    text: shorten(text5),
+    text: shorten2(text5),
     class: linkClass,
     unresolvable: false,
     crossOrigin: false,
@@ -45853,14 +45877,14 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
   }
   return result;
 }
-function warnOnNarrowPathPrefix(warnings, source, prefixPath, matchingUrls, examinedUrls) {
+function warnOnNarrowPathPrefix(warnings2, source, prefixPath, matchingUrls, examinedUrls) {
   if (prefixPath && examinedUrls > 0 && matchingUrls / examinedUrls < 0.01) {
-    warnings.push(`${source} path prefix "${prefixPath}" matched ${matchingUrls} of ${examinedUrls} examined same-site URLs (less than 1%); consider a broader base URL.`);
+    warnings2.push(`${source} path prefix "${prefixPath}" matched ${matchingUrls} of ${examinedUrls} examined same-site URLs (less than 1%); consider a broader base URL.`);
   }
 }
-async function fetchSitemap(ctx, sitemapUrl, warnings, budget) {
+async function fetchSitemap(ctx, sitemapUrl, warnings2, budget) {
   if (isGzipped(sitemapUrl)) {
-    warnings.push(`Skipped gzipped sitemap (not supported): ${sitemapUrl}`);
+    warnings2.push(`Skipped gzipped sitemap (not supported): ${sitemapUrl}`);
     return { urls: [], sitemapIndexUrls: [] };
   }
   try {
@@ -45881,7 +45905,7 @@ async function fetchSitemap(ctx, sitemapUrl, warnings, budget) {
     return { urls: [], sitemapIndexUrls: [] };
   }
 }
-async function getUrlsFromSitemap(ctx, warnings, opts = {}) {
+async function getUrlsFromSitemap(ctx, warnings2, opts = {}) {
   const { maxUrls = MAX_SITEMAP_URLS, originOverride, pathFilterBase, skipRefinement, deferRefinement } = opts;
   const sitemapUrls = opts.sitemapUrls ?? await discoverSitemapUrls(ctx, originOverride);
   const urls = [];
@@ -45895,12 +45919,12 @@ async function getUrlsFromSitemap(ctx, warnings, opts = {}) {
     if (!isGzipped(sitemapUrl)) {
       const limit = budget.fetches >= MAX_SITEMAP_FETCHES ? `fetch limit (${MAX_SITEMAP_FETCHES} documents)` : budget.bytes >= MAX_SITEMAP_BYTES ? `body byte limit (${MAX_SITEMAP_BYTES} bytes)` : null;
       if (limit) {
-        warnings.push(`Sitemap ${limit} reached; discovery results are partial.`);
+        warnings2.push(`Sitemap ${limit} reached; discovery results are partial.`);
         return null;
       }
       budget.fetches++;
     }
-    return fetchSitemap(ctx, sitemapUrl, warnings, budget);
+    return fetchSitemap(ctx, sitemapUrl, warnings2, budget);
   }
   const seen = /* @__PURE__ */ new Set();
   function shouldInclude(url) {
@@ -45955,7 +45979,7 @@ async function getUrlsFromSitemap(ctx, warnings, opts = {}) {
       }
     }
   }
-  warnOnNarrowPathPrefix(warnings, "Sitemap", prefixPath, matchingUrls, examinedUrls);
+  warnOnNarrowPathPrefix(warnings2, "Sitemap", prefixPath, matchingUrls, examinedUrls);
   if (skipRefinement || deferRefinement)
     return urls;
   const localeFiltered = filterLocalizedUrls(urls, ctx.options.preferredLocale ?? extractLocaleFromUrl(ctx.baseUrl));
@@ -46044,7 +46068,7 @@ function pathFilterBases(ctx) {
   return secondary === primary ? [primary] : [primary, secondary];
 }
 async function getPageUrls(ctx) {
-  const warnings = [];
+  const warnings2 = [];
   const sources = [];
   const locale = ctx.options.preferredLocale ?? extractLocaleFromUrl(ctx.baseUrl);
   const version2 = ctx.options.preferredVersion ?? extractVersionFromUrl(ctx.baseUrl);
@@ -46056,7 +46080,7 @@ async function getPageUrls(ctx) {
   }
   function scopeLlmsTxtUrls(urls) {
     const scoped = urls.filter((url) => filterPaths.some((p) => matchesPathPrefix(url, p)));
-    warnOnNarrowPathPrefix(warnings, "llms.txt", filterPaths[0], scoped.length, urls.length);
+    warnOnNarrowPathPrefix(warnings2, "llms.txt", filterPaths[0], scoped.length, urls.length);
     return scoped;
   }
   function filterOriginalMdUrls(map, keep) {
@@ -46082,9 +46106,9 @@ async function getPageUrls(ctx) {
     sources.push("llms-txt");
     const filteredOriginals = filterOriginalMdUrls(originalMdUrls, llmsTxtUrls);
     if (llmsTxtUrls.length >= ctx.options.maxLinksToTest) {
-      return { urls: llmsTxtUrls, warnings, sources, originalMdUrls: filteredOriginals };
+      return { urls: llmsTxtUrls, warnings: warnings2, sources, originalMdUrls: filteredOriginals };
     }
-    const sitemapUrls2 = await getUrlsFromSitemap(ctx, warnings, {
+    const sitemapUrls2 = await getUrlsFromSitemap(ctx, warnings2, {
       pathFilterBase: filterBases,
       deferRefinement: true
     });
@@ -46096,20 +46120,20 @@ async function getPageUrls(ctx) {
       const merged = refined.filter((url) => fromLlmsTxt.has(url) || sitemapAdditions++ < MAX_SITEMAP_URLS);
       return {
         urls: merged,
-        warnings,
+        warnings: warnings2,
         sources,
         originalMdUrls: filterOriginalMdUrls(originalMdUrls, merged)
       };
     }
-    return { urls: llmsTxtUrls, warnings, sources, originalMdUrls: filteredOriginals };
+    return { urls: llmsTxtUrls, warnings: warnings2, sources, originalMdUrls: filteredOriginals };
   }
-  const sitemapUrls = await getUrlsFromSitemap(ctx, warnings, { pathFilterBase: filterBases });
+  const sitemapUrls = await getUrlsFromSitemap(ctx, warnings2, { pathFilterBase: filterBases });
   if (sitemapUrls.length > 0) {
     sources.push("sitemap");
-    return { urls: sitemapUrls, warnings, sources };
+    return { urls: sitemapUrls, warnings: warnings2, sources };
   }
   sources.push("fallback");
-  return { urls: [ctx.baseUrl], warnings, sources };
+  return { urls: [ctx.baseUrl], warnings: warnings2, sources };
 }
 async function discoverAndSamplePages(ctx) {
   if (ctx._sampledPages)
@@ -46181,13 +46205,13 @@ async function discoverAndSamplePages(ctx) {
     }
   }
   const { urls, skipped, verified } = await takeExistingPages(ctx, ordered, max, discovery.originalMdUrls);
-  const warnings = [...discovery.warnings];
+  const warnings2 = [...discovery.warnings];
   if (skipped.length > 0) {
     let warning = `Skipped ${skipped.length} llms.txt .md link(s) with no HTML page (markdown-only files such as ${skipped[0]})`;
     if (skipped.length >= 3 && skipped.length * 2 >= verified) {
       warning += "; if the site serves real filenames, set --url-path-pattern";
     }
-    warnings.push(warning);
+    warnings2.push(warning);
   }
   if (urls.length === 0)
     urls.push(ctx.baseUrl);
@@ -46206,7 +46230,7 @@ async function discoverAndSamplePages(ctx) {
     urls,
     totalPages,
     sampled,
-    warnings,
+    warnings: warnings2,
     sources: discovery.sources,
     originalMdUrls
   };
@@ -46687,7 +46711,7 @@ function searchHtmlContent(content3) {
 async function check(ctx) {
   const id = "llms-txt-directive-html";
   const category = "content-discoverability";
-  const { urls: pageUrls, totalPages, sampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -46744,7 +46768,7 @@ async function check(ctx) {
         sampled,
         fetchErrors,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -46782,7 +46806,7 @@ async function check(ctx) {
       buriedCount: buried.length,
       fetchErrors,
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -46856,7 +46880,7 @@ async function fetchMarkdown(ctx, pageUrl) {
 async function check2(ctx) {
   const id = "llms-txt-directive-md";
   const category = "content-discoverability";
-  const { urls: pageUrls, totalPages, sampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -46898,7 +46922,7 @@ async function check2(ctx) {
         sampled,
         fetchErrors,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -46936,7 +46960,7 @@ async function check2(ctx) {
       buriedCount: buried.length,
       fetchErrors,
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -46994,7 +47018,7 @@ function orderCandidates(candidates, preference) {
 async function check3(ctx) {
   const id = "markdown-url-support";
   const category = "markdown-availability";
-  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings, originalMdUrls } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings: warnings2, originalMdUrls } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   let mdFormPreference = null;
@@ -47091,7 +47115,7 @@ async function check3(ctx) {
     fetchErrors,
     rateLimited,
     pageResults: results,
-    discoveryWarnings: warnings
+    discoveryWarnings: warnings2
   };
   if (supportRate >= 90) {
     return {
@@ -47144,7 +47168,7 @@ function isSoft404Body(body) {
 async function check4(ctx) {
   const id = "content-negotiation";
   const category = "markdown-availability";
-  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -47239,7 +47263,7 @@ async function check4(ctx) {
     fetchErrors,
     rateLimited,
     pageResults: results,
-    discoveryWarnings: warnings
+    discoveryWarnings: warnings2
   };
   if (negotiationRate >= 90) {
     return {
@@ -47296,7 +47320,7 @@ function worstStatus(statuses) {
 async function check5(ctx) {
   const id = "rendering-strategy";
   const category = "page-size";
-  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -47359,7 +47383,7 @@ async function check5(ctx) {
         sampled: wasSampled,
         fetchErrors,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -47398,7 +47422,7 @@ async function check5(ctx) {
       spaShells: spaShells.length,
       fetchErrors,
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -47723,7 +47747,7 @@ async function check7(ctx) {
   const id = "page-size-html";
   const category = "page-size";
   const { pass: passThreshold, fail: failThreshold } = ctx.options.thresholds;
-  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -47773,7 +47797,7 @@ async function check7(ctx) {
         fetchErrors,
         rateLimited,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -47817,7 +47841,7 @@ async function check7(ctx) {
       rateLimited,
       thresholds: { pass: passThreshold, fail: failThreshold },
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -47878,7 +47902,7 @@ async function check8(ctx) {
   const id = "page-size-transfer";
   const category = "page-size";
   const { pass: passThreshold, fail: failThreshold } = ctx.options.transferThresholds;
-  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const knownContentSizes = priorContentSizes(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
@@ -47927,7 +47951,7 @@ async function check8(ctx) {
         fetchErrors,
         rateLimited,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -47979,7 +48003,7 @@ async function check8(ctx) {
       rateLimited,
       thresholds: { pass: passThreshold, fail: failThreshold },
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -48111,7 +48135,7 @@ function worstStatus5(statuses) {
 async function check9(ctx) {
   const id = "content-start-position";
   const category = "page-size";
-  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -48157,7 +48181,7 @@ async function check9(ctx) {
         sampled: wasSampled,
         fetchErrors,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -48194,7 +48218,7 @@ async function check9(ctx) {
       failBucket,
       fetchErrors,
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -48280,7 +48304,7 @@ function safeDecode(value) {
 function parseCount(raw) {
   return Number(raw.replace(/,/g, ""));
 }
-function shorten2(text5) {
+function shorten3(text5) {
   const flat = text5.replace(/\s+/g, " ").trim();
   return flat.length > MAX_SIGNAL_TEXT ? `${flat.slice(0, MAX_SIGNAL_TEXT - 1)}\u2026` : flat;
 }
@@ -48405,7 +48429,7 @@ function detectPagination(content3, options) {
     if (explicitNext && onThisSite) {
       signals.push({
         type: "next-link",
-        text: shorten2(link3.text),
+        text: shorten3(link3.text),
         url: link3.url,
         offset: link3.offset
       });
@@ -48415,7 +48439,7 @@ function detectPagination(content3, options) {
     if (genericNext && onThisSite && resolved !== null && (pagedShape || sameDocumentDifferentQuery(resolved, ...bases))) {
       signals.push({
         type: "next-link",
-        text: shorten2(link3.text),
+        text: shorten3(link3.text),
         url: link3.url,
         offset: link3.offset
       });
@@ -48425,7 +48449,7 @@ function detectPagination(content3, options) {
     if (pagedShape && onThisSite && pointsToLaterWindow(link3.url)) {
       signals.push({
         type: "pagination-param",
-        text: shorten2(link3.text || link3.url),
+        text: shorten3(link3.text || link3.url),
         url: link3.url,
         offset: link3.offset
       });
@@ -48439,7 +48463,7 @@ function detectPagination(content3, options) {
     const offset = pathMatch.index + pathMatch[0].indexOf(pathMatch[1]);
     if (!pointsToLaterWindow(url))
       continue;
-    signals.push({ type: "pagination-param", text: shorten2(url), url, offset });
+    signals.push({ type: "pagination-param", text: shorten3(url), url, offset });
     addCandidate(url, offset);
   }
   const phraseSpans = [];
@@ -48459,7 +48483,7 @@ function detectPagination(content3, options) {
         if (!NOTE_LEAD.test(block2.text.slice(0, match.index)))
           continue;
         phraseSpans.push([start, end]);
-        signals.push({ type: "n-of-m", text: shorten2(match[0]), offset: start });
+        signals.push({ type: "n-of-m", text: shorten3(match[0]), offset: start });
       }
     }
   }
@@ -49080,7 +49104,7 @@ async function analyzePage(ctx, url) {
 async function check11(ctx) {
   const id = "tabbed-content-serialization";
   const category = "content-structure";
-  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -49115,7 +49139,7 @@ async function check11(ctx) {
         sampled: wasSampled,
         fetchErrors,
         tabbedPages: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -49151,7 +49175,7 @@ async function check11(ctx) {
       totalGroupsFound,
       fetchErrors,
       tabbedPages: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -50194,7 +50218,7 @@ async function check15(ctx) {
   const category = "content-structure";
   const thresholds = bulkThresholds(ctx);
   const { pass: passThreshold, fail: failThreshold } = ctx.options.thresholds;
-  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled: wasSampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -50241,7 +50265,7 @@ async function check15(ctx) {
         rateLimited,
         thresholds: detailThresholds,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -50291,7 +50315,7 @@ async function check15(ctx) {
       sizeBucketSource,
       thresholds: detailThresholds,
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -50313,7 +50337,7 @@ function makeBadUrl(pageUrl) {
 async function check16(ctx) {
   const id = "http-status-codes";
   const category = "url-stability";
-  const { urls: pageUrls, totalPages, sampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -50387,7 +50411,7 @@ async function check16(ctx) {
         sampled,
         fetchErrors,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -50421,7 +50445,7 @@ async function check16(ctx) {
       indeterminateCount: indeterminate.length,
       fetchErrors,
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -50439,7 +50463,7 @@ var CODE_BLOCK_RE = /<(pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi;
 async function check17(ctx) {
   const id = "redirect-behavior";
   const category = "url-stability";
-  const { urls: pageUrls, totalPages, sampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -50497,7 +50521,7 @@ async function check17(ctx) {
         sampled,
         fetchErrors,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -50546,7 +50570,7 @@ async function check17(ctx) {
       jsRedirectCount: jsRedirects.length,
       fetchErrors,
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -50678,12 +50702,12 @@ function filterToUnprefixedLocale(urls, position2) {
   return urls.filter((url) => !hasLocaleCodeAt(url, position2));
 }
 var MAX_COVERAGE_SITEMAP_URLS = 5e4;
-async function fetchDocsSitemap(ctx, warnings) {
+async function fetchDocsSitemap(ctx, warnings2) {
   const baseUrlPath = new URL(ctx.baseUrl).pathname.replace(/\/$/, "");
   if (!baseUrlPath || baseUrlPath === "/")
     return [];
   const docsSitemapUrl = `${ctx.origin}${baseUrlPath}/sitemap.xml`;
-  return getUrlsFromSitemap(ctx, warnings, {
+  return getUrlsFromSitemap(ctx, warnings2, {
     sitemapUrls: [docsSitemapUrl],
     maxUrls: MAX_COVERAGE_SITEMAP_URLS,
     originOverride: ctx.effectiveOrigin ?? ctx.origin,
@@ -51524,7 +51548,7 @@ async function check20(ctx) {
   for (const file of discovered) {
     urlsToCheck.push(file.url);
   }
-  const { urls: pageUrls, totalPages, sampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   for (const url of pageUrls) {
     if (!urlsToCheck.includes(url)) {
       urlsToCheck.push(url);
@@ -51589,7 +51613,7 @@ async function check20(ctx) {
         testedEndpoints: results.length,
         fetchErrors,
         endpointResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -51620,7 +51644,7 @@ async function check20(ctx) {
       failBucket,
       fetchErrors,
       endpointResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -51672,7 +51696,7 @@ function detectLoginForm(body) {
 async function check21(ctx) {
   const id = "auth-gate-detection";
   const category = "authentication";
-  const { urls: pageUrls, totalPages, sampled, warnings } = await discoverAndSamplePages(ctx);
+  const { urls: pageUrls, totalPages, sampled, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const results = [];
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < pageUrls.length; i += concurrency) {
@@ -51740,7 +51764,7 @@ async function check21(ctx) {
         sampled,
         fetchErrors,
         pageResults: results,
-        discoveryWarnings: warnings
+        discoveryWarnings: warnings2
       }
     };
   }
@@ -51780,7 +51804,7 @@ async function check21(ctx) {
       ssoDomains,
       fetchErrors,
       pageResults: results,
-      discoveryWarnings: warnings
+      discoveryWarnings: warnings2
     }
   };
 }
@@ -51957,7 +51981,7 @@ function describeKinds(stalled, challenged, errored, blocked) {
   return parts.join(", ");
 }
 async function baselineScan(ctx) {
-  const { urls, warnings } = await discoverAndSamplePages(ctx);
+  const { urls, warnings: warnings2 } = await discoverAndSamplePages(ctx);
   const concurrency = ctx.options.maxConcurrency;
   for (let i = 0; i < urls.length; i += concurrency) {
     await Promise.all(urls.slice(i, i + concurrency).map(async (url) => {
@@ -51967,7 +51991,7 @@ async function baselineScan(ctx) {
       }
     }));
   }
-  return warnings;
+  return warnings2;
 }
 async function check23(ctx) {
   const id = "bot-protection-interference";
@@ -52992,8 +53016,8 @@ var DIAGNOSTIC_DEFINITIONS = [
     severity: "info",
     triggers: (results) => {
       for (const result of results.values()) {
-        const warnings = result.details?.discoveryWarnings;
-        if (warnings?.some((w2) => w2.includes("gzipped sitemap")))
+        const warnings2 = result.details?.discoveryWarnings;
+        if (warnings2?.some((w2) => w2.includes("gzipped sitemap")))
           return true;
       }
       return false;
@@ -53001,10 +53025,10 @@ var DIAGNOSTIC_DEFINITIONS = [
     message: (results) => {
       const urls = [];
       for (const result of results.values()) {
-        const warnings = result.details?.discoveryWarnings;
-        if (!warnings)
+        const warnings2 = result.details?.discoveryWarnings;
+        if (!warnings2)
           continue;
-        for (const w2 of warnings) {
+        for (const w2 of warnings2) {
           if (w2.includes("gzipped sitemap")) {
             const match = w2.match(/:\s*(.+)$/);
             if (match)
@@ -54365,7 +54389,7 @@ var STATUSES2 = /* @__PURE__ */ new Map([
   ["fail", "fail"],
   ["skip", "skip"]
 ]);
-function link(detailUrl) {
+function link2(detailUrl) {
   const url = URL.parse(text(detailUrl));
   return url?.protocol === "https:" && url.host === HOST ? url.href : null;
 }
@@ -54378,7 +54402,7 @@ function toCheck(checkpoint2) {
     checkId,
     status: checkpoint2.applicable === false ? "skip" : STATUSES2.get(checkpoint2.status) ?? "error",
     message: text(checkpoint2.details),
-    link: link(checkpoint2.detail_url),
+    link: link2(checkpoint2.detail_url),
     pages: []
   };
 }
@@ -54667,38 +54691,24 @@ function rank(severity) {
 function bySeverity(rows) {
   return rows.toSorted((a, b) => rank(a.severity) - rank(b.severity));
 }
-
-// src/render/markdown.ts
-var ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
-var MESSAGE_CAP = 1e3;
-function shorten3(text5) {
-  if (text5.length <= MESSAGE_CAP) return text5;
-  return `${text5.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
-}
-function inline(text5) {
-  return text5.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found) => ENTITIES[found]);
-}
-function cell(text5) {
-  return inline(text5).replaceAll("|", "\\|");
-}
-function webUrl(url) {
-  const parsed = URL.parse(url);
-  if (parsed?.protocol !== "https:" && parsed?.protocol !== "http:") return null;
-  return parsed.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found) => `%${found.charCodeAt(0).toString(16).toUpperCase()}`);
-}
-function link2(text5, url) {
-  const href = webUrl(url);
-  if (href === null) return inline(text5);
-  return `[${cell(text5)}](${href})`;
+function jobsOf(report, jobs) {
+  const failing = bySeverity(
+    report.rows.filter((row) => row.verdict === "fail" && row.accepted === void 0)
+  );
+  return jobs.flatMap(({ id, title }) => {
+    const rows = failing.filter((row) => row.job === id);
+    const [worst] = rows;
+    return worst === void 0 ? [] : [{ id, title, severity: worst.severity, rows }];
+  }).toSorted((a, b) => rank(a.severity) - rank(b.severity));
 }
 
 // src/render/detail.ts
 function text4(value) {
-  return inline(shorten3(value));
+  return inline(shorten(value));
 }
 function tableCell(value) {
-  if (typeof value === "string") return cell(shorten3(value));
-  return value.filter(({ url }) => webUrl(url) !== null).map(({ label, url }) => link2(label, url)).join(", ");
+  if (typeof value === "string") return cell(shorten(value));
+  return value.filter(({ url }) => webUrl(url) !== null).map(({ label, url }) => link(label, url)).join(", ");
 }
 function tableRow(cells) {
   return `| ${cells.join(" | ")} |`;
@@ -54736,6 +54746,11 @@ var DOTS = {
   skip: "\u26AA",
   error: "\u26AB"
 };
+var SEVERITY_WORDS = {
+  high: "\u{1F534} High",
+  medium: "\u{1F7E1} Medium",
+  low: "\u26AA Low"
+};
 var LEGEND = "Each dot is the scanner's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. (n/m pages) means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. \u2020 means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.";
 var ACCEPTED_LEGEND = "\u2611\uFE0F accepted by the site owner (not counted).";
 var SUMMARY_CAP_BYTES = 1e6;
@@ -54764,7 +54779,7 @@ function scopeWords(report, { scanner, scope, scopeCount, headline: headline3 })
 }
 function headlineWords(headline3) {
   if (headline3 === null) return "no score";
-  return headline3.kind === "level" ? `Level ${headline3.level} \u2014 ${inline(shorten3(headline3.name))}` : `${inline(shorten3(headline3.grade))} \xB7 ${headline3.score}`;
+  return headline3.kind === "level" ? `Level ${headline3.level} \u2014 ${inline(shorten(headline3.name))}` : `${inline(shorten(headline3.grade))} \xB7 ${headline3.score}`;
 }
 function firstUrlMissing(report, { unanswered = [] }) {
   return unanswered.some(({ url }) => url === report.target.primary);
@@ -54772,11 +54787,22 @@ function firstUrlMissing(report, { unanswered = [] }) {
 function scannerLine(report, scanner) {
   const { name, site } = SCANNERS[scanner.scanner];
   const score = firstUrlMissing(report, scanner) ? "no score; the first URL did not answer" : headlineWords(scanner.headline);
-  const found = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten3(scanner.reason))}`;
-  return `- ${link2(name, site)}: ${found}`;
+  const found = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten(scanner.reason))}`;
+  return `- ${link(name, site)}: ${found}`;
 }
 function block(heading, lines) {
   return lines.length === 0 ? [] : [heading, "", ...lines, ""];
+}
+function collapsed2(title, total, lines) {
+  if (lines.length === 0) return [];
+  return [
+    `<details><summary><b>${title}${total === null ? "" : ` (${total})`}</b></summary>`,
+    "",
+    lines.join("\n").trimEnd(),
+    "",
+    "</details>",
+    ""
+  ];
 }
 function pageCount({ failingPages, testedPages }) {
   return failingPages > 0 && testedPages > 1 ? ` (${failingPages}/${testedPages} pages)` : "";
@@ -54795,13 +54821,13 @@ var PROBLEMS = {
   warn: { word: "Warning", pages: warnCount }
 };
 function quoted2(text5) {
-  return text5.trim() === "" ? "(no message)" : cell(shorten3(text5));
+  return text5.trim() === "" ? "(no message)" : cell(shorten(text5));
 }
 function severityWords({ severity }) {
   return severity === null ? "" : ` (${severity})`;
 }
 function messageLine(lead, { message }) {
-  return `  - ${lead}${message === "" ? "" : `: ${inline(shorten3(message))}`}`;
+  return `  - ${lead}${message === "" ? "" : `: ${inline(shorten(message))}`}`;
 }
 function linkLines(row, cells) {
   const sources = [
@@ -54811,7 +54837,7 @@ function linkLines(row, cells) {
   const links2 = /* @__PURE__ */ new Map();
   for (const [label, url] of sources) {
     const href = webUrl(url);
-    if (href !== null && !links2.has(href)) links2.set(href, link2(label, url));
+    if (href !== null && !links2.has(href)) links2.set(href, link(label, url));
   }
   return links2.size === 0 ? [] : [`  - Links: ${[...links2.values()].join(", ")}`];
 }
@@ -54840,9 +54866,22 @@ function problemItem(report, row, verdict2, rules) {
     ...linkLines(row, cells)
   ];
 }
-function problems(report, verdict2, rules) {
-  const rows = report.rows.filter((row) => row.verdict === verdict2 && row.accepted === void 0);
-  return bySeverity(rows).flatMap((row) => problemItem(report, row, verdict2, rules));
+function failures(report, open, rules) {
+  const lines = open.flatMap(({ title, rows }) => block(
+    `#### ${inline(title)}`,
+    rows.flatMap((row) => problemItem(report, row, "fail", rules))
+  ));
+  return collapsed2("Failing rules", open.flatMap(({ rows }) => rows).length, lines);
+}
+function warnings(report, rules) {
+  const rows = bySeverity(
+    report.rows.filter((row) => row.verdict === "warn" && row.accepted === void 0)
+  );
+  return collapsed2(
+    "Warnings",
+    rows.length,
+    rows.flatMap((row) => problemItem(report, row, "warn", rules))
+  );
 }
 function acceptedScanners(row) {
   const cells = cellsOf(row).filter(
@@ -54874,12 +54913,13 @@ function acceptedLines(report, { short }) {
   if (unused.length === 0) return entries;
   return [...entries, ...entries.length === 0 ? [] : [""], "Not needed this run:", ...unused];
 }
-function disagreements(rows) {
-  const lines = rows.filter((row) => row.flag === "disagreement").flatMap((row) => cellsOf(row).map(([id, found], index2) => {
+function disagreements(all2) {
+  const rows = all2.filter((row) => row.flag === "disagreement");
+  const lines = rows.flatMap((row) => cellsOf(row).map(([id, found], index2) => {
     const title = index2 === 0 ? cell(row.title) : "";
-    return `| ${title} | ${id} | ${DOTS[found.status]} | ${cell(shorten3(found.message))} |`;
+    return `| ${title} | ${id} | ${DOTS[found.status]} | ${cell(shorten(found.message))} |`;
   }));
-  return lines.length === 0 ? [] : ["| Rule | Scanner | Result | Message |", "| --- | --- | --- | --- |", ...lines];
+  return collapsed2("Scanners disagree", rows.length, lines.length === 0 ? [] : ["| Rule | Scanner | Result | Message |", "| --- | --- | --- | --- |", ...lines]);
 }
 function marked(row, found) {
   return found.mixed || row.flag === "scope-difference" && found.status === "fail";
@@ -54920,7 +54960,7 @@ function pageLists(report, heading, cap) {
   return [...report.rows, ...report.unmapped].flatMap((row) => {
     const pages = badPages(row);
     const items = pages.slice(0, cap).map(
-      ({ url, status, scanners }) => `- ${DOTS[status]} ${link2(url, url)} (${scanners.join(", ")})`
+      ({ url, status, scanners }) => `- ${DOTS[status]} ${link(url, url)} (${scanners.join(", ")})`
     );
     if (pages.length > cap) items.push(`- and ${pages.length - cap} more`);
     return block(`${heading} ${inline(row.title)}`, items);
@@ -54929,64 +54969,83 @@ function pageLists(report, heading, cap) {
 function unansweredList({ scanners }, id) {
   const unanswered = scanners.find(({ scanner }) => scanner === id)?.unanswered ?? [];
   return block("#### URLs that did not answer", unanswered.map(
-    ({ url, reason }) => `- ${link2(url, url)}: ${inline(shorten3(reason))}`
+    ({ url, reason }) => `- ${link(url, url)}: ${inline(shorten(reason))}`
   ));
 }
 function details(report, detail4) {
   return SCANNER_IDS.flatMap((id) => {
     const body = [...unansweredList(report, id), detailMarkdown(detail4[id] ?? [])].join("\n").trim();
-    return block(`### ${id} detail`, body === "" ? [] : [body]);
+    return collapsed2(`${id} detail`, null, body === "" ? [] : [body]);
   });
 }
 function legend(rows) {
   return rows.some((row) => row.accepted !== void 0) ? `${LEGEND} ${ACCEPTED_LEGEND}` : LEGEND;
 }
-function topLines(report, rules) {
+function headingText2(report, open) {
+  const { fail, applicable, accepted = 0 } = report.tally;
+  const target = inline(report.target.primary);
+  if (fail > 0) {
+    return `${count(fail, "rule")} ${fail === 1 ? "fails" : "fail"} on ${target}, in ${count(open.length, "job")}`;
+  }
+  return `No rule ${applicable + accepted > 0 ? "fails" : "was judged"} on ${target}`;
+}
+function jobsTable(open) {
+  return open.length === 0 ? [] : [
+    "| # | Job | Severity | Rules |",
+    "| --- | --- | --- | --- |",
+    ...open.map(({ title, severity, rows }, index2) => `| ${index2 + 1} | ${cell(title)} | ${SEVERITY_WORDS[severity]} | ${rows.length} |`)
+  ];
+}
+function renderBrief(report, { catalog: catalog2, fullReport }) {
   const { pass, warn, fail, skip, accepted = 0 } = report.tally;
-  const acceptedCount = accepted > 0 ? ` \xB7 ${accepted} \u2611\uFE0F accepted` : "";
-  return [
-    `## Rollcall for Agent Readiness: ${inline(report.target.primary)}`,
+  const open = jobsOf(report, catalog2.jobs);
+  const lines = [
+    `## ${headingText2(report, open)}`,
+    "",
+    `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip} skipped${accepted > 0 ? ` \xB7 \u2611\uFE0F ${accepted} accepted` : ""}`,
+    "",
+    fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
     "",
-    `${pass} \u{1F7E2} pass \xB7 ${warn} \u{1F7E1} warn \xB7 ${fail} \u{1F534} fail \xB7 ${skip} \u26AA skip${acceptedCount}`,
-    "",
-    ...block("### Fix first", problems(report, "fail", rules)),
-    ...block("### Warnings", problems(report, "warn", rules))
+    ...block("### Fix first", jobsTable(open))
   ];
+  return `${lines.join("\n").trimEnd()}
+`;
 }
-function renderScorecard(report, { detail: detail4, failingPagesCap, rules }) {
-  const pages = pageLists(report, "####", failingPagesCap);
+function renderScorecard(report, options) {
+  const { rows, unmapped } = report;
+  const { detail: detail4, failingPagesCap, catalog: catalog2 } = options;
+  const pages = new Set(
+    [...rows, ...unmapped].flatMap((row) => badPages(row).map(({ url }) => pageKey(url)))
+  );
   const lines = [
-    ...topLines(report, rules),
-    ...block("### Accepted", acceptedLines(report, { short: false })),
-    ...block("### Scanners disagree", disagreements(report.rows)),
-    ...report.rows.length === 0 ? [] : block("### All rules", [legend(report.rows), "", ...table(report.rows)]),
-    ...block("### Unmapped checks", table(report.unmapped)),
-    ...pages.length === 0 ? [] : ["### Pages to fix", "", ...pages],
+    renderBrief(report, options),
+    ...failures(report, jobsOf(report, catalog2.jobs), catalog2.rules),
+    ...warnings(report, catalog2.rules),
+    ...collapsed2(
+      "Accepted",
+      rows.filter((row) => row.accepted !== void 0).length,
+      acceptedLines(report, { short: false })
+    ),
+    ...disagreements(rows),
+    ...collapsed2("All rules", rows.length, rows.length === 0 ? [] : [legend(rows), "", ...table(rows)]),
+    ...collapsed2("Unmapped checks", unmapped.length, table(unmapped)),
+    ...collapsed2("Pages to fix", pages.size, pageLists(report, "####", failingPagesCap)),
     ...details(report, detail4)
   ];
   return `${lines.join("\n").trimEnd()}
 `;
 }
-function renderSummary(report, { scorecard, path, rules }) {
+function renderSummary(report, options) {
+  const scorecard = renderScorecard(report, options);
   if (Buffer.byteLength(scorecard) <= SUMMARY_CAP_BYTES) return scorecard;
-  const note = `
-This scorecard is shortened, because the full one is too long for a job summary. The full scorecard is in the output file ${inline(path)}.
-`;
-  const accepted = block("### Accepted", acceptedLines(report, { short: true }));
-  const tail = accepted.length === 0 ? "" : `
-
-${accepted.join("\n").trimEnd()}`;
-  let room = SUMMARY_CAP_BYTES - Buffer.byteLength(note) - Buffer.byteLength(tail);
-  const kept = [];
-  for (const line of topLines(report, rules)) {
-    room -= Buffer.byteLength(line) + 1;
-    if (room < 0) break;
-    kept.push(line);
-  }
-  return `${kept.join("\n").trimEnd()}${tail}
-${note}`;
+  return [
+    renderBrief(report, options),
+    ...block("### Accepted", acceptedLines(report, { short: true })),
+    `This scorecard is shortened, because the full one is too long for a job summary. The full scorecard is in the output file ${inline(options.path)}.
+`
+  ].join("\n");
 }
 function renderFailingPages(report) {
   const lists = pageLists(report, "###", Infinity);
@@ -55098,11 +55157,13 @@ async function run4(options, env) {
     found.scanner,
     detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log)
   ]] : []));
-  const scorecard = renderScorecard(report, {
+  const rendering = {
     detail: detail4,
     failingPagesCap: FAILING_PAGES_CAP,
-    rules: env.catalog.rules
-  });
+    catalog: env.catalog,
+    fullReport: "Full report: [report.html](report.html)"
+  };
+  const scorecard = renderScorecard(report, rendering);
   const files = {
     json: join2(options.outputDir, "report.json"),
     scorecard: join2(options.outputDir, "scorecard.md"),
@@ -55113,14 +55174,19 @@ async function run4(options, env) {
   await env.writeFile(files.scorecard, scorecard);
   await env.writeFile(files.badge, renderBadge(report));
   await env.writeFile(files.failingPages, renderFailingPages(report));
-  const summary = renderSummary(report, {
-    scorecard,
-    path: files.scorecard,
-    rules: env.catalog.rules
-  });
+  const brief = renderBrief(report, rendering);
+  const summary = renderSummary(report, { ...rendering, path: files.scorecard });
   const { fail } = report.tally;
   const failure = options.failOn === "fail" && fail > 0 ? `${fail} ${fail === 1 ? "rule fails" : "rules fail"}, and fail-on is fail. See "Fix first" in the scorecard: ${files.scorecard}` : null;
-  return { report, scorecard, summary, files, exitCode: failure === null ? 0 : 1, failure };
+  return {
+    report,
+    scorecard,
+    brief,
+    summary,
+    files,
+    exitCode: failure === null ? 0 : 1,
+    failure
+  };
 }
 
 // src/cli.ts
@@ -55135,7 +55201,7 @@ Options:
   --output-dir <dir>       folder for the report files (default: agentic-rollcall)
   --afdocs-config <path>   afdocs config file, with pages and options
   --accept-file <path>     YAML file of rules that fail on purpose
-  --quiet                  do not print the scorecard
+  --quiet                  do not print the summary
 
 A scan sends the URLs to the hosted scanners it runs.
 `;
@@ -55197,8 +55263,10 @@ ${USAGE}`);
     return 0;
   }
   try {
-    const { scorecard, exitCode, failure } = await run4(command.options, io.runEnv(log));
-    if (!command.quiet) io.stdout(scorecard);
+    const { brief, exitCode, failure } = await run4(command.options, io.runEnv(log));
+    if (!command.quiet) io.stdout(`${brief}
+Files: ${inline(command.options.outputDir)}
+`);
     if (failure !== null) io.stderr(`agentic-rollcall: ${errorLine(failure)}
 `);
     return exitCode;

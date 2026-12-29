@@ -13,7 +13,9 @@ import { consolidate } from './consolidate.ts';
 import type { Options } from './inputs.ts';
 import { renderBadge } from './render/badge.ts';
 import { renderJson } from './render/json.ts';
-import { renderFailingPages, renderScorecard, renderSummary } from './render/scorecard.ts';
+import {
+  renderBrief, renderFailingPages, renderScorecard, renderSummary, type ScorecardOptions,
+} from './render/scorecard.ts';
 import type {
   Adapter, Catalog, Deps, Detail, DetailBlock, Report, ScanInput, ScannerId, ScannerRun,
 } from './types.ts';
@@ -53,6 +55,7 @@ export interface RunEnv {
 export interface RunResult {
   report: Report;
   scorecard: string;
+  brief: string;              // the top of the scorecard, for a terminal
   summary: string;            // the scorecard, short enough for a job summary
   files: { json: string; scorecard: string; badge: string; failingPages: string };
   exitCode: 0 | 1;
@@ -177,9 +180,13 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
       detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log),
     ]]
     : [])));
-  const scorecard = renderScorecard(report, {
-    detail, failingPagesCap: FAILING_PAGES_CAP, rules: env.catalog.rules,
-  });
+  const rendering: ScorecardOptions = {
+    detail,
+    failingPagesCap: FAILING_PAGES_CAP,
+    catalog: env.catalog,
+    fullReport: 'Full report: [report.html](report.html)',
+  };
+  const scorecard = renderScorecard(report, rendering);
 
   const files = {
     json: join(options.outputDir, 'report.json'),
@@ -192,12 +199,13 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
   await env.writeFile(files.badge, renderBadge(report));
   await env.writeFile(files.failingPages, renderFailingPages(report));
 
-  const summary = renderSummary(report, {
-    scorecard, path: files.scorecard, rules: env.catalog.rules,
-  });
+  const brief = renderBrief(report, rendering);
+  const summary = renderSummary(report, { ...rendering, path: files.scorecard });
   const { fail } = report.tally;
   const failure = options.failOn === 'fail' && fail > 0
     ? `${fail} ${fail === 1 ? 'rule fails' : 'rules fail'}, and fail-on is fail. See "Fix first" in the scorecard: ${files.scorecard}`
     : null;
-  return { report, scorecard, summary, files, exitCode: failure === null ? 0 : 1, failure };
+  return {
+    report, scorecard, brief, summary, files, exitCode: failure === null ? 0 : 1, failure,
+  };
 }

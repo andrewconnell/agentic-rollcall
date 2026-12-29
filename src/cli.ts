@@ -2,6 +2,7 @@
 import { parseArgs } from 'node:util';
 import { parseInputs, type Options } from './inputs.ts';
 import { logLine } from './neutralise.ts';
+import { inline } from './render/markdown.ts';
 import { finish, liveEnv, run, TOOL, type RunEnv } from './run.ts';
 
 export { TOOL } from './run.ts';
@@ -17,7 +18,7 @@ Options:
   --output-dir <dir>       folder for the report files (default: agentic-rollcall)
   --afdocs-config <path>   afdocs config file, with pages and options
   --accept-file <path>     YAML file of rules that fail on purpose
-  --quiet                  do not print the scorecard
+  --quiet                  do not print the summary
 
 A scan sends the URLs to the hosted scanners it runs.
 `;
@@ -82,7 +83,7 @@ function errorLine(error: unknown): string {
 // 0 done, 1 a failing rule with --fail-on fail or an unexpected error,
 // 2 a wrong command line or input, before any scan
 export async function cli(argv: string[], io: CliIo): Promise<0 | 1 | 2> {
-  // the log goes to stderr, so stdout holds the scorecard alone
+  // the log goes to stderr, so stdout holds the summary alone
   const log = (line: string): void => io.stderr(`${logLine(line)}\n`);
   let command: Command;
   try {
@@ -96,10 +97,10 @@ export async function cli(argv: string[], io: CliIo): Promise<0 | 1 | 2> {
     return 0;
   }
   try {
-    const { scorecard, exitCode, failure } = await run(command.options, io.runEnv(log));
+    const { brief, exitCode, failure } = await run(command.options, io.runEnv(log));
     // Not neutralised: render/markdown.ts escapes the brackets of all
-    // scanner and input text in it, so it holds no `##[`.
-    if (!command.quiet) io.stdout(scorecard);
+    // scanner and input text here, so it holds no `##[`.
+    if (!command.quiet) io.stdout(`${brief}\nFiles: ${inline(command.options.outputDir)}\n`);
     if (failure !== null) io.stderr(`agentic-rollcall: ${errorLine(failure)}\n`);
     return exitCode;
   } catch (error) {

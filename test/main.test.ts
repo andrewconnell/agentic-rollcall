@@ -78,7 +78,7 @@ describe('the action', () => {
       'isagentready-score': '72',
       'afdocs-score': '91',
     });
-    expect(await readFile(join(folder, 'summary'), 'utf8')).toMatch(/^before\n## Rollcall for Agent Readiness: /);
+    expect(await readFile(join(folder, 'summary'), 'utf8')).toMatch(/^before\n## No rule fails on https:\/\/a\.test\/\n/);
     expect(out).toContain('isagentready: sending the first URL to isagentready.com');
     expect(err).toBe('');
   });
@@ -151,7 +151,7 @@ describe('the action', () => {
     const summary = await readFile(join(folder, 'summary'), 'utf8');
 
     expect(written.get(join('out', 'scorecard.md'))).toContain(`| ${rows.at(-1)![0]} |`);
-    expect(summary).toMatch(/^## Rollcall for Agent Readiness: /);
+    expect(summary).toMatch(/^## No rule fails on /);
     expect(summary).toContain(`The full scorecard is in the output file ${join('out', 'scorecard.md')}.`);
     expect(summary.length).toBeLessThan(5000);
   });

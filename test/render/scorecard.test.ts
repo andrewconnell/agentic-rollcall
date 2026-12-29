@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { MESSAGE_CAP } from '../../src/render/markdown.ts';
-import { renderFailingPages, renderScorecard, renderSummary, SUMMARY_CAP_BYTES } from '../../src/render/scorecard.ts';
-import type { CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status } from '../../src/types.ts';
+import {
+  renderBrief, renderFailingPages, renderScorecard, renderSummary, SUMMARY_CAP_BYTES,
+} from '../../src/render/scorecard.ts';
+import type {
+  CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status, Tally,
+} from '../../src/types.ts';
+import { JOBS } from '../stubs.ts';
 
 function page(name: string, status: Status = 'fail'): PageStatus {
   return { url: `https://example.com/${name}`, status };
@@ -27,6 +32,7 @@ function row(ruleId: string, cells: Row['cells'], extra: Partial<Row> = {}): Row
     ruleId,
     title: `${ruleId} title`,
     category: 'content',
+    job: 'job',
     severity: 'medium',
     scope: 'page',
     verdict: 'pass',
@@ -53,7 +59,7 @@ function report(extra: Partial<Report> = {}): Report {
       },
       { scanner: 'afdocs', available: true, reason: null, scope: 'page-list', headline: null },
     ],
-    tally: { pass: 1, warn: 2, fail: 3, skip: 4, applicable: 6 },
+    tally: { pass: 1, warn: 2, fail: 0, skip: 4, applicable: 3 },
     rows: [],
     unmapped: [],
     raw: {},
@@ -61,32 +67,142 @@ function report(extra: Partial<Report> = {}): Report {
   };
 }
 
+const FULL_REPORT = 'Full report: [report.html](report.html)';
+const OPTIONS = { catalog: { jobs: JOBS, rules: [] }, fullReport: FULL_REPORT };
+const ZERO: Tally = { pass: 0, warn: 0, fail: 0, skip: 0, applicable: 0 };
+
 function render(
   extra: Partial<Report> = {},
   cap = 5,
   detail: Detail = {},
-  rules: Array<Pick<CatalogRule, 'id' | 'description'>> = [],
+  rules: CatalogRule[] = [],
 ) {
-  return renderScorecard(report(extra), { detail, failingPagesCap: cap, rules });
+  return renderScorecard(report(extra), {
+    detail, failingPagesCap: cap, catalog: { jobs: JOBS, rules }, fullReport: FULL_REPORT,
+  });
 }
 
-// The lines of one `###` section, without its heading.
+// a catalog rule of which only the description matters
+function goal(id: string, description: string): CatalogRule {
+  return {
+    id, title: id, description, category: 'content', job: 'job', severity: 'medium',
+    scope: 'site', references: [], checks: {},
+  };
+}
+
+// The lines of one section, without its title: a collapsed one, or one
+// under a `###` heading. The count in a title is left out of `title`.
 function section(markdown: string, title: string): string[] {
-  const body = markdown.split(`### ${title}\n`)[1]?.split('\n### ')[0] ?? '';
+  const collapsed = [...markdown.matchAll(
+    /^<details><summary><b>(.*?)(?: \(\d+\))?<\/b><\/summary>\n\n([\s\S]*?)\n\n<\/details>$/gm,
+  )].find((found) => found[1] === title)?.[2];
+  const body = collapsed
+    ?? markdown.split(`### ${title}\n`)[1]?.split(/\n(?:### |<details>)/)[0] ?? '';
   return body.split('\n').filter((line) => line !== '');
 }
+
+// the titles of the collapsed sections, with their counts
+function titles(markdown: string): string[] {
+  return [...markdown.matchAll(/<summary><b>(.*?)<\/b><\/summary>/g)].map((found) => found[1]!);
+}
+
+const failing = (id: string, extra: Partial<Row> = {}) =>
+  row(id, { afdocs: found('fail') }, { verdict: 'fail', ...extra });
+
+// one of everything
+const FULL: Partial<Report> = {
+  tally: { pass: 1, warn: 1, fail: 2, skip: 0, applicable: 4, accepted: 1 },
+  rows: [
+    failing('one', { severity: 'high' }),
+    failing('two', {
+      flag: 'disagreement',
+      cells: { isagentready: found('pass'), afdocs: found('fail', { pages: [page('a'), page('b')] }) },
+    }),
+    row('three', { afdocs: found('warn', { pages: [page('a', 'warn')] }) }, { verdict: 'warn' }),
+    failing('four', { accepted: { reason: 'On purpose.' } }),
+    row('five', { afdocs: found('pass') }),
+  ],
+  unmapped: [row('afdocs:x', { afdocs: found('pass') }, { category: 'unmapped' })],
+};
+const FULL_DETAIL: Detail = { afdocs: [{ kind: 'note', text: 'text' }] };
 
 describe('renderScorecard', () => {
   it('heads the page with the target, each scanner and the tally', () => {
     const lines = render().split('\n');
 
-    expect(lines[0]).toBe('## Rollcall for Agent Readiness: https://example.com/');
+    expect(lines.slice(0, 5)).toEqual([
+      '## No rule fails on https://example.com/', '',
+      '🔴 0 fail · 🟡 2 warn · 🟢 1 pass · ⚪ 4 skipped', '',
+      FULL_REPORT,
+    ]);
     expect(lines).toContain(
       '- [IsItAgentReady](https://isitagentready.com/): Level 3 — Three (1 URL)',
     );
     expect(lines).toContain('- [IsAgentReady](https://isagentready.com/): B · 82 (site)');
     expect(lines).toContain('- [afdocs](https://afdocs.dev/): no score (pages)');
-    expect(lines).toContain('1 🟢 pass · 2 🟡 warn · 3 🔴 fail · 4 ⚪ skip');
+  });
+
+  it.each([
+    [{ fail: 2, applicable: 2 }, [failing('one'), failing('two')], '## 2 rules fail on https://example.com/, in 1 job'],
+    [{ fail: 1, applicable: 1 }, [failing('one')], '## 1 rule fails on https://example.com/, in 1 job'],
+    [{ fail: 0, applicable: 5 }, [], '## No rule fails on https://example.com/'],
+    [{ fail: 0, applicable: 0 }, [], '## No rule was judged on https://example.com/'],
+    // everything that was judged is accepted
+    [{ fail: 0, applicable: 0, accepted: 1 }, [], '## No rule fails on https://example.com/'],
+  ])('titles the scorecard by what fails (%o)', (tally, rows, title) => {
+    expect(render({ tally: { ...ZERO, ...tally }, rows }).split('\n')[0]).toBe(title);
+  });
+
+  it('counts the jobs, and tables them by severity', () => {
+    const jobs = [{ id: 'a', title: 'Do | a' }, { id: 'b', title: 'Do b' }, { id: 'c', title: 'Do c' }];
+    const brief = renderBrief(report({
+      tally: { ...ZERO, fail: 4, applicable: 4 },
+      rows: [
+        failing('1', { job: 'a', severity: 'low' }), failing('2', { job: 'b' }),
+        failing('3', { job: 'c', severity: 'high' }), failing('4', { job: 'c' }),
+      ],
+    }), { ...OPTIONS, catalog: { jobs, rules: [] } });
+
+    expect(brief.split('\n')[0]).toBe('## 4 rules fail on https://example.com/, in 3 jobs');
+    expect(section(brief, 'Fix first')).toEqual([
+      '| # | Job | Severity | Rules |',
+      '| --- | --- | --- | --- |',
+      '| 1 | Do c | 🔴 High | 2 |',
+      '| 2 | Do b | 🟡 Medium | 1 |',
+      '| 3 | Do \\| a | ⚪ Low | 1 |',
+    ]);
+  });
+
+  it('tallies accepted rules only when there are some', () => {
+    expect(render({ tally: { ...ZERO, accepted: 1 } })).toContain(' · ☑️ 1 accepted\n');
+    expect(render()).not.toContain('accepted');
+  });
+
+  it('collapses everything below the jobs, each with its count', () => {
+    expect(titles(render(FULL, 5, FULL_DETAIL))).toEqual([
+      'Failing rules (2)', 'Warnings (1)', 'Accepted (1)', 'Scanners disagree (1)', 'All rules (5)',
+      'Unmapped checks (1)', 'Pages to fix (2)', 'afdocs detail',
+    ]);
+  });
+
+  it('puts the blank lines around a collapsed body that GitHub needs', () => {
+    const markdown = render(FULL, 5, FULL_DETAIL);
+    expect(markdown.match(/^<details><summary><b>[^\n]*<\/b><\/summary>\n\n(?!\n)/gm)).toHaveLength(8);
+    expect(markdown.match(/[^\n]\n\n<\/details>\n/g)).toHaveLength(8);
+  });
+
+  it('keeps scanner text from closing a collapsed section', () => {
+    const hostile = '</details><h1>x';
+    const markdown = render({ rows: [failing('one', { cells: { afdocs: found('fail', { message: hostile }) } })] });
+    expect(markdown).toContain('&lt;/details&gt;&lt;h1&gt;x');
+    expect(markdown.match(/<details>/g)).toHaveLength(markdown.match(/<\/details>/g)!.length);
+  });
+
+  it('prints a brief with no HTML in it, which is the top of the scorecard', () => {
+    const brief = renderBrief(report(FULL), OPTIONS);
+    expect(brief).not.toMatch(/<[a-z/]/i);
+    expect(brief.endsWith('| 1 | Do the job | 🔴 High | 2 |\n')).toBe(true);
+    expect(render(FULL).startsWith(`${brief}\n<details>`)).toBe(true);
   });
 
   it('counts the URLs and the most pages a page list covered', () => {
@@ -243,9 +359,10 @@ describe('renderScorecard', () => {
           references: ['https://example.com/spec', 'https://example.com/check'],
         }),
       ],
-    }, 5, {}, [{ id: 'high', description: 'Agents can <read>\n[it](https://evil.test).' }]);
+    }, 5, {}, [goal('high', 'Agents can <read>\n[it](https://evil.test).')]);
 
-    expect(section(markdown, 'Fix first')).toEqual([
+    expect(section(markdown, 'Failing rules')).toEqual([
+      '#### Do the job',
       '- 🔴 **Failing: high title** (high)',
       '  - Goal: Agents can &lt;read&gt; \\[it\\](https://evil.test).',
       '  - isitagentready: fail',
@@ -269,7 +386,7 @@ describe('renderScorecard', () => {
       }, { verdict: 'fail' })],
     });
 
-    expect(section(markdown, 'Fix first').at(-1))
+    expect(section(markdown, 'Failing rules').at(-1))
       .toBe('  - Links: [IsItAgentReady](https://example.com/a), [afdocs](https://example.com/c)');
   });
 
@@ -286,9 +403,9 @@ describe('renderScorecard', () => {
           }),
         }, { verdict: 'warn', severity: 'high', references: ['https://example.com/spec'] }),
       ],
-    }, 5, {}, [{ id: 'high', description: 'The goal.' }]);
+    }, 5, {}, [goal('high', 'The goal.')]);
 
-    expect(markdown.indexOf('### Warnings')).toBeGreaterThan(markdown.indexOf('### Fix first'));
+    expect(titles(markdown).slice(0, 2)).toEqual(['Failing rules (1)', 'Warnings (2)']);
     expect(section(markdown, 'Warnings')).toEqual([
       '- 🟡 **Warning: high title** (high)',
       '  - Goal: The goal.',
@@ -328,7 +445,8 @@ describe('renderScorecard', () => {
       }, { verdict: 'fail' })],
     });
 
-    expect(section(markdown, 'Fix first')).toEqual([
+    expect(section(markdown, 'Failing rules')).toEqual([
+      '#### Do the job',
       '- 🔴 **Failing: one title** (medium)',
       '  - isitagentready: no &lt;file&gt; found',
       '  - afdocs (1/2 pages): \\[click\\](https://evil.test)',
@@ -372,10 +490,9 @@ describe('renderScorecard', () => {
   it('leaves out the sections that have nothing', () => {
     const markdown = render({ rows: [row('one', { afdocs: found('pass') })] });
 
-    for (const title of ['Fix first', 'Warnings', 'Scanners disagree', 'Unmapped checks', 'Pages to fix']) {
-      expect(markdown).not.toContain(`### ${title}`);
-    }
-    expect(markdown).not.toContain('detail');
+    expect(titles(markdown)).toEqual(['All rules (1)']);
+    expect(markdown).not.toContain('Fix first');
+    expect(titles(render())).toEqual([]);
   });
 
   it('tables the unmapped checks and escapes their names', () => {
@@ -394,19 +511,16 @@ describe('renderScorecard', () => {
     ]);
   });
 
-  it('adds each non-empty detail under its scanner, one heading level down', () => {
+  it('adds each non-empty detail under its scanner', () => {
     const markdown = render({}, 5, {
       afdocs: [{ kind: 'table', heading: 'Score by section', columns: ['A'], rows: [['b']] }],
       isagentready: [],
       isitagentready: [{ kind: 'note', text: 'first' }],
     });
 
-    expect(markdown.endsWith([
-      '### isitagentready detail', '', 'first', '',
-      '### afdocs detail', '', '#### Score by section', '',
-      '| A |', '| --- |', '| b |', '',
-    ].join('\n'))).toBe(true);
-    expect(markdown).not.toContain('isagentready detail');
+    expect(titles(markdown)).toEqual(['isitagentready detail', 'afdocs detail']);
+    expect(section(markdown, 'isitagentready detail')).toEqual(['first']);
+    expect(section(markdown, 'afdocs detail')).toEqual(['#### Score by section', '| A |', '| --- |', '| b |']);
   });
 });
 
@@ -443,8 +557,8 @@ describe('pages to fix', () => {
     expect(section(markdown, 'Pages to fix')).toEqual([
       '#### one title', '- 🔴 [https://example.com/a](https://example.com/a) (afdocs)',
     ]);
-    expect(markdown).not.toContain('### Fix first');
-    expect(markdown).not.toContain('### Warnings');
+    expect(markdown).not.toContain('Fix first');
+    expect(titles(markdown)).toEqual(['All rules (1)', 'Pages to fix (1)']);
   });
 
   it('lists a page once when two scanners write its URL differently', () => {
@@ -508,16 +622,38 @@ describe('long scanner text', () => {
 
 describe('renderSummary', () => {
   const PATH = 'out/scorecard.md';
-  const LONG = 'x'.repeat(SUMMARY_CAP_BYTES + 1);
+  const NOTE = '\n\nThis scorecard is shortened, because the full one is too long for a job summary. '
+    + 'The full scorecard is in the output file ';
+  const OPTIONS_FOR = { ...OPTIONS, failingPagesCap: 5, path: PATH };
+  // one detail table with these texts, a row each
+  const table = (texts: string[]): Detail => ({
+    afdocs: [{ kind: 'table', heading: 'T', columns: ['Text'], rows: texts.map((text) => [text]) }],
+  });
+  const LONG = table(Array<string>(1100).fill('x'.repeat(MESSAGE_CAP)));
 
-  it('is the scorecard itself while that fits', () => {
-    const scorecard = 'x'.repeat(SUMMARY_CAP_BYTES);
-    expect(renderSummary(report(), { scorecard, path: PATH, rules: [] })).toBe(scorecard);
+  it('is the scorecard itself up to the last byte that fits', () => {
+    const texts = Array<string>(999).fill('x'.repeat(900));
+    const size = (last: number) => Buffer.byteLength(render(FULL, 5, table([...texts, ...LAST(last)])));
+    // 100 rows whose lengths fill what is left
+    const LAST = (total: number) => Array.from(
+      { length: 200 }, (_, index) => 'y'.repeat(Math.floor(total / 200) + Number(index < total % 200)),
+    );
+    const room = SUMMARY_CAP_BYTES - size(200) + 200;
+    const summary = (total: number) => {
+      const detail = table([...texts, ...LAST(total)]);
+      return [renderSummary(report(FULL), { ...OPTIONS_FOR, detail }), render(FULL, 5, detail)];
+    };
+
+    const [fits, whole] = summary(room);
+    expect(Buffer.byteLength(whole!)).toBe(SUMMARY_CAP_BYTES);
+    expect(fits === whole).toBe(true);
+    expect(summary(room + 1)[0]).toContain(NOTE);
   });
 
   it('counts bytes, not characters', () => {
-    const scorecard = '🔴'.repeat(SUMMARY_CAP_BYTES / 4 + 1);
-    expect(renderSummary(report(), { scorecard, path: PATH, rules: [] })).not.toBe(scorecard);
+    const detail = table(Array<string>(700).fill('🔴'.repeat(MESSAGE_CAP / 2)));
+    expect(render({}, 5, detail).length).toBeLessThan(SUMMARY_CAP_BYTES);
+    expect(renderSummary(report(), { ...OPTIONS_FOR, detail })).toContain(NOTE);
   });
 
   it('still says that the first URL did not answer', () => {
@@ -530,51 +666,41 @@ describe('renderSummary', () => {
         scopeCount: 1,
         unanswered: [{ url: urls[0]!, reason: 'HTTP 500' }],
       }],
-    }), { scorecard: LONG, path: PATH, rules: [] });
+    }), { ...OPTIONS_FOR, detail: LONG });
 
     expect(summary).toContain('no score; the first URL did not answer (1 of 2 URLs)');
     expect(summary).not.toContain('URLs that did not answer');
   });
 
-  it('keeps the headline, the tally, the failures and the warnings, and names the file', () => {
-    const summary = renderSummary(report({
-      rows: [
-        row('bad', { afdocs: found('fail', { pages: [page('a')] }) }, { verdict: 'fail' }),
-        row('odd', { afdocs: found('warn') }, { verdict: 'warn' }),
-      ],
-    }), { scorecard: LONG, path: 'out/[x](y).md', rules: [] });
+  it('is the brief and where the scorecard is when that is too long', () => {
+    const plain = { ...FULL, rows: FULL.rows!.filter((found) => found.accepted === undefined) };
+    const summary = renderSummary(report(plain), { ...OPTIONS_FOR, detail: LONG, path: 'out/[x](y).md' });
 
-    for (const kept of [
-      '## Rollcall for Agent Readiness: https://example.com/\n', 'Level 3 — Three', '3 🔴 fail',
-      '### Fix first', '**Failing: bad title**', '### Warnings', '**Warning: odd title**',
-    ]) expect(summary).toContain(kept);
-    expect(summary).not.toContain('### All rules');
-    expect(summary).not.toContain('### Pages to fix');
-    expect(summary.endsWith('\n\nThis scorecard is shortened, because the full one is too long for a job summary. '
-      + 'The full scorecard is in the output file out/\\[x\\](y).md.\n')).toBe(true);
+    expect(summary).toBe(`${renderBrief(report(plain), OPTIONS).trimEnd()}${NOTE}out/\\[x\\](y).md.\n`);
   });
 
   it('stays under the limit when the failures alone pass it', () => {
     const message = '🔴'.repeat(MESSAGE_CAP);
     const rows = Array.from({ length: 1000 }, (_, index) =>
       row(`r${index}`, { afdocs: found('fail', { message }) }, { verdict: 'fail' }));
-    const summary = renderSummary(report({ rows }), { scorecard: LONG, path: PATH, rules: [] });
+    const summary = renderSummary(
+      report({ rows, tally: { ...ZERO, fail: 1000, applicable: 1000 } }), { ...OPTIONS_FOR, detail: {} },
+    );
 
     expect(Buffer.byteLength(summary)).toBeLessThanOrEqual(SUMMARY_CAP_BYTES);
-    expect(Buffer.byteLength(summary)).toBeGreaterThan(SUMMARY_CAP_BYTES * 0.99);
-    expect(summary).toContain('**Failing: r0 title**');
+    expect(summary).toContain('| 1 | Do the job | 🟡 Medium | 1000 |');
     expect(summary).toContain(`The full scorecard is in the output file ${PATH}.`);
   });
 });
 
 describe('accepted rules', () => {
-  const RULES = [{ id: 'bad', description: 'The site does the thing.' }];
+  const RULES = [goal('bad', 'The site does the thing.')];
   const REASON = { reason: 'On purpose.' };
   const bad = (extra: Partial<Row> = {}) => row('bad', {
     isagentready: found('fail', { message: 'Blocked: Amazonbot.', link: 'https://isagentready.com/bad' }),
     afdocs: found('pass'),
   }, { verdict: 'fail', severity: 'high', references: ['https://example.com/spec'], accepted: REASON, ...extra });
-  const tally = { pass: 1, warn: 0, fail: 0, skip: 0, applicable: 1, accepted: 1 };
+  const tally = { ...ZERO, pass: 1, applicable: 1, accepted: 1 };
   const acceptList = { unused: [], unmatchedPins: [] };
   const accepting = (rows: Row[], extra: Partial<Report> = {}) =>
     render({ rows, tally, acceptList, ...extra }, 5, {}, RULES);
@@ -583,14 +709,15 @@ describe('accepted rules', () => {
   it('moves an accepted failure from "Fix first" to "Accepted", with its reason and message', () => {
     const markdown = accepting([bad()]);
 
-    expect(markdown).not.toContain('### Fix first');
+    expect(markdown).not.toContain('Fix first');
+    expect(titles(markdown)).toEqual(['Accepted (1)', 'All rules (1)']);
     expect(section(markdown, 'Accepted')).toEqual([
       '- ☑️ **bad title** (high)',
       '  - Reason: On purpose.',
       '  - IsAgentReady 🔴: Blocked: Amazonbot.',
       '  - Links: [IsAgentReady](https://isagentready.com/bad), [reference](https://example.com/spec)',
     ]);
-    expect(markdown).toContain('1 🟢 pass · 0 🟡 warn · 0 🔴 fail · 0 ⚪ skip · 1 ☑️ accepted\n');
+    expect(markdown).toContain('🔴 0 fail · 🟡 0 warn · 🟢 1 pass · ⚪ 0 skipped · ☑️ 1 accepted\n');
     expect(titleLines(markdown)).toEqual(['| content | bad title ☑️ |  | 🔴 | 🟢 |']);
     expect(section(markdown, 'All rules')[0]).toMatch(/☑️ accepted by the site owner \(not counted\)\.$/);
   });
@@ -602,7 +729,7 @@ describe('accepted rules', () => {
       afdocs: found('warn', { pages }),
     }, { verdict: 'warn', accepted: REASON })]);
 
-    expect(markdown).not.toContain('### Warnings');
+    expect(titles(markdown)[0]).toBe('Accepted (1)');
     expect(section(markdown, 'Accepted')).toEqual([
       '- ☑️ **odd title** (medium)',
       '  - Reason: On purpose.',
@@ -626,9 +753,9 @@ describe('accepted rules', () => {
       row('minor', { afdocs: found('fail') }, { verdict: 'fail', severity: 'low', accepted: REASON }),
       bad({ flag: 'disagreement' }),
     ]);
-    const headings = markdown.split('\n').filter((line) => line.startsWith('### '));
 
-    expect(headings.slice(0, 4)).toEqual(['### Fix first', '### Warnings', '### Accepted', '### Scanners disagree']);
+    expect(titles(markdown).slice(0, 4))
+      .toEqual(['Failing rules (1)', 'Warnings (1)', 'Accepted (2)', 'Scanners disagree (1)']);
     expect(section(markdown, 'Accepted').filter((line) => line.startsWith('- '))).toEqual([
       '- ☑️ **bad title** (high)', '- ☑️ **minor title** (low)',
     ]);
@@ -638,7 +765,7 @@ describe('accepted rules', () => {
   it('says nothing of acceptance when nothing is accepted or unused', () => {
     const markdown = accepting([bad({ accepted: undefined })], { tally: { ...tally, accepted: 0 } });
 
-    expect(markdown).not.toContain('### Accepted');
+    expect(markdown).not.toContain('<b>Accepted');
     expect(markdown).not.toContain('☑️');
   });
 
@@ -648,6 +775,7 @@ describe('accepted rules', () => {
       tally: { ...tally, accepted: 0 }, acceptList: { unused: ['idle', 'fine'], unmatchedPins: [] },
     });
 
+    expect(titles(markdown)[0]).toBe('Accepted (0)');
     expect(section(markdown, 'Accepted')).toEqual([
       'Not needed this run:',
       '- idle title was not judged this run, so its entry was not used.',
@@ -661,7 +789,7 @@ describe('accepted rules', () => {
     expect(markdown).toContain('(https://example.com/spec)\n\nNot needed this run:\n- fine title');
   });
 
-  it.each<['fail' | 'warn', string]>([['fail', 'Fix first'], ['warn', 'Warnings']])(
+  it.each<['fail' | 'warn', string]>([['fail', 'Failing rules'], ['warn', 'Warnings']])(
     'keeps a %s rule with a broken pin under "%s", with what was pinned and what is said now',
     (status, title) => {
       const markdown = accepting([row('bad', { afdocs: found(status, { message: 'New cause.' }) }, { verdict: status })], {
@@ -674,7 +802,7 @@ describe('accepted rules', () => {
         },
       });
 
-      expect(section(markdown, title).slice(2)).toEqual([
+      expect(section(markdown, title).slice(-4)).toEqual([
         `  - afdocs: New cause.`,
         '  - In the accept file, but afdocs says something that is not pinned.',
         '    - Pinned: Old cause.',
@@ -696,7 +824,7 @@ describe('accepted rules', () => {
       },
     });
 
-    expect(section(markdown, 'Fix first').slice(2)).toEqual([
+    expect(section(markdown, 'Failing rules').slice(3)).toEqual([
       '  - In the accept file, but the pin does not cover isitagentready.',
       '    - Now: First.',
       '    - Now: Second.',
@@ -729,7 +857,7 @@ describe('accepted rules', () => {
       acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'isagentready', pinned: [], current: 'Now this.' }] },
     });
 
-    expect(section(markdown, 'Fix first').slice(3, 5)).toEqual([
+    expect(section(markdown, 'Failing rules').slice(4, 6)).toEqual([
       '  - In the accept file, but the pin does not cover isagentready.',
       '    - Now: Now this.',
     ]);
@@ -752,7 +880,7 @@ describe('accepted rules', () => {
 
     expect(markdown.split('\n')).toContain(`  - Reason: ${ESCAPED}`);
     expect(markdown).not.toContain('##[');
-    expect(markdown).not.toContain('<b>');
+    expect(markdown).not.toContain('z <b>');
   });
 
   it('escapes a pinned and a current message', () => {
@@ -777,23 +905,19 @@ describe('accepted rules', () => {
     expect(lines).toContain(`    - Now: ${cut}`);
   });
 
-  it.each([
-    ['the detail', {}],
-    ['the failures', { message: '🔴'.repeat(MESSAGE_CAP) }],
-  ])('keeps the count, titles, reasons and unused entries in a summary too long because of %s', (_name, extra) => {
-    const rows = Array.from({ length: 'message' in extra ? 1000 : 1 }, (_, index) =>
-      row(`r${index}`, { afdocs: found('fail', extra) }, { verdict: 'fail' }));
+  it('keeps the count, titles, reasons and unused entries in a summary that is too long', () => {
+    const texts = Array.from({ length: 1100 }, () => ['x'.repeat(MESSAGE_CAP)]);
     const summary = renderSummary(report({
-      rows: [...rows, bad(), row('fine', {})], tally, acceptList: { unused: ['fine'], unmatchedPins: [] },
+      rows: [bad(), row('fine', {})], tally, acceptList: { unused: ['fine'], unmatchedPins: [] },
     }), {
-      scorecard: 'x'.repeat(SUMMARY_CAP_BYTES + 1), path: 'out/scorecard.md', rules: RULES,
+      detail: { afdocs: [{ kind: 'table', heading: 'T', columns: ['Text'], rows: texts }] },
+      failingPagesCap: 5, catalog: { jobs: JOBS, rules: RULES }, fullReport: FULL_REPORT, path: 'out/scorecard.md',
     });
 
-    expect(summary).toContain('· 1 ☑️ accepted\n');
+    expect(summary).toContain('· ☑️ 1 accepted\n');
     expect(summary).toContain('\n\n### Accepted\n\n- ☑️ **bad title** (high)\n  - Reason: On purpose.\n\n'
       + 'Not needed this run:\n- fine title passes now. If it keeps passing, remove it from the accept file.\n\n'
       + 'This scorecard is shortened');
     expect(summary).not.toContain('Blocked: Amazonbot.');
-    expect(Buffer.byteLength(summary)).toBeLessThanOrEqual(SUMMARY_CAP_BYTES);
   });
 });
