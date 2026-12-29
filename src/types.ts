@@ -16,6 +16,8 @@ export interface CheckResult {
   message: string;
   link: string | null;     // the scanner's own page for this check
   pages: PageStatus[];     // empty when the scanner gave one site-level answer
+  messages?: string[];     // every failing or warning message, from a scanner
+                           // that answers per URL; the report leaves it out
 }
 export type Headline =
   | { kind: 'level'; level: number; name: string }
@@ -67,7 +69,9 @@ export interface Row {
   severity: CatalogRule['severity'] | null; scope: Scope | null;
   verdict: Verdict; flag: Flag; references: string[];
   cells: Partial<Record<ScannerId, Cell>>;
-  accepted?: { reason: string };   // the accept list takes it out of the tally
+  // set when the accept list takes the row out of the tally; `messages` has
+  // each distinct failing or warning message, where a cell has only one
+  accepted?: { reason: string; messages?: Partial<Record<ScannerId, string[]>> };
 }
 export interface Tally {
   pass: number; warn: number; fail: number; skip: number; applicable: number;
@@ -87,8 +91,10 @@ export interface Report {
   raw: Partial<Record<ScannerId, unknown>>;
   acceptList?: {           // present only when an accept file was given
     unused: string[];      // rule ids whose verdict was pass or skip
+    // one item per message that is not pinned; `pinned` is all that the pin
+    // has for the scanner, and is empty when it does not name the scanner
     unmatchedPins: Array<{
-      rule: string; scanner: ScannerId; pinned: string; current: string;
+      rule: string; scanner: ScannerId; pinned: string[]; current: string;
     }>;
   };
 }

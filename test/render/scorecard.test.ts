@@ -635,15 +635,15 @@ describe('accepted rules', () => {
         acceptList: {
           unused: [],
           unmatchedPins: [
-            { rule: 'bad', scanner: 'afdocs', pinned: 'Old cause.', current: 'New cause.' },
-            { rule: 'other', scanner: 'afdocs', pinned: 'Not here.', current: 'Nor here.' },
+            { rule: 'bad', scanner: 'afdocs', pinned: ['Old cause.'], current: 'New cause.' },
+            { rule: 'other', scanner: 'afdocs', pinned: ['Not here.'], current: 'Nor here.' },
           ],
         },
       });
 
       expect(section(markdown, title).slice(2)).toEqual([
         `  - afdocs: New cause.`,
-        '  - Accepted earlier, but afdocs no longer says what was pinned.',
+        '  - In the accept file, but afdocs says something that is not pinned.',
         '    - Pinned: Old cause.',
         '    - Now: New cause.',
       ]);
@@ -651,13 +651,53 @@ describe('accepted rules', () => {
     },
   );
 
+  it('shows every message that is not pinned, under one list of those that are', () => {
+    const broken = (scanner: ScannerId, pinned: string[], current: string) => ({ rule: 'bad', scanner, pinned, current });
+    const markdown = accepting([row('bad', {}, { verdict: 'fail' })], {
+      acceptList: {
+        unused: [],
+        unmatchedPins: [
+          broken('isitagentready', [], 'First.'), broken('isitagentready', [], 'Second.'),
+          broken('afdocs', ['One.', 'Two.'], 'Three.'), broken('afdocs', ['One.', 'Two.'], 'Four.'),
+        ],
+      },
+    });
+
+    expect(section(markdown, 'Fix first').slice(2)).toEqual([
+      '  - In the accept file, but the pin does not cover isitagentready.',
+      '    - Now: First.',
+      '    - Now: Second.',
+      '  - In the accept file, but afdocs says something that is not pinned.',
+      '    - Pinned: One.',
+      '    - Pinned: Two.',
+      '    - Now: Three.',
+      '    - Now: Four.',
+    ]);
+  });
+
+  it('shows every message of a scanner on an accepted rule', () => {
+    const pages = [page('a'), page('b')];
+    const markdown = accepting([row('bad', { isitagentready: found('fail', { pages, message: 'One.' }), afdocs: found('fail') }, {
+      verdict: 'fail',
+      accepted: { ...REASON, messages: { isitagentready: ['One.', '', HOSTILE], afdocs: ['Alone.'] } },
+    })]);
+
+    expect(section(markdown, 'Accepted').slice(2)).toEqual([
+      '  - IsItAgentReady 🔴 (2/2 pages):',
+      '    - One.',
+      '    - (no message)',
+      `    - ${ESCAPED}`,
+      '  - afdocs 🔴: Alone.',
+    ]);
+  });
+
   it('says that a pin does not cover a scanner it does not name', () => {
     const markdown = accepting([bad({ accepted: undefined, references: [] })], {
-      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'isagentready', pinned: '', current: 'Now this.' }] },
+      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'isagentready', pinned: [], current: 'Now this.' }] },
     });
 
     expect(section(markdown, 'Fix first').slice(3, 5)).toEqual([
-      '  - Accepted earlier, but the pin does not cover isagentready.',
+      '  - In the accept file, but the pin does not cover isagentready.',
       '    - Now: Now this.',
     ]);
     expect(markdown).not.toContain('Pinned:');
@@ -665,7 +705,7 @@ describe('accepted rules', () => {
 
   it('says so when a scanner gave no message to show beside a pin', () => {
     const markdown = accepting([row('bad', {}, { verdict: 'fail' })], {
-      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'afdocs', pinned: 'Old cause.', current: '' }] },
+      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'afdocs', pinned: ['Old cause.'], current: '' }] },
     });
 
     expect(markdown.split('\n')).toContain('    - Now: (no message)');
@@ -684,7 +724,7 @@ describe('accepted rules', () => {
 
   it('escapes a pinned and a current message', () => {
     const markdown = accepting([row('bad', {}, { verdict: 'fail' })], {
-      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'afdocs', pinned: HOSTILE, current: HOSTILE }] },
+      acceptList: { unused: [], unmatchedPins: [{ rule: 'bad', scanner: 'afdocs', pinned: [HOSTILE], current: HOSTILE }] },
     });
 
     expect(markdown.split('\n')).toContain(`    - Pinned: ${ESCAPED}`);
@@ -695,7 +735,7 @@ describe('accepted rules', () => {
     const long = 'r'.repeat(MESSAGE_CAP + 1);
     const cut = `${'r'.repeat(MESSAGE_CAP)}…`;
     const markdown = accepting([bad({ accepted: { reason: long } }), row('odd', {}, { verdict: 'fail' })], {
-      acceptList: { unused: [], unmatchedPins: [{ rule: 'odd', scanner: 'afdocs', pinned: long, current: long }] },
+      acceptList: { unused: [], unmatchedPins: [{ rule: 'odd', scanner: 'afdocs', pinned: [long], current: long }] },
     });
     const lines = markdown.split('\n');
 

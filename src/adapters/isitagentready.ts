@@ -5,7 +5,7 @@ import type {
   Adapter, CheckResult, Deps, Headline, PageStatus, ScannerRun, ScanInput, Status, UnansweredUrl,
 } from '../types.ts';
 import { inline, link, shorten, webUrl } from '../render/markdown.ts';
-import { cell, isObject, RANK, text } from './shared.ts';
+import { cell, isObject, isProblem, RANK, text } from './shared.ts';
 
 const ENDPOINT = 'https://isitagentready.com/api/scan';
 const TIMEOUT_MS = 60_000;
@@ -61,15 +61,17 @@ function mergeChecks(responses: Map<string, Response>): CheckResult[] {
         const check = isObject(value) ? value : {};
         const page: PageStatus = { url, status: STATUSES.get(check.status) ?? 'error' };
         const message = text(check.message);
+        const messages = isProblem(page.status) ? [message] : [];
         const result = results.get(checkId);
         if (result === undefined) {
           results.set(checkId, {
             scanner: 'isitagentready', checkId, status: page.status, message,
-            link: null, pages: [page],
+            link: null, pages: [page], messages,
           });
           continue;
         }
         result.pages.push(page);
+        result.messages!.push(...messages);
         if (RANK[page.status] > RANK[result.status]) {
           result.status = page.status;
           result.message = message;

@@ -23,6 +23,9 @@
 - 🔴 **Failing: Editorial pages state their dates** (medium)
   - Goal: An editorial page gives its publication or modification date in a form a machine can read.
   - isagentready: This editorial page has no valid modification or publication date.
+  - In the accept file, but isagentready says something that is not pinned.
+    - Pinned: An older message.
+    - Now: This editorial page has no valid modification or publication date.
   - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.content-freshness), [reference](https://schema.org/dateModified)
 - 🔴 **Failing: OAuth server metadata is published** (medium)
   - Goal: A site with its own OAuth or OpenID Connect server publishes that server's metadata at a well-known address.

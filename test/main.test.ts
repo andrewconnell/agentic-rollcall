@@ -124,7 +124,7 @@ describe('the action', () => {
     }))).toBe(0);
 
     expect(await outputs()).toMatchObject({ accepted: '1', fail: '0' });
-    expect(out).toContain('accept-file: 1 rule accepted\n');
+    expect(out).toContain(`accept-file: 1 rule accepted: ${rule}\n`);
     expect(err).toBe('');
   });
 

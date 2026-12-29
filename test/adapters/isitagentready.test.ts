@@ -83,6 +83,7 @@ describe('isitagentready', () => {
       message: home.checks.discoverability?.robotsTxt?.message,
       link: null,
       pages: [{ url: HOME, status: 'pass' }],
+      messages: [],
     });
     expect(check(run, 'oauthDiscovery').status).toBe('fail');
     expect(check(run, 'webBotAuth').status).toBe('skip');
@@ -121,6 +122,17 @@ describe('isitagentready', () => {
     });
     expect(available(run).checks.every((result) => result.pages.length === 2)).toBe(true);
     expect(available(run).raw).toEqual({ [HOME]: home, [ARTICLE]: article });
+  });
+
+  it('keeps the message of every URL that fails', async () => {
+    const responses = ([['fail', 'One.'], ['pass', 'Fine.'], ['fail', 'Two.']] as const).map(([status, message]) => {
+      const response = fixture('home');
+      Object.assign(response.checks.discoverability!.robotsTxt!, { status, message });
+      return response;
+    });
+    const run = await scan(stub(...responses), HOME, ARTICLE, ABOUT);
+
+    expect(check(run, 'robotsTxt')).toMatchObject({ status: 'fail', message: 'One.', messages: ['One.', 'Two.'] });
   });
 
   it('takes the headline from the primary URL', async () => {

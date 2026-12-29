@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { applyAcceptList } from './accept.ts';
+import { applyAcceptList, problemMessages } from './accept.ts';
 import { afdocs } from './adapters/afdocs.ts';
 import { isagentready } from './adapters/isagentready.ts';
 import { isitagentready } from './adapters/isitagentready.ts';
@@ -27,6 +27,9 @@ export const TOOL = { name: 'agentic-rollcall', version };
 
 // pages a scorecard lists for each rule; failing-pages.md has them all
 const FAILING_PAGES_CAP = 10;
+
+// accepted rules the log names; the scorecard lists them all
+const LOGGED_RULES_CAP = 20;
 
 // how long a scanner gets before it is recorded as unavailable; afdocs
 // is long because a full-site run is
@@ -125,15 +128,18 @@ function detailOf(adapter: Adapter, raw: unknown, primary: string, log: Deps['lo
 function logAccepted({ rows, tally, acceptList }: Report, log: Deps['log']): void {
   const { unused, unmatchedPins } = acceptList!;
   const count = tally.accepted!;
-  log(`accept-file: ${count} ${count === 1 ? 'rule' : 'rules'} accepted`);
+  const ids = rows.filter((row) => row.accepted !== undefined).map((row) => row.ruleId);
+  const named = ids.slice(0, LOGGED_RULES_CAP).join(', ');
+  const more = count > LOGGED_RULES_CAP ? ` and ${count - LOGGED_RULES_CAP} more` : '';
+  log(`accept-file: ${count} ${count === 1 ? 'rule' : 'rules'} accepted${count > 0 ? `: ${named}${more}` : ''}`);
   for (const rule of unused) {
     log(rows.find(({ ruleId }) => ruleId === rule)!.verdict === 'pass'
       ? `accept-file: '${rule}' passes, so its entry may no longer be needed`
       : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }
   for (const rule of new Set(unmatchedPins.map((pin) => pin.rule))) {
-    const scanners = unmatchedPins.filter((pin) => pin.rule === rule).map((pin) => pin.scanner);
-    log(`accept-file: '${rule}' is not accepted, its pin does not match: ${scanners.join(', ')}`);
+    const scanners = new Set(unmatchedPins.filter((pin) => pin.rule === rule).map((pin) => pin.scanner));
+    log(`accept-file: '${rule}' is not accepted, its pin does not match: ${[...scanners].join(', ')}`);
   }
 }
 
@@ -159,7 +165,7 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
   });
   const report = options.acceptList === null
     ? consolidated
-    : applyAcceptList(consolidated, options.acceptList);
+    : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs));
   if (options.acceptList !== null) logAccepted(report, env.deps.log);
   const detail = Object.fromEntries(runs.flatMap((found) => (found.available
     ? [[

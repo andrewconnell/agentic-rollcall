@@ -1,6 +1,6 @@
 // The markdown a person reads: the scorecard, and every failing page for
 // those the scorecard cuts short. Pure functions, no I/O.
-import { RANK } from '../adapters/shared.ts';
+import { isProblem, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
 import { SCANNER_IDS } from '../types.ts';
 import type { CatalogRule, Cell, Headline, Report, Row, ScannerId, Status } from '../types.ts';
@@ -104,7 +104,7 @@ const PROBLEMS = {
 
 // text from the accept file, or from a scanner beside it
 function quoted(text: string): string {
-  return cell(shorten(text));
+  return text.trim() === '' ? '(no message)' : cell(shorten(text));
 }
 
 function severityWords({ severity }: Row): string {
@@ -112,7 +112,7 @@ function severityWords({ severity }: Row): string {
 }
 
 // What one scanner said, after its name and page counts.
-function messageLine(lead: string, { message }: Cell): string {
+function messageLine(lead: string, { message }: Pick<Cell, 'message'>): string {
   return `  - ${lead}${message === '' ? '' : `: ${inline(shorten(message))}`}`;
 }
 
@@ -132,17 +132,19 @@ function linkLines(row: Row, cells: Array<[ScannerId, Cell]>): string[] {
 
 // Why a rule the accept list names is still a problem.
 function pinLines({ acceptList }: Report, { ruleId }: Row): string[] {
-  return (acceptList?.unmatchedPins ?? [])
-    .filter(({ rule }) => rule === ruleId)
-    .flatMap(({ scanner, pinned, current }) => [
-      ...(pinned === ''
-        ? [`  - Accepted earlier, but the pin does not cover ${scanner}.`]
-        : [
-          `  - Accepted earlier, but ${scanner} no longer says what was pinned.`,
-          `    - Pinned: ${quoted(pinned)}`,
-        ]),
-      `    - Now: ${current === '' ? '(no message)' : quoted(current)}`,
-    ]);
+  const broken = (acceptList?.unmatchedPins ?? []).filter(({ rule }) => rule === ruleId);
+  return SCANNER_IDS.flatMap((id) => {
+    const own = broken.filter(({ scanner }) => scanner === id);
+    const [first] = own;
+    if (first === undefined) return [];
+    return [
+      first.pinned.length === 0
+        ? `  - In the accept file, but the pin does not cover ${id}.`
+        : `  - In the accept file, but ${id} says something that is not pinned.`,
+      ...first.pinned.map((message) => `    - Pinned: ${quoted(message)}`),
+      ...own.map(({ current }) => `    - Now: ${quoted(current)}`),
+    ];
+  });
 }
 
 // One rule that fails or warns. Its title and description say what holds
@@ -170,16 +172,20 @@ function problems(report: Report, verdict: 'fail' | 'warn', rules: Rules): strin
   return bySeverity(rows).flatMap((row) => problemItem(report, row, verdict, rules));
 }
 
-// What each scanner that fails or warns on an accepted rule says today.
+// What each scanner that fails or warns on an accepted rule says today:
+// every message, because a new cause must show also when it has no pin.
 function acceptedScanners(row: Row): string[] {
   const cells = cellsOf(row).filter(
     (found): found is [ScannerId, Cell & { status: keyof typeof PROBLEMS }] =>
-      found[1].status === 'fail' || found[1].status === 'warn',
+      isProblem(found[1].status),
   );
   return [
-    ...cells.map(([id, found]) => messageLine(
-      `${SCANNERS[id].name} ${DOTS[found.status]}${PROBLEMS[found.status].pages(found)}`, found,
-    )),
+    ...cells.flatMap(([id, found]) => {
+      const lead = `${SCANNERS[id].name} ${DOTS[found.status]}${PROBLEMS[found.status].pages(found)}`;
+      const messages = row.accepted?.messages?.[id] ?? [found.message];
+      if (messages.length === 1) return [messageLine(lead, { message: messages[0]! })];
+      return [`  - ${lead}:`, ...messages.map((message) => `    - ${quoted(message)}`)];
+    }),
     ...linkLines(row, cells),
   ];
 }

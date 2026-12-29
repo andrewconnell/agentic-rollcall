@@ -3,23 +3,32 @@
 // entry and may name a key, a rule id or a scanner id, when that is short
 // and plain, and quote nothing else of the file. applyAcceptList takes the
 // accepted rules out of a report's tally.
-import { isObject } from './adapters/shared.ts';
+import { isObject, isProblem } from './adapters/shared.ts';
+import { ruleFor } from './catalog.ts';
 import { tallyOf } from './consolidate.ts';
 import { parseYaml } from './files.ts';
 import {
-  SCANNER_IDS, type Catalog, type CatalogRule, type Report, type Row, type ScannerId,
+  SCANNER_IDS, type Catalog, type CatalogRule, type Report, type ScannerId, type ScannerRun,
 } from './types.ts';
 
 export interface AcceptEntry {
   rule: string;
   reason: string;
-  pin: Partial<Record<ScannerId, string>> | null;
+  pin: Partial<Record<ScannerId, string[]>> | null;
 }
+
+/** By rule id: each distinct message of a scanner's failing or warning answers. */
+export type ProblemMessages = Map<string, Partial<Record<ScannerId, string[]>>>;
 
 const ENTRY_KEYS = ['rule', 'reason', 'pin'];
 
 function isText(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
+}
+
+// Two messages that differ only in whitespace are the same message.
+function collapsed(message: string): string {
+  return message.trim().replace(/\s+/g, ' ');
 }
 
 // A key or id to put after what was wrong. Anything longer or odder than
@@ -38,7 +47,7 @@ function parsePin(value: unknown, rule: CatalogRule, where: string): AcceptEntry
   if (!isObject(value)) throw new Error(`${where}: 'pin' must be a mapping of scanner to message`);
   const pins = Object.entries(value);
   if (pins.length === 0) throw new Error(`${where}: 'pin' must name at least one scanner`);
-  for (const [scanner, message] of pins) {
+  return Object.fromEntries(pins.map(([scanner, pinned]) => {
     if (!SCANNER_IDS.includes(scanner as ScannerId)) {
       throw new Error(
         `${where}: unknown scanner${quoted(scanner)} under 'pin', use ${SCANNER_IDS.join(', ')}`,
@@ -49,9 +58,15 @@ function parsePin(value: unknown, rule: CatalogRule, where: string): AcceptEntry
         `${where}: no check of '${scanner}' is mapped to rule '${rule.id}', so this pin cannot match`,
       );
     }
-    if (!isText(message)) throw new Error(`${where}: the pin for '${scanner}' must be a message`);
-  }
-  return value as AcceptEntry['pin'];
+    const messages: unknown[] = Array.isArray(pinned) ? pinned : [pinned];
+    if (messages.length === 0 || !messages.every(isText)) {
+      throw new Error(`${where}: the pin for '${scanner}' must be a message or a list of messages`);
+    }
+    if (new Set(messages.map(collapsed)).size < messages.length) {
+      throw new Error(`${where}: the pin for '${scanner}' lists a message twice`);
+    }
+    return [scanner, messages];
+  }));
 }
 
 /** Throws Error naming `path` and the entry. Never echoes file content. */
@@ -84,26 +99,48 @@ export function parseAcceptFile(path: string, content: string, catalog: Catalog)
 
 type UnmatchedPin = NonNullable<Report['acceptList']>['unmatchedPins'][number];
 
-function collapsed(message: string): string {
-  return message.trim().replace(/\s+/g, ' ');
+/**
+ * What the scanners say is wrong, by rule. A report's cell keeps the message
+ * of its worst answer only, so this reads the runs.
+ */
+export function problemMessages(catalog: Catalog, runs: ScannerRun[]): ProblemMessages {
+  const found: ProblemMessages = new Map();
+  for (const run of runs) {
+    for (const check of run.available ? run.checks : []) {
+      const rule = ruleFor(catalog, run.scanner, check.checkId);
+      if (rule === undefined) continue;
+      const byScanner = found.get(rule.id) ?? {};
+      const known = byScanner[run.scanner] ?? [];
+      for (const message of check.messages ?? (isProblem(check.status) ? [check.message] : [])) {
+        if (known.some((other) => collapsed(other) === collapsed(message))) continue;
+        known.push(message);
+        found.set(rule.id, { ...byScanner, [run.scanner]: known });
+      }
+    }
+  }
+  return found;
 }
 
-// The failing and warning cells of a row that its pin does not cover.
-function brokenPins(row: Row, pin: NonNullable<AcceptEntry['pin']>): UnmatchedPin[] {
+// The messages about a rule that its pin does not cover.
+function brokenPins(
+  rule: string, pin: NonNullable<AcceptEntry['pin']>, messages: Partial<Record<ScannerId, string[]>>,
+): UnmatchedPin[] {
   return SCANNER_IDS.flatMap((scanner) => {
-    const cell = row.cells[scanner];
-    if (cell?.status !== 'fail' && cell?.status !== 'warn') return [];
-    const pinned = pin[scanner];
-    if (pinned !== undefined && collapsed(pinned) === collapsed(cell.message)) return [];
-    return [{ rule: row.ruleId, scanner, pinned: pinned ?? '', current: cell.message }];
+    const pinned = pin[scanner] ?? [];
+    const covered = new Set(pinned.map(collapsed));
+    return (messages[scanner] ?? [])
+      .filter((message) => !covered.has(collapsed(message)))
+      .map((current) => ({ rule, scanner, pinned, current }));
   });
 }
 
 /** Pure. Returns a new Report; the input is not mutated. */
-export function applyAcceptList(report: Report, entries: AcceptEntry[]): Report {
+export function applyAcceptList(
+  report: Report, entries: AcceptEntry[], messages: ProblemMessages,
+): Report {
   const unused: string[] = [];
   const unmatchedPins: UnmatchedPin[] = [];
-  const reasons = new Map<string, string>();
+  const accepted = new Map<string, NonNullable<Report['rows'][number]['accepted']>>();
   for (const { rule, reason, pin } of entries) {
     const row = report.rows.find(({ ruleId }) => ruleId === rule);
     if (row === undefined) continue;
@@ -111,13 +148,15 @@ export function applyAcceptList(report: Report, entries: AcceptEntry[]): Report 
       unused.push(rule);
       continue;
     }
-    const broken = pin === null ? [] : brokenPins(row, pin);
-    if (broken.length === 0) reasons.set(rule, reason);
+    // a rule that fails or warns has a message, if only an empty one
+    const said = messages.get(rule)!;
+    const broken = pin === null ? [] : brokenPins(rule, pin, said);
+    if (broken.length === 0) accepted.set(rule, { reason, messages: said });
     else unmatchedPins.push(...broken);
   }
   const rows = report.rows.map((row) => {
-    const reason = reasons.get(row.ruleId);
-    return reason === undefined ? row : { ...row, accepted: { reason } };
+    const note = accepted.get(row.ruleId);
+    return note === undefined ? row : { ...row, accepted: note };
   });
   return {
     ...report,
