@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 320" width="640" height="320">
+  <g opacity=".18">
+    <g fill="none" stroke="#ED944B" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".6">
+      <path d="M56 70l14 14 26-28"/>
+      <path d="M126 70H300C390 70 390 160 480 160"/>
+      <path d="M56 160l14 14 26-28"/>
+      <path d="M126 160H300C390 160 390 160 480 160"/>
+      <path d="M56 250l14 14 26-28"/>
+      <path d="M126 250H300C390 250 390 160 480 160"/>
+    </g>
+    <circle cx="520" cy="160" r="40" fill="#ED944B"/>
+  </g>
+</svg>

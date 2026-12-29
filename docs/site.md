@@ -1,0 +1,158 @@
+# The project site
+
+The one-page project site for `agentic-rollcall.andrewconnell.com` lives in [`site/`](../site/). It is its own npm package, separate from the action and the CLI: TypeScript, Vite, React, Tailwind CSS, Vitest and Playwright. The page is prerendered to static HTML at build time and hydrated in the browser, so it reads fully without JavaScript. Nothing under `site/` is part of the action or cuts a release.
+
+The template comes from the companion projects, [Zonekeeper](https://github.com/andrewconnell/zonekeeper) and [Purge or Keep](https://github.com/andrewconnell/purge-or-keep). Carry a fix to the template, not the content, to the other repos.
+
+## Layout
+
+| Path | What it is |
+| --- | --- |
+| `site/content/site.yml` | Metadata, links, the hero, the agent prompt, the screenshot and the footer. Also the robots.txt content signal (`contentSignal`) and the privacy note ([Analytics](#analytics)). |
+| `site/content/sections/*.md` | The prose sections: `how-it-works.md`, `features.md`, `quick-start.md`. A missing file drops its section and its header link. |
+| `site/content/llms.txt` | The agent runbook, served at `/llms.txt`. |
+| `site/content/images/` | Images the content names as `images/<file>`, copied to `dist/images/`. |
+| `site/public/` | Files served as they are: `favicon.svg` and `social.png`. |
+| `site/src/content/` | The typed content loader (`load.ts`), the section parser and the `SiteContent` types. |
+| `site/src/components/` | One React component per section. No product text lives here. |
+| `site/src/generate/` | The head tags (the analytics tags among them), JSON-LD, `index.md`, `robots.txt` and `sitemap.xml` generators. |
+| `site/src/lib/` | Browser code: the theme, copying, and the analytics event dispatcher (`analytics.ts`). |
+| `site/tools/` | Node tooling: `prerender.mts`, `serve.mts`, `social-image.mts`, `scorecard-image.mts`, `test-visual.mts` and `build-analytics-test.mts`. |
+| `site/test/` | Vitest tests. `facts.test.ts` checks the site's claims against this repository. |
+| `site/e2e/` | Playwright specs and the visual baselines. |
+
+## How the build works
+
+`npm run build` in `site/` runs three steps:
+
+1. `vite build` bundles the app into `site/dist/`. A Vite plugin in `vite.config.mts` runs the content loader and hands the result to the app as the `virtual:site-content` module, so the browser never parses YAML.
+1. `vite build --ssr src/entry-server.tsx` builds the server renderer into `site/.build/ssr/`.
+1. `node tools/prerender.mts` renders the app into `dist/index.html`, adds the head tags (canonical, Open Graph, Twitter card, the agent directive comment, the markdown and `llms.txt` links, JSON-LD) and the hidden agent links at the top of `<body>`, and writes `index.md`, `llms.txt`, `robots.txt` and `sitemap.xml`.
+
+`index.md` is generated from the same content as the page, so the two cannot drift. The header version comes from the root `package.json` (`product.versionFrom` in `site.yml`); set `SITE_VERSION` to override it. The header's **Support** link points to `product.sponsorUrl`; remove that line to drop the link.
+
+The build reads these environment variables:
+
+| Variable | Effect |
+| --- | --- |
+| `SITE_VERSION` | replaces the version from `product.versionFrom`, such as `v0.0.0` for the visual tests |
+| `SITE_ANALYTICS` | `on` emits analytics when there is a key; anything else emits none ([Analytics](#analytics)) |
+| `AHREFS_ANALYTICS_ID` | the Ahrefs data key; a malformed one fails the build when `SITE_ANALYTICS` is `on` |
+| `SITE_DIST` | builds into another folder than `dist/`; the analytics test build uses `.build/analytics-dist` |
+
+## Edit the content
+
+The loader validates everything and fails the build with the file and the path of the bad value: a missing field, a wrong type, an unknown key, an unknown icon, a missing image or an unknown placeholder.
+
+- Strings in `site.yml`, the section files and `llms.txt` can use `{{url}}`, `{{repo}}`, `{{npm}}`, `{{marketplace}}` and `{{version}}`. Single braces, such as `{owner}` in a `gh` command, are left alone.
+- Inline text accepts `code`, **bold** and `[links](https://example.com)`. `{rel=nofollow}` right after a link adds nofollow to it on the page. Nothing else is parsed, and no HTML is ever injected.
+- A section file is YAML front matter (`title`, optional `navLabel` and `intro`) and a body. `how-it-works.md` and `features.md` use `## Title` blocks with one paragraph each; a feature sets its icon with `{icon=shield}` after the title. `quick-start.md` uses `1.` list items, each one paragraph with an optional fenced code block indented four spaces.
+- Image widths and heights are read from the files. A light and dark pair must be the same size.
+- After changing the product name, tagline or description, redraw the social card with `npm run social-image` and commit `public/social.png`. It is deterministic: the same inputs give the same bytes.
+
+### The scorecard picture
+
+`content/images/scorecard-light.png` and `scorecard-dark.png` show the top of a made-up scan of `example.com`, drawn by the same code as a real scorecard. Redraw them after a change to the scorecard's looks, from the repo root:
+
+```bash
+node scripts/sample-scorecard.mts | npm --prefix site run --silent scorecard-image
+```
+
+It needs macOS for the same emoji, an authenticated `gh` (GitHub's markdown API renders the text) and Playwright's Chromium (`npx playwright install chromium` in `site/`).
+
+### The hero
+
+The hero's copy chip shows either a shell command (`hero.installCommand`) or a workflow line (`hero.workflowLine`), not both. This site uses the workflow line.
+
+## Run it
+
+From `site/`:
+
+```bash
+npm ci
+npm run dev         # the dev server, with the same head tags as the build
+npm run build       # dist/
+npm run preview     # serve dist/ at http://127.0.0.1:4173/
+npm run typecheck
+npm test            # Vitest
+npm run test:coverage
+```
+
+## Browser and visual tests
+
+`npm run test:visual` builds `dist/` with the version pinned to `v0.0.0` (so a release changes no screenshot), then runs the Playwright suite twice in parallel: natively on macOS and in the official `mcr.microsoft.com/playwright:v<version>-noble` container with Docker. The suite covers full-page screenshots on desktop (1280 × 720) and mobile (375 × 812) in both themes, the theme toggle and its stored pick, the pre-paint theme script, copy buttons, the agent tabs, anchor links, the skip link, focus outlines, horizontal overflow, the no-JavaScript page, hydration errors, the agent files, and an axe accessibility scan with no violations allowed.
+
+The runner also builds the page with analytics on (`npm run build:analytics-test`: `SITE_ANALYTICS=on` and a placeholder key) into `.build/analytics-dist/`, which Playwright serves on a second port for `e2e/analytics.spec.ts` alone. That spec blocks every outside request and replaces Ahrefs' `analytics.js` with a stub that records events. It checks that the tags and the footer note are there, that a visit sets no cookie and no `localStorage` or `sessionStorage` key except the page's own `theme`, and that copying, the theme toggle and an outbound click send their Ahrefs events. No screenshot is taken from that build, so analytics never change a baseline.
+
+| Script | Runs |
+| --- | --- |
+| `test:visual` | darwin and linux |
+| `test:visual:darwin`, `test:visual:linux` | one platform |
+| `test:visual:update`, `test:visual:darwin:update`, `test:visual:linux:update` | the same, rewriting the baselines |
+
+The runner accepts `--no-build` and passes any other argument to `playwright test`, such as `-g "theme"` or `--update-snapshots=all`. Baselines live in `site/e2e/*.spec.ts-snapshots/` with a `-darwin` or `-linux` suffix; reports and results go to `site/.build/playwright/<platform>/`. A `--no-build` run must test a `dist/` built with `SITE_VERSION=v0.0.0`, or the header check fails, and needs `npm run build:analytics-test` run first, or the second server does not start.
+
+To refresh the baselines after an intended visual change:
+
+1. Run `npm run test:visual:update` in `site/`.
+1. Look at the changed PNGs before you commit them.
+1. Run `npm run test:visual` to confirm both platforms pass.
+
+## CI
+
+`test-site.yml` runs on pull requests and pushes to `main` that touch `site/` or a file the page quotes: the root `package.json` (a release changes the version the page shows), `README.md`, `action.yml` and `examples/`. You can also run it by hand.
+
+| Job | Runs |
+| --- | --- |
+| `unit` | `npm ci`, `typecheck`, `test` and `build` in `site/` |
+| `visual` | builds, runs `build:analytics-test`, then `npm run test:visual:linux -- --no-build` in the official Playwright container |
+
+It is path-filtered, so it is not a required check: a required check that never reports leaves every other pull request pending. The facts test compares the page with the README, `action.yml` and the example workflow, so a change to any of them can fail it.
+
+### Visual baselines
+
+Baselines live beside their specs as `site/e2e/*.spec.ts-snapshots/*-linux.png` and `*-darwin.png`. CI checks only the linux ones. `test:visual:linux` runs Playwright in `mcr.microsoft.com/playwright:v<version>-noble`, the same image a laptop uses, so local and CI linux baselines agree. On a failure, the `playwright-linux` artifact holds the report and diffs from `site/.build/playwright/linux/`.
+
+To refresh the linux baselines without Docker:
+
+1. Run **Test site** from the Actions tab on your branch, with `update_snapshots` ticked.
+1. Download the `visual-baselines-linux` artifact. It holds only the baselines whose bytes changed, with their repo paths.
+1. Unpack it over the repo root, review the diff, and commit it.
+
+The run uses `--update-snapshots=all`, which also rewrites baselines carrying sub-threshold drift, so review every file before committing. The workflow never commits.
+
+## Analytics
+
+A production build can measure visits with one cookieless sink, Ahrefs Web Analytics. It asks for no consent, because it stores nothing on the visitor's device.
+
+| Sink | What it collects | How the page loads it | Value |
+| --- | --- | --- | --- |
+| Ahrefs Web Analytics | page views, referrers, country, browser and device, and the [events](#events) below | `<script src="https://analytics.ahrefs.com/analytics.js" data-key="…" async>` in the static HTML | the repository variable `AHREFS_ANALYTICS_ID` |
+
+The key is public once the page is live, but it is not in this repo, so a copy of the site does not send its visits to this account.
+
+### When the page carries analytics
+
+Only a build with `SITE_ANALYTICS=on` and an `AHREFS_ANALYTICS_ID` emits anything. A local build, `npm run dev`, the unit tests and the visual baselines carry no analytics at all. Without a key, the build succeeds and carries none.
+
+The footer note (`analytics.privacyNote` in `site.yml`), and the same sentence at the end of `index.md`, appear only with the analytics, so the page never describes analytics it does not run.
+
+### Why cookieless
+
+- Ahrefs stores nothing on the device by design. The guarantee holds only until Ahrefs changes its script, so recheck by hand after a change: `e2e/analytics.spec.ts` runs a stub, not the real `analytics.js`.
+- `e2e/analytics.spec.ts` asserts the page's side on every run: no cookie, and no storage key other than the page's own `theme`.
+
+### Events
+
+Every event goes through `trackEvent(name, props)` in `site/src/lib/analytics.ts`, which sends it to Ahrefs as `AhrefsAnalytics.sendEvent(name, { props })`. `trackEvent` never throws, and with no sink configured it does nothing. Ahrefs drops events sent before its script loads. Properties are fixed values the code chooses, never text a visitor typed.
+
+| Event | Properties | When |
+| --- | --- | --- |
+| `site/copy_workflow_line` | none | the `uses:` line copies from the hero |
+| `site/copy_install_command` | none | an install command copies from the hero; this site has none |
+| `site/copy_agent_prompt` | none | the agent prompt copies, from the hero's Agent tab or the quick start card |
+| `site/open_llms_txt` | none | a click on any link to this site's `llms.txt` |
+| `site/outbound_click` | `host` (`github.com`, `www.npmjs.com`), `target` (`github`, `marketplace`, `npm`) | a click on a link to GitHub, the Marketplace or npm (this site links only GitHub); other outbound links send nothing |
+| `site/theme_toggle` | `theme` (`light`, `dark`), the theme picked | the header theme toggle |
+
+A copy sends its event only when the copy worked. One delegated listener catches link clicks, primary and middle clicks both.

@@ -1,0 +1,102 @@
+# Rollcall for Agent Readiness: add a weekly agent-readiness scan to a repository
+
+> Add the Agentic Rollcall GitHub Action to a repository as a weekly scan of one site, and open a pull request. The action runs three agent-readiness scanners and writes one report. Two of the scanners are third-party services that receive the site's URLs, so the human agrees to that first. This runbook changes nothing on the site.
+
+- [Project site]({{url}}index.md): what the tool does, in one page, as markdown.
+- [README]({{repo}}#readme): every input, output, verdict and limit.
+- [Where your URLs are sent]({{repo}}#where-your-urls-are-sent): what each scanner receives.
+- [Example workflow]({{repo}}/blob/main/examples/weekly-scan.yml): the workflow below, with comments.
+- [Accept a failure]({{repo}}#accept-a-failure-you-chose): how to list rules that fail on purpose.
+- [Rule catalog]({{repo}}/blob/main/docs/catalog.md): how the scanners' checks map to rules.
+
+## Agree on scope
+
+Confirm with the human, before any command:
+
+- The site's URL. This runbook writes `https://example.com/`; substitute the real one everywhere. The URL must hold no secret, such as a token in its query string.
+- Whether the site is public. If a GitHub-hosted runner cannot reach the site, stop: this workflow cannot scan it, and would report failures that are not real. Tell the human to run the [CLI]({{repo}}#quick-start) with `--scanners afdocs` from a machine that can reach the site.
+- Whether its URLs may be sent to `isitagentready.com` and `isagentready.com`, two services that others run. `isagentready.com` keeps public rankings, so the site may be listed there. If the human does not accept that, offer `scanners: afdocs`, which sends no URL to a scanning service. Stop if the human accepts neither.
+- Whether the repository already runs an agent-readiness scan. Keep it, unless the human asks you to replace it.
+
+Do not do any of these without separate, explicit approval: merge a pull request, run the scan, set `fail-on: fail`, accept a failing rule, or change the site to fix a finding.
+
+## Check prerequisites
+
+Run these from the root of the repository. Stop and report if the first one fails. The last one prints the default branch.
+
+```sh
+gh auth status
+git status --porcelain
+ls .github/workflows
+gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+```
+
+If `git status` lists changes, ask the human how to proceed before you create a branch. A missing `.github/workflows` folder is fine: create it.
+
+## Find the release commit
+
+The workflow pins the action to the commit of the release:
+
+```sh
+gh api repos/andrewconnell/agentic-rollcall/commits/{{version}} --jq .sha
+```
+
+## Add the workflow
+
+Create a branch from the default branch, so that the pull request holds nothing else. Replace `<default-branch>` with its name:
+
+```sh
+git fetch origin
+git switch --no-track -c agentic-rollcall origin/<default-branch>
+```
+
+Write this file as `.github/workflows/agent-readiness.yml`. If that file already exists, use another name here and in the commands below. Replace `<release-sha>` with that commit, and `https://example.com/` with the site's URL:
+
+```yaml
+name: Agent readiness
+
+on:
+  schedule:
+    - cron: '0 13 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: andrewconnell/agentic-rollcall@<release-sha> # {{version}}
+        with:
+          urls: https://example.com/
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agentic-rollcall
+          path: agentic-rollcall
+```
+
+If the human chose the local scan, add `scanners: afdocs` under `urls`. The action needs no secret and no checkout.
+
+To have `isitagentready.com` judge more than one page, give `urls` a list with one URL on each line, all on one host ([URL rules]({{repo}}#url-rules)). `isagentready.com` gets only the first URL. afdocs does not scan the `urls` list: it takes its own sample of the site's pages, unless a config file names them ([Choose the pages afdocs reads]({{repo}}#choose-the-pages-afdocs-reads)). A config file needs a checkout step before the action.
+
+## Open the pull request
+
+```sh
+git add .github/workflows/agent-readiness.yml
+git commit -m "Add a weekly agent-readiness scan"
+git push -u origin agentic-rollcall
+gh pr create --fill
+```
+
+## Hand back to the human
+
+Report the pull request URL, the site it scans, and which services receive which URLs. Then stop.
+
+The human reviews and merges. After the merge, the scan runs every Monday, and the human can run it at any time from the **Actions** tab. The scorecard is in the job summary, and starts with the failing rules under **Fix first**.
+
+A failing rule does not fail the run. When the human wants that, read [Fail a run]({{repo}}#fail-a-run) and open a second pull request.

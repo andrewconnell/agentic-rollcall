@@ -1,0 +1,122 @@
+# The project site's metadata, links and hero, read at build time by
+# src/content/load.ts. Prose sections live in sections/*.md, images in
+# images/. Every string may use these placeholders, which the loader
+# fills in (an unknown one fails the build):
+#
+#   {{url}}          the canonical URL below, with its trailing slash
+#   {{repo}}         project.repoUrl
+#   {{npm}}          software.npmUrl
+#   {{marketplace}}  software.marketplaceUrl
+#   {{version}}      the version, such as v0.1.0 (project.versionFrom)
+#
+# Inline text accepts `code`, **bold** and [links](https://example.com).
+
+url: https://agentic-rollcall.andrewconnell.com/
+language: en-US
+title: "Rollcall for Agent Readiness: one report from three scanners"
+description: >-
+  A GitHub Action and CLI that runs three agent-readiness scanners
+  against your site and writes one report. Checks that mean the same
+  thing share a row, so each problem is listed once.
+keywords: [agent-readiness, ai-agents, llms-txt, github-action, cli]
+
+# robots.txt Content-Signal for every crawler. Flip a value here, for
+# example ai-train=yes, and every generated file follows.
+contentSignal: "search=yes, ai-input=yes, ai-train=no"
+
+# public/social.png is drawn by `npm run social-image` from this file.
+socialImage:
+  src: social.png
+  alt: "Rollcall for Agent Readiness: three scanners, one list of what to fix"
+
+themeColor:
+  light: "#EFEBE0"
+  dark: "#04070F"
+
+product:
+  name: Rollcall for Agent Readiness
+  tagline: Three scanners. One list of what to fix.
+  description: >-
+    A GitHub Action and CLI that runs three agent-readiness scanners
+    against your site and writes one report. Checks that mean the same
+    thing share a row, so each problem is listed once.
+  # the version shown in the header; read from this package.json
+  versionFrom: ../package.json
+  repoUrl: https://github.com/andrewconnell/agentic-rollcall
+  # the header's Support link; remove it to drop the link
+  sponsorUrl: https://github.com/sponsors/andrewconnell
+
+software:
+  applicationCategory: DeveloperApplication
+  operatingSystem: GitHub Actions, Node.js
+  license:
+    label: MIT
+    href: "{{repo}}/blob/main/LICENSE"
+
+author:
+  name: Andrew Connell
+  url: https://www.andrewconnell.com/
+  id: https://www.andrewconnell.com/#person
+  twitter: "@andrewconnell_"
+
+hero:
+  announcement:
+    label: "{{version}} is out. Read the changelog"
+    href: "{{repo}}/blob/main/CHANGELOG.md"
+  actions:
+    - label: Read the setup guide
+      href: "#quick-start"
+    - label: Agent runbook
+      href: llms.txt
+      icon: bot
+    - label: View on GitHub
+      href: "{{repo}}"
+      icon: github
+  # what the hero's Workflow tab copies
+  workflowLine: "uses: andrewconnell/agentic-rollcall@{{version}}"
+
+agent:
+  title: Using an agent?
+  text: >-
+    Hand it the runbook. It asks you where your URLs may be sent, adds
+    a weekly scan, and ends with a pull request for you to review.
+  prompt: >-
+    Read {{url}}llms.txt and follow it to add a weekly
+    agent-readiness scan of https://example.com to this repo.
+  runbook:
+    label: Read the agent runbook (llms.txt)
+    href: llms.txt
+
+# Drawn from a made-up scan; docs/site.md, "The scorecard picture".
+screenshot:
+  image:
+    src: images/scorecard-light.png
+    srcDark: images/scorecard-dark.png
+    alt: >-
+      A scorecard for example.com: the result of each scanner, a count of
+      rules that pass, warn, fail and skip, and a "Fix first" list of
+      three failing rules with what each scanner found.
+  caption: >-
+    The top of a scorecard, from a sample scan. It appears in the job
+    summary, and the CLI prints it.
+
+footer:
+  links:
+    - "Rollcall for Agent Readiness on [GitHub]({{repo}})"
+    - "[Setup guide]({{repo}}#quick-start)"
+    - "[Agent runbook: llms.txt](llms.txt)"
+    - "[Security policy]({{repo}}/blob/main/SECURITY.md)"
+    - "[License]({{repo}}/blob/main/LICENSE)"
+
+# Cookieless analytics, emitted only when the build runs with
+# SITE_ANALYTICS=on and an Ahrefs key in AHREFS_ANALYTICS_ID. No key is
+# kept in this file. Every other build, the tests and the visual
+# baselines carry no analytics, and the footer note below appears only
+# with them. See docs/site.md, "Analytics".
+analytics:
+  privacyNote: >-
+    This page counts visits without cookies: the page, the referrer,
+    country, browser, device type, and clicks on the copy buttons, on
+    the theme button and on links to GitHub and `llms.txt`. The analytics store nothing on
+    your device; only a theme you pick is saved, in local storage.
+    [What runs and why]({{repo}}/blob/main/docs/site.md#analytics).
