@@ -14,9 +14,9 @@ const minimal: SiteContent = {
 
 describe("App", () => {
   it("renders every section when the content has them", () => {
-    const html = renderToStaticMarkup(<App content={real} />);
+    const html = renderToStaticMarkup(<App content={{ ...real, usedOn: { sites: [{ name: "example.com", href: "https://example.com" }] } }} />);
     for (const id of ["how-it-works", "features", "quick-start", "used-on-title"]) expect(html).toContain(`id="${id}"`);
-    expect(html).toContain("uses: andrewconnell/purge-or-keep@v9.9.9");
+    expect(html).toContain("uses: andrewconnell/agentic-rollcall@v9.9.9");
     expect(html).toContain('id="agent-runbook-title"');
     expect(html).toContain('href="llms.txt"');
   });
@@ -64,9 +64,9 @@ describe("App", () => {
 
   it("renders both screenshot variants with their real sizes", () => {
     const html = renderToStaticMarkup(<App content={real} />);
-    expect(html).toContain('src="images/job-summary-light.png"');
-    expect(html).toContain('src="images/job-summary-dark.png"');
-    expect(html).toContain('width="1740" height="1012"');
+    expect(html).toContain('src="images/scorecard-light.png"');
+    expect(html).toContain('src="images/scorecard-dark.png"');
+    expect(html).toContain('width="1920" height="1392"');
   });
 
   it("breaks a tagline of several sentences only between them, and leaves one sentence alone", () => {
@@ -86,7 +86,7 @@ describe("App", () => {
 
   it("marks links that leave the site as external", () => {
     const html = renderToStaticMarkup(<App content={real} />);
-    expect(html).toMatch(/href="https:\/\/github.com\/andrewconnell\/purge-or-keep" target="_blank" rel="noopener noreferrer"/);
+    expect(html).toMatch(/href="https:\/\/github.com\/andrewconnell\/agentic-rollcall" target="_blank" rel="noopener noreferrer"/);
     expect(html).not.toMatch(/href="#quick-start"[^>]*target=/);
   });
 });

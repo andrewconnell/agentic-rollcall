@@ -1,29 +1,29 @@
 ---
-title: Built to never leave a stale page quietly
+title: Nothing made up, nothing hidden
 navLabel: Features
-intro: An unneeded full purge costs a cold cache. A missed URL leaves a stale page. When it can't be sure, it picks the first mistake.
+intro: It reports what the scanners say, and shows where they don't agree.
 ---
 
-## Purges everything when unsure {icon=shield}
+## Every verdict is a scanner's {icon=shield}
 
-A log it doesn't recognize or a purge request that fails means a full purge. If that fails too, the job fails.
+It runs no checks of its own. It matches, sorts and reports theirs.
 
-## Checks Hugo's own log {icon=radar}
+## No blended score {icon=layers}
 
-It takes the file list from a dry run, and trusts it only when the real deploy's counts agree.
+Each scanner's score stays its own. You get a count of the rules that pass, warn and fail.
 
-## Works with other deploy tools {icon=layers}
+## Disagreements are shown {icon=radar}
 
-Give it a list of changed and deleted paths. It can't check that list, so the purge is only as good as the list.
+When one scanner passes a rule and another fails it, the report says so and shows both messages.
 
-## Knows about query strings {icon=bolt}
+## Accept a failure you chose {icon=book}
 
-Cloudflare can keep a copy of a page for each query string. Say which case you have, and it purges those copies too.
+List the rule with your reason, and it stops counting against the site. The verdicts stay in the report.
 
-## Tells you why {icon=book}
+## No secrets {icon=lock}
 
-Every run reports its plan and its reason, and a full purge you didn't ask for adds a warning.
+One step with a URL. No account, no token and no checkout.
 
-## One narrow token {icon=lock}
+## Keep a scan local {icon=bolt}
 
-The token needs one permission, Cache Purge, on one zone. A dry run needs no token.
+Set `scanners: afdocs`, and no URL goes to a scanning service.

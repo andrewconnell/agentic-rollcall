@@ -1,6 +1,6 @@
-// Purge or Keep-specific: the site's claims checked against the
-// repository it ships from, so the site cannot drift from the README or
-// the action. A project that copies site/ replaces this file with its own.
+// Agentic Rollcall-specific: the site's claims checked against the
+// repository it ships from, so the site cannot drift from the README, the
+// action or the example workflow.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -11,169 +11,109 @@ import { SITE_ROOT } from "./helpers.ts";
 const repo = (rel: string) => readFileSync(join(SITE_ROOT, "..", rel), "utf8");
 const readme = repo("README.md");
 const pkg = JSON.parse(repo("package.json")) as { version: string; license: string };
-const { content, llms, meta } = loadSite({ root: SITE_ROOT });
+const action = parseYaml(repo("action.yml")) as { name: string; inputs: Record<string, unknown> };
+// analytics on, so the privacy note is checked too
+const { content, llms, meta } = loadSite({ root: SITE_ROOT, analytics: { on: true, ahrefsKey: "test-ahrefs-key" } });
 const all = JSON.stringify(content) + JSON.stringify(meta) + llms;
+const repoUrl = content.product.repoUrl;
 
 interface Step {
-  if?: string;
   uses?: string;
   with?: Record<string, unknown>;
 }
-
-/** Every fenced code block in a Markdown document, dedented. */
-function blocks(md: string, language = "\\w*"): string[] {
-  return [...md.matchAll(new RegExp(`^( *)\`\`\`${language}\\n([\\s\\S]*?)^\\1\`\`\``, "gm"))].map((m) =>
-    (m[2] ?? "")
-      .split("\n")
-      .map((l) => l.slice((m[1] ?? "").length))
-      .join("\n")
-      .trim(),
-  );
+interface Workflow {
+  jobs: { scan: { steps: Step[] } };
 }
-const purgeStep = (code: string) => (parseYaml(code) as Step[]).find((s) => s.uses?.startsWith("andrewconnell/purge-or-keep@"));
 
-const readmeBlocks = blocks(readme);
-const readmeStep = purgeStep(readmeBlocks.find((b) => b.startsWith("- name: Deploy") && b.includes("hugo-logs:")) ?? "[]");
+const ACTION = "andrewconnell/agentic-rollcall@";
 const quickStart = content.quickStart?.steps ?? [];
-const codes = quickStart.flatMap((s) => (s.code ? [s.code.value] : []));
-const siteStep = purgeStep(codes.find((c) => c.includes("uses:")) ?? "[]");
-const llmsStep = purgeStep(blocks(llms).find((b) => b.includes("uses:")) ?? "[]");
+const quickText = quickStart.map((s) => s.text).join("\n");
+const quickYaml = quickStart.flatMap((s) => (s.code ? [s.code.value] : [])).find((c) => c.startsWith("name:")) ?? "";
+const llmsYaml = llms.match(/^```yaml\n(name:[\s\S]*?)^```$/m)?.[1] ?? "";
+const scanStep = (yaml: string) => (parseYaml(yaml) as Workflow).jobs.scan.steps.find((s) => s.uses?.startsWith(ACTION));
+
+/** A workflow with the two things a copy may change filled in: the release and the URLs. */
+function normalized(yaml: string): unknown {
+  const workflow = parseYaml(yaml) as Workflow;
+  const step = workflow.jobs.scan.steps.find((s) => s.uses?.startsWith(ACTION));
+  if (!step) throw new Error("no step uses the action");
+  step.uses = ACTION;
+  step.with = { ...step.with, urls: "URLS" };
+  return workflow;
+}
+
+const urlSection = readme.split(/^## /m).find((s) => s.startsWith("Where your URLs are sent")) ?? "";
 
 describe("the site agrees with the repository", () => {
-  it("shows the README's Hugo purge step, as a dry run", () => {
-    expect(readmeStep?.with).toBeDefined();
-    for (const step of [siteStep, llmsStep]) {
-      expect(step?.if).toBe(readmeStep?.if);
-      expect(step?.with).toEqual({ ...readmeStep?.with, "dry-run": true });
-    }
+  it("has the action's name", () => {
+    expect(content.product.name).toBe(action.name);
+  });
+
+  it("shows the example workflow, in the quick start and the runbook", () => {
+    const example = normalized(repo("examples/weekly-scan.yml"));
+    expect(normalized(quickYaml)).toEqual(example);
+    expect(normalized(llmsYaml)).toEqual(example);
   });
 
   it("uses only inputs the action has", () => {
-    const inputs = Object.keys((parseYaml(repo("action.yml")) as { inputs: object }).inputs);
-    expect(siteStep?.with).toBeDefined();
-    for (const step of [siteStep, llmsStep]) for (const name of Object.keys(step?.with ?? {})) expect(inputs).toContain(name);
+    for (const yaml of [quickYaml, llmsYaml]) for (const name of Object.keys(scanStep(yaml)?.with ?? {})) expect(action.inputs).toHaveProperty(name);
+    for (const name of ["fail-on", "accept-file", "scanners"]) expect(action.inputs).toHaveProperty(name);
   });
 
   it("names the current release in every uses: line", () => {
-    const line = `andrewconnell/purge-or-keep@v${pkg.version}`;
+    const line = `${ACTION}v${pkg.version}`;
     expect(content.hero.workflowLine).toBe(`uses: ${line}`);
-    expect(siteStep?.uses).toBe(line);
-    expect(llms).toContain(`uses: andrewconnell/purge-or-keep@<release-sha> # v${pkg.version}`);
+    expect(scanStep(quickYaml)?.uses).toBe(line);
+    expect(llms).toContain(`uses: ${ACTION}<release-sha> # v${pkg.version}`);
+    expect(quickText).toContain("commit SHA");
   });
 
-  it("stores the secrets and checks query strings with the README's commands", () => {
-    for (const start of ["gh secret set", "url=https://example.com/about/"]) {
-      const block = readmeBlocks.find((b) => b.startsWith(start));
-      expect(block, start).toBeDefined();
-      expect(codes).toContain(block);
-      expect(blocks(llms)).toContain(block);
-    }
+  it("names every host that receives a URL, as the README does", () => {
+    for (const host of ["isitagentready.com", "isagentready.com"]) for (const text of [urlSection, quickStart[0]?.text, llms]) expect(text).toContain(`\`${host}\``);
   });
 
-  it("says the deploy step must save its record, and links to both ways", () => {
-    const step = quickStart.find((s) => s.text.includes("every run purges everything"))?.text;
-    for (const anchor of ["#hugo", "#any-other-site"]) expect(step).toContain(`(${content.product.repoUrl}${anchor})`);
+  it("warns that a scan can list the site in public", () => {
+    for (const text of [urlSection, quickStart[0]?.text, llms]) expect(text).toMatch(/public rankings/);
   });
 
-  it("asks for the token permission the README asks for", () => {
-    const plain = (md: string) => md.replaceAll("**", "");
-    expect(plain(readme)).toContain("one permission, Zone → Cache Purge → Purge");
-    expect(plain(quickStart[0]?.text ?? "")).toContain("one permission, Zone → Cache Purge → Purge");
-    expect(plain(llms)).toContain("one permission, Zone → Cache Purge → Purge");
+  it("says how to keep a scan local", () => {
+    for (const text of [urlSection, JSON.stringify(content.features), quickStart[0]?.text, llms]) expect(text).toContain("`scanners: afdocs`");
   });
 
-  it("reads the query-string check the way the README does", () => {
-    const rows = [...readme.matchAll(/^\| `(HIT|MISS)` \| `(HIT|MISS)` \| `(varied|ignored)` \|$/gm)];
-    expect(rows).toHaveLength(2);
-    const step = quickStart.find((s) => s.code?.value.includes("curl"))?.text;
-    for (const [row, second, third, value] of rows) {
-      expect(llms).toContain(row);
-      expect(step).toContain(`\`${second}\` then \`${third}\`, use \`${value}\``);
-    }
-    expect(blocks(llms, "bash").some((b) => b.includes("$RANDOM"))).toBe(true);
-  });
-
-  it("purges everything after a failed deploy that wrote its own list", () => {
-    const other = purgeStep(readmeBlocks.find((b) => b.startsWith("- name: Deploy") && b.includes("changed-files:")) ?? "[]");
-    expect(other?.with?.["purge-everything"]).toBeDefined();
-    expect(llms).toContain(`\`purge-everything: ${String(other?.with?.["purge-everything"])}\``);
-    const step = quickStart.find((s) => s.code?.value.includes("hugo-logs:"))?.text;
-    expect(step).toContain(`copy [its purge step](${content.product.repoUrl}#any-other-site)`);
-  });
-
-  it("names the URLs the README says a changed page purges", () => {
-    const forms = readme.match(/A changed `a\/index\.html` purges (.+?)\. A changed/)?.[1]?.replaceAll("`/a", "`/about");
-    expect(forms).toBeDefined();
-    expect(content.howItWorks?.steps.map((i) => i.text).join("\n")).toContain(`A changed \`about/index.html\` becomes ${forms}`);
-  });
-
-  it("carries the README's warnings against stale pages into the quick start", () => {
-    const at = quickStart.findIndex((s) => s.code?.value.includes("uses:"));
-    expect(quickStart[at]?.text).toContain("every scheme and host");
-    expect(quickStart[at]?.text).toContain("Keep any purge step you already have");
-    expect(quickStart[at - 1]?.text).toContain("`cancel-in-progress: false`");
-    expect(quickStart[at + 1]?.text).toContain(`(${content.product.repoUrl}#what-it-cant-see)`);
-    expect(quickStart.map((s) => s.text).join("\n")).toContain("home page changes purges everything");
-  });
-
-  it("says a dry run needs no token, as the README does", () => {
-    for (const input of ["zone-id", "api-token"]) expect(readme).toMatch(new RegExp(`^\\| \`${input}\` .*Not needed with \`dry-run\``, "m"));
-    expect(all).toContain("A dry run needs no token");
-  });
-
-  it("no longer says the action is on trial or a setting is unproven", () => {
-    for (const text of [all, readme]) {
-      expect(text).not.toMatch(/on v0 while its trial runs/);
-      expect(text).not.toMatch(/not yet been proven on a live zone/);
-    }
-  });
-
-  it("mentions no command-line tool or npm package", () => {
-    expect(all).not.toMatch(/\bnpx\b|npmjs/);
+  it("claims no Marketplace listing or npm package, because there is none", () => {
+    expect(all).not.toMatch(/marketplace|npmjs|\bnpx\b/i);
+    expect(meta.software.marketplaceUrl).toBeUndefined();
     expect(meta.software.npmUrl).toBeUndefined();
   });
 
+  it("gives no count of checks or rules", () => {
+    expect(all).not.toMatch(/\b\d+\+? (?:checks|rules)\b/i);
+  });
+
   it("links only files that exist in the repository", () => {
-    const base = `${content.product.repoUrl}/blob/main/`;
-    // analytics on, so the privacy note's link is checked too
-    const { analytics } = loadSite({ root: SITE_ROOT, analytics: { on: true } }).content;
-    const text = all + JSON.stringify(analytics);
-    const files = [...text.matchAll(new RegExp(`${base.replace(/[./]/g, "\\$&")}([\\w./-]+?)(?=[)#"\\s])`, "g"))].map((m) => m[1] as string);
+    const base = `${repoUrl}/blob/main/`;
+    const files = [...all.matchAll(new RegExp(`${base.replace(/[./]/g, "\\$&")}([\\w./-]+?)(?=[)#"\\s])`, "g"))].map((m) => m[1] as string);
     expect(files).toContain("docs/site.md");
     expect(files.length).toBeGreaterThan(3);
     for (const file of new Set(files)) expect(() => repo(file), file).not.toThrow();
   });
 
   it("links README anchors that exist", () => {
-    const anchors = [...all.matchAll(/andrewconnell\/purge-or-keep#([\w-]+)/g)].map((m) => m[1]);
+    const anchors = [...all.matchAll(/andrewconnell\/agentic-rollcall#([\w-]+)/g)].map((m) => m[1]);
     expect(anchors.length).toBeGreaterThan(3);
     const headings = new Set([...readme.matchAll(/^#+ (.+)$/gm)].map((m) => (m[1] as string).toLowerCase().replace(/[^\w\s-]/g, "").replace(/\s+/g, "-")));
     headings.add("readme");
     for (const anchor of anchors) expect(headings, anchor).toContain(anchor);
   });
 
-  it("links the same things in the footer as the Zonekeeper site", () => {
-    const repoUrl = content.product.repoUrl;
+  it("links the same things in the footer as the other project sites", () => {
     expect(content.footer.links).toEqual([
-      `Purge or Keep on [GitHub](${repoUrl}) & [the Marketplace](${meta.software.marketplaceUrl})`,
+      `${action.name} on [GitHub](${repoUrl})`,
       `[Setup guide](${repoUrl}#quick-start)`,
       "[Agent runbook: llms.txt](llms.txt)",
       `[Security policy](${repoUrl}/blob/main/SECURITY.md)`,
       `[License](${repoUrl}/blob/main/LICENSE)`,
     ]);
-  });
-
-  it("says any site generator works, and what a deploy without Hugo's logs must save", () => {
-    expect(content.howItWorks?.intro).toContain(
-      "[Hugo](https://gohugo.io/){rel=nofollow}, [Astro](https://astro.build/){rel=nofollow}, [Eleventy](https://www.11ty.dev/){rel=nofollow}, [Jekyll](https://jekyllrb.com/){rel=nofollow} or whatever you use",
-    );
-    expect(content.howItWorks?.steps[0]?.text).toMatch(/^Your deploy step saves a list of the files it changed and deleted/);
-    expect(repo("action.yml")).toMatch(/^ {2}changed-files:$/m);
-  });
-
-  it("links the Marketplace page GitHub makes from the action's name", () => {
-    const { name } = parseYaml(repo("action.yml")) as { name: string };
-    expect(meta.software.marketplaceUrl).toBe(`https://github.com/marketplace/actions/${name.toLowerCase().replace(/\s+/g, "-")}`);
   });
 
   it("shows the license the package declares", () => {
@@ -184,7 +124,7 @@ describe("the site agrees with the repository", () => {
 describe("llms.txt", () => {
   it("follows the llmstxt.org shape: a title, a summary, then links", () => {
     const lines = llms.split("\n");
-    expect(lines[0]).toMatch(/^# Purge or Keep: /);
+    expect(lines[0]).toMatch(/^# Rollcall for Agent Readiness: /);
     expect(lines[2]).toMatch(/^> /);
   });
 
@@ -196,16 +136,12 @@ describe("llms.txt", () => {
     expect(llms).toContain(`(${meta.url}index.md)`);
   });
 
-  it("keeps the agent away from token values and approvals", () => {
-    expect(llms).toContain("Never ask the human to paste a token into the chat.");
+  it("gets the human's consent before a URL can leave", () => {
+    const scope = llms.indexOf("## Agree on scope");
+    expect(scope).toBeGreaterThan(-1);
+    expect(scope).toBeLessThan(llms.indexOf("```"));
+    expect(llms).toContain("Stop if the human accepts neither.");
     expect(llms).toMatch(/Do not do any of these without separate, explicit approval: merge a pull request/);
-    expect(llms).not.toMatch(/gh secret set \S+ --body/);
-  });
-
-  it("keeps an existing purge step, and what that step reads", () => {
-    expect(llms).toContain("If it already has an `id`, keep that `id`");
-    expect(llms).toContain("Do not change anything the old purge step reads");
-    expect(llms).toContain("Keep any purge step that is already there.");
   });
 
   it("is what the agent prompt points at", () => {

@@ -46,10 +46,10 @@ test.describe("copy buttons", () => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await openPage(page, "light");
     await page.getByRole("button", { name: "Copy workflow line" }).click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("uses: andrewconnell/purge-or-keep@v0.0.0");
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("uses: andrewconnell/agentic-rollcall@v0.0.0");
     await expect(page.getByText("Copied").first()).toBeAttached();
-    await page.getByRole("button", { name: "Copy bash snippet" }).first().click();
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("gh secret set CLOUDFLARE_PURGE_TOKEN\ngh secret set CLOUDFLARE_ZONE_ID");
+    await page.getByRole("button", { name: "Copy yaml snippet" }).first().click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/^name: Agent readiness\n[\s\S]*uses: andrewconnell\/agentic-rollcall@v0\.0\.0\n/);
   });
 });
 
@@ -60,10 +60,10 @@ test.describe("agent tabs", () => {
     const agent = page.getByRole("tab", { name: "Agent" });
     await expect(workflow).toHaveAttribute("aria-selected", "true");
     await agent.click();
-    await expect(page.getByRole("tabpanel")).toContainText("https://purge-or-keep.andrewconnell.com/llms.txt");
+    await expect(page.getByRole("tabpanel")).toContainText("https://agentic-rollcall.andrewconnell.com/llms.txt");
     await agent.press("ArrowLeft");
     await expect(workflow).toBeFocused();
-    await expect(page.getByRole("tabpanel")).toContainText("uses: andrewconnell/purge-or-keep@v0.0.0");
+    await expect(page.getByRole("tabpanel")).toContainText("uses: andrewconnell/agentic-rollcall@v0.0.0");
   });
 });
 
@@ -144,11 +144,11 @@ test.describe("layout", () => {
 
   test("shows the screenshot for the active theme only", async ({ page }) => {
     await openPage(page, "light");
-    await expect(page.locator('img[src="images/job-summary-light.png"]')).toBeVisible();
-    await expect(page.locator('img[src="images/job-summary-dark.png"]')).toBeHidden();
+    await expect(page.locator('img[src="images/scorecard-light.png"]')).toBeVisible();
+    await expect(page.locator('img[src="images/scorecard-dark.png"]')).toBeHidden();
     await openPage(page, "dark");
-    await expect(page.locator('img[src="images/job-summary-dark.png"]')).toBeVisible();
-    await expect(page.locator('img[src="images/job-summary-light.png"]')).toBeHidden();
+    await expect(page.locator('img[src="images/scorecard-dark.png"]')).toBeVisible();
+    await expect(page.locator('img[src="images/scorecard-light.png"]')).toBeHidden();
   });
 });
 
@@ -157,8 +157,8 @@ test.describe("static output", () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Purge what changed. Keep the rest. When in doubt, purge.");
-    await expect(page.locator("#quick-start")).toContainText("gh secret set CLOUDFLARE_PURGE_TOKEN");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Three scanners. One list of what to fix.");
+    await expect(page.locator("#quick-start")).toContainText("name: Agent readiness");
     await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
     await context.close();
   });
@@ -176,8 +176,8 @@ test.describe("static output", () => {
 
   test("serves the agent files", async ({ request }) => {
     for (const [path, needle] of [
-      ["/llms.txt", "# Purge or Keep:"],
-      ["/index.md", "# Purge or Keep:"],
+      ["/llms.txt", "# Rollcall for Agent Readiness:"],
+      ["/index.md", "# Rollcall for Agent Readiness:"],
       ["/robots.txt", "Content-Signal:"],
       ["/sitemap.xml", "<urlset"],
       ["/social.png", ""],

@@ -6,23 +6,23 @@ describe("loadSite with the real content", () => {
   const { content, meta, llms } = realSite();
 
   it("assembles every section", () => {
-    expect(content.product.name).toBe("Purge or Keep");
+    expect(content.product.name).toBe("Rollcall for Agent Readiness");
     expect(content.howItWorks?.steps).toHaveLength(4);
     expect(content.features?.items).toHaveLength(6);
-    expect(content.quickStart?.steps).toHaveLength(5);
+    expect(content.quickStart?.steps).toHaveLength(4);
     expect(content.agent?.runbook.href).toBe("llms.txt");
-    expect(content.usedOn?.sites.map((s) => s.name)).toEqual(["andrewconnell.com"]);
+    expect(content.usedOn).toBeUndefined();
   });
 
   it("fills every placeholder", () => {
     const all = JSON.stringify(content) + JSON.stringify(meta) + llms;
     expect(all).not.toMatch(/\{\{\s*[a-z]+\s*\}\}/);
-    expect(content.footer.links[0]).toContain("(https://github.com/andrewconnell/purge-or-keep)");
-    expect(content.agent?.prompt).toContain("https://purge-or-keep.andrewconnell.com/llms.txt");
+    expect(content.footer.links[0]).toContain("(https://github.com/andrewconnell/agentic-rollcall)");
+    expect(content.agent?.prompt).toContain("https://agentic-rollcall.andrewconnell.com/llms.txt");
   });
 
   it("reads image sizes from the files", () => {
-    expect(content.screenshot?.image).toMatchObject({ width: 1740, height: 1012 });
+    expect(content.screenshot?.image).toMatchObject({ width: 1920, height: 1392 });
     expect(meta.socialImage).toMatchObject({ src: "social.png", width: 1200, height: 630 });
   });
 
@@ -34,15 +34,15 @@ describe("loadSite with the real content", () => {
   });
 
   it("parses quick start code blocks verbatim, without the list indent", () => {
-    const step = content.quickStart?.steps[3];
+    const step = content.quickStart?.steps[1];
     expect(step?.code?.language).toBe("yaml");
-    expect(step?.code?.value.split("\n").slice(0, 2)).toEqual(["- name: Purge Cloudflare", "  if: always() && steps.deploy.outcome != 'skipped'"]);
-    expect(step?.code?.value).toContain("${{ secrets.CLOUDFLARE_ZONE_ID }}");
-    expect(content.quickStart?.steps[2]?.code).toBeUndefined();
+    expect(step?.code?.value.split("\n").slice(0, 2)).toEqual(["name: Agent readiness", ""]);
+    expect(step?.code?.value).toContain("\n        with:\n          urls: https://example.com/\n");
+    expect(content.quickStart?.steps[0]?.code).toBeUndefined();
   });
 
   it("keeps feature icons from the heading attributes", () => {
-    expect(content.features?.items.map((i) => i.icon)).toEqual(["shield", "radar", "layers", "bolt", "book", "lock"]);
+    expect(content.features?.items.map((i) => i.icon)).toEqual(["shield", "layers", "radar", "book", "lock", "bolt"]);
   });
 
   it("puts content images under content/ and the rest under public/", () => {
@@ -76,7 +76,6 @@ describe("loadSite optional parts", () => {
     for (const s of ["how-it-works", "features", "quick-start"]) rmSync(`${c.root}/content/sections/${s}.md`);
     c.edit("content/site.yml", /\nagent:\n(?: {2}.*\n|\n)*?(?=\S)/, "\n");
     c.edit("content/site.yml", /\nscreenshot:\n(?: {2}.*\n)*/, "\n");
-    c.edit("content/site.yml", /\nusedOn:\n(?: {2}.*\n)*/, "\n");
     const { content } = loadSite({ root: c.root });
     expect(content.howItWorks).toBeUndefined();
     expect(content.features).toBeUndefined();
@@ -97,13 +96,12 @@ describe("loadSite optional parts", () => {
   it("accepts a used-on title, site logos, a product logo and an svg image", () => {
     const c = contentCopy();
     c.write("content/images/logo.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 24"/>');
-    c.edit("content/site.yml", "usedOn:\n  sites:", "usedOn:\n  title: Runs on\n  sites:");
-    c.edit("content/site.yml", "      href: https://www.andrewconnell.com\n", "      href: https://www.andrewconnell.com\n      logo: { src: images/logo.svg, alt: Logo }\n");
-    c.edit("content/site.yml", "  repoUrl:", "  logo: { src: images/logo.svg, alt: Purge or Keep }\n  repoUrl:");
+    c.edit("content/site.yml", "\nfooter:\n", "\nusedOn:\n  title: Runs on\n  sites:\n    - name: example.com\n      href: https://example.com\n      logo: { src: images/logo.svg, alt: Logo }\n\nfooter:\n");
+    c.edit("content/site.yml", "  repoUrl:", "  logo: { src: images/logo.svg, alt: Logo }\n  repoUrl:");
     const { content } = loadSite({ root: c.root });
     expect(content.usedOn?.title).toBe("Runs on");
     expect(content.usedOn?.sites[0]?.logo).toMatchObject({ width: 120, height: 24 });
-    expect(content.product.logo?.alt).toBe("Purge or Keep");
+    expect(content.product.logo?.alt).toBe("Logo");
   });
 });
 
@@ -112,16 +110,16 @@ describe("loadSite rejects bad content with a clear message", () => {
     ["a missing site.yml", (c) => c.write("content/site.yml", ""), /content\/site.yml: must be a mapping/],
     ["invalid YAML", (c) => c.write("content/site.yml", "url: [unclosed"), /not valid YAML/],
     ["an unknown top-level key", (c) => c.edit("content/site.yml", "language: en-US", "language: en-US\ncolour: red"), /has unknown key: colour/],
-    ["a url without a trailing slash", (c) => c.edit("content/site.yml", "url: https://purge-or-keep.andrewconnell.com/", "url: https://purge-or-keep.andrewconnell.com"), /url must end with \//],
+    ["a url without a trailing slash", (c) => c.edit("content/site.yml", "url: https://agentic-rollcall.andrewconnell.com/", "url: https://agentic-rollcall.andrewconnell.com"), /url must end with \//],
     ["an http url", (c) => c.edit("content/site.yml", "repoUrl: https://", "repoUrl: http://"), /product.repoUrl "http:.*" must be an https URL/],
     ["an empty title", (c) => c.edit("content/site.yml", /^title: .*$/m, 'title: ""'), /title must be a non-empty string/],
     ["an unknown placeholder", (c) => c.edit("content/site.yml", "{{version}} is out", "{{release}} is out"), /unknown or unset placeholder \{\{release\}\}/],
     ["an unknown icon", (c) => c.edit("content/site.yml", "icon: bot", "icon: robot"), /hero.actions\[1\].icon "robot" is not an icon/],
     ["no hero actions", (c) => c.edit("content/site.yml", /  actions:\n(?: {4}.*\n)+/, "  actions: []\n"), /hero.actions must have at least 1 item/],
     ["a bad action href", (c) => c.edit("content/site.yml", 'href: "#quick-start"', "href: javascript:alert(1)"), /must be an https URL, a #fragment or a site path/],
-    ["a missing image", (c) => c.edit("content/site.yml", "images/job-summary-dark.png", "images/nope.png"), /screenshot.image.srcDark images\/nope.png not found/],
-    ["light and dark images of different sizes", (c) => c.edit("content/site.yml", "srcDark: images/job-summary-dark.png", "srcDark: social.png"), /they must match/],
-    ["an image that is not png or svg", (c) => { c.write("content/images/x.gif", "GIF89a"); c.edit("content/site.yml", "images/job-summary-dark.png", "images/x.gif"); }, /images must be .png or .svg/],
+    ["a missing image", (c) => c.edit("content/site.yml", "images/scorecard-dark.png", "images/nope.png"), /screenshot.image.srcDark images\/nope.png not found/],
+    ["light and dark images of different sizes", (c) => c.edit("content/site.yml", "srcDark: images/scorecard-dark.png", "srcDark: social.png"), /they must match/],
+    ["an image that is not png or svg", (c) => { c.write("content/images/x.gif", "GIF89a"); c.edit("content/site.yml", "images/scorecard-dark.png", "images/x.gif"); }, /images must be .png or .svg/],
     ["a bad content signal", (c) => c.edit("content/site.yml", 'contentSignal: "search=yes, ai-input=yes, ai-train=no"', 'contentSignal: "train please"'), /contentSignal "train please" must look like/],
     ["a bad twitter handle", (c) => c.edit("content/site.yml", '"@andrewconnell_"', "andrewconnell_"), /author.twitter "andrewconnell_" must be an @handle/],
     ["both version and versionFrom", (c) => c.edit("content/site.yml", "versionFrom: ../package.json", "versionFrom: ../package.json\n  version: v1.0.0"), /set version or versionFrom, not both/],
@@ -134,8 +132,8 @@ describe("loadSite rejects bad content with a clear message", () => {
     ["a section with an unknown front matter key", (c) => c.edit("content/sections/features.md", "navLabel: Features", "navLabel: Features\nsubtitle: x"), /features.md: front matter has unknown key: subtitle/],
     ["a feature with an unknown icon", (c) => c.edit("content/sections/features.md", "{icon=layers}", "{icon=cake}"), /"cake" is not an icon/],
     ["a feature with an unknown attribute", (c) => c.edit("content/sections/features.md", "{icon=layers}", "{icon=layers color=red}"), /has unknown attributes: color/],
-    ["a how-it-works step with attributes", (c) => c.edit("content/sections/how-it-works.md", "## Read what happened", "## Read what happened {icon=radar}"), /takes no \{…\} attributes/],
-    ["a quick start step numbered by hand", (c) => c.edit("content/sections/quick-start.md", /\n1\. Push/, "\n5. Push"), /number every list item "1\."/],
+    ["a how-it-works step with attributes", (c) => c.edit("content/sections/how-it-works.md", "## Match the checks", "## Match the checks {icon=radar}"), /takes no \{…\} attributes/],
+    ["a quick start step numbered by hand", (c) => c.edit("content/sections/quick-start.md", /\n1\. Run it/, "\n5. Push"), /number every list item "1\."/],
   ];
 
   for (const [name, breakIt, message] of cases) {

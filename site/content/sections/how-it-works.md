@@ -1,21 +1,21 @@
 ---
-title: From deploy to purge, one file at a time
+title: From three reports to one list
 navLabel: How it works
-intro: "Build your site with [Hugo](https://gohugo.io/){rel=nofollow}, [Astro](https://astro.build/){rel=nofollow}, [Eleventy](https://www.11ty.dev/){rel=nofollow}, [Jekyll](https://jekyllrb.com/){rel=nofollow} or whatever you use. Purge or Keep runs after your deploy and reads what the deploy left behind."
+intro: "[isitagentready.com](https://isitagentready.com/), [isagentready.com](https://isagentready.com/) and [afdocs](https://afdocs.dev/) each judge how well a site serves AI agents. Each has its own checks and its own report, and many of the checks overlap."
 ---
 
-## Deploy and keep the record
+## Scan your site
 
-Your deploy step saves a list of the files it changed and deleted. With `hugo deploy`, its logs are enough.
+All three scanners check it, from one workflow step or one command.
 
-## Turn files into URLs
+## Match the checks
 
-A changed `about/index.html` becomes `/about/`, `/about/index.html` and `/about`.
+A [rule catalog]({{repo}}/blob/main/docs/catalog.md) puts the checks that mean the same thing in one row.
 
-## Purge those URLs
+## Take one verdict per rule
 
-If the record is missing, unclear or too long, it purges the whole zone instead.
+A rule takes the worst verdict any scanner gave it. Each scanner's own verdict stays beside it.
 
-## Read what happened
+## Fix what matters first
 
-The job summary lists what was purged, and why.
+The scorecard lists the failing rules by severity, with what each scanner found.

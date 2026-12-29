@@ -9,7 +9,7 @@ import type { SiteData } from "../src/content/types.ts";
 import { realSite } from "./helpers.ts";
 
 const site = realSite();
-const URL_ = "https://purge-or-keep.andrewconnell.com/";
+const URL_ = "https://agentic-rollcall.andrewconnell.com/";
 
 /** Every `<tag attr="…">` in a string, as attribute maps. */
 function tags(html: string, name: string): Record<string, string>[] {
@@ -42,7 +42,7 @@ describe("head tags", () => {
   const links = tags(head, "link");
 
   it("has the title, description and canonical URL", () => {
-    expect(head).toContain("<title>Purge or Keep: selective Cloudflare purges for static sites</title>");
+    expect(head).toContain("<title>Rollcall for Agent Readiness: one report from three scanners</title>");
     expect(content("description")).toBe(site.meta.description);
     expect(links.find((l) => l.rel === "canonical")?.href).toBe(URL_);
   });
@@ -117,22 +117,22 @@ describe("JSON-LD", () => {
     const app = node("SoftwareApplication");
     expect(app).toMatchObject({
       "@id": `${URL_}#software`,
-      name: "Purge or Keep",
+      name: "Rollcall for Agent Readiness",
       applicationCategory: "DeveloperApplication",
       softwareVersion: "9.9.9",
       offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
-      license: "https://github.com/andrewconnell/purge-or-keep/blob/main/LICENSE",
+      license: "https://github.com/andrewconnell/agentic-rollcall/blob/main/LICENSE",
       author: { "@id": "https://www.andrewconnell.com/#person" },
-      screenshot: `${URL_}images/job-summary-light.png`,
+      screenshot: `${URL_}images/scorecard-light.png`,
     });
-    expect(app.operatingSystem).toBe("GitHub Actions");
-    expect(app.sameAs).toEqual(["https://github.com/andrewconnell/purge-or-keep", "https://github.com/marketplace/actions/purge-or-keep-for-cloudflare"]);
+    expect(app.operatingSystem).toBe("GitHub Actions, Node.js");
+    expect(app.sameAs).toEqual(["https://github.com/andrewconnell/agentic-rollcall"]);
   });
 
   it("lists the npm and Marketplace pages when the content has them", () => {
     const software = { ...site.meta.software, npmUrl: "https://www.npmjs.com/package/x", marketplaceUrl: "https://github.com/marketplace/actions/x" };
     const app = buildJsonLd({ ...site, meta: { ...site.meta, software } })["@graph"].find((n) => n["@type"] === "SoftwareApplication") as JsonLdNode;
-    expect(app.sameAs).toEqual(["https://github.com/andrewconnell/purge-or-keep", software.npmUrl, software.marketplaceUrl]);
+    expect(app.sameAs).toEqual(["https://github.com/andrewconnell/agentic-rollcall", software.npmUrl, software.marketplaceUrl]);
   });
 
   it("joins the author to andrewconnell.com's Person node", () => {
@@ -160,7 +160,7 @@ describe("JSON-LD", () => {
     expect(app).not.toHaveProperty("softwareVersion");
     expect(app).not.toHaveProperty("screenshot");
     expect(app).not.toHaveProperty("keywords");
-    expect(app.sameAs).toEqual(["https://github.com/andrewconnell/purge-or-keep"]);
+    expect(app.sameAs).toEqual(["https://github.com/andrewconnell/agentic-rollcall"]);
   });
 
   it("is a parseable script whose values cannot close the tag", () => {
@@ -177,7 +177,7 @@ describe("index.md", () => {
   const { content } = site;
 
   it("starts with the product title and description", () => {
-    expect(md.startsWith("# Purge or Keep: Purge what changed. Keep the rest. When in doubt, purge.\n\n> A GitHub Action for static sites")).toBe(true);
+    expect(md.startsWith("# Rollcall for Agent Readiness: Three scanners. One list of what to fix.\n\n> A GitHub Action and CLI")).toBe(true);
   });
 
   it("covers every section, step, feature, code snippet and link on the page", () => {
@@ -201,7 +201,6 @@ describe("index.md", () => {
       content.agent?.text,
       content.agent?.prompt,
       content.agent?.runbook.label,
-      ...(content.usedOn?.sites.flatMap((s) => [s.name, s.href]) ?? []),
       content.footer.author.label,
       content.footer.license,
     ];
@@ -218,7 +217,12 @@ describe("index.md", () => {
 
   it("has a heading for every section the page has, in page order", () => {
     const headings = [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
-    expect(headings).toEqual([content.howItWorks?.title, content.features?.title, content.quickStart?.title, content.agent?.title, "Used on", "Links"]);
+    expect(headings).toEqual([content.howItWorks?.title, content.features?.title, content.quickStart?.title, content.agent?.title, "Links"]);
+  });
+
+  it("lists the sites that use it, when the content has them", () => {
+    const out = renderMarkdown({ ...site, content: { ...content, usedOn: { sites: [{ name: "example.com", href: "https://example.com" }] } } });
+    expect(out).toMatch(/## Used on\n\n.*\[example\.com\]\(https:\/\/example\.com\)/);
   });
 
   it("uses only absolute links", () => {
@@ -247,8 +251,9 @@ describe("index.md", () => {
   });
 
   it("leaves the nofollow marker out of index.md", () => {
-    const out = renderMarkdown(site);
-    expect(out).toContain("[Hugo](https://gohugo.io/), [Astro](https://astro.build/)");
+    const howItWorks = { title: "How", steps: [], intro: "Like [a](https://a.example/){rel=nofollow} or [b](https://b.example/)." };
+    const out = renderMarkdown({ ...site, content: { ...site.content, howItWorks } });
+    expect(out).toContain("Like [a](https://a.example/) or [b](https://b.example/).");
     expect(out).not.toContain("{rel=");
   });
 

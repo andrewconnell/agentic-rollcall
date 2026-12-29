@@ -19,7 +19,7 @@ import { mount, stubMatchMedia } from "./dom";
 import { realSite } from "./helpers";
 
 type Call = [EventName, EventProps];
-const PAGE = "https://purge-or-keep.andrewconnell.com/";
+const PAGE = "https://agentic-rollcall.andrewconnell.com/";
 
 /** A sink that records every call. */
 function recorder(): { calls: Call[]; sink: { track: (n: EventName, p: EventProps) => void } } {
@@ -79,8 +79,8 @@ describe("linkEvent", () => {
   const cases: [string, Call | undefined][] = [
     ["llms.txt", ["site/open_llms_txt", {}]],
     [`${PAGE}llms.txt`, ["site/open_llms_txt", {}]],
-    ["https://github.com/andrewconnell/purge-or-keep", ["site/outbound_click", { host: "github.com", target: "github" }]],
-    ["https://github.com/marketplace/actions/purge-or-keep-for-cloudflare", ["site/outbound_click", { host: "github.com", target: "marketplace" }]],
+    ["https://github.com/andrewconnell/agentic-rollcall", ["site/outbound_click", { host: "github.com", target: "github" }]],
+    ["https://github.com/marketplace/actions/x", ["site/outbound_click", { host: "github.com", target: "marketplace" }]],
     ["https://www.npmjs.com/package/example", ["site/outbound_click", { host: "www.npmjs.com", target: "npm" }]],
     ["#quick-start", undefined],
     ["index.md", undefined],
@@ -170,7 +170,7 @@ describe("events wired to the page", () => {
 
   it("a quick start snippet copy and a failed copy send nothing", async () => {
     const { container, unmount } = mount(<App content={realSite().content} />);
-    click(container.querySelector('button[aria-label="Copy bash snippet"]'));
+    click(container.querySelector('button[aria-label="Copy yaml snippet"]'));
     await flush();
     Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("denied"); } }, configurable: true });
     click(container.querySelector('button[aria-label="Copy workflow line"]'));
@@ -195,7 +195,7 @@ describe("events wired to the page", () => {
     container.addEventListener("click", (e) => e.preventDefault());
     const link = (pred: (a: HTMLAnchorElement) => boolean) => [...container.querySelectorAll("a")].find(pred);
     click(link((a) => a.getAttribute("href") === "llms.txt"));
-    click(link((a) => a.href === "https://github.com/andrewconnell/purge-or-keep"));
+    click(link((a) => a.href === "https://github.com/andrewconnell/agentic-rollcall"));
     click(link((a) => a.href.startsWith("https://github.com/marketplace/")));
     click(link((a) => a.href.startsWith("https://www.npmjs.com/")));
     click(link((a) => a.href === "https://www.andrewconnell.com/"));
