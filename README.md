@@ -4,7 +4,7 @@
 
 This project runs no checks of its own. Every verdict is a scanner's.
 
-Project site: [agentic-rollcall.andrewconnell.com](https://agentic-rollcall.andrewconnell.com/)
+Project site: [agentic-rollcall.andrewconnell.com](https://agentic-rollcall.andrewconnell.com/). The action is also on the [GitHub Marketplace](https://github.com/marketplace/actions/rollcall-for-agent-readiness).
 
 ## Quick start
 

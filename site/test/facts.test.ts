@@ -85,9 +85,10 @@ describe("the site agrees with the repository", () => {
     for (const item of ["the page", "referrer", "country", "browser", "device type", "copy buttons", "theme button", "links to GitHub", "llms.txt"]) expect(note).toContain(item);
   });
 
-  it("claims no Marketplace listing, because there is none", () => {
-    expect(all).not.toMatch(/marketplace/i);
-    expect(meta.software.marketplaceUrl).toBeUndefined();
+  it("names the Marketplace listing of the action's name, as the README does", () => {
+    const listing = `https://github.com/marketplace/actions/${action.name.toLowerCase().replaceAll(" ", "-")}`;
+    expect(meta.software.marketplaceUrl).toBe(listing);
+    expect(readme).toContain(`(${listing})`);
   });
 
   it("names the npm package that package.json publishes, as the README does", () => {

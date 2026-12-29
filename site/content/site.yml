@@ -50,6 +50,7 @@ software:
   applicationCategory: DeveloperApplication
   operatingSystem: GitHub Actions, Node.js
   npmUrl: https://www.npmjs.com/package/@andrewconnell/agentic-rollcall
+  marketplaceUrl: https://github.com/marketplace/actions/rollcall-for-agent-readiness
   license:
     label: MIT
     href: "{{repo}}/blob/main/LICENSE"
