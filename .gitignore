@@ -1,6 +1,11 @@
 .DS_Store
 node_modules/
 .build/
+# the project site (site/): build output, dependencies, test results
+site/dist/
+site/node_modules/
+site/.build/
+site/test-results/
 # dist/ is committed: GitHub runs it as is
 *.log
 *.local.*
