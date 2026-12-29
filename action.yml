@@ -41,15 +41,17 @@ outputs:
   failing-pages:
     description: Path of the file that lists every failing page.
   pass:
-    description: Rules that pass.
+    description: Rules that pass, without the accepted rules.
   warn:
-    description: Rules with a warning.
+    description: Rules with a warning, without the accepted rules.
   fail:
-    description: Rules that fail.
+    description: Rules that fail, without the accepted rules.
   skip:
     description: Rules that no scanner gave a verdict.
   applicable:
-    description: Rules that at least one scanner gave a verdict.
+    description: >-
+      Rules that at least one scanner gave a verdict, without the
+      accepted rules.
   accepted:
     description: Failing or warning rules the accept file took out of the counts.
   isitagentready-level:

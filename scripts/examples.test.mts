@@ -134,7 +134,16 @@ test('afdocs-config.yml has only the keys the adapter reads, with tagged pages',
 
 // a renamed rule id, or a pin on a scanner that no longer checks the rule,
 // fails here and not in a caller's run
-test('accept.yml parses against the bundled catalog, with a plain and a pinned entry', () => {
+test('accept.yml parses against the bundled catalog, with a plain entry, a pin and a list', () => {
   const entries = parseAcceptFile('examples/accept.yml', read('examples/accept.yml'), loadCatalog());
-  assert.deepEqual(entries.map((entry) => entry.pin !== null), [false, true]);
+  assert.deepEqual(entries.map((entry) => Object.values(entry.pin ?? {}).map((messages) => messages.length)), [[], [1], [2]]);
+});
+
+test('the accept file in the README parses too, and is the one in examples/', () => {
+  const blocks = [...read('README.md').matchAll(/^```yaml\n(accept:\n[\s\S]*?)^```$/gm)].map((m) => m[1]!);
+  assert.equal(blocks.length, 1);
+  assert.deepEqual(
+    parseAcceptFile('README.md', blocks[0]!, loadCatalog()),
+    parseAcceptFile('examples/accept.yml', read('examples/accept.yml'), loadCatalog()),
+  );
 });

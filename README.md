@@ -105,9 +105,9 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 | `scorecard` | Path of `scorecard.md`, which the action also appends to the job summary. When it is too long for a job summary, the summary holds a short version that names this file. |
 | `badge` | Path of `badge.svg` |
 | `failing-pages` | Path of `failing-pages.md`, which lists every failing and warning page that a scanner named |
-| `pass` | Rules that pass |
-| `warn` | Rules with a warning |
-| `fail` | Rules that fail |
+| `pass` | Rules that pass, without the accepted rules |
+| `warn` | Rules with a warning, without the accepted rules |
+| `fail` | Rules that fail, without the accepted rules |
 | `skip` | Rules that no scanner gave a verdict |
 | `applicable` | Rules that at least one scanner gave a verdict, without the accepted rules |
 | `accepted` | Failing or warning rules that `accept-file` took out of the other counts. `0` without the file. |
@@ -153,17 +153,28 @@ accept:
   - rule: referrer-policy
     reason: The CDN sets this header for the app host only.
     pin:
-      isagentready: 'No Referrer-Policy header found.'
+      isagentready: "No Referrer-Policy header found."
+  - rule: link-headers
+    reason: Only the home page needs them.
+    pin:
+      isitagentready:
+        - "No Link headers on this page."
+        - "The Link header names no agent resource."
 ```
 
+The pinned messages are placeholders. Replace each with the real one from your own report, or the rule keeps counting: see [Pin a message](#pin-a-message).
+
 Give the file to the action as `accept-file`, or to the CLI as `--accept-file`. A relative path starts at the working directory. The action needs a checkout step before it, or another step that creates the file. A copy to start from: [`examples/accept.yml`](examples/accept.yml).
+
+> [!WARNING]
+> The accept file is part of the gate. Anyone who can change the file that a run reads can accept every rule and turn `fail-on: fail` green. Review a change to it like a change to the workflow. When a trusted workflow scans a pull request from a fork, for example with `pull_request_target` or a central reusable workflow, read the file from the base branch, not from the fork's checkout.
 
 | Key | Required | Meaning |
 | --- | --- | --- |
 | `accept` | yes | The list of entries. It is the only top-level key. |
 | `rule` | yes | A rule id from [`catalog/rules.json`](catalog/rules.json) |
 | `reason` | yes | Why the rule fails on purpose. It must not be empty. |
-| `pin` | no | A map from a scanner id (`isitagentready`, `isagentready` or `afdocs`) to the [message](#pin-a-message) that scanner gave |
+| `pin` | no | A map from a scanner id (`isitagentready`, `isagentready` or `afdocs`) to the [message](#pin-a-message) that scanner gave, or to a list of its messages |
 
 The scorecard shows titles, not rule ids. To find an id, search [`catalog/rules.json`](catalog/rules.json) for the title. In `report.json`, each entry of `rows` has `ruleId` beside `title`.
 
@@ -173,40 +184,43 @@ A rule is accepted whole. You cannot accept it for one page, one scanner or one 
 
 An entry takes effect when its rule fails or warns, and its [pin](#pin-a-message), if it has one, matches. Then:
 
-- The rule leaves **Fix first** or **Warnings** and is listed under **Accepted**: its title, your reason, and below them the current message of each scanner that fails or warns.
+- The rule leaves **Fix first** or **Warnings** and is listed under **Accepted**: its title, your reason, and below them every distinct message of each scanner that fails or warns.
 - The tally counts it under ☑️ `accepted` only. It is not in `pass`, `warn`, `fail`, `skip` or `applicable`.
-- The badge and `fail-on` leave it out. When every applicable rule is accepted, the badge reads `n/a`.
+- The badge and `fail-on` leave it out. When every rule with a verdict is accepted, the badge reads `n/a`.
 - The table of all rules keeps each scanner's dot and adds ☑️ beside the title.
 - Its failing and warning pages stay under **Pages to fix** and in `failing-pages.md`.
-- In `report.json`, the row keeps its `verdict` and gains `accepted.reason`.
+- In `report.json`, the row keeps its `verdict` and gains `accepted`: your `reason`, and `messages`, which lists every distinct message of each scanner that fails or warns.
+- The run log names it by its rule id. The log names 20 accepted rules at most.
 
 A scorecard that is shortened for the job summary keeps the accepted rules with their reasons, without the scanners' messages.
 
 ### Pin a message
 
-Without a pin, a rule is accepted whatever the scanners say about it. With a pin, it is accepted only while the scanners say what they said before.
+Without a pin, a rule is accepted whatever the scanners say about it. With a pin, it is accepted only while every failing or warning message that a scanner gives for it is one you pinned.
 
 To write a pin:
 
-1. Run a scan.
-1. In `report.json`, find the entry of `rows` with your `ruleId`.
-1. For each scanner under `cells` with the `status` `fail` or `warn`, copy its `message` into `pin`, under the scanner's id.
+1. Add the entry to the accept file without a `pin`, and run a scan.
+1. In `report.json`, find the entry of `rows` with your `ruleId`. Its `accepted.messages` lists every message to pin, under the id of each scanner that fails or warns.
+1. Copy each message into `pin`, under the same scanner id, together with its double quotes. A JSON string is a valid YAML double-quoted value, so change nothing inside the quotes. For a scanner with several messages, write a list.
 
-The messages under **Fix first** and **Warnings** are the same text. Copy from `report.json`, because the markdown file escapes some characters and cuts a very long message.
+Do not copy from the scorecard: markdown escapes some characters, and a very long message is cut. **Fix first** is not complete either. It lists only the scanners whose status is `fail`, with one message for each, while a pin must also cover a scanner that warns.
 
 | Rule | Behavior |
 | --- | --- |
 | Comparison | The whole message. Leading, trailing and repeated whitespace is ignored. |
-| Coverage | The pin must name every scanner that fails or warns on the rule. |
+| Coverage | The pin must hold every distinct failing or warning message of every scanner, from all URLs in `urls` and all checks mapped to the rule. |
+| Several messages | A list under the scanner's id. A message may be in it once. |
+| Messages that are gone | A pinned message that the scanner no longer gives does not break the pin. |
 | Scanner | A pin may name only a scanner that has a check mapped to the rule. |
 | No message | A rule cannot be pinned while a scanner that fails or warns on it gives no message. |
 
 A message that holds a page count changes when the count changes.
 
-When a pin stops matching, the rule counts again. It returns to **Fix first** or **Warnings**, with the pinned message and the current one, and the run log names it.
+When a pin stops matching, the rule counts again. It returns to **Fix first** or **Warnings** with every current message that is not pinned, and with the messages that are pinned for that scanner. When the pin does not name the scanner, only the current messages are shown. In `report.json`, `acceptList.unmatchedPins` has one item for each message that is not pinned, whole, in `current`. The run log names the rule and the scanners.
 
 > [!NOTE]
-> A pin compares one message for each scanner, not the status, every page or every check. A new failure that gives the same message stays accepted. Without a pin, an accepted rule stays accepted whatever the scanners say. So the scorecard always shows the current message beside your reason.
+> A pin compares messages, not the status or the pages. A new failure that gives a message you already pinned stays accepted, and so does one that a scanner reports without a new message. Without a pin, an accepted rule stays accepted whatever the scanners say. To let you notice a change, the scorecard shows the current messages beside your reason. The shortened job summary leaves them out, and a very long message is cut.
 
 ### Entries that are not needed
 
@@ -222,7 +236,7 @@ A mistake stops the run before any URL is sent: the action fails the step, and t
 - A key is unknown.
 - A `rule` is missing, unknown or listed twice.
 - A `reason` is missing or empty.
-- A `pin` is not a mapping, is empty, or holds an empty message.
+- A `pin` is not a mapping, is empty, or holds an empty message, an empty list or the same message twice.
 - A `pin` names an unknown scanner, or a scanner with no check mapped to the rule.
 
 An empty file, or a file of comments only, accepts nothing.
@@ -232,11 +246,11 @@ An empty file, or a file of comments only, accepts nothing.
 `fail-on: fail` fails the step, and the CLI exits `1`, when at least one rule fails and is not [accepted](#accept-a-failure-you-chose). An error line states how many rules fail and names the scorecard file. An unavailable scanner, a check with an `error` status and an unmapped check never fail a run. A wrong input does, whatever `fail-on` is, except for the values in the `afdocs-config` file that [afdocs itself judges](#choose-the-pages-afdocs-reads).
 
 > [!NOTE]
-> A run in which every scanner is unavailable also succeeds. Its `applicable` output is `0`.
+> A run in which every scanner is unavailable also succeeds. Its `applicable` output is `0`. That output is also `0` when every rule with a verdict is accepted; `accepted` is then above `0`.
 
 ## Publish the badge
 
-`badge.svg` reads `agent ready` and the count of passing rules over applicable rules, such as `40/50`. [Accepted rules](#accept-a-failure-you-chose) are in neither count. It is red when a rule fails, yellow when a rule warns, green otherwise, and grey with `n/a` when no rule is applicable. There is no blended score or grade.
+`badge.svg` reads `agent ready` and the count of passing rules over applicable rules, such as `40/50`. [Accepted rules](#accept-a-failure-you-chose) are in neither count. It is red when a rule that is not accepted fails, yellow when such a rule warns, green otherwise, and grey with `n/a` when no rule is applicable. There is no blended score or grade.
 
 The action writes the file. Your workflow publishes it, for example in one of these ways:
 

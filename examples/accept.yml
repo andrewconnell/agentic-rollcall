@@ -9,9 +9,19 @@ accept:
   - rule: ai-crawlers-allowed
     reason: robots.txt shuts out one training crawler on purpose.
 
-  # accepted only while the scanner says this. Replace the message with the
-  # one in your own report.json, or the rule keeps counting.
+  # Accepted only while the scanner says this and nothing else. Replace the
+  # message with your own, or the rule keeps counting: run once without the
+  # pin, then copy each message under accepted.messages in report.json,
+  # together with its double quotes.
   - rule: referrer-policy
     reason: The CDN sets this header for the app host only.
     pin:
-      isagentready: 'No Referrer-Policy header found.'
+      isagentready: "No Referrer-Policy header found."
+
+  # a list, when a scanner gives several messages, such as one for each URL
+  - rule: link-headers
+    reason: Only the home page needs them.
+    pin:
+      isitagentready:
+        - "No Link headers on this page."
+        - "The Link header names no agent resource."
