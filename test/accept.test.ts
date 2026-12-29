@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { parseAcceptFile } from '../src/accept.ts';
-import type { Catalog } from '../src/types.ts';
+import { applyAcceptList, parseAcceptFile, type AcceptEntry } from '../src/accept.ts';
+import { parseCatalog } from '../src/catalog.ts';
+import { consolidate } from '../src/consolidate.ts';
+import type { Catalog, Report, Status } from '../src/types.ts';
+import { availableRun, catalogRule, checkResult } from './stubs.ts';
 
 const CATALOG: Catalog = {
   version: 1,
   categories: ['access'],
   rules: ['rule-a', 'rule-b', 'rule-c'].map((id) => ({
     id, title: id, description: id, category: 'access', severity: 'low', scope: 'site',
-    references: [], checks: {},
+    references: [],
+    checks: id === 'rule-c' ? { afdocs: [] } : { isagentready: ['one'], afdocs: ['two'] },
   })),
 };
 const PATH = 'some/accept.yml';
@@ -68,6 +72,9 @@ describe('parseAcceptFile', () => {
     ['has an empty pin message', entry('rule: rule-a', 'reason: x', "pin: { afdocs: '' }"), "pin for 'afdocs'"],
     ['has a blank pin message', entry('rule: rule-a', 'reason: x', "pin: { afdocs: ' ' }"), "pin for 'afdocs'"],
     ['has a pin message that is not text', entry('rule: rule-a', 'reason: x', 'pin: { afdocs: 1 }'), "pin for 'afdocs'"],
+    ['has an empty pin', entry('rule: rule-a', 'reason: x', 'pin: {}'), "entry 1 (rule-a): 'pin' must name at least one scanner"],
+    ['pins a scanner with no check for the rule', entry('rule: rule-a', 'reason: x', 'pin: { isitagentready: x }'), "entry 1 (rule-a): no check of 'isitagentready' is mapped to rule 'rule-a'"],
+    ['pins a scanner with an empty check list', entry('rule: rule-c', 'reason: x', 'pin: { afdocs: x }'), "entry 1 (rule-c): no check of 'afdocs' is mapped to rule 'rule-c'"],
     ['has an unknown key on an entry', second('rule: rule-b', 'reason: x', 'why: y'), "entry 2: unknown key 'why'"],
   ])('throws when the file %s', (_name, content, expected) => {
     const text = message(content);
@@ -88,8 +95,181 @@ describe('parseAcceptFile', () => {
     expect(message(content)).not.toContain('SECRET-MARKER');
   });
 
+  it.each<[string, string, string]>([
+    ['a nested map key', '{? [SECRET] : 1}', ': unknown key'],
+    ['a file of another kind', 'SECRET_TOKEN=abc: def', ': unknown key'],
+    ['a reason typed as the rule', entry('rule: The SECRET reason.', 'reason: ok'), ': entry 1: unknown rule'],
+    ['a message used as a pin key', entry('rule: rule-a', 'reason: ok', 'pin: { "No SECRET found.": x }'),
+      ": entry 1 (rule-a): unknown scanner under 'pin', use isitagentready, isagentready, afdocs"],
+    ['a long entry key', entry('rule: rule-a', 'reason: ok', `SECRET${'x'.repeat(60)}: 1`), ': entry 1: unknown key'],
+  ])('quotes no key or id that is not short and plain: %s', (_name, content, expected) => {
+    const text = message(content);
+
+    expect(text).toBe(`accept-file: ${PATH}${expected}`);
+    expect(text).not.toContain('SECRET');
+  });
+
   it('gives the place of a syntax error and nothing of the file', () => {
     expect(() => read('accept: a\nSECRET-MARKER: b: c'))
       .toThrow(new Error(`accept-file: ${PATH} is not valid YAML (line 2, column 16)`));
+  });
+});
+
+describe('applyAcceptList', () => {
+  const catalog = parseCatalog({
+    version: 1,
+    categories: ['access'],
+    rules: ['rule-a', 'rule-b'].map((id) => catalogRule(id, 'access', 'site', {
+      isitagentready: [`${id}-i`], isagentready: [`${id}-g`], afdocs: [`${id}-d`],
+    })),
+  });
+  const IDS = { isitagentready: 'i', isagentready: 'g', afdocs: 'd' } as const;
+  type Answers = Partial<Record<keyof typeof IDS, [Status, string?]>>;
+
+  // a consolidated report with the given answers to rule-a and rule-b
+  function report(a: Answers, b: Answers = {}): Report {
+    const scanners = Object.keys(IDS) as Array<keyof typeof IDS>;
+    return consolidate({
+      catalog,
+      runs: scanners.map((scanner) => availableRun(scanner, ...([['rule-a', a], ['rule-b', b]] as const)
+        .flatMap(([rule, answers]) => {
+          const answer = answers[scanner];
+          return answer === undefined
+            ? []
+            : [checkResult(scanner, `${rule}-${IDS[scanner]}`, answer[0], [], answer[1])];
+        }))),
+      urls: ['https://x.test/'],
+      tool: { name: 'agentic-rollcall', version: '0.0.0' },
+      now: new Date('2026-12-29T00:00:00Z'),
+    });
+  }
+  const plain = (rule = 'rule-a'): AcceptEntry => ({ rule, reason: 'On purpose.', pin: null });
+  const pinned = (pin: AcceptEntry['pin']): AcceptEntry => ({ ...plain(), pin });
+  const accepted = { reason: 'On purpose.' };
+  const rowA = (found: Report) => found.rows.find((row) => row.ruleId === 'rule-a')!;
+
+  it.each<Status>(['fail', 'warn'])('accepts a %s row and leaves its input unchanged', (status) => {
+    const input = report({ afdocs: [status] }, { afdocs: ['pass'] });
+    const before = structuredClone(input);
+
+    const found = applyAcceptList(input, [plain()]);
+
+    expect(rowA(found)).toEqual({ ...rowA(before), accepted });
+    expect(rowA(found).verdict).toBe(status);
+    expect(before.tally).toEqual({
+      pass: 1, warn: 0, fail: 0, skip: 0, applicable: 2, [status]: 1,
+    });
+    expect(found.tally).toEqual({ pass: 1, warn: 0, fail: 0, skip: 0, applicable: 1, accepted: 1 });
+    expect(found.acceptList).toEqual({ unused: [], unmatchedPins: [] });
+    expect(input).toEqual(before);
+  });
+
+  it('accepts no passing or skipped row, and lists both entries as unused', () => {
+    const input = report({ afdocs: ['pass'] });
+
+    const found = applyAcceptList(input, [plain('rule-b'), plain('rule-a')]);
+
+    expect(found.rows).toEqual(input.rows);
+    expect(found.tally).toEqual({ ...input.tally, accepted: 0 });
+    expect(found.acceptList).toEqual({ unused: ['rule-b', 'rule-a'], unmatchedPins: [] });
+  });
+
+  it('gives empty lists and a count of 0 for an empty list', () => {
+    const input = report({ afdocs: ['fail'] });
+
+    expect(applyAcceptList(input, [])).toEqual({
+      ...input,
+      tally: { ...input.tally, accepted: 0 },
+      acceptList: { unused: [], unmatchedPins: [] },
+    });
+  });
+
+  it('matches a pin whatever its whitespace', () => {
+    const input = report({ afdocs: ['fail', 'No  header\n found.'] });
+
+    const found = applyAcceptList(input, [pinned({ afdocs: ' No header found.\n' })]);
+
+    expect(rowA(found).accepted).toEqual(accepted);
+    expect(found.acceptList!.unmatchedPins).toEqual([]);
+  });
+
+  it('keeps a row whose message no longer matches its pin', () => {
+    const input = report({ afdocs: ['fail', 'New cause.'] });
+
+    const found = applyAcceptList(input, [pinned({ afdocs: 'Old cause.' })]);
+
+    expect(rowA(found)).toEqual(rowA(input));
+    expect(found.tally).toEqual({ ...input.tally, accepted: 0 });
+    expect(found.tally.fail).toBe(1);
+    expect(found.acceptList).toEqual({
+      unused: [],
+      unmatchedPins: [{ rule: 'rule-a', scanner: 'afdocs', pinned: 'Old cause.', current: 'New cause.' }],
+    });
+  });
+
+  it('keeps a row that fails in a scanner its pin does not name', () => {
+    const input = report({ isitagentready: ['fail', 'Nothing there.'] });
+
+    const found = applyAcceptList(input, [pinned({ isagentready: 'Nothing there.' })]);
+
+    expect(rowA(found).accepted).toBeUndefined();
+    expect(found.acceptList!.unmatchedPins).toEqual([
+      { rule: 'rule-a', scanner: 'isitagentready', pinned: '', current: 'Nothing there.' },
+    ]);
+  });
+
+  it('needs every failing or warning scanner in the pin', () => {
+    const input = report({ isagentready: ['fail', 'One.'], afdocs: ['warn', 'Two.'] });
+
+    const both = applyAcceptList(input, [pinned({ isagentready: 'One.', afdocs: 'Two.' })]);
+    const one = applyAcceptList(input, [pinned({ isagentready: 'One.' })]);
+
+    expect(rowA(both).accepted).toEqual(accepted);
+    expect(rowA(one).accepted).toBeUndefined();
+    expect(one.acceptList!.unmatchedPins).toEqual([
+      { rule: 'rule-a', scanner: 'afdocs', pinned: '', current: 'Two.' },
+    ]);
+  });
+
+  it('lists broken pins in the order of the entries, then of the scanners', () => {
+    const answers: Answers = { afdocs: ['fail', 'd'], isitagentready: ['fail', 'i'] };
+    const input = report(answers, answers);
+
+    const found = applyAcceptList(input, ['rule-b', 'rule-a'].map(
+      (rule) => ({ rule, reason: 'r', pin: { afdocs: 'x', isitagentready: 'y' } }),
+    ));
+
+    expect(found.acceptList!.unmatchedPins.map(({ rule, scanner }) => `${rule} ${scanner}`)).toEqual([
+      'rule-b isitagentready', 'rule-b afdocs', 'rule-a isitagentready', 'rule-a afdocs',
+    ]);
+  });
+
+  it.each<[string, Answers]>([
+    ['passes', { isagentready: ['pass'], afdocs: ['fail', 'Two.'] }],
+    ['is absent', { afdocs: ['fail', 'Two.'] }],
+  ])('ignores a pinned scanner whose cell %s', (_name, answers) => {
+    const found = applyAcceptList(report(answers), [pinned({ isagentready: 'One.', afdocs: 'Two.' })]);
+
+    expect(rowA(found).accepted).toEqual(accepted);
+    expect(found.acceptList!.unmatchedPins).toEqual([]);
+  });
+
+  it('never touches an unmapped row, even one with the id of a rule', () => {
+    const input = report({ afdocs: ['fail'] });
+    const unmapped = [{ ...rowA(input) }];
+
+    const found = applyAcceptList({ ...input, rows: [], unmapped }, [plain()]);
+
+    expect(found.unmapped).toEqual(unmapped);
+    expect(found.unmapped[0]!.accepted).toBeUndefined();
+    expect(found.tally.accepted).toBe(0);
+  });
+
+  it('counts no failure once every failing row is accepted', () => {
+    const input = report({ afdocs: ['fail'] }, { afdocs: ['fail'] });
+
+    const found = applyAcceptList(input, [plain('rule-a'), plain('rule-b')]);
+
+    expect(found.tally).toEqual({ pass: 0, warn: 0, fail: 0, skip: 0, applicable: 0, accepted: 2 });
   });
 });

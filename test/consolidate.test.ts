@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { parseCatalog } from '../src/catalog.ts';
 import { catalogDrift, consolidate, reportDrift, sameUrl } from '../src/consolidate.ts';
-import type { CheckResult, PageStatus, Report, ScannerId, ScannerRun, Status } from '../src/types.ts';
-
-function rule(id: string, category: string, scope: string, checks: Record<string, string[]>) {
-  return {
-    id, title: `${id} title`, description: `${id} description`, category, scope,
-    severity: 'medium', references: [`https://example.com/${id}`], checks,
-  };
-}
+import type { CheckResult, PageStatus, Report, ScannerRun, Status } from '../src/types.ts';
+import { availableRun as available, catalogRule as rule, checkResult as check } from './stubs.ts';
 
 // 'llms-txt' is listed first but its category comes second; afdocs has no
 // robots.txt check.
@@ -27,18 +21,6 @@ const catalog = parseCatalog({
     }),
   ],
 });
-
-function check(
-  scanner: ScannerId, checkId: string, status: Status, pages: PageStatus[] = [],
-): CheckResult {
-  return { scanner, checkId, status, message: `${checkId} ${status}`, link: null, pages };
-}
-
-function available(scanner: ScannerId, ...checks: CheckResult[]): ScannerRun {
-  return {
-    scanner, available: true, scope: 'site', headline: null, checks, raw: { from: scanner },
-  };
-}
 
 // one run per scanner, each answering for llms-txt
 function llms(a: Status, b: Status, c: Status): ScannerRun[] {

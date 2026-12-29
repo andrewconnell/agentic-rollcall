@@ -48,6 +48,13 @@ describe('renderBadge', () => {
     expect(svg).toContain(`role="img" aria-label="agent ready: ${value}"`);
   });
 
+  it('draws the remaining counts and leaves out the accepted ones', () => {
+    const svg = badge({ pass: 4, applicable: 5, warn: 1, accepted: 3 });
+
+    expect(svg).toContain('<title>agent ready: 4/5</title>');
+    expect(svg).toBe(badge({ pass: 4, applicable: 5, warn: 1 }));
+  });
+
   it('holds no scanner text and fetches nothing', () => {
     const report = recorded<Report>('report.json');
     const svg = renderBadge(report);

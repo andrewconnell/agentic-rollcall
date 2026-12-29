@@ -54,6 +54,7 @@ function outputs(result: RunResult, delimiter: MainIo['delimiter']): string {
   output('fail', String(tally.fail));
   output('skip', String(tally.skip));
   output('applicable', String(tally.applicable));
+  output('accepted', String(tally.accepted ?? 0));
   output('isitagentready-level', headline(result, 'isitagentready'));
   output('isagentready-score', headline(result, 'isagentready'));
   output('afdocs-score', headline(result, 'afdocs'));

@@ -49,6 +49,8 @@ outputs:
     description: Rules that no scanner gave a verdict.
   applicable:
     description: Rules that at least one scanner gave a verdict.
+  accepted:
+    description: Failing or warning rules the accept file took out of the counts.
   isitagentready-level:
     description: The level isitagentready.com reports.
   isagentready-score:

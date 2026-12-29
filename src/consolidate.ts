@@ -153,11 +153,17 @@ function unmappedRow(scanner: ScannerId, checkId: string, results: CheckResult[]
   };
 }
 
-function tallyOf(rows: Row[]): Tally {
+// An accepted row is counted in `accepted` and nowhere else. That count is
+// given only when asked for, so a run without an accept list writes none.
+export function tallyOf(rows: Row[], { countAccepted = false } = {}): Tally {
   const tally = { pass: 0, warn: 0, fail: 0, skip: 0, applicable: 0 };
-  for (const { verdict } of rows) tally[verdict] += 1;
+  let accepted = 0;
+  for (const row of rows) {
+    if (row.accepted) accepted += 1;
+    else tally[row.verdict] += 1;
+  }
   tally.applicable = tally.pass + tally.warn + tally.fail;
-  return tally;
+  return countAccepted ? { ...tally, accepted } : tally;
 }
 
 export function consolidate({ catalog, runs, urls, tool, now }: {

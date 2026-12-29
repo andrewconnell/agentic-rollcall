@@ -58,6 +58,7 @@ test('action.yml declares the documented outputs', () => {
     'fail',
     'skip',
     'applicable',
+    'accepted',
     'isitagentready-level',
     'isagentready-score',
     'afdocs-score',

@@ -110,6 +110,7 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 | `fail` | Rules that fail |
 | `skip` | Rules that no scanner gave a verdict |
 | `applicable` | Rules that at least one scanner gave a verdict |
+| `accepted` | Failing or warning rules that `accept-file` took out of the other counts |
 | `isitagentready-level` | The level `isitagentready.com` reports, empty when it gave none |
 | `isagentready-score` | The score `isagentready.com` reports, empty when it gave none |
 | `afdocs-score` | The score afdocs reports, empty when it gave none |

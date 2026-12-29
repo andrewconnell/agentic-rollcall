@@ -1,7 +1,32 @@
 // Stub adapters and a run environment that touches no network and no disk.
 import { loadCatalog } from '../src/catalog.ts';
 import type { RunEnv } from '../src/run.ts';
-import type { Adapter, Deps, ScannerId, ScannerRun, Status } from '../src/types.ts';
+import type {
+  Adapter, CheckResult, Deps, PageStatus, ScannerId, ScannerRun, Status,
+} from '../src/types.ts';
+
+// Builders for hand-made catalogs and runs.
+export function catalogRule(
+  id: string, category: string, scope: string, checks: Record<string, string[]>,
+) {
+  return {
+    id, title: `${id} title`, description: `${id} description`, category, scope,
+    severity: 'medium', references: [`https://example.com/${id}`], checks,
+  };
+}
+
+export function checkResult(
+  scanner: ScannerId, checkId: string, status: Status, pages: PageStatus[] = [],
+  message = `${checkId} ${status}`,
+): CheckResult {
+  return { scanner, checkId, status, message, link: null, pages };
+}
+
+export function availableRun(scanner: ScannerId, ...checks: CheckResult[]): ScannerRun {
+  return {
+    scanner, available: true, scope: 'site', headline: null, checks, raw: { from: scanner },
+  };
+}
 
 export function available(scanner: ScannerId, status: Status = 'pass'): ScannerRun {
   const checkId = loadCatalog().rules.find((rule) => rule.checks[scanner])!.checks[scanner]![0]!;

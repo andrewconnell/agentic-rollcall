@@ -2,7 +2,9 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { AcceptEntry } from '../src/accept.ts';
 import { loadCatalog } from '../src/catalog.ts';
+import { consolidate } from '../src/consolidate.ts';
 import type { Options } from '../src/inputs.ts';
 import { finish, liveEnv, run, TOOL } from '../src/run.ts';
 import { renderBadge } from '../src/render/badge.ts';
@@ -158,6 +160,99 @@ describe('run', () => {
       afdocs: down('afdocs'),
     });
     expect((await run({ ...OPTIONS, failOn: 'fail' }, stubEnv({ adapters }))).exitCode).toBe(0);
+  });
+});
+
+describe('run: accept list', () => {
+  // the rule that the stubbed afdocs answer lands on
+  const ruleOf = (scanner: ScannerId) => loadCatalog().rules.find((rule) => rule.checks[scanner])!.id;
+  const FAILING = ruleOf('afdocs');
+  const failing = () => stubs({ afdocs: stub('afdocs', async () => available('afdocs', 'fail')) });
+  const entry = (rule: string, pin: AcceptEntry['pin'] = null): AcceptEntry => (
+    { rule, reason: 'A private reason.', pin }
+  );
+  const unused = () => loadCatalog().rules.at(-1)!.id;
+
+  async function accepting(acceptList: AcceptEntry[] | null, adapters = failing()) {
+    const lines: string[] = [];
+    const written = new Map<string, string>();
+    const result = await run(
+      { ...OPTIONS, failOn: 'fail', acceptList },
+      stubEnv(
+        { adapters, writeFile: async (path, data) => { written.set(path, data); } },
+        (line) => lines.push(line),
+      ),
+    );
+    return { ...result, lines: lines.filter((line) => line.startsWith('accept-file:')), written };
+  }
+
+  it('exits 0 when the only failure is accepted', async () => {
+    const { report, exitCode, failure, written, files } = await accepting([entry(FAILING)]);
+
+    expect([exitCode, failure]).toEqual([0, null]);
+    expect(report.tally).toMatchObject({ fail: 0, accepted: 1 });
+    expect(written.get(files.json)).toBe(renderJson(report));
+  });
+
+  it('exits 1 when another rule still fails, and counts only that one', async () => {
+    const adapters = stubs({
+      isitagentready: stub('isitagentready', async () => available('isitagentready', 'fail')),
+      afdocs: stub('afdocs', async () => available('afdocs', 'fail')),
+    });
+    const before = (await accepting(null, adapters)).report.tally.fail;
+    expect(before).toBe(2);
+
+    const { exitCode, failure } = await accepting([entry(FAILING)], adapters);
+
+    expect(exitCode).toBe(1);
+    expect(failure).toMatch(/^1 rule fails, and fail-on is fail/);
+  });
+
+  it('logs the count, each unused entry and each broken pin, with no reason or message', async () => {
+    const { lines } = await accepting([entry(unused()), entry(FAILING, { afdocs: 'An old message.' })]);
+
+    expect(lines).toEqual([
+      'accept-file: 0 rules accepted',
+      `accept-file: '${unused()}' did not fail or warn, so its entry is not needed`,
+      `accept-file: '${FAILING}' is not accepted, its pin does not match: afdocs`,
+    ]);
+  });
+
+  it('counts one accepted rule in the singular', async () => {
+    expect((await accepting([entry(FAILING)])).lines).toEqual(['accept-file: 1 rule accepted']);
+  });
+
+  it('names every scanner of a broken pin on one line', async () => {
+    const adapters = stubs({
+      isagentready: stub('isagentready', async () => available('isagentready', 'fail')),
+      afdocs: stub('afdocs', async () => available('afdocs', 'fail')),
+    });
+    const { rows } = (await accepting(null, adapters)).report;
+    const [first] = rows.filter((row) => row.verdict === 'fail');
+    const scanners = Object.keys(first!.cells).filter((id) => first!.cells[id as ScannerId]!.status === 'fail');
+
+    const { lines } = await accepting([entry(first!.ruleId, { [scanners[0]!]: 'old' })], adapters);
+
+    expect(lines).toHaveLength(2);
+    expect(lines[1]).toBe(
+      `accept-file: '${first!.ruleId}' is not accepted, its pin does not match: ${scanners.join(', ')}`,
+    );
+  });
+
+  it('adds nothing to the report without a file', async () => {
+    const { report, written, files, lines } = await accepting(null);
+    const runs = await Promise.all(OPTIONS.scanners.map(
+      (id) => failing()[id].run({ urls: OPTIONS.urls, afdocsConfig: null }, stubEnv().deps),
+    ));
+    const env = stubEnv();
+
+    expect(written.get(files.json)).toBe(renderJson(consolidate({
+      catalog: env.catalog, runs, urls: OPTIONS.urls, tool: env.tool, now: env.now,
+    })));
+    expect(report).not.toHaveProperty('acceptList');
+    expect(report.tally).not.toHaveProperty('accepted');
+    expect(report.rows.filter((row) => 'accepted' in row)).toEqual([]);
+    expect(lines).toEqual([]);
   });
 });
 

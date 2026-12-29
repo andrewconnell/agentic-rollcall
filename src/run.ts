@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { applyAcceptList } from './accept.ts';
 import { afdocs } from './adapters/afdocs.ts';
 import { isagentready } from './adapters/isagentready.ts';
 import { isitagentready } from './adapters/isitagentready.ts';
@@ -119,6 +120,21 @@ function detailOf(adapter: Adapter, raw: unknown, primary: string, log: Deps['lo
   }
 }
 
+// What the accept list did, by rule and scanner id: a reason and a message
+// are left to the report.
+function logAccepted({ tally, acceptList }: Report, log: Deps['log']): void {
+  const { unused, unmatchedPins } = acceptList!;
+  const count = tally.accepted!;
+  log(`accept-file: ${count} ${count === 1 ? 'rule' : 'rules'} accepted`);
+  for (const rule of unused) {
+    log(`accept-file: '${rule}' did not fail or warn, so its entry is not needed`);
+  }
+  for (const rule of new Set(unmatchedPins.map((pin) => pin.rule))) {
+    const scanners = unmatchedPins.filter((pin) => pin.rule === rule).map((pin) => pin.scanner);
+    log(`accept-file: '${rule}' is not accepted, its pin does not match: ${scanners.join(', ')}`);
+  }
+}
+
 // What leaves for a hosted scanner, named before anything does.
 function sending(id: ScannerId, host: string, urls: string[]): string {
   return id === 'isagentready'
@@ -136,9 +152,13 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
   const runs = await Promise.all(
     adapters.map((adapter) => scan(adapter, { urls, afdocsConfig }, env)),
   );
-  const report = consolidate({
+  const consolidated = consolidate({
     catalog: env.catalog, runs, urls, tool: env.tool, now: env.now,
   });
+  const report = options.acceptList === null
+    ? consolidated
+    : applyAcceptList(consolidated, options.acceptList);
+  if (options.acceptList !== null) logAccepted(report, env.deps.log);
   const detail = Object.fromEntries(runs.flatMap((found) => (found.available
     ? [[
       found.scanner,

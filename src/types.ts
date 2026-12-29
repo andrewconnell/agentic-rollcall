@@ -67,8 +67,12 @@ export interface Row {
   severity: CatalogRule['severity'] | null; scope: Scope | null;
   verdict: Verdict; flag: Flag; references: string[];
   cells: Partial<Record<ScannerId, Cell>>;
+  accepted?: { reason: string };   // the accept list takes it out of the tally
 }
-export interface Tally { pass: number; warn: number; fail: number; skip: number; applicable: number }
+export interface Tally {
+  pass: number; warn: number; fail: number; skip: number; applicable: number;
+  accepted?: number;       // rows with `accepted`, which are in no other count
+}
 export interface Report {
   schemaVersion: 1;
   tool: { name: string; version: string };
@@ -81,4 +85,10 @@ export interface Report {
   rows: Row[];
   unmapped: Row[];        // ruleId is `${scanner}:${checkId}`, severity and scope null
   raw: Partial<Record<ScannerId, unknown>>;
+  acceptList?: {           // present only when an accept file was given
+    unused: string[];      // rule ids whose verdict was pass or skip
+    unmatchedPins: Array<{
+      rule: string; scanner: ScannerId; pinned: string; current: string | null;
+    }>;
+  };
 }

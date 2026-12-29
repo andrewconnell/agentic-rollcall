@@ -33605,74 +33605,6 @@ function points(value) {
   return typeof value === "number" ? String(value) : "\u2013";
 }
 
-// src/files.ts
-var import_yaml = __toESM(require_dist(), 1);
-import { readFileSync } from "node:fs";
-function readText(input2, path) {
-  try {
-    return readFileSync(path, "utf8");
-  } catch (error) {
-    const { code } = error;
-    throw new Error(`${input2}: cannot read ${path}: ${code === "ENOENT" ? "no such file" : code}`);
-  }
-}
-function parseYaml(input2, path, content3) {
-  try {
-    return (0, import_yaml.parse)(content3, { logLevel: "error" });
-  } catch (error) {
-    const [at] = error instanceof import_yaml.YAMLParseError && error.linePos || [];
-    const where = at === void 0 ? "" : ` (line ${at.line}, column ${at.col})`;
-    throw new Error(`${input2}: ${path} is not valid YAML${where}`);
-  }
-}
-
-// src/types.ts
-var SCANNER_IDS = ["isitagentready", "isagentready", "afdocs"];
-
-// src/accept.ts
-var ENTRY_KEYS = ["rule", "reason", "pin"];
-function isText(value) {
-  return typeof value === "string" && value.trim() !== "";
-}
-function checkKeys(map, known, where) {
-  const unknown = Object.keys(map).find((key) => !known.includes(key));
-  if (unknown !== void 0) throw new Error(`${where}: unknown key '${unknown}'`);
-}
-function parsePin(value, where) {
-  if (value === void 0) return null;
-  if (!isObject(value)) throw new Error(`${where}: 'pin' must be a mapping of scanner to message`);
-  for (const [scanner, message] of Object.entries(value)) {
-    if (!SCANNER_IDS.includes(scanner)) {
-      throw new Error(`${where}: unknown scanner '${scanner}' under 'pin', use ${SCANNER_IDS.join(", ")}`);
-    }
-    if (!isText(message)) throw new Error(`${where}: the pin for '${scanner}' must be a message`);
-  }
-  return value;
-}
-function parseAcceptFile(path, content3, catalog2) {
-  const file = `accept-file: ${path}`;
-  const data = parseYaml("accept-file", path, content3);
-  if (data === null) return [];
-  if (isObject(data)) checkKeys(data, ["accept"], file);
-  if (!isObject(data) || !Array.isArray(data.accept)) {
-    throw new Error(`${file} is not a mapping with an accept list`);
-  }
-  const seen = /* @__PURE__ */ new Set();
-  return data.accept.map((entry, index2) => {
-    const at = `${file}: entry ${index2 + 1}`;
-    if (!isObject(entry)) throw new Error(`${at} is not a mapping`);
-    checkKeys(entry, ENTRY_KEYS, at);
-    const { rule, reason, pin } = entry;
-    if (!isText(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
-    if (!catalog2.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule '${rule}'`);
-    if (seen.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
-    seen.add(rule);
-    const where = `${at} (${rule})`;
-    if (!isText(reason)) throw new Error(`${where}: 'reason' must be text that is not empty`);
-    return { rule, reason, pin: parsePin(pin, where) };
-  });
-}
-
 // catalog/rules.json
 var rules_default = {
   version: 1,
@@ -34999,6 +34931,9 @@ var rules_default = {
   ]
 };
 
+// src/types.ts
+var SCANNER_IDS = ["isitagentready", "isagentready", "afdocs"];
+
 // src/catalog.ts
 var RULE_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SEVERITIES = ["high", "medium", "low"];
@@ -35006,11 +34941,11 @@ var SCOPES = ["site", "page"];
 function isObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function isText2(value) {
+function isText(value) {
   return typeof value === "string" && value !== "";
 }
 function isTextList(value) {
-  return Array.isArray(value) && value.every(isText2);
+  return Array.isArray(value) && value.every(isText);
 }
 function isHttpsUrl(value) {
   return URL.parse(value)?.protocol === "https:";
@@ -35033,8 +34968,8 @@ function checkProblems(checks) {
 }
 function ruleProblems(rule, categories) {
   const problems2 = [];
-  if (!isText2(rule.title)) problems2.push("title must be a non-empty string");
-  if (!isText2(rule.description)) problems2.push("description must be a non-empty string");
+  if (!isText(rule.title)) problems2.push("title must be a non-empty string");
+  if (!isText(rule.description)) problems2.push("description must be a non-empty string");
   if (!categories.includes(rule.category)) {
     problems2.push("category must be one of categories");
   }
@@ -35065,7 +35000,7 @@ function parseCatalog(data) {
       continue;
     }
     const { id, checks } = rule;
-    if (!isText2(id) || !RULE_ID.test(id)) {
+    if (!isText(id) || !RULE_ID.test(id)) {
       problems2.push(`rules[${index2}]: id must be lower-case words joined by hyphens`);
       continue;
     }
@@ -35206,11 +35141,15 @@ function unmappedRow(scanner, checkId, results) {
     cells: { [scanner]: cell3 }
   };
 }
-function tallyOf(rows) {
+function tallyOf(rows, { countAccepted = false } = {}) {
   const tally = { pass: 0, warn: 0, fail: 0, skip: 0, applicable: 0 };
-  for (const { verdict: verdict2 } of rows) tally[verdict2] += 1;
+  let accepted = 0;
+  for (const row of rows) {
+    if (row.accepted) accepted += 1;
+    else tally[row.verdict] += 1;
+  }
   tally.applicable = tally.pass + tally.warn + tally.fail;
-  return tally;
+  return countAccepted ? { ...tally, accepted } : tally;
 }
 function consolidate({ catalog: catalog2, runs, urls, tool, now }) {
   const [primary] = urls;
@@ -35247,6 +35186,122 @@ function consolidate({ catalog: catalog2, runs, urls, tool, now }) {
     rows,
     unmapped: unmappedChecks(catalog2, available).map(({ scanner, checkId, results }) => unmappedRow(scanner, checkId, results)),
     raw: Object.fromEntries(available.map((run5) => [run5.scanner, run5.raw]))
+  };
+}
+
+// src/files.ts
+var import_yaml = __toESM(require_dist(), 1);
+import { readFileSync } from "node:fs";
+function readText(input2, path) {
+  try {
+    return readFileSync(path, "utf8");
+  } catch (error) {
+    const { code } = error;
+    throw new Error(`${input2}: cannot read ${path}: ${code === "ENOENT" ? "no such file" : code}`);
+  }
+}
+function parseYaml(input2, path, content3) {
+  try {
+    return (0, import_yaml.parse)(content3, { logLevel: "error" });
+  } catch (error) {
+    const [at] = error instanceof import_yaml.YAMLParseError && error.linePos || [];
+    const where = at === void 0 ? "" : ` (line ${at.line}, column ${at.col})`;
+    throw new Error(`${input2}: ${path} is not valid YAML${where}`);
+  }
+}
+
+// src/accept.ts
+var ENTRY_KEYS = ["rule", "reason", "pin"];
+function isText2(value) {
+  return typeof value === "string" && value.trim() !== "";
+}
+function quoted(value) {
+  return /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? ` '${value}'` : "";
+}
+function checkKeys(map, known, where) {
+  const unknown = Object.keys(map).find((key) => !known.includes(key));
+  if (unknown !== void 0) throw new Error(`${where}: unknown key${quoted(unknown)}`);
+}
+function parsePin(value, rule, where) {
+  if (value === void 0) return null;
+  if (!isObject(value)) throw new Error(`${where}: 'pin' must be a mapping of scanner to message`);
+  const pins = Object.entries(value);
+  if (pins.length === 0) throw new Error(`${where}: 'pin' must name at least one scanner`);
+  for (const [scanner, message] of pins) {
+    if (!SCANNER_IDS.includes(scanner)) {
+      throw new Error(
+        `${where}: unknown scanner${quoted(scanner)} under 'pin', use ${SCANNER_IDS.join(", ")}`
+      );
+    }
+    if (!rule.checks[scanner]?.length) {
+      throw new Error(
+        `${where}: no check of '${scanner}' is mapped to rule '${rule.id}', so this pin cannot match`
+      );
+    }
+    if (!isText2(message)) throw new Error(`${where}: the pin for '${scanner}' must be a message`);
+  }
+  return value;
+}
+function parseAcceptFile(path, content3, catalog2) {
+  const file = `accept-file: ${path}`;
+  const data = parseYaml("accept-file", path, content3);
+  if (data === null) return [];
+  if (isObject(data)) checkKeys(data, ["accept"], file);
+  if (!isObject(data) || !Array.isArray(data.accept)) {
+    throw new Error(`${file} is not a mapping with an accept list`);
+  }
+  const seen = /* @__PURE__ */ new Set();
+  return data.accept.map((entry, index2) => {
+    const at = `${file}: entry ${index2 + 1}`;
+    if (!isObject(entry)) throw new Error(`${at} is not a mapping`);
+    checkKeys(entry, ENTRY_KEYS, at);
+    const { rule, reason, pin } = entry;
+    if (!isText2(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
+    const known = catalog2.rules.find(({ id }) => id === rule);
+    if (known === void 0) throw new Error(`${at}: unknown rule${quoted(rule)}`);
+    if (seen.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
+    seen.add(rule);
+    const where = `${at} (${rule})`;
+    if (!isText2(reason)) throw new Error(`${where}: 'reason' must be text that is not empty`);
+    return { rule, reason, pin: parsePin(pin, known, where) };
+  });
+}
+function collapsed(message) {
+  return message.trim().replace(/\s+/g, " ");
+}
+function brokenPins(row, pin) {
+  return SCANNER_IDS.flatMap((scanner) => {
+    const cell3 = row.cells[scanner];
+    if (cell3?.status !== "fail" && cell3?.status !== "warn") return [];
+    const pinned = pin[scanner];
+    if (pinned !== void 0 && collapsed(pinned) === collapsed(cell3.message)) return [];
+    return [{ rule: row.ruleId, scanner, pinned: pinned ?? "", current: cell3.message }];
+  });
+}
+function applyAcceptList(report, entries) {
+  const unused = [];
+  const unmatchedPins = [];
+  const reasons = /* @__PURE__ */ new Map();
+  for (const { rule, reason, pin } of entries) {
+    const row = report.rows.find(({ ruleId }) => ruleId === rule);
+    if (row === void 0) continue;
+    if (row.verdict === "pass" || row.verdict === "skip") {
+      unused.push(rule);
+      continue;
+    }
+    const broken = pin === null ? [] : brokenPins(row, pin);
+    if (broken.length === 0) reasons.set(rule, reason);
+    else unmatchedPins.push(...broken);
+  }
+  const rows = report.rows.map((row) => {
+    const reason = reasons.get(row.ruleId);
+    return reason === void 0 ? row : { ...row, accepted: { reason } };
+  });
+  return {
+    ...report,
+    tally: tallyOf(rows, { countAccepted: true }),
+    rows,
+    acceptList: { unused, unmatchedPins }
   };
 }
 
@@ -54727,6 +54782,18 @@ function detailOf(adapter, raw, primary, log) {
     return "";
   }
 }
+function logAccepted({ tally, acceptList }, log) {
+  const { unused, unmatchedPins } = acceptList;
+  const count2 = tally.accepted;
+  log(`accept-file: ${count2} ${count2 === 1 ? "rule" : "rules"} accepted`);
+  for (const rule of unused) {
+    log(`accept-file: '${rule}' did not fail or warn, so its entry is not needed`);
+  }
+  for (const rule of new Set(unmatchedPins.map((pin) => pin.rule))) {
+    const scanners = unmatchedPins.filter((pin) => pin.rule === rule).map((pin) => pin.scanner);
+    log(`accept-file: '${rule}' is not accepted, its pin does not match: ${scanners.join(", ")}`);
+  }
+}
 function sending(id, host, urls) {
   return id === "isagentready" ? `${id}: sending the first URL to ${host}, which scans its site` : `${id}: sending ${urls.length} ${urls.length === 1 ? "URL" : "URLs"} to ${host}`;
 }
@@ -54739,13 +54806,15 @@ async function run4(options, env) {
   const runs = await Promise.all(
     adapters.map((adapter) => scan(adapter, { urls, afdocsConfig }, env))
   );
-  const report = consolidate({
+  const consolidated = consolidate({
     catalog: env.catalog,
     runs,
     urls,
     tool: env.tool,
     now: env.now
   });
+  const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList);
+  if (options.acceptList !== null) logAccepted(report, env.deps.log);
   const detail = Object.fromEntries(runs.flatMap((found) => found.available ? [[
     found.scanner,
     detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log)
@@ -54807,6 +54876,7 @@ ${mark}
   output("fail", String(tally.fail));
   output("skip", String(tally.skip));
   output("applicable", String(tally.applicable));
+  output("accepted", String(tally.accepted ?? 0));
   output("isitagentready-level", headline3(result, "isitagentready"));
   output("isagentready-score", headline3(result, "isagentready"));
   output("afdocs-score", headline3(result, "afdocs"));
