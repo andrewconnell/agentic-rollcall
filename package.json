@@ -5,7 +5,7 @@
   "description": "Rollcall for Agent Readiness: one report from three agent-readiness scanners.",
   "license": "MIT",
   "author": "Andrew Connell",
-  "homepage": "https://github.com/andrewconnell/agentic-rollcall#readme",
+  "homepage": "https://agentic-rollcall.andrewconnell.com/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/andrewconnell/agentic-rollcall.git"

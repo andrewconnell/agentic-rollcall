@@ -4,6 +4,8 @@
 
 This project runs no checks of its own. Every verdict is a scanner's.
 
+Project site: [agentic-rollcall.andrewconnell.com](https://agentic-rollcall.andrewconnell.com/)
+
 ## Quick start
 
 As a step in a GitHub Actions job:
