@@ -37,3 +37,34 @@ test('test-site.yml runs when the site or a file it quotes changes', () => {
 test('the analytics key is not in the site content', () => {
   assert.doesNotMatch(read('site/content/site.yml'), /ahrefsKey|data-key/);
 });
+
+type Step = { uses?: string; if?: string; env?: Record<string, string>; with?: Record<string, string> };
+type Job = { uses?: string; needs?: string; 'timeout-minutes'?: number; steps: Step[] };
+type Workflow = { permissions: Record<string, string>; jobs: Record<string, Job> };
+
+test('only the build in this repo, not in a fork, carries analytics', () => {
+  const pages = workflow<Workflow>('site-pages.yml');
+  const build = pages.jobs.build!.steps.find((step) => step.env?.SITE_ANALYTICS)!;
+  assert.equal(
+    build.env!.SITE_ANALYTICS,
+    "${{ github.repository == 'andrewconnell/agentic-rollcall' && 'on' || 'off' }}",
+  );
+  assert.equal(build.env!.AHREFS_ANALYTICS_ID, '${{ vars.AHREFS_ANALYTICS_ID }}');
+});
+
+test('the live site is scanned after each deploy', () => {
+  const pages = workflow<Workflow>('site-pages.yml');
+  assert.equal(pages.jobs['agent-checks']!.uses, './.github/workflows/site-agent-checks.yml');
+  assert.equal(pages.jobs['agent-checks']!.needs, 'deploy');
+});
+
+test('the scan of the live site reports findings and never gates', () => {
+  const checks = workflow<Workflow>('site-agent-checks.yml');
+  const { scan } = checks.jobs;
+  const action = scan!.steps.find((step) => step.uses === './')!;
+  assert.ok(!('fail-on' in action.with!));
+  // afdocs alone is given 45 minutes
+  assert.equal(scan!['timeout-minutes'], 60);
+  assert.equal(scan!.steps.at(-1)!.if, 'always()');
+  assert.deepEqual(checks.permissions, { contents: 'read' });
+});

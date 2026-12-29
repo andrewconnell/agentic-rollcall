@@ -1,0 +1,66 @@
+name: Site agent checks
+
+# Scans the live project site with this repo's own action, built from
+# the same commit: the scorecard goes to the job summary and the report
+# files are kept as an artifact. Runs weekly, by hand, and after every
+# Pages deploy (site-pages.yml calls it).
+#
+# Findings are reported, not gated: the step sets no `fail-on`, and an
+# unavailable scanner never fails the action.
+
+defaults:
+  run:
+    shell: bash
+
+on:
+  schedule:
+    # Mondays 14:00 UTC
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+    inputs:
+      url:
+        description: URL to scan
+        default: https://agentic-rollcall.andrewconnell.com/
+        type: string
+  workflow_call:
+    inputs:
+      url:
+        description: URL to scan
+        default: https://agentic-rollcall.andrewconnell.com/
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    name: Scan with Agentic Rollcall
+    runs-on: ubuntu-latest
+    # afdocs alone is given 45 minutes
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repo codebase
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # no install: the action runs its committed bundle
+      - name: 🔧  Setup Node v24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.x'
+          package-manager-cache: false
+
+      - name: ✅  Scan the site
+        uses: ./
+        with:
+          # empty on the cron, so fall back to the live site
+          urls: ${{ inputs.url || 'https://agentic-rollcall.andrewconnell.com/' }}
+
+      - name: 💾  Keep the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agentic-rollcall
+          path: agentic-rollcall/
+          if-no-files-found: warn
