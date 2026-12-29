@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/andrewconnell/agentic-rollcall/compare/v0.2.1...v0.3.0) (2026-12-29)
+
+
+### Features
+
+* readable report with jobs first and one HTML file (PR [#15](https://github.com/andrewconnell/agentic-rollcall/issues/15)) ([dfa365a](https://github.com/andrewconnell/agentic-rollcall/commit/dfa365ae226dcaa667107ab76a2c611dfb4cb46a)), refs [#8](https://github.com/andrewconnell/agentic-rollcall/issues/8)
+
 ## [0.2.1](https://github.com/andrewconnell/agentic-rollcall/compare/v0.2.0...v0.2.1) (2026-12-29)
 
 
