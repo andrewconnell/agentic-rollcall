@@ -54911,7 +54911,7 @@ var USAGE = `Usage:
 
 Options:
   --scanners <a,b>         scanners to run: isitagentready, isagentready, afdocs
-  --fail-on <none|fail>    exit 1 when a rule fails (default: none)
+  --fail-on <none|fail>    exit 1 on an unaccepted failure (default: none)
   --output-dir <dir>       folder for the report files (default: agentic-rollcall)
   --afdocs-config <path>   afdocs config file, with pages and options
   --accept-file <path>     YAML file of rules that fail on purpose

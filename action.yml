@@ -14,7 +14,8 @@ inputs:
     default: isitagentready,isagentready,afdocs
   fail-on:
     description: >-
-      none only reports. fail fails the step when a rule fails.
+      none only reports. fail fails the step when a rule fails and is
+      not accepted.
     required: false
     default: none
   output-dir:
