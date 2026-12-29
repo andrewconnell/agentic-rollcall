@@ -17,7 +17,7 @@ The template comes from the companion projects, [Zonekeeper](https://github.com/
 | `site/src/components/` | One React component per section. No product text lives here. |
 | `site/src/generate/` | The head tags (the analytics tags among them), JSON-LD, `index.md`, `robots.txt` and `sitemap.xml` generators. |
 | `site/src/lib/` | Browser code: the theme, copying, and the analytics event dispatcher (`analytics.ts`). |
-| `site/tools/` | Node tooling: `prerender.mts`, `serve.mts`, `social-image.mts`, `scorecard-image.mts`, `test-visual.mts` and `build-analytics-test.mts`. |
+| `site/tools/` | Node tooling: `prerender.mts`, `serve.mts`, `social-image.mts`, `scorecard-image.mts`, `test-visual.mts`, `build-analytics-test.mts`, and `monitor.mts`, the live-site monitor. |
 | `site/test/` | Vitest tests. `facts.test.ts` checks the site's claims against this repository. |
 | `site/e2e/` | Playwright specs and the visual baselines. |
 
@@ -98,16 +98,29 @@ To refresh the baselines after an intended visual change:
 1. Look at the changed PNGs before you commit them.
 1. Run `npm run test:visual` to confirm both platforms pass.
 
-## CI
+## CI, deploy and scans
 
-`test-site.yml` runs on pull requests and pushes to `main` that touch `site/` or a file the page quotes: the root `package.json` (a release changes the version the page shows), `README.md`, `action.yml` and `examples/`. You can also run it by hand.
+The site is built to `site/dist/` and served from GitHub Pages at `https://agentic-rollcall.andrewconnell.com/`. None of its workflows is a required check, and none of them cuts a release: `release-please-config.json` excludes `site`.
 
-| Job | Runs |
-| --- | --- |
-| `unit` | `npm ci`, `typecheck`, `test` and `build` in `site/` |
-| `visual` | builds, runs `build:analytics-test`, then `npm run test:visual:linux -- --no-build` in the official Playwright container |
+### Workflows
 
-It is path-filtered, so it is not a required check: a required check that never reports leaves every other pull request pending. The facts test compares the page with the README, `action.yml` and the example workflow, so a change to any of them can fail it.
+| Workflow | Runs on | Jobs |
+| --- | --- | --- |
+| `test-site.yml` | pull requests and pushes to `main` that touch `site/` or a file the page quotes (the root `package.json`, `README.md`, `action.yml` and `examples/`), and by hand | `unit`: `npm ci`, `typecheck`, `test` and `build` in `site/`. `visual`: builds, runs `build:analytics-test`, then `npm run test:visual:linux -- --no-build` in the official Playwright container. |
+| `site-pages.yml` | pushes to `main` that touch `site/`, the root `package.json` (a release changes the version the page shows) or the workflow, and by hand | `build`: the same unit gate, then builds with analytics and uploads `site/dist` as the Pages artifact. `deploy`: publishes it to the `github-pages` environment. `agent-checks`: calls `site-agent-checks.yml` against the live site. |
+| `site-agent-checks.yml` | Mondays 14:00 UTC, by hand (input `url`), and from `site-pages.yml` after each deploy | `scan`: runs this repo's own action against the site ([Agent scan](#agent-scan)). |
+| `site-monitor.yml` | daily 13:17 UTC, and by hand | `check`: runs `site/tools/monitor.mts --issue` against the live site ([Site monitor](#site-monitor)). |
+
+`test-site.yml` is path-filtered, so it is not a required check: a required check that never reports leaves every other pull request pending. `site-pages.yml` runs the unit gate again before it deploys. The facts test compares the page with the README, `action.yml` and the example workflow, so a change to any of them can fail it.
+
+### Pages deploy
+
+- Only the `deploy` job writes. It gets `pages: write` and `id-token: write`, and every other job keeps the workflow's `contents: read`.
+- The `build` job installs without a dependency cache, so a poisoned cache cannot ship in the site.
+- The `pages` concurrency group runs one deployment at a time and never cancels one in progress.
+- The custom domain is a repository Pages setting, so `site/dist` carries no `CNAME` file. The one-time Pages setup is in [`build-code-release.md`](build-code-release.md#repository-settings-one-time-bootstrap).
+
+The post-deploy scan is a job in `site-pages.yml` that calls the reusable `site-agent-checks.yml`, not a `workflow_run` trigger. zizmor's `dangerous-triggers` audit reports every `workflow_run` workflow, and the reusable call scans only after a deployment the same run made, with read-only permissions.
 
 ### Visual baselines
 
@@ -121,6 +134,33 @@ To refresh the linux baselines without Docker:
 
 The run uses `--update-snapshots=all`, which also rewrites baselines carrying sub-threshold drift, so review every file before committing. The workflow never commits.
 
+### Agent scan
+
+`site-agent-checks.yml` runs the action from the checked-out commit (`uses: ./`) with all three scanners, so the site also tries out the action before a release. The scan sends the site's URL to the two hosted scanners. The scorecard goes to the job summary, and the report files are the `agentic-rollcall` artifact.
+
+A failing rule is a finding in the report, not a failed run: the step sets no `fail-on`. To scan from a laptop:
+
+```bash
+node dist/cli.js scan https://agentic-rollcall.andrewconnell.com/
+```
+
+### Site monitor
+
+GitHub Pages issues and renews the custom domain's TLS certificate itself, and a renewal can fail silently, for example if the CNAME is ever proxied through Cloudflare. `site-monitor.yml` runs `site/tools/monitor.mts` once a day. It checks that:
+
+- `/`, `llms.txt`, `index.md`, `robots.txt` and `sitemap.xml` each answer 200 directly, not through a redirect
+- `http://` answers with a redirect to the same host on `https://`
+- the certificate is trusted and expires more than 14 days out
+
+Each check gets three attempts, 10 seconds apart. The report goes to the job summary. A failure fails the run and opens an issue titled "Project site check failed", labeled `bug`, or comments on the open one; the next passing run closes it with a comment. The job alone gets `issues: write`.
+
+The script runs straight from the checkout with no install. Its logic is in `site/tools/monitor/lib.mts`, tested by `site/test/monitor.test.ts`. Run it by hand, without touching the issue:
+
+```bash
+node site/tools/monitor.mts                     # the live site
+node site/tools/monitor.mts https://example.com/
+```
+
 ## Analytics
 
 A production build can measure visits with one cookieless sink, Ahrefs Web Analytics. It asks for no consent, because it stores nothing on the visitor's device.
@@ -133,7 +173,7 @@ The key is public once the page is live, but it is not in this repo, so a copy o
 
 ### When the page carries analytics
 
-Only a build with `SITE_ANALYTICS=on` and an `AHREFS_ANALYTICS_ID` emits anything. A local build, `npm run dev`, the unit tests and the visual baselines carry no analytics at all. Without a key, the build succeeds and carries none.
+Only a build with `SITE_ANALYTICS=on` and an `AHREFS_ANALYTICS_ID` emits anything. The deploy in `site-pages.yml` is that build, and only in this repository: a fork that runs it gets a site with none. A local build, `npm run dev`, the unit tests and the visual baselines carry no analytics at all. Without a key, the build succeeds and carries none.
 
 The footer note (`analytics.privacyNote` in `site.yml`), and the same sentence at the end of `index.md`, appear only with the analytics, so the page never describes analytics it does not run.
 

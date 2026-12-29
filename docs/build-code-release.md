@@ -6,7 +6,7 @@ Related docs: [`CLAUDE.md`](../CLAUDE.md) for architecture and commands, [`docs/
 
 ## The whole flow
 
-Every push to `main` runs the tests and release-please. release-please works out whether a version should be cut. A release is a tag, a GitHub Release and a move of the floating major tag. Nothing is published to npm, and nothing is deployed.
+Every push to `main` runs the tests and release-please. release-please works out whether a version should be cut. A release is a tag, a GitHub Release and a move of the floating major tag. Nothing is published to npm. The one deployment is the project site: `site-pages.yml` publishes `site/` to GitHub Pages on pushes to `main` that touch it, independent of any release.
 
 ```mermaid
 flowchart TD
@@ -58,7 +58,7 @@ Tests gate pull requests. Every PR and every push to `main` runs:
 | `test-scripts.yml` | `Audit workflows with zizmor` | zizmor at medium severity and above |
 | `test-scripts.yml` | `Verify workflow lockfile` | `gh actions-lock --verify` |
 
-`test-site.yml` type-checks, tests and builds the project site in `site/`, then runs its linux visual snapshots. It is path-filtered, so it is not a required check ([`site.md`](site.md#ci)).
+`test-site.yml` type-checks, tests and builds the project site in `site/`, then runs its linux visual snapshots. It is path-filtered, so it is not a required check ([`site.md`](site.md#ci-deploy-and-scans)). `site-pages.yml` runs the unit gate again and deploys the site, `site-agent-checks.yml` scans the live site weekly and after each deploy, and `site-monitor.yml` checks it daily.
 
 `package-tests` is the roll-up of the test jobs in `test-package.yml`, so the required check keeps one name.
 
@@ -177,6 +177,8 @@ REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 
 1. Install the release-please GitHub App on this repository by hand. Then set the variable `CI_RELEASE_PLEASE_APP_CLIENT_ID` and the secret `CI_RELEASE_PLEASE_APP_PRIVATE_KEY`.
 
+1. Set up GitHub Pages for the project site. Verify the parent domain at the account level first (**Settings** → **Pages** → **Verified domains**), so that no other account can claim the name. Then, in the repository's Pages settings, choose **GitHub Actions** as the source and set the custom domain `agentic-rollcall.andrewconnell.com`. Add a CNAME from that name to `andrewconnell.github.io`, DNS only, and turn on **Enforce HTTPS** once GitHub has issued the certificate.
+1. Set the variable `AHREFS_ANALYTICS_ID` to the site's Ahrefs data key. Without it, the site deploys with no analytics.
 1. Set the variable `CANARY_URL` to the site the weekly catalog canary scans. Its URL is sent to the hosted scanners.
 
    ```bash

@@ -7,7 +7,8 @@ name: Test site
 #
 # Not required checks: the path filters below skip this workflow on a
 # PR that does not touch site/, and a required check that never reports
-# would leave every such PR pending. Nothing deploys the site yet.
+# would leave every such PR pending. site-pages.yml runs the unit gate
+# again before it deploys.
 #
 # Run it by hand with update_snapshots to regenerate every linux
 # baseline; the changed ones come back as an artifact to commit
