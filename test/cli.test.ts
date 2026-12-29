@@ -54,7 +54,7 @@ describe('the CLI', () => {
     expect(result.out).not.toContain('<details>');
     expect(result.out.endsWith('\n\nFiles: out\n')).toBe(true);
     expect(result.err).toContain('isitagentready: sending 2 URLs to isitagentready.com\n');
-    expect(result.written).toHaveLength(4);
+    expect(result.written).toHaveLength(5);
     expect(result.written[0]).toMatch(/^out/);
   });
 

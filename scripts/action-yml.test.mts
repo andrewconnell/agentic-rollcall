@@ -51,6 +51,7 @@ test('action.yml declares the documented outputs', () => {
   assert.deepEqual(Object.keys(action.outputs), [
     'report-json',
     'scorecard',
+    'report-html',
     'badge',
     'failing-pages',
     'pass',

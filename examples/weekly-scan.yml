@@ -40,3 +40,11 @@ jobs:
         with:
           name: agentic-rollcall
           path: agentic-rollcall
+
+      # one file and no zip, so it opens in the browser from the run's page
+      - name: Keep the readable report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: agentic-rollcall/report.html
+          archive: false

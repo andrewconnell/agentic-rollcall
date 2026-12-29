@@ -36,6 +36,8 @@ outputs:
     description: Path of the JSON report.
   scorecard:
     description: Path of the markdown scorecard.
+  report-html:
+    description: Path of the HTML report, one file that opens in a browser.
   badge:
     description: Path of the SVG badge.
   failing-pages:

@@ -66,6 +66,7 @@ describe('the action', () => {
     expect(await outputs()).toEqual({
       'report-json': join('out', 'report.json'),
       scorecard: join('out', 'scorecard.md'),
+      'report-html': join('out', 'report.html'),
       badge: join('out', 'badge.svg'),
       'failing-pages': join('out', 'failing-pages.md'),
       pass: expect.stringMatching(/^[1-9]\d*$/),
@@ -154,6 +155,27 @@ describe('the action', () => {
     expect(summary).toMatch(/^## No rule fails on /);
     expect(summary).toContain(`The full scorecard is in the output file ${join('out', 'scorecard.md')}.`);
     expect(summary.length).toBeLessThan(5000);
+  });
+
+  const RUN = { GITHUB_SERVER_URL: 'https://ghe.test', GITHUB_REPOSITORY: 'o/r', GITHUB_RUN_ID: '7' };
+  const NO_LINK = "Full report: `report.html`, in this run's artifacts if your workflow keeps it.";
+
+  it.each([
+    [RUN, "Full report: `report.html`, in [this run's artifacts](https://ghe.test/o/r/actions/runs/7#artifacts) if your workflow keeps it."],
+    [{}, NO_LINK],
+    [{ ...RUN, GITHUB_RUN_ID: '' }, NO_LINK],
+  ])('says in the summary where the full report is (%o)', async (extra, line) => {
+    const written = new Map<string, string>();
+    await main(io({
+      env: env(extra),
+      runEnv: (log) => stubEnv({ writeFile: async (path, data) => { written.set(path, data); } }, log),
+    }));
+    const summary = await readFile(join(folder, 'summary'), 'utf8');
+
+    expect(summary.split('\n')).toContain(line);
+    // the file itself has its neighbour beside it
+    expect(written.get(join('out', 'scorecard.md'))).toContain('Full report: [report.html](report.html)\n');
+    expect(summary).not.toContain('(report.html)');
   });
 
   it('runs without the output and summary files', async () => {

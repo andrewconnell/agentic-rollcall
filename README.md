@@ -103,6 +103,7 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 | --- | --- |
 | `report-json` | Path of `report.json`: the rows, the tally and each scanner's raw response |
 | `scorecard` | Path of `scorecard.md`, which the action also appends to the job summary. When it is too long for a job summary, the summary holds a short version that names this file. |
+| `report-html` | Path of `report.html`, the full report as one file that opens in a browser. See [Open the full report](#open-the-full-report) |
 | `badge` | Path of `badge.svg` |
 | `failing-pages` | Path of `failing-pages.md`, which lists every failing and warning page that a scanner named |
 | `pass` | Rules that pass, without the accepted rules |

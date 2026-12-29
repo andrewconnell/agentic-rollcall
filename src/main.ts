@@ -36,6 +36,12 @@ function headline({ report }: RunResult, id: ScannerId): string {
   return String(found.kind === 'level' ? found.level : found.score);
 }
 
+// The page of this workflow run, on GitHub or on an Enterprise Server.
+function runUrlOf({ GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID }: Env): string | null {
+  if (!GITHUB_SERVER_URL || !GITHUB_REPOSITORY || !GITHUB_RUN_ID) return null;
+  return `${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}`;
+}
+
 function outputs(result: RunResult, delimiter: MainIo['delimiter']): string {
   const lines: string[] = [];
   // the delimiter form carries any value, newlines and all
@@ -47,6 +53,7 @@ function outputs(result: RunResult, delimiter: MainIo['delimiter']): string {
   const { files, report: { tally } } = result;
   output('report-json', files.json);
   output('scorecard', files.scorecard);
+  output('report-html', files.html);
   output('badge', files.badge);
   output('failing-pages', files.failingPages);
   output('pass', String(tally.pass));
@@ -80,7 +87,7 @@ export async function main({ env, runEnv, stdout, stderr, delimiter }: MainIo): 
       afdocsConfig: input(env, 'afdocs-config'),
       acceptFile: input(env, 'accept-file'),
     }, log);
-    const result = await run(options, runEnv(log));
+    const result = await run(options, { ...runEnv(log), runUrl: runUrlOf(env) });
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, result.summary);
     if (env.GITHUB_OUTPUT) await appendFile(env.GITHUB_OUTPUT, outputs(result, delimiter));
     if (result.failure !== null) stderr.write(errorCommand(result.failure));

@@ -82,6 +82,13 @@ test('weekly-scan.yml keeps the report folder, also after a failed scan', () => 
   assert.equal(upload.with!['path'], scan[0]!.with!['output-dir'] ?? action.inputs['output-dir']!.default);
 });
 
+test('weekly-scan.yml keeps the readable report as a file that a browser opens', () => {
+  const upload = steps.filter((step) => step.uses?.startsWith('actions/upload-artifact@'))[1]!;
+  assert.equal(upload.if, 'always()');
+  assert.equal(upload.with!['archive'], false);
+  assert.equal(upload.with!['path'], `${action.inputs['output-dir']!.default}/report.html`);
+});
+
 test('every example names the action by a commit SHA placeholder, and pins the others', () => {
   for (const file of ['README.md', 'examples/weekly-scan.yml']) {
     const uses = read(file).split('\n').filter((line) => /^\s*(?:-\s+)?uses:/.test(line));
