@@ -9,6 +9,8 @@ interface Getter { get(url: string): Promise<{ status: number; body: string }> }
 
 // how many levels of sitemaps are followed below the one the caller names
 const DEPTH = 2;
+// how many sitemaps the indexes may name, all together
+const CHILDREN = 50;
 
 // A location holds no '<', so no match reaches past the next tag and a
 // hostile file cannot make either expression backtrack over the rest of it.
@@ -50,10 +52,12 @@ async function locations(root: string, fetcher: Getter): Promise<string[]> {
       for (const loc of locs) found.push(loc);
       return;
     }
-    if (depth === DEPTH) return;
+    if (depth === DEPTH) throw new Error(`the sitemap ${url} is nested too deeply`);
     for (const loc of locs) {
       const next = webUrl(loc)?.href;
       if (next === undefined || seen.has(next)) continue;
+      // `seen` holds the root too
+      if (seen.size > CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
       seen.add(next);
       await read(next, depth + 1);
     }
@@ -101,11 +105,17 @@ function spread(urls: string[], size: number): string[] {
   return picked;
 }
 
-async function fromSitemap(source: SitemapSource, site: string, fetcher: Getter): Promise<string[]> {
+// `alone` is true when there is no list, so that a sitemap which selects
+// nothing would leave nothing to scan
+async function fromSitemap(
+  source: SitemapSource, site: string, fetcher: Getter, alone: boolean,
+): Promise<string[]> {
   const entries = (await locations(source.url, fetcher))
     .map(webUrl)
     .filter((url): url is URL => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
+  if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
+  if (alone && kept.length === 0) throw new Error(`no page of the sitemap ${source.url} matches the filters`);
   return source.sample === null ? kept : spread(kept, source.sample);
 }
 
@@ -113,6 +123,6 @@ async function fromSitemap(source: SitemapSource, site: string, fetcher: Getter)
 export async function selectPages(own: OwnOptions, fetcher: Getter): Promise<string[]> {
   const { list, sitemap } = own.pages;
   if (list.length === 0 && sitemap === null) return [own.site];
-  const matches = sitemap === null ? [] : await fromSitemap(sitemap, own.site, fetcher);
+  const matches = sitemap === null ? [] : await fromSitemap(sitemap, own.site, fetcher, list.length === 0);
   return unique([...list, ...matches]).slice(0, own.maxPages);
 }

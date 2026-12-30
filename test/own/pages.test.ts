@@ -143,7 +143,8 @@ describe('selectPages', () => {
         'https://a.test/1.xml': index('https://a.test/2.xml'),
         'https://a.test/2.xml': index('https://a.test/3.xml'),
       });
-      await expect(selectPages(options([], {}), fetcher)).rejects.toThrow(`the sitemap ${MAP} lists no pages`);
+      await expect(selectPages(options([], {}), fetcher))
+        .rejects.toThrow(new Error('the sitemap https://a.test/2.xml is nested too deeply'));
       expect(fetcher.asked).toEqual([MAP, 'https://a.test/1.xml', 'https://a.test/2.xml']);
     });
 
@@ -163,6 +164,43 @@ describe('selectPages', () => {
         'https://a.test/2.xml': urlset(...on('/a')),
       });
       expect(await selectPages(options([], {}), fetcher)).toEqual(on('/a'));
+    });
+  });
+
+  describe('a sitemap index with many sitemaps', () => {
+    const children = (count: number): string[] =>
+      Array.from({ length: count }, (_, at) => `https://a.test/${at}.xml`);
+    const bodies = (count: number): Record<string, string> => ({
+      [MAP]: index(...children(count)),
+      ...Object.fromEntries(children(count).map((url, at) => [url, urlset(...on(`/${at}`))])),
+    });
+
+    it('reads 50 of them', async () => {
+      expect(await selectPages(options([], {}), stub(bodies(50)))).toHaveLength(50);
+    });
+
+    it('refuses a 51st, counted over every index', async () => {
+      const nested = 'https://a.test/nested.xml';
+      const fetcher = stub({
+        ...bodies(50),
+        [MAP]: index(nested, ...children(50)),
+        [nested]: index(),
+      });
+      await expect(selectPages(options(on('/a'), {}), fetcher))
+        .rejects.toThrow(new Error(`the sitemap ${MAP} names more than 50 sitemaps`));
+      expect(fetcher.asked).toHaveLength(51);
+    });
+  });
+
+  describe('a sitemap that selects nothing', () => {
+    it.each<[string, string, Partial<SitemapSource>, string]>([
+      ['has pages of other origins alone', urlset('https://www.a.test/x', 'http://a.test/x'), {},
+        `the sitemap ${MAP} lists no page on ${SITE}`],
+      ['has no page that the filters keep', urlset(...on('/x')), { include: ['/y'] },
+        `no page of the sitemap ${MAP} matches the filters`],
+    ])('%s: throws without a list, and keeps to the list with one', async (_name, xml, filters, message) => {
+      await expect(fromMap(xml, filters)).rejects.toThrow(new Error(message));
+      expect(await selectPages(options(on('/a'), filters), stub({ [MAP]: xml }))).toEqual(on('/a'));
     });
   });
 
