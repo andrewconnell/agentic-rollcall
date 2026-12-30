@@ -1,0 +1,271 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createFetcher, USER_AGENT } from '../../src/own/fetcher.ts';
+import { selectPages } from '../../src/own/pages.ts';
+import type { Deps } from '../../src/types.ts';
+
+const URL_A = 'https://a.test/';
+const MB = 1024 * 1024;
+
+type Answer = (url: string, init: RequestInit) => Response | Promise<Response>;
+
+// Stub deps. `timers` holds every timer started, so that a test can
+// expire one; `asked` holds every request made.
+function stub(answer: Answer = () => new Response('ok')) {
+  const asked: Array<{ url: string; init: RequestInit; headers: Headers }> = [];
+  const timers: Array<{ ms: number; expire: () => void; cancelled: boolean }> = [];
+  const sleep = vi.fn(async (_ms: number) => {});
+  const deps: Deps = {
+    fetch: async (input, init = {}) => {
+      asked.push({ url: String(input), init, headers: new Headers(init.headers) });
+      return answer(String(input), init);
+    },
+    sleep,
+    log: () => {},
+    startTimer: (ms, expire) => {
+      const timer = { ms, expire, cancelled: false };
+      timers.push(timer);
+      return () => { timer.cancelled = true; };
+    },
+  };
+  return { asked, timers, sleep, deps, fetcher: createFetcher(deps, '1.2.3') };
+}
+
+const redirect = (location: string, status = 301): Response =>
+  new Response('moved', { status, headers: { location } });
+
+// lets every pending promise callback run
+const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));
+
+// a body of the chunks given that stays open unless `end`
+function streamed(chunks: Uint8Array[], end = true) {
+  const state = { cancelled: false };
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      for (const chunk of chunks) controller.enqueue(chunk);
+      if (end) controller.close();
+    },
+    cancel() { state.cancelled = true; },
+  });
+  return { state, response: new Response(body) };
+}
+
+describe('createFetcher', () => {
+  it('gives the status, headers and body of any answer', async () => {
+    const { fetcher } = stub(() => new Response('gone', { status: 404, headers: { 'x-a': 'b' } }));
+    const fetched = await fetcher.get(URL_A);
+    expect(fetched).toMatchObject({
+      url: URL_A, finalUrl: URL_A, status: 404, body: 'gone', truncated: false, redirects: [],
+    });
+    expect(fetched.headers.get('x-a')).toBe('b');
+  });
+
+  it('gives an empty body when the answer has none', async () => {
+    const { fetcher } = stub(() => new Response(null, { status: 204 }));
+    expect(await fetcher.get(URL_A)).toMatchObject({ body: '', truncated: false });
+  });
+
+  it('decodes the body as UTF-8, across chunks', async () => {
+    const bytes = new TextEncoder().encode('héllo');
+    const { fetcher } = stub(() => streamed([bytes.slice(0, 2), bytes.slice(2)]).response);
+    expect((await fetcher.get(URL_A)).body).toBe('héllo');
+  });
+
+  it('asks once for one URL and variant', async () => {
+    const { fetcher, asked } = stub();
+    const [first, second] = await Promise.all([fetcher.get(URL_A), fetcher.get(URL_A, {})]);
+    expect(second).toBe(first);
+    expect(await fetcher.get(URL_A)).toBe(first);
+    expect(asked).toHaveLength(1);
+  });
+
+  it('asks again for another accept or userAgent', async () => {
+    const { fetcher, asked } = stub();
+    await fetcher.get(URL_A);
+    await fetcher.get(URL_A, { accept: 'text/markdown' });
+    await fetcher.get(URL_A, { userAgent: 'bot' });
+    await fetcher.get(URL_A, { accept: 'bot' });
+    expect(asked).toHaveLength(4);
+    expect(asked[1]!.headers.get('accept')).toBe('text/markdown');
+    expect(asked[0]!.headers.has('accept')).toBe(false);
+  });
+
+  it('names itself unless the variant names another agent', async () => {
+    const { fetcher, asked } = stub();
+    await fetcher.get(URL_A);
+    await fetcher.get(URL_A, { userAgent: 'GPTBot' });
+    expect(USER_AGENT('1.2.3'))
+      .toBe('agentic-rollcall/1.2.3 (+https://agentic-rollcall.andrewconnell.com/)');
+    expect(asked[0]!.headers.get('user-agent')).toBe(USER_AGENT('1.2.3'));
+    expect(asked[1]!.headers.get('user-agent')).toBe('GPTBot');
+  });
+
+  it('keeps a rejected request', async () => {
+    const { fetcher, asked } = stub(() => { throw new TypeError('fetch failed'); });
+    await expect(fetcher.get(URL_A)).rejects.toThrow('fetch failed');
+    await expect(fetcher.get(URL_A)).rejects.toThrow('fetch failed');
+    expect(asked).toHaveLength(1);
+  });
+
+  it('follows redirects by hand and records each hop', async () => {
+    const answers: Record<string, () => Response> = {
+      [URL_A]: () => redirect('/b'),
+      'https://a.test/b': () => redirect('https://b.test/c', 308),
+      'https://b.test/c': () => new Response('there'),
+    };
+    const { fetcher, asked } = stub((url) => answers[url]!());
+    expect(await fetcher.get(URL_A, { accept: 'text/html' })).toMatchObject({
+      url: URL_A, finalUrl: 'https://b.test/c', status: 200, body: 'there',
+      redirects: [
+        { from: URL_A, to: 'https://a.test/b', status: 301 },
+        { from: 'https://a.test/b', to: 'https://b.test/c', status: 308 },
+      ],
+    });
+    expect(asked.map(({ init }) => init.redirect)).toEqual(['manual', 'manual', 'manual']);
+    expect(asked[2]!.headers.get('accept')).toBe('text/html');
+  });
+
+  it.each([302, 303, 307])('follows a %i', async (status) => {
+    const { fetcher } = stub((url) => (url === URL_A ? redirect('/b', status) : new Response()));
+    expect((await fetcher.get(URL_A)).finalUrl).toBe('https://a.test/b');
+  });
+
+  it('takes a redirect status without a location, and a 3xx that is not one, as the answer', async () => {
+    const { fetcher } = stub((url) => (url === URL_A
+      ? new Response(null, { status: 301 })
+      : new Response(null, { status: 304, headers: { location: '/x' } })));
+    expect(await fetcher.get(URL_A)).toMatchObject({ status: 301, redirects: [] });
+    expect(await fetcher.get('https://a.test/b')).toMatchObject({ status: 304, redirects: [] });
+  });
+
+  it('follows ten redirects and rejects an eleventh', async () => {
+    const chain = (length: number) => stub((url) => {
+      const n = Number(new URL(url).pathname.slice(1));
+      return n < length ? redirect(`/${n + 1}`) : new Response();
+    });
+    expect((await chain(10).fetcher.get(URL_A)).redirects).toHaveLength(10);
+    const eleven = chain(11);
+    await expect(eleven.fetcher.get(URL_A)).rejects.toThrow('more than 10 redirects');
+    expect(eleven.asked).toHaveLength(11);
+  });
+
+  it.each([
+    ['file:///etc/passwd', 'a redirect to a URL that is not http or https'],
+    ['http://[', 'a redirect to a URL that cannot be read'],
+  ])('rejects a redirect to %s', async (location, reason) => {
+    const { fetcher, asked } = stub(() => redirect(location));
+    await expect(fetcher.get(URL_A)).rejects.toThrow(reason);
+    expect(asked).toHaveLength(1);
+  });
+
+  it('keeps 5 MB of a body whole', async () => {
+    const { fetcher } = stub(() => streamed([new Uint8Array(5 * MB).fill(97)]).response);
+    const fetched = await fetcher.get(URL_A);
+    expect(fetched.body).toHaveLength(5 * MB);
+    expect(fetched.truncated).toBe(false);
+  });
+
+  it('cuts a larger body and stops the download', async () => {
+    const chunk = new Uint8Array(2 * MB).fill(97);
+    const { response, state } = streamed([chunk, chunk, chunk], false);
+    const { fetcher } = stub(() => response);
+    const fetched = await fetcher.get(URL_A);
+    expect(fetched.body).toHaveLength(5 * MB);
+    expect(fetched.truncated).toBe(true);
+    expect(state.cancelled).toBe(true);
+  });
+
+  it('cancels the timer when done, answered or not', async () => {
+    const { fetcher, timers } = stub((url) => {
+      if (url !== URL_A) throw new TypeError('fetch failed');
+      return new Response();
+    });
+    await fetcher.get(URL_A);
+    await expect(fetcher.get('https://a.test/b')).rejects.toThrow();
+    expect(timers.map(({ ms, cancelled }) => [ms, cancelled])).toEqual([[20_000, true], [20_000, true]]);
+  });
+
+  it.each([
+    ['a request that never answers', () => new Promise<Response>(() => {})],
+    ['a body that never ends', () => streamed([new Uint8Array(1)], false).response],
+    ['a redirect to a request that never answers', (url: string) =>
+      (url === URL_A ? redirect('/b') : new Promise<Response>(() => {}))],
+  ])('gives up on %s after 20 seconds', async (_, answer: Answer) => {
+    const { fetcher, asked, timers } = stub(answer);
+    const failed = expect(fetcher.get(URL_A)).rejects.toThrow(/^no answer within 20 seconds$/);
+    await settle();
+    expect(timers).toHaveLength(1);     // one limit for the whole get
+    timers[0]!.expire();
+    await failed;
+    expect(asked.at(-1)!.init.signal!.aborted).toBe(true);
+    expect(timers[0]!.cancelled).toBe(true);
+  });
+
+  it('has at most 4 requests in flight, and times none while it waits', async () => {
+    const open: Array<() => void> = [];
+    let inFlight = 0;
+    let most = 0;
+    const { fetcher, timers } = stub(async () => {
+      most = Math.max(most, ++inFlight);
+      await new Promise<void>((resolve) => open.push(resolve));
+      inFlight -= 1;
+      return new Response();
+    });
+    const all = Promise.all(Array.from({ length: 9 }, (_, n) => fetcher.get(`https://h${n}.test/`)));
+    await settle();
+    expect(open).toHaveLength(4);
+    expect(timers).toHaveLength(4);
+    for (let n = 0; n < 9; n += 1) {
+      open[n]!();
+      await settle();
+    }
+    await all;
+    expect(most).toBe(4);
+  });
+
+  it('frees the place of a request that failed', async () => {
+    const { fetcher } = stub((url) => {
+      if (url !== URL_A) throw new TypeError('fetch failed');
+      return new Response();
+    });
+    await Promise.allSettled(['b', 'c', 'd', 'e'].map((path) => fetcher.get(URL_A + path)));
+    expect((await fetcher.get(URL_A)).status).toBe(200);
+  });
+
+  it('waits 100 ms between requests to one host', async () => {
+    const order: string[] = [];
+    const { fetcher, sleep } = stub((url) => {
+      order.push(url);
+      return new Response();
+    });
+    sleep.mockImplementation(async (ms) => { order.push(`sleep ${ms}`); });
+    await fetcher.get(URL_A);
+    await fetcher.get('https://b.test/');
+    expect(sleep).not.toHaveBeenCalled();
+    await fetcher.get('https://a.test/b');
+    expect(order).toEqual([URL_A, 'https://b.test/', 'sleep 100', 'https://a.test/b']);
+  });
+
+  it('spaces requests to one host made at once, redirects among them', async () => {
+    const waits: Array<() => void> = [];
+    const { fetcher, sleep, asked } = stub((url) =>
+      (url === URL_A ? redirect('/moved') : new Response()));
+    sleep.mockImplementation(() => new Promise<void>((resolve) => waits.push(resolve)));
+    const all = Promise.all([fetcher.get(URL_A), fetcher.get('https://a.test/b')]);
+    for (const sent of [1, 2, 3]) {
+      await settle();
+      expect(asked).toHaveLength(sent);
+      expect(waits).toHaveLength(Math.min(sent, 2));     // one wait at a time
+      waits[sent - 1]?.();
+    }
+    await all;
+  });
+
+  it('serves page selection', async () => {
+    const { fetcher } = stub(() => new Response('<urlset><url><loc>https://a.test/x</loc></url></urlset>'));
+    const pages = await selectPages({
+      site: URL_A, profiles: 'all', dns: [], exclude: [], maxPages: 10, local: false,
+      pages: { list: [], sitemap: { url: `${URL_A}sitemap.xml`, include: [], exclude: [], sample: null } },
+    }, fetcher);
+    expect(pages).toEqual(['https://a.test/x']);
+  });
+});
