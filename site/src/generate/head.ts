@@ -98,12 +98,14 @@ export const AHREFS_SCRIPT = "https://analytics.ahrefs.com/analytics.js";
 /**
  * The third-party analytics tags, in the static HTML so they run without
  * the app. None unless the loader turned analytics on (SITE_ANALYTICS=on
- * and an AHREFS_ANALYTICS_ID).
+ * and an AHREFS_ANALYTICS_ID). data-no-link-click stops the script from
+ * sending the address of every link clicked: the privacy note names the
+ * only clicks that are counted, and trackEvent sends those.
  */
 export function analyticsTags({ content }: SiteData): string[] {
   const a = content.analytics;
   if (!a) return [];
-  return [`<script src="${AHREFS_SCRIPT}" data-key="${escapeHtml(a.ahrefsKey)}" async></script>`];
+  return [`<script src="${AHREFS_SCRIPT}" data-key="${escapeHtml(a.ahrefsKey)}" data-no-link-click async></script>`];
 }
 
 /**

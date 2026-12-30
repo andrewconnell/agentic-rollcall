@@ -39,7 +39,6 @@ export function buildJsonLd({ content, meta }: SiteData, page?: TextPage): { "@c
       description: page.description,
       inLanguage: meta.language,
       isPartOf: { "@id": ids.website },
-      about: { "@id": ids.software },
       author: { "@id": ids.person },
     };
     return { "@context": "https://schema.org", "@graph": [website, node, person] };

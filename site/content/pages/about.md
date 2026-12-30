@@ -20,4 +20,4 @@ The three scanners are `isitagentready.com`, `isagentready.com` and `afdocs`. Ot
 
 ## This site
 
-This site is scanned with Rollcall every week and after each change. A rule that cannot apply here is accepted with a written reason, and the rest stay in the report until they are fixed.
+This site is scanned with Rollcall every week and after each change. A rule that does not fit this site is accepted with a written reason, and the rest stay in the report until they are fixed.

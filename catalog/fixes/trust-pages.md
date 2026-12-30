@@ -22,11 +22,11 @@ needs: content
 ## Check it worked
 
 ```sh
-for page in about contact privacy; do curl -sL -o /dev/null -w "%{http_code} $page\n" "https://example.com/$page/"; done
-curl -s https://example.com/ | grep -oE 'href="/(about|contact|privacy)/?"' | sort -u
+for page in about contact privacy; do curl -sL -o /dev/null -w "%{http_code} %{url_effective}\n" "https://example.com/$page/"; done
+curl -sL https://example.com/ | grep -oiE 'href=[^ >]*(about|contact|privacy)[^ >]*' | sort -u
 ```
 
-The first command prints 200 three times. The second prints the three links.
+Use the real paths if the pages have other names. The first command prints 200 and the address of each page. An address of another page, such as the home page, means that the page does not exist. Open each one too, because some sites answer 200 for any path. The second command prints a link to each of the three pages.
 
 ## What we did here
 

@@ -162,9 +162,18 @@ export function parseSteps(body: string, file: string, firstLine = 1): Step[] {
   });
 }
 
+/** What a page cannot render, in a line's inline text: the InlineText subset has only `code`, **bold** and [label](url). */
+function unsupportedInline(text: string): boolean {
+  const TOKEN = /`[^`]+`|\*\*([^*]+)\*\*|\[[^\]]+\]\([^)\s]+\)/g;
+  if ([...text.matchAll(TOKEN)].some((m) => m[1] !== undefined && /`|\]\(/.test(m[1]))) return true;
+  const rest = text.replace(TOKEN, "x");
+  return /<[a-z!/]/i.test(rest) || /\[[^\]]+\]\s?[[(]/.test(rest) || /(?:^|[\s(])([*_])(?=\S)[^*_]*[^\s*_]\1(?![\w*])/.test(rest);
+}
+
 /** A page of prose: `## ` headings, paragraphs and `- ` lists. Lines of one paragraph or item are joined. */
 export function parsePage(body: string, file: string, firstLine = 1): PageBlock[] {
   const blocks: PageBlock[] = [];
+  const texts: { where: string; text: string }[] = []; // each paragraph and item, with its first line
   let open = false; // whether the next line can continue the last block
   body.split("\n").forEach((line, i) => {
     const where = `${file}:${firstLine + i}`;
@@ -176,12 +185,18 @@ export function parsePage(body: string, file: string, firstLine = 1): PageBlock[
     if (/^#/.test(line)) {
       const heading = /^## +(.+?) *$/.exec(line);
       if (!heading) throw new ContentError(`${where}: only ## headings are allowed here`);
+      if (/`|\]\(|\*\*/.test(line)) throw new ContentError(`${where}: a heading is plain text`);
       blocks.push({ kind: "heading", text: heading[1] as string });
       open = false;
       return;
     }
     if (/^\s*```/.test(line)) throw new ContentError(`${where}: a page takes no code block`);
-    if (/^\s*(?:\d+\.|[*+]) /.test(line)) throw new ContentError(`${where}: write every list item with "- "`);
+    if (/^\s*(?:\d+[.)]|[*+]) /.test(line)) throw new ContentError(`${where}: write every list item with "- "`);
+    if (/^\s+- /.test(line)) throw new ContentError(`${where}: a list cannot be nested`);
+    if (/^\s*(?:[<>|]|(?:---+|\*\*\*+|___+)\s*$)/.test(line)) throw new ContentError(`${where}: comments, HTML, quotes, tables and rules are not supported`);
+    const continues = open && !line.startsWith("- ");
+    if (continues) (texts.at(-1) as { text: string }).text += ` ${line.trim()}`;
+    else texts.push({ where, text: line.trim() });
     if (line.startsWith("- ")) {
       const item = line.slice(2).trim();
       if (open && last?.kind === "list") last.items.push(item);
@@ -195,6 +210,9 @@ export function parsePage(body: string, file: string, firstLine = 1): PageBlock[
     }
     open = true;
   });
+  for (const { where, text } of texts) {
+    if (unsupportedInline(text)) throw new ContentError(`${where}: only \`code\`, **bold** and [label](url) work here; other inline Markdown is not supported`);
+  }
   if (!blocks.some((block) => block.kind !== "heading")) throw new ContentError(`${file}: has no text`);
   return blocks;
 }

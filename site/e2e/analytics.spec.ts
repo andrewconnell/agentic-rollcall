@@ -40,6 +40,7 @@ test("emits the Ahrefs tag and the footer note", async ({ page, context }) => {
   await stubAnalytics(context);
   await openPage(page, "light");
   await expect(page.locator('script[src="https://analytics.ahrefs.com/analytics.js"]')).toHaveAttribute("data-key", "test-ahrefs-key");
+  await expect(page.locator('script[src="https://analytics.ahrefs.com/analytics.js"]')).toHaveAttribute("data-no-link-click", "");
   await expect(page.locator("footer")).toContainText("counts visits without cookies");
 });
 

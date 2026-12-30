@@ -10,7 +10,7 @@ This page covers two things: this site, and the tool. The site is one of Andrew 
 
 {{privacyNote}}
 
-The site has no accounts and no forms. If you pick a light or dark theme, your browser remembers the pick in its local storage. The site is hosted on GitHub Pages, and GitHub [logs the IP addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security.
+The site has no accounts and no forms, and sets no cookies. Your browser may send it cookies that `andrewconnell.com` set for all its sites; the privacy policy lists them. If you pick a light or dark theme, your browser remembers the pick in its local storage. The site is hosted on GitHub Pages, and GitHub [logs the IP addresses of visitors](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection) for security.
 
 ## When you run a scan
 

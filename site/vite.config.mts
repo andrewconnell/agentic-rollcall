@@ -31,7 +31,6 @@ function siteContent(): Plugin {
     resolveId: (id) => (id === VIRTUAL_ID ? RESOLVED_ID : undefined),
     load(id) {
       if (id !== RESOLVED_ID) return undefined;
-      this.addWatchFile(join(root, "content"));
       const { content } = load();
       return `export default ${JSON.stringify(content)};`;
     },

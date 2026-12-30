@@ -93,7 +93,7 @@ describe("analytics tags", () => {
 
   it("emit exactly the Ahrefs tag for an Ahrefs key", () => {
     const tags = analyticsTags(siteWith({ ahrefsKey: "test-ahrefs-key", privacyNote: "n" }));
-    expect(tags).toEqual([`<script src="${AHREFS_SCRIPT}" data-key="test-ahrefs-key" async></script>`]);
+    expect(tags).toEqual([`<script src="${AHREFS_SCRIPT}" data-key="test-ahrefs-key" data-no-link-click async></script>`]);
   });
 
   it("escape the key, even one the loader would refuse", () => {
@@ -102,7 +102,7 @@ describe("analytics tags", () => {
   });
 
   it("put the real config into the head as the only analytics script", () => {
-    expect(scripts(renderHead(loadSite({ root: SITE_ROOT, analytics: ON })))).toEqual([`<script src="${AHREFS_SCRIPT}" data-key="test-ahrefs-key" async>`]);
+    expect(scripts(renderHead(loadSite({ root: SITE_ROOT, analytics: ON })))).toEqual([`<script src="${AHREFS_SCRIPT}" data-key="test-ahrefs-key" data-no-link-click async>`]);
   });
 });
 
@@ -110,6 +110,6 @@ describe("the privacy note in index.md", () => {
   it("is absent with analytics off and present with them on", () => {
     expect(renderMarkdown(realSite())).not.toMatch(/without cookies/);
     const md = renderMarkdown(loadSite({ root: SITE_ROOT, version: "v9.9.9", analytics: ON }));
-    expect(md.trimEnd().split("\n\n").at(-1)).toMatch(/^This page counts visits without cookies: .*\(https:\/\/github\.com\/.*#analytics\)\.$/);
+    expect(md.trimEnd().split("\n\n").at(-1)).toMatch(/^This site uses Ahrefs Web Analytics, which counts visits without cookies .*\(https:\/\/github\.com\/.*#analytics\)\.$/);
   });
 });

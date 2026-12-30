@@ -82,7 +82,7 @@ describe("the site agrees with the repository", () => {
 
   it("names everything the analytics collect in the privacy note", () => {
     const note = content.analytics?.privacyNote ?? "";
-    for (const item of ["the page", "referrer", "country", "browser", "device type", "copy buttons", "theme button", "links to GitHub", "llms.txt"]) expect(note).toContain(item);
+    for (const item of ["Ahrefs Web Analytics", "the page", "referrer", "country", "city", "browser", "language", "operating system", "device type", "screen size", "copy buttons", "theme button", "links to GitHub", "llms.txt"]) expect(note).toContain(item);
   });
 
   it("names the Marketplace listing of the action's name, as the README does", () => {

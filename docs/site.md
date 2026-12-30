@@ -187,7 +187,9 @@ A production build can measure visits with one cookieless sink, Ahrefs Web Analy
 
 | Sink | What it collects | How the page loads it | Value |
 | --- | --- | --- | --- |
-| Ahrefs Web Analytics | page views, referrers, country, browser and device, and the [events](#events) below | `<script src="https://analytics.ahrefs.com/analytics.js" data-key="…" async>` in the static HTML | the repository variable `AHREFS_ANALYTICS_ID` |
+| Ahrefs Web Analytics | page views with the page title, referrers, country and city, browser, language, operating system, device type and screen size, and the [events](#events) below | `<script src="https://analytics.ahrefs.com/analytics.js" data-key="…" data-no-link-click async>` in the static HTML | the repository variable `AHREFS_ANALYTICS_ID` |
+
+`data-no-link-click` turns off the script's own link tracking, which sends the address of every link a visitor clicks. The privacy note promises less than that, so keep the attribute.
 
 The key is public once the page is live, but it is not in this repo, so a copy of the site does not send its visits to this account.
 

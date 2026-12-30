@@ -32,9 +32,30 @@ describe("parsePage", () => {
     ["# Top", /x\.md:3: only ## headings/],
     ["1. one", /x\.md:3: .*"- "/],
     ["```sh", /x\.md:3: .*code block/],
+    ["<!-- a note -->", /x\.md:3: .*not supported/],
+    ["<https://example.com>", /x\.md:3: .*not supported/],
+    ["> quote", /x\.md:3: .*not supported/],
+    ["| a | b |", /x\.md:3: .*not supported/],
+    ["---", /x\.md:3: .*not supported/],
+    ["1) one", /x\.md:3: .*"- "/],
+    ["- a\n  - nested", /x\.md:4: .*nested/],
+    ["## A `code` title", /x\.md:3: .*plain text/],
+    ["## A [link](https://example.com)", /x\.md:3: .*plain text/],
+    ["An *italic* word", /x\.md:3: .*not supported/],
+    ["A _word_ here", /x\.md:3: .*not supported/],
+    ["**[a](https://example.com)**", /x\.md:3: .*not supported/],
+    ["[a](https://example.com \"title\")", /x\.md:3: .*not supported/],
+    ["[a][1]", /x\.md:3: .*not supported/],
     ["", /x\.md: has no text/],
   ])("rejects %j", (line, message) => {
     expect(() => parsePage(line ? `Text.\n\n${line}` : "", "x.md")).toThrow(message);
+  });
+});
+
+describe("inline text of a page", () => {
+  it("takes links, code and bold, and underscores and asterisks inside code", () => {
+    const line = "A **bold** [link](https://example.com/a_b_c), `GITHUB_TOKEN_X` and `*`, 2 * 3 * 4.";
+    expect(parsePage(line, "x.md")).toEqual([{ kind: "paragraph", text: line }]);
   });
 });
 
@@ -84,6 +105,10 @@ describe("the text pages", () => {
     it("is described by JSON-LD of its own type", () => {
       const node = buildJsonLd(site, page(slug))["@graph"].find((n) => n["@id"] === `${url}#webpage`);
       expect(node).toMatchObject({ "@type": page(slug).type, url, name: page(slug).title, isPartOf: { "@id": `${URL_}#website` } });
+      // every reference points at a node of this page
+      const graph = buildJsonLd(site, page(slug))["@graph"];
+      const ids = new Set(graph.map((n) => n["@id"]));
+      for (const [, id] of JSON.stringify(graph).matchAll(/\{"@id":"([^"]+)"\}/g)) expect(ids).toContain(id);
     });
 
     // a relative link that works on the home page points under /about/ here

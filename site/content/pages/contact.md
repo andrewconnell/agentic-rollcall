@@ -22,7 +22,7 @@ Do not open an issue for a vulnerability. Report it privately, as the [security 
 
 ## A result you disagree with
 
-Each verdict comes from a scanner, and the report names which one. If a check itself is wrong, tell the people who run that scanner. If Rollcall put the check in the wrong row or described it badly, open an issue here.
+Each verdict comes from a scanner, and the report names which one. If a check itself is wrong, tell the people who make that scanner: [isitagentready.com](https://isitagentready.com/), [isagentready.com](https://isagentready.com/) or [afdocs](https://afdocs.dev/). If Rollcall put the check in the wrong row or described it badly, open an issue here.
 
 ## Anything else
 
