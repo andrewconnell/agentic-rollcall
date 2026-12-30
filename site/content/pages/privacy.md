@@ -4,7 +4,7 @@ description: What this site records about a visit, and what the Rollcall action 
 type: WebPage
 ---
 
-This page covers two things: this site, and the tool. The site is one of Andrew Connell's project sites, which his [privacy policy](https://www.andrewconnell.com/pages/privacy-policy/) covers. This page adds what is particular to Rollcall.
+This page covers two things: this site, and the tool. The site is one of Andrew Connell's project sites, and the [privacy policy](https://www.andrewconnell.com/pages/privacy-policy/) for those sites covers it. This page adds what is particular to Rollcall.
 
 ## When you visit this site
 
@@ -18,6 +18,5 @@ The action runs in your own GitHub Actions job, and the CLI runs on your own mac
 
 - `isitagentready.com` receives each URL that you list.
 - `isagentready.com` receives the first URL. It keeps public rankings, so your site may be listed there.
-- `afdocs` runs where the scan runs and sends no URL to a scanning service.
 
-To keep a scan local, set `scanners` to `afdocs`. The [README]({{repo}}#where-your-urls-are-sent) has the details. Do not scan an address that carries a secret, such as a token in its query string.
+The third scanner, `afdocs`, runs where the scan runs and sends no URL to a scanning service. To keep a scan local, set `scanners` to `afdocs`. The [README]({{repo}}#where-your-urls-are-sent) has the details. Do not scan an address that carries a secret, such as a token in its query string.
