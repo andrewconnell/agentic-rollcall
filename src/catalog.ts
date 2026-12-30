@@ -2,11 +2,14 @@
 // parseCatalog narrows unknown data by hand and reports every problem at
 // once, so one edit to catalog/rules.json fixes them all.
 import rules from '../catalog/rules.json' with { type: 'json' };
-import { SCANNER_IDS, type Catalog, type CatalogRule, type ScannerId } from './types.ts';
+import {
+  DEFAULT_SCANNERS, PROFILE_IDS, type Catalog, type CatalogRule, type ExternalScannerId, type ScannerId,
+} from './types.ts';
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEVERITIES = ['high', 'medium', 'low'];
 const SCOPES = ['site', 'page'];
+const REACHES = ['local', 'public', 'browser', 'hosted'];
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -24,12 +27,20 @@ function isHttpsUrl(value: string): boolean {
   return URL.parse(value)?.protocol === 'https:';
 }
 
+// `base` alone, or a list of profiles, each named once
+function isProfileList(value: unknown): boolean {
+  if (!isTextList(value) || value.length === 0) return false;
+  if (value.length === 1 && value[0] === 'base') return true;
+  return new Set(value).size === value.length
+    && value.every((name) => (PROFILE_IDS as readonly string[]).includes(name));
+}
+
 function checkProblems(checks: unknown): string[] {
   if (!isObject(checks)) return ['checks must be an object'];
   const problems: string[] = [];
   let count = 0;
   for (const [scanner, ids] of Object.entries(checks)) {
-    if (!SCANNER_IDS.includes(scanner as ScannerId)) {
+    if (!DEFAULT_SCANNERS.includes(scanner as ExternalScannerId)) {
       problems.push(`checks has unknown scanner '${scanner}'`);
     } else if (!isTextList(ids)) {
       problems.push(`checks.${scanner} must be a list of check ids`);
@@ -37,7 +48,10 @@ function checkProblems(checks: unknown): string[] {
       count += ids.length;
     }
   }
-  if (problems.length === 0 && count === 0) problems.push('checks has no check ids');
+  // no scanner at all is a rule that only the own scanner checks
+  if (problems.length === 0 && count === 0 && Object.keys(checks).length > 0) {
+    problems.push('checks has no check ids');
+  }
   return problems;
 }
 
@@ -85,6 +99,15 @@ function ruleProblems(
   if (!SCOPES.includes(rule.scope as string)) {
     problems.push(`scope must be one of ${SCOPES.join(', ')}`);
   }
+  if (!isProfileList(rule.profiles)) {
+    problems.push(`profiles must be base, or a list of ${PROFILE_IDS.join(', ')}`);
+  }
+  if (!REACHES.includes(rule.reach as string)) {
+    problems.push(`reach must be one of ${REACHES.join(', ')}`);
+  }
+  if (!SCOPES.includes(rule.judges as string)) {
+    problems.push(`judges must be one of ${SCOPES.join(', ')}`);
+  }
   if (!isTextList(rule.references) || !rule.references.every(isHttpsUrl)) {
     problems.push('references must be a list of https URLs');
   }
@@ -118,7 +141,7 @@ export function parseCatalog(data: unknown): Catalog {
     ids.add(id);
     problems.push(...ruleProblems(rule, categories, jobs.known).map((p) => `rule '${id}': ${p}`));
 
-    for (const scanner of SCANNER_IDS) {
+    for (const scanner of DEFAULT_SCANNERS) {
       const mapped = isObject(checks) ? checks[scanner] : undefined;
       for (const checkId of isTextList(mapped) ? mapped : []) {
         const key = `${scanner} ${checkId}`;
@@ -153,5 +176,7 @@ export function ruleFor(
   scanner: ScannerId,
   checkId: string,
 ): CatalogRule | undefined {
-  return catalog.rules.find((rule) => rule.checks[scanner]?.includes(checkId));
+  return catalog.rules.find((rule) => (scanner === 'rollcall'
+    ? rule.id === checkId
+    : rule.checks[scanner]?.includes(checkId)));
 }

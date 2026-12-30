@@ -2,7 +2,7 @@
 import { loadCatalog } from '../src/catalog.ts';
 import type { RunEnv } from '../src/run.ts';
 import type {
-  Adapter, CheckResult, Deps, PageStatus, ScannerId, ScannerRun, Status,
+  Adapter, CheckResult, Deps, ExternalScannerId, PageStatus, ScannerId, ScannerRun, Status,
 } from '../src/types.ts';
 
 // Builders for hand-made catalogs and runs. Every rule is in this one job.
@@ -14,6 +14,7 @@ export function catalogRule(
   return {
     id, title: `${id} title`, description: `${id} description`, category, scope,
     job: 'job', severity: 'medium', references: [`https://example.com/${id}`], checks,
+    profiles: ['base'], reach: 'local', judges: scope,
   };
 }
 
@@ -55,7 +56,9 @@ export function stub(
   };
 }
 
-export function stubs(over: Partial<Record<ScannerId, Adapter>> = {}): Record<ScannerId, Adapter> {
+export function stubs(
+  over: Partial<Record<ExternalScannerId, Adapter>> = {},
+): Record<ExternalScannerId, Adapter> {
   return {
     isitagentready: stub('isitagentready'),
     isagentready: stub('isagentready'),
@@ -65,7 +68,7 @@ export function stubs(over: Partial<Record<ScannerId, Adapter>> = {}): Record<Sc
 }
 
 // Stubs that note which of them ran.
-export function tracked(): { adapters: Record<ScannerId, Adapter>; called: ScannerId[] } {
+export function tracked(): { adapters: Record<ExternalScannerId, Adapter>; called: ScannerId[] } {
   const called: ScannerId[] = [];
   const note = (id: ScannerId) => stub(id, async () => {
     called.push(id);

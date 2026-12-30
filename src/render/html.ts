@@ -5,7 +5,7 @@
 import { isProblem, minute, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
 import { bySeverity, jobsOf, type OpenJob } from '../jobs.ts';
-import { SCANNER_IDS } from '../types.ts';
+import { DEFAULT_SCANNERS, SCANNER_IDS } from '../types.ts';
 import type {
   Catalog, Cell, Detail, DetailBlock, DetailCell, Report, Row, ScannerId, Status,
 } from '../types.ts';
@@ -294,9 +294,9 @@ function answer(row: Row, found: Cell | undefined): string {
 }
 
 function rulesTable(label: string, rows: Row[]): string {
-  return table(label, ['Rule', ...SCANNER_IDS.map((id) => SCANNERS[id].name)], rows.map((row) => [
+  return table(label, ['Rule', ...DEFAULT_SCANNERS.map((id) => SCANNERS[id].name)], rows.map((row) => [
     `${text(row.title)}${row.accepted === undefined ? '' : ` ${ACCEPTED}`}`,
-    ...SCANNER_IDS.map((id) => answer(row, row.cells[id])),
+    ...DEFAULT_SCANNERS.map((id) => answer(row, row.cells[id])),
   ]));
 }
 

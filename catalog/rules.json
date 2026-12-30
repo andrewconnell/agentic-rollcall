@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "categories": ["discovery", "access", "content", "interfaces", "trust"],
   "jobs": [
     { "id": "crawler-access", "title": "Let crawlers and agents in" },
@@ -27,6 +27,9 @@
       "job": "crawler-policy",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
       "checks": {
         "isitagentready": ["robotsTxt"],
@@ -41,6 +44,9 @@
       "job": "site-pages",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.sitemaps.org/protocol.html"],
       "checks": {
         "isitagentready": ["sitemap"],
@@ -55,6 +61,9 @@
       "job": "llms-txt",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://llmstxt.org/"],
       "checks": {
         "isagentready": ["ia.llms-txt"],
@@ -69,6 +78,9 @@
       "job": "llms-txt",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["llms-txt-valid"]
@@ -82,6 +94,9 @@
       "job": "llms-txt",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["llms-txt-links-resolve"]
@@ -95,6 +110,9 @@
       "job": "llms-txt",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["llms-txt-size"]
@@ -108,6 +126,9 @@
       "job": "llms-txt",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["llms-txt-links-markdown"]
@@ -121,6 +142,9 @@
       "job": "llms-txt",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["llms-txt-coverage"]
@@ -134,6 +158,9 @@
       "job": "llms-txt",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["llms-txt-directive-html"]
@@ -147,6 +174,9 @@
       "job": "llms-txt",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["llms-txt-directive-md"]
@@ -160,6 +190,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs", "app"],
+      "reach": "public",
+      "judges": "page",
       "references": ["https://www.rfc-editor.org/rfc/rfc8288", "https://www.rfc-editor.org/rfc/rfc9727"],
       "checks": {
         "isitagentready": ["linkHeaders"],
@@ -174,6 +207,9 @@
       "job": "discovery-files",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9727"],
       "checks": {
         "isitagentready": ["apiCatalog"],
@@ -188,6 +224,9 @@
       "job": "site-pages",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["docs", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": [],
       "checks": {
         "isagentready": ["ia.developer-docs-link"]
@@ -201,6 +240,9 @@
       "job": "site-pages",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": [],
       "checks": {
         "isagentready": ["ia.pricing-page"]
@@ -214,6 +256,9 @@
       "job": "discovery-files",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": [
         "https://agenticresourcediscovery.org/",
         "https://github.com/Agent-Card/ai-catalog"
@@ -231,6 +276,9 @@
       "job": "discovery-files",
       "severity": "low",
       "scope": "site",
+      "profiles": ["docs", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": [
         "https://github.com/cloudflare/agent-skills-discovery-rfc",
         "https://agentskills.io/"
@@ -248,6 +296,9 @@
       "job": "discovery-files",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "public",
+      "judges": "site",
       "references": [
         "https://datatracker.ietf.org/doc/draft-mozleywilliams-dawn-dnsaid/",
         "https://www.rfc-editor.org/rfc/rfc9460"
@@ -265,6 +316,9 @@
       "job": "server-responses",
       "severity": "high",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9110"],
       "checks": {
         "isagentready": ["ia.https"]
@@ -278,6 +332,9 @@
       "job": "crawler-access",
       "severity": "high",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "public",
+      "judges": "site",
       "references": [],
       "checks": {
         "isagentready": ["ia.bot-accessibility"]
@@ -291,6 +348,9 @@
       "job": "crawler-access",
       "severity": "high",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
       "checks": {
         "isagentready": ["ia.ai-crawler-directives"]
@@ -304,6 +364,9 @@
       "job": "crawler-access",
       "severity": "high",
       "scope": "page",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["auth-gate-detection"]
@@ -317,6 +380,9 @@
       "job": "crawler-access",
       "severity": "high",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["auth-alternative-access"]
@@ -330,6 +396,9 @@
       "job": "crawler-access",
       "severity": "high",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["bot-protection-interference"]
@@ -343,6 +412,9 @@
       "job": "crawler-access",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag"],
       "checks": {
         "isagentready": ["ia.meta-robots"]
@@ -356,6 +428,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9110"],
       "checks": {
         "isagentready": ["ia.soft-404"],
@@ -370,6 +445,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.rfc-editor.org/rfc/rfc9110", "https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["redirect-behavior"]
@@ -383,6 +461,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "public",
+      "judges": "page",
       "references": ["https://www.rfc-editor.org/rfc/rfc9111", "https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["cache-header-hygiene"]
@@ -396,6 +477,9 @@
       "job": "crawler-policy",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
       "checks": {
         "isitagentready": ["robotsTxtAiRules"]
@@ -409,6 +493,9 @@
       "job": "page-weight",
       "severity": "high",
       "scope": "page",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "isagentready": ["ia.server-rendered-content"],
@@ -423,6 +510,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["content", "docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.rfc-editor.org/rfc/rfc9110"],
       "checks": {
         "isitagentready": ["markdownNegotiation"],
@@ -438,6 +528,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["content", "docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["markdown-url-support"]
@@ -451,6 +544,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["markdown-content-parity"]
@@ -464,6 +560,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["single-fetch-completeness"]
@@ -477,6 +576,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["page-size-markdown"]
@@ -490,6 +592,9 @@
       "job": "page-weight",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["page-size-html"]
@@ -503,6 +608,9 @@
       "job": "page-weight",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["page-size-transfer"]
@@ -516,6 +624,9 @@
       "job": "page-weight",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["content-start-position"]
@@ -529,6 +640,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["embedded-data-serialization"]
@@ -542,6 +656,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["tabbed-content-serialization"]
@@ -555,6 +672,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["section-header-quality"]
@@ -568,6 +688,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["markdown-link-portability"]
@@ -581,6 +704,9 @@
       "job": "markdown-output",
       "severity": "medium",
       "scope": "page",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://spec.commonmark.org/", "https://agentdocsspec.com/spec/web/"],
       "checks": {
         "afdocs": ["markdown-code-fence-validity"]
@@ -594,6 +720,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html"],
       "checks": {
         "isagentready": ["ia.document-title"]
@@ -607,6 +736,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html"],
       "checks": {
         "isagentready": ["ia.heading-hierarchy"]
@@ -620,6 +752,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "page",
       "references": [
         "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
         "https://www.w3.org/TR/wai-aria-1.2/"
@@ -636,6 +771,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html"],
       "checks": {
         "isagentready": ["ia.lang-attribute"]
@@ -649,6 +787,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"],
       "checks": {
         "isagentready": ["ia.image-alt"]
@@ -662,6 +803,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html"],
       "checks": {
         "isagentready": ["ia.link-text"]
@@ -675,6 +819,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/TR/wai-aria-1.2/"],
       "checks": {
         "isagentready": ["ia.aria-hidden"]
@@ -688,6 +835,9 @@
       "job": "structured-data",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/TR/json-ld11/", "https://schema.org/"],
       "checks": {
         "isagentready": ["ia.schema-validation"]
@@ -701,6 +851,9 @@
       "job": "structured-data",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://schema.org/"],
       "checks": {
         "isagentready": ["ia.high-value-schema"]
@@ -714,6 +867,9 @@
       "job": "structured-data",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/TR/json-ld11/"],
       "checks": {
         "isagentready": ["ia.entity-linking"]
@@ -727,6 +883,9 @@
       "job": "structured-data",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "ecommerce"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://schema.org/FAQPage"],
       "checks": {
         "isagentready": ["ia.faq-schema"]
@@ -740,6 +899,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://schema.org/dateModified"],
       "checks": {
         "isagentready": ["ia.content-freshness"]
@@ -753,6 +915,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["docs"],
+      "reach": "local",
+      "judges": "page",
       "references": [],
       "checks": {
         "isagentready": ["ia.docs-answer"]
@@ -766,6 +931,9 @@
       "job": "mcp-server",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": [],
       "checks": {
         "isagentready": ["ia.agent-task-access"]
@@ -779,6 +947,9 @@
       "job": "api",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://spec.openapis.org/oas/latest.html"],
       "checks": {
         "isagentready": ["ia.openapi"]
@@ -792,6 +963,9 @@
       "job": "api",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://spec.openapis.org/oas/latest.html"],
       "checks": {
         "isagentready": ["ia.openapi-quality"]
@@ -805,6 +979,9 @@
       "job": "api",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://spec.openapis.org/oas/latest.html"],
       "checks": {
         "isagentready": ["ia.openapi-live"]
@@ -818,6 +995,9 @@
       "job": "api",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9457"],
       "checks": {
         "isagentready": ["ia.api-errors"]
@@ -831,6 +1011,9 @@
       "job": "sign-in",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": [
         "https://www.rfc-editor.org/rfc/rfc8414",
         "https://openid.net/specs/openid-connect-discovery-1_0.html"
@@ -847,6 +1030,9 @@
       "job": "sign-in",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9728"],
       "checks": {
         "isitagentready": ["oauthProtectedResource"]
@@ -860,6 +1046,9 @@
       "job": "sign-in",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": [
         "https://www.rfc-editor.org/rfc/rfc9728",
         "https://www.rfc-editor.org/rfc/rfc8414",
@@ -877,6 +1066,9 @@
       "job": "mcp-server",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://modelcontextprotocol.io/specification"],
       "checks": {
         "isagentready": ["ia.mcp-live"]
@@ -890,6 +1082,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
       "checks": {
         "isagentready": ["ia.form-labels"]
@@ -903,6 +1098,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
       "checks": {
         "isagentready": ["ia.form-autocomplete"]
@@ -916,6 +1114,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
       "checks": {
         "isagentready": ["ia.button-names"]
@@ -929,6 +1130,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "browser",
+      "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"],
       "checks": {
         "isagentready": ["ia.keyboard-navigation"]
@@ -942,6 +1146,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "browser",
+      "judges": "page",
       "references": ["https://www.w3.org/TR/wai-aria-1.2/"],
       "checks": {
         "isagentready": ["ia.widget-state"]
@@ -955,6 +1162,9 @@
       "job": "site-pages",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["docs", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": [],
       "checks": {
         "isagentready": ["ia.sdk-cli"]
@@ -968,6 +1178,9 @@
       "job": "mcp-server",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": [
         "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2127-mcp-server-cards.md"
       ],
@@ -984,6 +1197,9 @@
       "job": "mcp-server",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": [
         "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2127-mcp-server-cards.md"
       ],
@@ -999,6 +1215,9 @@
       "job": "mcp-server",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "browser",
+      "judges": "site",
       "references": ["https://github.com/modelcontextprotocol/ext-apps"],
       "checks": {
         "isagentready": ["ia.mcp-apps"]
@@ -1012,6 +1231,9 @@
       "job": "api",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/"],
       "checks": {
         "isagentready": ["ia.api-rate-limits"]
@@ -1025,6 +1247,9 @@
       "job": "discovery-files",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://a2a-protocol.org/latest/specification/"],
       "checks": {
         "isitagentready": ["a2aAgentCard"],
@@ -1039,6 +1264,9 @@
       "job": "sign-in",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://workos.com/auth-md"],
       "checks": {
         "isitagentready": ["authMd"]
@@ -1052,6 +1280,9 @@
       "job": "discovery-files",
       "severity": "low",
       "scope": "site",
+      "profiles": ["content", "docs"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"],
       "checks": {
         "isitagentready": ["searchForAgents"]
@@ -1065,6 +1296,9 @@
       "job": "discovery-files",
       "severity": "low",
       "scope": "site",
+      "profiles": ["content", "docs"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://github.com/nlweb-ai/NLWeb"],
       "checks": {
         "isagentready": ["ia.nlweb-ask"]
@@ -1078,6 +1312,9 @@
       "job": "discovery-files",
       "severity": "low",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://personalagentprotocol.org/docs/1.0/spec"],
       "checks": {
         "isitagentready": ["personalAgentProtocol"]
@@ -1091,6 +1328,9 @@
       "job": "webmcp",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "browser",
+      "judges": "site",
       "references": ["https://webmachinelearning.github.io/webmcp/"],
       "checks": {
         "isitagentready": ["webMcp"],
@@ -1105,6 +1345,9 @@
       "job": "webmcp",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "browser",
+      "judges": "site",
       "references": ["https://webmachinelearning.github.io/webmcp/"],
       "checks": {
         "isagentready": ["ia.interactive-surface-coverage"]
@@ -1118,6 +1361,9 @@
       "job": "webmcp",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://webmachinelearning.github.io/webmcp/"],
       "checks": {
         "isagentready": ["ia.webmcp-form-quality"]
@@ -1131,6 +1377,9 @@
       "job": "webmcp",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://webmachinelearning.github.io/webmcp/"],
       "checks": {
         "isagentready": ["ia.auto-submit-risk"]
@@ -1144,6 +1393,9 @@
       "job": "webmcp",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce", "app"],
+      "reach": "browser",
+      "judges": "site",
       "references": ["https://webmachinelearning.github.io/webmcp/"],
       "checks": {
         "isagentready": ["ia.tool-definition-security"]
@@ -1157,6 +1409,9 @@
       "job": "payments",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.agenticcommerce.dev/"],
       "checks": {
         "isagentready": ["ia.agent-checkout"]
@@ -1170,6 +1425,9 @@
       "job": "payments",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.agenticcommerce.dev/"],
       "checks": {
         "isitagentready": ["acp"],
@@ -1184,6 +1442,9 @@
       "job": "payments",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://ucp.dev/"],
       "checks": {
         "isitagentready": ["ucp"],
@@ -1198,6 +1459,9 @@
       "job": "payments",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.x402.org/"],
       "checks": {
         "isitagentready": ["x402"],
@@ -1212,6 +1476,9 @@
       "job": "payments",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://mpp.dev/"],
       "checks": {
         "isitagentready": ["mpp"],
@@ -1226,6 +1493,9 @@
       "job": "payments",
       "severity": "low",
       "scope": "site",
+      "profiles": ["ecommerce"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://ap2-protocol.org/"],
       "checks": {
         "isitagentready": ["ap2"],
@@ -1240,6 +1510,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc6797"],
       "checks": {
         "isagentready": ["ia.hsts"]
@@ -1253,6 +1526,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://www.w3.org/TR/CSP3/"],
       "checks": {
         "isagentready": ["ia.csp"]
@@ -1266,6 +1542,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://fetch.spec.whatwg.org/"],
       "checks": {
         "isagentready": ["ia.x-content-type-options"]
@@ -1279,6 +1558,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://www.w3.org/TR/CSP3/"],
       "checks": {
         "isagentready": ["ia.frame-protection"]
@@ -1292,6 +1574,9 @@
       "job": "server-responses",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["base"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://www.w3.org/TR/referrer-policy/"],
       "checks": {
         "isagentready": ["ia.referrer-policy"]
@@ -1305,6 +1590,9 @@
       "job": "api",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["app"],
+      "reach": "public",
+      "judges": "site",
       "references": ["https://fetch.spec.whatwg.org/"],
       "checks": {
         "isagentready": ["ia.cors"]
@@ -1318,6 +1606,9 @@
       "job": "structured-data",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://schema.org/WebSite", "https://schema.org/Organization"],
       "checks": {
         "isagentready": ["ia.site-identity-schema"]
@@ -1331,6 +1622,9 @@
       "job": "site-pages",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": [],
       "checks": {
         "isagentready": ["ia.trust-pages"]
@@ -1344,6 +1638,9 @@
       "job": "page-templates",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content"],
+      "reach": "local",
+      "judges": "page",
       "references": ["https://schema.org/author"],
       "checks": {
         "isagentready": ["ia.author-attribution"]
@@ -1357,6 +1654,9 @@
       "job": "crawler-policy",
       "severity": "medium",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
       "checks": {
         "isagentready": ["te.2"]
@@ -1370,6 +1670,9 @@
       "job": "crawler-policy",
       "severity": "low",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": [
         "https://contentsignals.org/",
         "https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"
@@ -1386,6 +1689,9 @@
       "job": "crawler-policy",
       "severity": "low",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"],
       "checks": {
         "isagentready": ["te.6"]
@@ -1399,6 +1705,9 @@
       "job": "crawler-policy",
       "severity": "low",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": [],
       "checks": {
         "isagentready": ["te.7"]
@@ -1412,6 +1721,9 @@
       "job": "crawler-policy",
       "severity": "low",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240510/"],
       "checks": {
         "isagentready": ["te.3"]
@@ -1425,6 +1737,9 @@
       "job": "crawler-policy",
       "severity": "low",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://site.spawning.ai/spawning-ai-txt"],
       "checks": {
         "isagentready": ["te.4"]
@@ -1438,6 +1753,9 @@
       "job": "crawler-policy",
       "severity": "low",
       "scope": "site",
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
       "references": ["https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/"],
       "checks": {
         "isitagentready": ["webBotAuth"]

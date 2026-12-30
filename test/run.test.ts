@@ -12,7 +12,7 @@ import { renderBadge } from '../src/render/badge.ts';
 import { renderJson } from '../src/render/json.ts';
 import { renderHtml } from '../src/render/html.ts';
 import { renderBrief, renderFailingPages, renderScorecard } from '../src/render/scorecard.ts';
-import type { Detail, ScannerId, ScannerRun } from '../src/types.ts';
+import type { Detail, ExternalScannerId, ScannerId, ScannerRun } from '../src/types.ts';
 import { available, availableRun, checkResult, stub, stubEnv, stubs, tracked } from './stubs.ts';
 
 const OPTIONS: Options = {
@@ -165,6 +165,18 @@ describe('run', () => {
       afdocs: down('afdocs'),
     });
     expect((await run({ ...OPTIONS, failOn: 'fail' }, stubEnv({ adapters }))).exitCode).toBe(0);
+  });
+});
+
+describe('run: a scanner with no adapter', () => {
+  it('stops before it sends anything', async () => {
+    const { adapters, called } = tracked();
+    const lines: string[] = [];
+    const env = stubEnv({ adapters }, (line) => lines.push(line));
+    await expect(run({ ...OPTIONS, scanners: ['afdocs', 'rollcall'] }, env))
+      .rejects.toThrow("scanner 'rollcall' has no adapter yet");
+    expect(called).toEqual([]);
+    expect(lines).toEqual([]);
   });
 });
 
@@ -329,7 +341,7 @@ describe('run: accept list', () => {
 
   it('adds nothing to the report without a file', async () => {
     const { report, written, files, lines } = await accepting(null);
-    const runs = await Promise.all(OPTIONS.scanners.map(
+    const runs = await Promise.all((OPTIONS.scanners as ExternalScannerId[]).map(
       (id) => failing()[id].run({ urls: OPTIONS.urls, afdocsConfig: null }, stubEnv().deps),
     ));
     const env = stubEnv();

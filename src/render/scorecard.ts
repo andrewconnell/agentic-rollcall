@@ -3,7 +3,7 @@
 import { isProblem, minute, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
 import { bySeverity, jobsOf, type OpenJob, type Severity } from '../jobs.ts';
-import { SCANNER_IDS } from '../types.ts';
+import { DEFAULT_SCANNERS, SCANNER_IDS } from '../types.ts';
 import type {
   Catalog, Cell, Detail, Headline, Report, Row, ScannerId, Status,
 } from '../types.ts';
@@ -16,6 +16,7 @@ export const SCANNERS: Record<ScannerId, { name: string; site: string }> = {
   isitagentready: { name: 'IsItAgentReady', site: 'https://isitagentready.com/' },
   isagentready: { name: 'IsAgentReady', site: 'https://isagentready.com/' },
   afdocs: { name: 'afdocs', site: 'https://afdocs.dev/' },
+  rollcall: { name: 'Rollcall', site: 'https://github.com/andrewconnell/agentic-rollcall' },
 };
 
 export const DOTS: Record<Status, string> = {
@@ -316,13 +317,13 @@ function table(rows: Row[]): string[] {
   if (rows.length === 0) return [];
   const lines = rows.map((row, index) => {
     const category = row.category === rows[index - 1]?.category ? '' : cell(row.category);
-    const statuses = SCANNER_IDS.map((id) => statusCell(row, row.cells[id]));
+    const statuses = DEFAULT_SCANNERS.map((id) => statusCell(row, row.cells[id]));
     const title = `${cell(row.title)}${row.accepted === undefined ? '' : ' ☑️'}`;
     return `| ${[category, title, ...statuses].join(' | ')} |`;
   });
   return [
-    `| Category | Rule | ${SCANNER_IDS.join(' | ')} |`,
-    `| --- | --- |${' --- |'.repeat(SCANNER_IDS.length)}`,
+    `| Category | Rule | ${DEFAULT_SCANNERS.join(' | ')} |`,
+    `| --- | --- |${' --- |'.repeat(DEFAULT_SCANNERS.length)}`,
     ...lines,
   ];
 }

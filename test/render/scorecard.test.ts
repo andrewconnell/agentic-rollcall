@@ -86,7 +86,7 @@ function render(
 function goal(id: string, description: string): CatalogRule {
   return {
     id, title: id, description, category: 'content', job: 'job', severity: 'medium',
-    scope: 'site', references: [], checks: {},
+    scope: 'site', references: [], profiles: ['base'], reach: 'local', judges: 'site', checks: {},
   };
 }
 

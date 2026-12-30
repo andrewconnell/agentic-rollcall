@@ -8,7 +8,7 @@ import { ruleFor } from './catalog.ts';
 import { tallyOf } from './consolidate.ts';
 import { parseYaml } from './files.ts';
 import {
-  SCANNER_IDS, type Catalog, type CatalogRule, type Report, type ScannerId, type ScannerRun,
+  DEFAULT_SCANNERS, SCANNER_IDS, type Catalog, type CatalogRule, type ExternalScannerId, type Report, type ScannerId, type ScannerRun,
 } from './types.ts';
 
 export interface AcceptEntry {
@@ -48,9 +48,9 @@ function parsePin(value: unknown, rule: CatalogRule, where: string): AcceptEntry
   const pins = Object.entries(value);
   if (pins.length === 0) throw new Error(`${where}: 'pin' must name at least one scanner`);
   return Object.fromEntries(pins.map(([scanner, pinned]) => {
-    if (!SCANNER_IDS.includes(scanner as ScannerId)) {
+    if (!DEFAULT_SCANNERS.includes(scanner as ExternalScannerId)) {
       throw new Error(
-        `${where}: unknown scanner${quoted(scanner)} under 'pin', use ${SCANNER_IDS.join(', ')}`,
+        `${where}: unknown scanner${quoted(scanner)} under 'pin', use ${DEFAULT_SCANNERS.join(', ')}`,
       );
     }
     if (!rule.checks[scanner as ScannerId]?.length) {

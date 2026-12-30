@@ -6,7 +6,7 @@ import { isObject } from './adapters/shared.ts';
 import { loadCatalog } from './catalog.ts';
 import { sameUrl } from './consolidate.ts';
 import { parseYaml, readText } from './files.ts';
-import { SCANNER_IDS, type Deps, type ScanInput, type ScannerId } from './types.ts';
+import { DEFAULT_SCANNERS, SCANNER_IDS, type Deps, type ScanInput, type ScannerId } from './types.ts';
 
 export interface RawInputs {
   urls: string;
@@ -55,7 +55,7 @@ function list(value: string, separator: RegExp): string[] {
 }
 
 function parseScanners(value: string): ScannerId[] {
-  if (value.trim() === '') return [...SCANNER_IDS];
+  if (value.trim() === '') return [...DEFAULT_SCANNERS];
   const names = list(value, /,/);
   if (names.length === 0) throw new Error('scanners: name at least one');
   for (const name of names) {

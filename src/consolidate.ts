@@ -2,7 +2,7 @@
 // one cell per scanner. Pure functions, no I/O.
 import { RANK } from './adapters/shared.ts';
 import { ruleFor } from './catalog.ts';
-import { SCANNER_IDS } from './types.ts';
+import { DEFAULT_SCANNERS } from './types.ts';
 import type {
   Catalog, CatalogRule, Cell, CheckResult, Flag, PageStatus, Report, Row, ScannerId, ScannerRun,
   Status, Tally, Verdict,
@@ -127,7 +127,7 @@ function compare(a: string, b: string): number {
 function unmappedChecks(
   catalog: Catalog, runs: AvailableRun[],
 ): Array<{ scanner: ScannerId; checkId: string; results: CheckResult[] }> {
-  return SCANNER_IDS.flatMap((scanner) => {
+  return DEFAULT_SCANNERS.flatMap((scanner) => {
     const unmapped = new Map<string, CheckResult[]>();
     for (const check of runs.filter((run) => run.scanner === scanner).flatMap((run) => run.checks)) {
       if (ruleFor(catalog, scanner, check.checkId) !== undefined) continue;
@@ -224,7 +224,7 @@ export function catalogDrift(catalog: Catalog, runs: ScannerRun[]): {
   return {
     unmapped: unmappedChecks(catalog, available)
       .map(({ scanner, checkId }) => ({ scanner, checkId })),
-    stale: catalog.rules.flatMap((rule) => SCANNER_IDS.flatMap((scanner) => {
+    stale: catalog.rules.flatMap((rule) => DEFAULT_SCANNERS.flatMap((scanner) => {
       const ids = returned.get(scanner);
       if (ids === undefined) return [];
       return (rule.checks[scanner] ?? [])

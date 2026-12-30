@@ -16,6 +16,9 @@
   "severity": "medium",
   "scope": "site",
   "references": ["https://www.sitemaps.org/protocol.html"],
+  "profiles": ["base"],
+  "reach": "local",
+  "judges": "site",
   "checks": {
     "isitagentready": ["sitemap"],
     "isagentready": ["ia.xml-sitemap"]
@@ -33,7 +36,14 @@
 | `severity` | `high` when agents cannot reach or read content without it, `low` for an emerging protocol, file or convention that few agents or sites support yet, otherwise `medium`. |
 | `scope` | `page` when the recorded answers differ between pages or afdocs reports the check per page, otherwise `site`. |
 | `references` | `https` links to the governing spec or standard, never to a scanner. Leave the list empty when no standard governs the rule. |
-| `checks` | The check ids per scanner. A check id belongs to one rule only. A rule may map one scanner only. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
+| `profiles` | The kinds of site the rule is for: `["base"]` for a rule that every site needs, otherwise one or more of `content`, `docs`, `ecommerce` and `app`. A `base` rule is in every profile. |
+| `reach` | Where the check of Rollcall's own scanner can run: `local` (any address the runner can fetch), `public` (only the deployed site, such as for headers, certificates and DNS records), `browser` (only with a rendered page) or `hosted` (only a service with stored data or a verified identity). |
+| `judges` | What that check judges: `page` (one answer per page) when the requirement is about what a page holds, such as its headings or image text, otherwise `site` (one answer for the site). It can differ from `scope`, which records how the other scanners answer. |
+| `checks` | The check ids of the other scanners. A check id belongs to one rule only. A rule may map one scanner only, or none: `{}` is a rule that only Rollcall's own scanner checks. It never names `rollcall`, whose check ids are the rule ids. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
+
+## What a hosted service would check
+
+A rule with `reach: hosted` needs data that a service stores over time, or an identity that another service has verified. No run on your own machine can judge it. The `hosted` rules in [`catalog/rules.json`](../catalog/rules.json) are the list of what such a service would check.
 
 ## Categories
 

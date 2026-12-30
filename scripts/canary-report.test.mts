@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadCatalog } from '../src/catalog.ts';
 import { consolidate } from '../src/consolidate.ts';
-import { SCANNER_IDS, type CheckResult, type Report, type ScannerRun } from '../src/types.ts';
+import { DEFAULT_SCANNERS, type CheckResult, type Report, type ScannerRun } from '../src/types.ts';
 import { canaryIssueBody } from './canary-report.mts';
 
 const SCRIPT = join(import.meta.dirname, 'canary-report.mts');
@@ -16,7 +16,7 @@ const NONE = { unmapped: [], stale: [] };
 // Every mapped check, as if each scanner returned exactly the catalog, plus
 // the `extra` checks. A scanner in `down` was unavailable.
 function reportWith(extra: CheckResult[] = [], down: string[] = []): Report {
-  const runs = SCANNER_IDS.map((scanner): ScannerRun => {
+  const runs = DEFAULT_SCANNERS.map((scanner): ScannerRun => {
     if (down.includes(scanner)) return { scanner, available: false, reason: 'down' };
     const mapped = loadCatalog().rules.flatMap((rule) => rule.checks[scanner] ?? []);
     const checks: CheckResult[] = mapped.map((checkId) => (

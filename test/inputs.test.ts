@@ -153,6 +153,11 @@ describe('parseInputs', () => {
       .toThrow(new RegExp(`all URLs must share one host.*${entry}`));
   });
 
+  it('keeps the own scanner out of the default, and takes it when named', () => {
+    expect(parse({ scanners: '' }).scanners).toEqual(['isitagentready', 'isagentready', 'afdocs']);
+    expect(parse({ scanners: 'rollcall, afdocs' }).scanners).toEqual(['afdocs', 'rollcall']);
+  });
+
   it('throws naming an unknown scanner', () => {
     expect(() => parse({ scanners: 'afdocs, nope' })).toThrow("unknown scanner 'nope'");
   });

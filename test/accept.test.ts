@@ -13,7 +13,7 @@ const CATALOG: Catalog = {
   jobs: JOBS,
   rules: ['rule-a', 'rule-b', 'rule-c'].map((id) => ({
     id, title: id, description: id, category: 'access', job: 'job', severity: 'low', scope: 'site',
-    references: [],
+    references: [], profiles: ['base'], reach: 'local', judges: 'site',
     checks: id === 'rule-c' ? { afdocs: [] } : { isagentready: ['one'], afdocs: ['two'] },
   })),
 };

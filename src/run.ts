@@ -19,7 +19,8 @@ import {
   renderBrief, renderFailingPages, renderScorecard, renderSummary, type ScorecardOptions,
 } from './render/scorecard.ts';
 import type {
-  Adapter, Catalog, Deps, Detail, DetailBlock, Report, ScanInput, ScannerId, ScannerRun,
+  Adapter, Catalog, Deps, Detail, DetailBlock, ExternalScannerId, Report, ScanInput, ScannerId,
+  ScannerRun,
 } from './types.ts';
 
 // Read when it runs, not bundled in: a release bumps package.json, and
@@ -49,7 +50,7 @@ const AFDOCS_DEADLINE_MINUTES = 45;
 const EXIT_GRACE_MS = 5000;
 
 export interface RunEnv {
-  adapters: Record<ScannerId, Adapter>;
+  adapters: Record<ExternalScannerId, Adapter>;
   deps: Deps;
   catalog: Catalog;
   tool: Report['tool'];
@@ -127,6 +128,11 @@ async function scan(adapter: Adapter, input: ScanInput, env: RunEnv): Promise<Sc
   }
 }
 
+function adapterFor(adapters: RunEnv['adapters'], id: ScannerId): Adapter {
+  if (id === 'rollcall') throw new Error(`scanner '${id}' has no adapter yet`);
+  return adapters[id];
+}
+
 // Where the full report is, for a reader of the job summary: not beside it,
 // as for a reader of the file. The caller's workflow may keep it or not,
 // and the action cannot know.
@@ -177,7 +183,7 @@ function sending(id: ScannerId, host: string, urls: string[]): string {
 
 export async function run(options: Options, env: RunEnv): Promise<RunResult> {
   const { urls, afdocsConfig } = options;
-  const adapters = options.scanners.map((id) => env.adapters[id]);
+  const adapters = options.scanners.map((id) => adapterFor(env.adapters, id));
   for (const { id, sendsUrlsTo } of adapters) {
     if (sendsUrlsTo !== null) env.deps.log(sending(id, sendsUrlsTo, urls));
   }
@@ -195,7 +201,7 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
   const detail: Detail = Object.fromEntries(runs.flatMap((found) => (found.available
     ? [[
       found.scanner,
-      detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log),
+      detailOf(adapterFor(env.adapters, found.scanner), found.raw, report.target.primary, env.deps.log),
     ]]
     : [])));
   const rendering: ScorecardOptions = {

@@ -1,7 +1,17 @@
 import type { AgentDocsConfig } from 'afdocs';
 
-export type ScannerId = 'isitagentready' | 'isagentready' | 'afdocs';
-export const SCANNER_IDS: readonly ScannerId[] = ['isitagentready', 'isagentready', 'afdocs'];
+// `rollcall` is the own scanner; the rest are other projects'
+export type ScannerId = 'isitagentready' | 'isagentready' | 'afdocs' | 'rollcall';
+export type ExternalScannerId = Exclude<ScannerId, 'rollcall'>;
+// those a run takes when none is named, and those whose checks the catalog maps
+export const DEFAULT_SCANNERS: readonly ExternalScannerId[] = ['isitagentready', 'isagentready', 'afdocs'];
+// every scanner a caller can name, in run order
+export const SCANNER_IDS: readonly ScannerId[] = [...DEFAULT_SCANNERS, 'rollcall'];
+// a kind of site; a rule in `base` is for every kind
+export type Profile = 'content' | 'docs' | 'ecommerce' | 'app';
+export const PROFILE_IDS: readonly Profile[] = ['content', 'docs', 'ecommerce', 'app'];
+// where the own check of a rule can run
+export type Reach = 'local' | 'public' | 'browser' | 'hosted';
 export type Status = 'pass' | 'warn' | 'fail' | 'skip' | 'error';
 export type Verdict = 'pass' | 'warn' | 'fail' | 'skip';
 export type Scope = 'site' | 'page';
@@ -75,7 +85,10 @@ export interface CatalogRule {
   category: string; job: string;       // the id of a CatalogJob
   severity: 'high' | 'medium' | 'low';
   scope: Scope; references: string[];
-  checks: Partial<Record<ScannerId, string[]>>;
+  profiles: Array<'base' | Profile>;
+  reach: Reach;
+  judges: Scope;                       // what the own check judges; `scope` is how the others answer
+  checks: Partial<Record<ScannerId, string[]>>;   // never `rollcall`, whose check ids are the rule ids
 }
 export interface Catalog {
   version: number; categories: string[]; jobs: CatalogJob[]; rules: CatalogRule[];

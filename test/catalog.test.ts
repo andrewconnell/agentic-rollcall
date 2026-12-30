@@ -10,6 +10,9 @@ function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> 
     job: 'files',
     severity: 'medium',
     scope: 'site',
+    profiles: ['base'],
+    reach: 'local',
+    judges: 'site',
     references: ['https://llmstxt.org/'],
     checks: { afdocs: ['llms-txt-exists'] },
     ...overrides,
@@ -118,7 +121,60 @@ describe('parseCatalog', () => {
   });
 });
 
+describe('the fields of the own scanner', () => {
+  const PROFILES = "rule 'llms-txt': profiles must be base, or a list of content, docs, ecommerce, app";
+
+  it.each([
+    ['missing', undefined],
+    ['not a list', 'base'],
+    ['empty', []],
+    ['holding an unknown name', ['content', 'shop']],
+    ['holding a name twice', ['docs', 'docs']],
+    ['holding base beside another name', ['base', 'docs']],
+  ])('rejects profiles %s', (_name, profiles) => {
+    expect(messageOf(catalog(rule({ profiles })))).toBe(PROFILES);
+  });
+
+  it('accepts several profiles', () => {
+    expect(() => parseCatalog(catalog(rule({ profiles: ['content', 'docs', 'ecommerce', 'app'] })))).not.toThrow();
+  });
+
+  it.each([undefined, 'remote'])('rejects the reach %s', (reach) => {
+    expect(messageOf(catalog(rule({ reach })))).toBe(
+      "rule 'llms-txt': reach must be one of local, public, browser, hosted",
+    );
+  });
+
+  it.each([undefined, 'host'])('rejects judges %s', (judges) => {
+    expect(messageOf(catalog(rule({ judges })))).toBe("rule 'llms-txt': judges must be one of site, page");
+  });
+
+  it('accepts a rule that no other scanner checks', () => {
+    expect(() => parseCatalog(catalog(rule({ checks: {} })))).not.toThrow();
+  });
+
+  it('does not let checks map the own scanner', () => {
+    expect(messageOf(catalog(rule({ checks: { rollcall: ['a'] } })))).toBe(
+      "rule 'llms-txt': checks has unknown scanner 'rollcall'",
+    );
+  });
+});
+
 describe('loadCatalog', () => {
+  it('is version 2', () => {
+    expect(loadCatalog().version).toBe(2);
+  });
+
+  it('puts these rules, and only these, in every profile', () => {
+    const base = loadCatalog().rules.filter((entry) => entry.profiles.includes('base')).map((entry) => entry.id);
+    expect(base.toSorted()).toEqual([
+      'robots-txt', 'sitemap', 'llms-txt', 'llms-txt-structure', 'https', 'bot-http-access',
+      'ai-crawlers-allowed', 'indexing-allowed', 'missing-pages-return-404', 'server-rendered-content',
+      'document-title', 'heading-order', 'semantic-landmarks', 'page-language', 'image-alt-text',
+      'link-text', 'hsts', 'content-security-policy', 'nosniff', 'frame-protection', 'referrer-policy',
+    ].toSorted());
+  });
+
   it('parses the bundled catalog', () => {
     expect(loadCatalog().rules.map((r) => r.id)).toEqual(
       expect.arrayContaining(['robots-txt', 'llms-txt', 'markdown-negotiation']),
@@ -136,6 +192,15 @@ describe('ruleFor', () => {
   it('returns undefined for an unknown check', () => {
     expect(ruleFor(parsed, 'afdocs', 'nope')).toBeUndefined();
     expect(ruleFor(parsed, 'isagentready', 'llms-txt-exists')).toBeUndefined();
+  });
+});
+
+describe('ruleFor the own scanner', () => {
+  const parsed = parseCatalog(catalog(rule({ id: 'sitemap' })));
+
+  it('takes the check id as the rule id', () => {
+    expect(ruleFor(parsed, 'rollcall', 'sitemap')?.id).toBe('sitemap');
+    expect(ruleFor(parsed, 'rollcall', 'llms-txt-exists')).toBeUndefined();
   });
 });
 

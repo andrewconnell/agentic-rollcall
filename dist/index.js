@@ -33586,7 +33586,7 @@ function points(value) {
 
 // catalog/rules.json
 var rules_default = {
-  version: 1,
+  version: 2,
   categories: ["discovery", "access", "content", "interfaces", "trust"],
   jobs: [
     { id: "crawler-access", title: "Let crawlers and agents in" },
@@ -33614,6 +33614,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9309"],
       checks: {
         isitagentready: ["robotsTxt"],
@@ -33628,6 +33631,9 @@ var rules_default = {
       job: "site-pages",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.sitemaps.org/protocol.html"],
       checks: {
         isitagentready: ["sitemap"],
@@ -33642,6 +33648,9 @@ var rules_default = {
       job: "llms-txt",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "site",
       references: ["https://llmstxt.org/"],
       checks: {
         isagentready: ["ia.llms-txt"],
@@ -33656,6 +33665,9 @@ var rules_default = {
       job: "llms-txt",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "site",
       references: ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["llms-txt-valid"]
@@ -33669,6 +33681,9 @@ var rules_default = {
       job: "llms-txt",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["llms-txt-links-resolve"]
@@ -33682,6 +33697,9 @@ var rules_default = {
       job: "llms-txt",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["llms-txt-size"]
@@ -33695,6 +33713,9 @@ var rules_default = {
       job: "llms-txt",
       severity: "medium",
       scope: "site",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "site",
       references: ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["llms-txt-links-markdown"]
@@ -33708,6 +33729,9 @@ var rules_default = {
       job: "llms-txt",
       severity: "medium",
       scope: "site",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["llms-txt-coverage"]
@@ -33721,6 +33745,9 @@ var rules_default = {
       job: "llms-txt",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["llms-txt-directive-html"]
@@ -33734,6 +33761,9 @@ var rules_default = {
       job: "llms-txt",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["llms-txt-directive-md"]
@@ -33747,6 +33777,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "page",
+      profiles: ["docs", "app"],
+      reach: "public",
+      judges: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc8288", "https://www.rfc-editor.org/rfc/rfc9727"],
       checks: {
         isitagentready: ["linkHeaders"],
@@ -33761,6 +33794,9 @@ var rules_default = {
       job: "discovery-files",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9727"],
       checks: {
         isitagentready: ["apiCatalog"],
@@ -33775,6 +33811,9 @@ var rules_default = {
       job: "site-pages",
       severity: "medium",
       scope: "site",
+      profiles: ["docs", "app"],
+      reach: "local",
+      judges: "site",
       references: [],
       checks: {
         isagentready: ["ia.developer-docs-link"]
@@ -33788,6 +33827,9 @@ var rules_default = {
       job: "site-pages",
       severity: "medium",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: [],
       checks: {
         isagentready: ["ia.pricing-page"]
@@ -33801,6 +33843,9 @@ var rules_default = {
       job: "discovery-files",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: [
         "https://agenticresourcediscovery.org/",
         "https://github.com/Agent-Card/ai-catalog"
@@ -33818,6 +33863,9 @@ var rules_default = {
       job: "discovery-files",
       severity: "low",
       scope: "site",
+      profiles: ["docs", "app"],
+      reach: "local",
+      judges: "site",
       references: [
         "https://github.com/cloudflare/agent-skills-discovery-rfc",
         "https://agentskills.io/"
@@ -33835,6 +33883,9 @@ var rules_default = {
       job: "discovery-files",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "public",
+      judges: "site",
       references: [
         "https://datatracker.ietf.org/doc/draft-mozleywilliams-dawn-dnsaid/",
         "https://www.rfc-editor.org/rfc/rfc9460"
@@ -33852,6 +33903,9 @@ var rules_default = {
       job: "server-responses",
       severity: "high",
       scope: "site",
+      profiles: ["base"],
+      reach: "public",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9110"],
       checks: {
         isagentready: ["ia.https"]
@@ -33865,6 +33919,9 @@ var rules_default = {
       job: "crawler-access",
       severity: "high",
       scope: "site",
+      profiles: ["base"],
+      reach: "public",
+      judges: "site",
       references: [],
       checks: {
         isagentready: ["ia.bot-accessibility"]
@@ -33878,6 +33935,9 @@ var rules_default = {
       job: "crawler-access",
       severity: "high",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9309"],
       checks: {
         isagentready: ["ia.ai-crawler-directives"]
@@ -33891,6 +33951,9 @@ var rules_default = {
       job: "crawler-access",
       severity: "high",
       scope: "page",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["auth-gate-detection"]
@@ -33904,6 +33967,9 @@ var rules_default = {
       job: "crawler-access",
       severity: "high",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["auth-alternative-access"]
@@ -33917,6 +33983,9 @@ var rules_default = {
       job: "crawler-access",
       severity: "high",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "public",
+      judges: "site",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["bot-protection-interference"]
@@ -33930,6 +33999,9 @@ var rules_default = {
       job: "crawler-access",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "page",
       references: ["https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag"],
       checks: {
         isagentready: ["ia.meta-robots"]
@@ -33943,6 +34015,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "page",
+      profiles: ["base"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9110"],
       checks: {
         isagentready: ["ia.soft-404"],
@@ -33957,6 +34032,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "page",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc9110", "https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["redirect-behavior"]
@@ -33970,6 +34048,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "page",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "public",
+      judges: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc9111", "https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["cache-header-hygiene"]
@@ -33983,6 +34064,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9309"],
       checks: {
         isitagentready: ["robotsTxtAiRules"]
@@ -33996,6 +34080,9 @@ var rules_default = {
       job: "page-weight",
       severity: "high",
       scope: "page",
+      profiles: ["base"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         isagentready: ["ia.server-rendered-content"],
@@ -34010,6 +34097,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["content", "docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.rfc-editor.org/rfc/rfc9110"],
       checks: {
         isitagentready: ["markdownNegotiation"],
@@ -34025,6 +34115,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["content", "docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://llmstxt.org/", "https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["markdown-url-support"]
@@ -34038,6 +34131,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["markdown-content-parity"]
@@ -34051,6 +34147,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["single-fetch-completeness"]
@@ -34064,6 +34163,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["page-size-markdown"]
@@ -34077,6 +34179,9 @@ var rules_default = {
       job: "page-weight",
       severity: "medium",
       scope: "page",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["page-size-html"]
@@ -34090,6 +34195,9 @@ var rules_default = {
       job: "page-weight",
       severity: "medium",
       scope: "page",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["page-size-transfer"]
@@ -34103,6 +34211,9 @@ var rules_default = {
       job: "page-weight",
       severity: "medium",
       scope: "page",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["content-start-position"]
@@ -34116,6 +34227,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["embedded-data-serialization"]
@@ -34129,6 +34243,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["tabbed-content-serialization"]
@@ -34142,6 +34259,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "site",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["section-header-quality"]
@@ -34155,6 +34275,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["markdown-link-portability"]
@@ -34168,6 +34291,9 @@ var rules_default = {
       job: "markdown-output",
       severity: "medium",
       scope: "page",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://spec.commonmark.org/", "https://agentdocsspec.com/spec/web/"],
       checks: {
         afdocs: ["markdown-code-fence-validity"]
@@ -34181,6 +34307,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/page-titled.html"],
       checks: {
         isagentready: ["ia.document-title"]
@@ -34194,6 +34323,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html"],
       checks: {
         isagentready: ["ia.heading-hierarchy"]
@@ -34207,6 +34339,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "page",
       references: [
         "https://www.w3.org/WAI/WCAG22/Understanding/info-and-relationships.html",
         "https://www.w3.org/TR/wai-aria-1.2/"
@@ -34223,6 +34358,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/language-of-page.html"],
       checks: {
         isagentready: ["ia.lang-attribute"]
@@ -34236,6 +34374,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html"],
       checks: {
         isagentready: ["ia.image-alt"]
@@ -34249,6 +34390,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/link-purpose-in-context.html"],
       checks: {
         isagentready: ["ia.link-text"]
@@ -34262,6 +34406,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/TR/wai-aria-1.2/"],
       checks: {
         isagentready: ["ia.aria-hidden"]
@@ -34275,6 +34422,9 @@ var rules_default = {
       job: "structured-data",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/TR/json-ld11/", "https://schema.org/"],
       checks: {
         isagentready: ["ia.schema-validation"]
@@ -34288,6 +34438,9 @@ var rules_default = {
       job: "structured-data",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce"],
+      reach: "local",
+      judges: "page",
       references: ["https://schema.org/"],
       checks: {
         isagentready: ["ia.high-value-schema"]
@@ -34301,6 +34454,9 @@ var rules_default = {
       job: "structured-data",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/TR/json-ld11/"],
       checks: {
         isagentready: ["ia.entity-linking"]
@@ -34314,6 +34470,9 @@ var rules_default = {
       job: "structured-data",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "ecommerce"],
+      reach: "local",
+      judges: "page",
       references: ["https://schema.org/FAQPage"],
       checks: {
         isagentready: ["ia.faq-schema"]
@@ -34327,6 +34486,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs"],
+      reach: "local",
+      judges: "page",
       references: ["https://schema.org/dateModified"],
       checks: {
         isagentready: ["ia.content-freshness"]
@@ -34340,6 +34502,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["docs"],
+      reach: "local",
+      judges: "page",
       references: [],
       checks: {
         isagentready: ["ia.docs-answer"]
@@ -34353,6 +34518,9 @@ var rules_default = {
       job: "mcp-server",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: [],
       checks: {
         isagentready: ["ia.agent-task-access"]
@@ -34366,6 +34534,9 @@ var rules_default = {
       job: "api",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://spec.openapis.org/oas/latest.html"],
       checks: {
         isagentready: ["ia.openapi"]
@@ -34379,6 +34550,9 @@ var rules_default = {
       job: "api",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://spec.openapis.org/oas/latest.html"],
       checks: {
         isagentready: ["ia.openapi-quality"]
@@ -34392,6 +34566,9 @@ var rules_default = {
       job: "api",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://spec.openapis.org/oas/latest.html"],
       checks: {
         isagentready: ["ia.openapi-live"]
@@ -34405,6 +34582,9 @@ var rules_default = {
       job: "api",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9457"],
       checks: {
         isagentready: ["ia.api-errors"]
@@ -34418,6 +34598,9 @@ var rules_default = {
       job: "sign-in",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: [
         "https://www.rfc-editor.org/rfc/rfc8414",
         "https://openid.net/specs/openid-connect-discovery-1_0.html"
@@ -34434,6 +34617,9 @@ var rules_default = {
       job: "sign-in",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9728"],
       checks: {
         isitagentready: ["oauthProtectedResource"]
@@ -34447,6 +34633,9 @@ var rules_default = {
       job: "sign-in",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: [
         "https://www.rfc-editor.org/rfc/rfc9728",
         "https://www.rfc-editor.org/rfc/rfc8414",
@@ -34464,6 +34653,9 @@ var rules_default = {
       job: "mcp-server",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://modelcontextprotocol.io/specification"],
       checks: {
         isagentready: ["ia.mcp-live"]
@@ -34477,6 +34669,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
       checks: {
         isagentready: ["ia.form-labels"]
@@ -34490,6 +34685,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
       checks: {
         isagentready: ["ia.form-autocomplete"]
@@ -34503,6 +34701,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
       checks: {
         isagentready: ["ia.button-names"]
@@ -34516,6 +34717,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "browser",
+      judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/keyboard.html"],
       checks: {
         isagentready: ["ia.keyboard-navigation"]
@@ -34529,6 +34733,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "browser",
+      judges: "page",
       references: ["https://www.w3.org/TR/wai-aria-1.2/"],
       checks: {
         isagentready: ["ia.widget-state"]
@@ -34542,6 +34749,9 @@ var rules_default = {
       job: "site-pages",
       severity: "medium",
       scope: "site",
+      profiles: ["docs", "app"],
+      reach: "local",
+      judges: "site",
       references: [],
       checks: {
         isagentready: ["ia.sdk-cli"]
@@ -34555,6 +34765,9 @@ var rules_default = {
       job: "mcp-server",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: [
         "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2127-mcp-server-cards.md"
       ],
@@ -34571,6 +34784,9 @@ var rules_default = {
       job: "mcp-server",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: [
         "https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/seps/2127-mcp-server-cards.md"
       ],
@@ -34586,6 +34802,9 @@ var rules_default = {
       job: "mcp-server",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "browser",
+      judges: "site",
       references: ["https://github.com/modelcontextprotocol/ext-apps"],
       checks: {
         isagentready: ["ia.mcp-apps"]
@@ -34599,6 +34818,9 @@ var rules_default = {
       job: "api",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "public",
+      judges: "site",
       references: ["https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/"],
       checks: {
         isagentready: ["ia.api-rate-limits"]
@@ -34612,6 +34834,9 @@ var rules_default = {
       job: "discovery-files",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://a2a-protocol.org/latest/specification/"],
       checks: {
         isitagentready: ["a2aAgentCard"],
@@ -34626,6 +34851,9 @@ var rules_default = {
       job: "sign-in",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://workos.com/auth-md"],
       checks: {
         isitagentready: ["authMd"]
@@ -34639,6 +34867,9 @@ var rules_default = {
       job: "discovery-files",
       severity: "low",
       scope: "site",
+      profiles: ["content", "docs"],
+      reach: "local",
+      judges: "site",
       references: ["https://developers.cloudflare.com/ai-search/how-to/search-for-agents/"],
       checks: {
         isitagentready: ["searchForAgents"]
@@ -34652,6 +34883,9 @@ var rules_default = {
       job: "discovery-files",
       severity: "low",
       scope: "site",
+      profiles: ["content", "docs"],
+      reach: "local",
+      judges: "site",
       references: ["https://github.com/nlweb-ai/NLWeb"],
       checks: {
         isagentready: ["ia.nlweb-ask"]
@@ -34665,6 +34899,9 @@ var rules_default = {
       job: "discovery-files",
       severity: "low",
       scope: "site",
+      profiles: ["app"],
+      reach: "local",
+      judges: "site",
       references: ["https://personalagentprotocol.org/docs/1.0/spec"],
       checks: {
         isitagentready: ["personalAgentProtocol"]
@@ -34678,6 +34915,9 @@ var rules_default = {
       job: "webmcp",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "browser",
+      judges: "site",
       references: ["https://webmachinelearning.github.io/webmcp/"],
       checks: {
         isitagentready: ["webMcp"],
@@ -34692,6 +34932,9 @@ var rules_default = {
       job: "webmcp",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "browser",
+      judges: "site",
       references: ["https://webmachinelearning.github.io/webmcp/"],
       checks: {
         isagentready: ["ia.interactive-surface-coverage"]
@@ -34705,6 +34948,9 @@ var rules_default = {
       job: "webmcp",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://webmachinelearning.github.io/webmcp/"],
       checks: {
         isagentready: ["ia.webmcp-form-quality"]
@@ -34718,6 +34964,9 @@ var rules_default = {
       job: "webmcp",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "local",
+      judges: "page",
       references: ["https://webmachinelearning.github.io/webmcp/"],
       checks: {
         isagentready: ["ia.auto-submit-risk"]
@@ -34731,6 +34980,9 @@ var rules_default = {
       job: "webmcp",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce", "app"],
+      reach: "browser",
+      judges: "site",
       references: ["https://webmachinelearning.github.io/webmcp/"],
       checks: {
         isagentready: ["ia.tool-definition-security"]
@@ -34744,6 +34996,9 @@ var rules_default = {
       job: "payments",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.agenticcommerce.dev/"],
       checks: {
         isagentready: ["ia.agent-checkout"]
@@ -34757,6 +35012,9 @@ var rules_default = {
       job: "payments",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.agenticcommerce.dev/"],
       checks: {
         isitagentready: ["acp"],
@@ -34771,6 +35029,9 @@ var rules_default = {
       job: "payments",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce"],
+      reach: "local",
+      judges: "site",
       references: ["https://ucp.dev/"],
       checks: {
         isitagentready: ["ucp"],
@@ -34785,6 +35046,9 @@ var rules_default = {
       job: "payments",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.x402.org/"],
       checks: {
         isitagentready: ["x402"],
@@ -34799,6 +35063,9 @@ var rules_default = {
       job: "payments",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce"],
+      reach: "local",
+      judges: "site",
       references: ["https://mpp.dev/"],
       checks: {
         isitagentready: ["mpp"],
@@ -34813,6 +35080,9 @@ var rules_default = {
       job: "payments",
       severity: "low",
       scope: "site",
+      profiles: ["ecommerce"],
+      reach: "local",
+      judges: "site",
       references: ["https://ap2-protocol.org/"],
       checks: {
         isitagentready: ["ap2"],
@@ -34827,6 +35097,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "public",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc6797"],
       checks: {
         isagentready: ["ia.hsts"]
@@ -34840,6 +35113,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "public",
+      judges: "site",
       references: ["https://www.w3.org/TR/CSP3/"],
       checks: {
         isagentready: ["ia.csp"]
@@ -34853,6 +35129,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "public",
+      judges: "site",
       references: ["https://fetch.spec.whatwg.org/"],
       checks: {
         isagentready: ["ia.x-content-type-options"]
@@ -34866,6 +35145,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "public",
+      judges: "site",
       references: ["https://www.w3.org/TR/CSP3/"],
       checks: {
         isagentready: ["ia.frame-protection"]
@@ -34879,6 +35161,9 @@ var rules_default = {
       job: "server-responses",
       severity: "medium",
       scope: "site",
+      profiles: ["base"],
+      reach: "public",
+      judges: "site",
       references: ["https://www.w3.org/TR/referrer-policy/"],
       checks: {
         isagentready: ["ia.referrer-policy"]
@@ -34892,6 +35177,9 @@ var rules_default = {
       job: "api",
       severity: "medium",
       scope: "site",
+      profiles: ["app"],
+      reach: "public",
+      judges: "site",
       references: ["https://fetch.spec.whatwg.org/"],
       checks: {
         isagentready: ["ia.cors"]
@@ -34905,6 +35193,9 @@ var rules_default = {
       job: "structured-data",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce"],
+      reach: "local",
+      judges: "site",
       references: ["https://schema.org/WebSite", "https://schema.org/Organization"],
       checks: {
         isagentready: ["ia.site-identity-schema"]
@@ -34918,6 +35209,9 @@ var rules_default = {
       job: "site-pages",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: [],
       checks: {
         isagentready: ["ia.trust-pages"]
@@ -34931,6 +35225,9 @@ var rules_default = {
       job: "page-templates",
       severity: "medium",
       scope: "site",
+      profiles: ["content"],
+      reach: "local",
+      judges: "page",
       references: ["https://schema.org/author"],
       checks: {
         isagentready: ["ia.author-attribution"]
@@ -34944,6 +35241,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "medium",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.rfc-editor.org/rfc/rfc9309"],
       checks: {
         isagentready: ["te.2"]
@@ -34957,6 +35257,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "low",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: [
         "https://contentsignals.org/",
         "https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"
@@ -34973,6 +35276,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "low",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://datatracker.ietf.org/doc/draft-ietf-aipref-attach/"],
       checks: {
         isagentready: ["te.6"]
@@ -34986,6 +35292,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "low",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: [],
       checks: {
         isagentready: ["te.7"]
@@ -34999,6 +35308,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "low",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240510/"],
       checks: {
         isagentready: ["te.3"]
@@ -35012,6 +35324,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "low",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://site.spawning.ai/spawning-ai-txt"],
       checks: {
         isagentready: ["te.4"]
@@ -35025,6 +35340,9 @@ var rules_default = {
       job: "crawler-policy",
       severity: "low",
       scope: "site",
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
       references: ["https://datatracker.ietf.org/doc/draft-ietf-webbotauth-httpsig-protocol/"],
       checks: {
         isitagentready: ["webBotAuth"]
@@ -35034,12 +35352,15 @@ var rules_default = {
 };
 
 // src/types.ts
-var SCANNER_IDS = ["isitagentready", "isagentready", "afdocs"];
+var DEFAULT_SCANNERS = ["isitagentready", "isagentready", "afdocs"];
+var SCANNER_IDS = [...DEFAULT_SCANNERS, "rollcall"];
+var PROFILE_IDS = ["content", "docs", "ecommerce", "app"];
 
 // src/catalog.ts
 var ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SEVERITIES = ["high", "medium", "low"];
 var SCOPES = ["site", "page"];
+var REACHES = ["local", "public", "browser", "hosted"];
 function isObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -35052,12 +35373,17 @@ function isTextList(value) {
 function isHttpsUrl(value) {
   return URL.parse(value)?.protocol === "https:";
 }
+function isProfileList(value) {
+  if (!isTextList(value) || value.length === 0) return false;
+  if (value.length === 1 && value[0] === "base") return true;
+  return new Set(value).size === value.length && value.every((name) => PROFILE_IDS.includes(name));
+}
 function checkProblems(checks) {
   if (!isObject2(checks)) return ["checks must be an object"];
   const problems = [];
   let count2 = 0;
   for (const [scanner, ids] of Object.entries(checks)) {
-    if (!SCANNER_IDS.includes(scanner)) {
+    if (!DEFAULT_SCANNERS.includes(scanner)) {
       problems.push(`checks has unknown scanner '${scanner}'`);
     } else if (!isTextList(ids)) {
       problems.push(`checks.${scanner} must be a list of check ids`);
@@ -35065,7 +35391,9 @@ function checkProblems(checks) {
       count2 += ids.length;
     }
   }
-  if (problems.length === 0 && count2 === 0) problems.push("checks has no check ids");
+  if (problems.length === 0 && count2 === 0 && Object.keys(checks).length > 0) {
+    problems.push("checks has no check ids");
+  }
   return problems;
 }
 function readJobs(jobs) {
@@ -35107,6 +35435,15 @@ function ruleProblems(rule, categories, jobs) {
   if (!SCOPES.includes(rule.scope)) {
     problems.push(`scope must be one of ${SCOPES.join(", ")}`);
   }
+  if (!isProfileList(rule.profiles)) {
+    problems.push(`profiles must be base, or a list of ${PROFILE_IDS.join(", ")}`);
+  }
+  if (!REACHES.includes(rule.reach)) {
+    problems.push(`reach must be one of ${REACHES.join(", ")}`);
+  }
+  if (!SCOPES.includes(rule.judges)) {
+    problems.push(`judges must be one of ${SCOPES.join(", ")}`);
+  }
   if (!isTextList(rule.references) || !rule.references.every(isHttpsUrl)) {
     problems.push("references must be a list of https URLs");
   }
@@ -35137,7 +35474,7 @@ function parseCatalog(data) {
     if (ids.has(id)) problems.push(`rule '${id}': id is used by more than one rule`);
     ids.add(id);
     problems.push(...ruleProblems(rule, categories, jobs.known).map((p) => `rule '${id}': ${p}`));
-    for (const scanner of SCANNER_IDS) {
+    for (const scanner of DEFAULT_SCANNERS) {
       const mapped = isObject2(checks) ? checks[scanner] : void 0;
       for (const checkId of isTextList(mapped) ? mapped : []) {
         const key = `${scanner} ${checkId}`;
@@ -35163,7 +35500,7 @@ function loadCatalog() {
   return parseCatalog(rules_default);
 }
 function ruleFor(catalog2, scanner, checkId) {
-  return catalog2.rules.find((rule) => rule.checks[scanner]?.includes(checkId));
+  return catalog2.rules.find((rule) => scanner === "rollcall" ? rule.id === checkId : rule.checks[scanner]?.includes(checkId));
 }
 
 // src/consolidate.ts
@@ -35255,7 +35592,7 @@ function compare(a, b) {
   return a < b ? -1 : Number(a > b);
 }
 function unmappedChecks(catalog2, runs) {
-  return SCANNER_IDS.flatMap((scanner) => {
+  return DEFAULT_SCANNERS.flatMap((scanner) => {
     const unmapped2 = /* @__PURE__ */ new Map();
     for (const check24 of runs.filter((run5) => run5.scanner === scanner).flatMap((run5) => run5.checks)) {
       if (ruleFor(catalog2, scanner, check24.checkId) !== void 0) continue;
@@ -35369,9 +35706,9 @@ function parsePin(value, rule, where) {
   const pins = Object.entries(value);
   if (pins.length === 0) throw new Error(`${where}: 'pin' must name at least one scanner`);
   return Object.fromEntries(pins.map(([scanner, pinned]) => {
-    if (!SCANNER_IDS.includes(scanner)) {
+    if (!DEFAULT_SCANNERS.includes(scanner)) {
       throw new Error(
-        `${where}: unknown scanner${quoted(scanner)} under 'pin', use ${SCANNER_IDS.join(", ")}`
+        `${where}: unknown scanner${quoted(scanner)} under 'pin', use ${DEFAULT_SCANNERS.join(", ")}`
       );
     }
     if (!rule.checks[scanner]?.length) {
@@ -35493,7 +35830,7 @@ function list(value, separator) {
   return value.split(separator).map((item2) => item2.trim()).filter((item2) => item2 !== "");
 }
 function parseScanners(value) {
-  if (value.trim() === "") return [...SCANNER_IDS];
+  if (value.trim() === "") return [...DEFAULT_SCANNERS];
   const names = list(value, /,/);
   if (names.length === 0) throw new Error("scanners: name at least one");
   for (const name of names) {
@@ -54843,7 +55180,8 @@ function detailMarkdown(blocks) {
 var SCANNERS = {
   isitagentready: { name: "IsItAgentReady", site: "https://isitagentready.com/" },
   isagentready: { name: "IsAgentReady", site: "https://isagentready.com/" },
-  afdocs: { name: "afdocs", site: "https://afdocs.dev/" }
+  afdocs: { name: "afdocs", site: "https://afdocs.dev/" },
+  rollcall: { name: "Rollcall", site: "https://github.com/andrewconnell/agentic-rollcall" }
 };
 var DOTS = {
   pass: "\u{1F7E2}",
@@ -55058,13 +55396,13 @@ function table(rows) {
   if (rows.length === 0) return [];
   const lines = rows.map((row, index2) => {
     const category2 = row.category === rows[index2 - 1]?.category ? "" : cell(row.category);
-    const statuses = SCANNER_IDS.map((id) => statusCell(row, row.cells[id]));
+    const statuses = DEFAULT_SCANNERS.map((id) => statusCell(row, row.cells[id]));
     const title = `${cell(row.title)}${row.accepted === void 0 ? "" : " \u2611\uFE0F"}`;
     return `| ${[category2, title, ...statuses].join(" | ")} |`;
   });
   return [
-    `| Category | Rule | ${SCANNER_IDS.join(" | ")} |`,
-    `| --- | --- |${" --- |".repeat(SCANNER_IDS.length)}`,
+    `| Category | Rule | ${DEFAULT_SCANNERS.join(" | ")} |`,
+    `| --- | --- |${" --- |".repeat(DEFAULT_SCANNERS.length)}`,
     ...lines
   ];
 }
@@ -55433,9 +55771,9 @@ function answer(row, found) {
   ].join(" ");
 }
 function rulesTable(label, rows) {
-  return table2(label, ["Rule", ...SCANNER_IDS.map((id) => SCANNERS[id].name)], rows.map((row) => [
+  return table2(label, ["Rule", ...DEFAULT_SCANNERS.map((id) => SCANNERS[id].name)], rows.map((row) => [
     `${text5(row.title)}${row.accepted === void 0 ? "" : ` ${ACCEPTED}`}`,
-    ...SCANNER_IDS.map((id) => answer(row, row.cells[id]))
+    ...DEFAULT_SCANNERS.map((id) => answer(row, row.cells[id]))
   ]));
 }
 function urgency(row) {
@@ -55597,6 +55935,10 @@ async function scan(adapter, input2, env) {
     cancel();
   }
 }
+function adapterFor(adapters, id) {
+  if (id === "rollcall") throw new Error(`scanner '${id}' has no adapter yet`);
+  return adapters[id];
+}
 function reportPlace(runUrl) {
   const artifacts = "this run's artifacts";
   const place = runUrl === null ? artifacts : link2(artifacts, `${runUrl}#artifacts`);
@@ -55630,7 +55972,7 @@ function sending(id, host, urls) {
 }
 async function run4(options, env) {
   const { urls, afdocsConfig } = options;
-  const adapters = options.scanners.map((id) => env.adapters[id]);
+  const adapters = options.scanners.map((id) => adapterFor(env.adapters, id));
   for (const { id, sendsUrlsTo } of adapters) {
     if (sendsUrlsTo !== null) env.deps.log(sending(id, sendsUrlsTo, urls));
   }
@@ -55648,7 +55990,7 @@ async function run4(options, env) {
   if (options.acceptList !== null) logAccepted(report, env.deps.log);
   const detail4 = Object.fromEntries(runs.flatMap((found) => found.available ? [[
     found.scanner,
-    detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log)
+    detailOf(adapterFor(env.adapters, found.scanner), found.raw, report.target.primary, env.deps.log)
   ]] : []));
   const rendering = {
     detail: detail4,
