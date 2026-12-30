@@ -5,6 +5,8 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
+import { parseAcceptFile } from '../src/accept.ts';
+import { loadCatalog } from '../src/catalog.ts';
 
 // The project site (site/) is wired into the repo in several files, and
 // each can drift without any error: a release cut by a site change, a
@@ -90,6 +92,33 @@ test('a site that does not answer is not scanned', () => {
   });
   assert.match(stdout, /^::warning::/m);
   assert.doesNotMatch(readFileSync(output, 'utf8'), /up=true/);
+});
+
+const ACCEPT_LIST = '.github/agentic-rollcall-accept.yml';
+
+// a rule that was only put off stays red, so it never belongs here
+test('the accept list of the site holds only the rules that cannot apply to it', () => {
+  const entries = parseAcceptFile(ACCEPT_LIST, read(ACCEPT_LIST), loadCatalog());
+  assert.deepEqual(entries.map((entry) => entry.rule).sort(), [
+    'a2a-agent-card',
+    'agent-search',
+    'api-catalog',
+    'auth-md',
+    'mcp-server-card',
+    'oauth-protected-resource',
+    'oauth-server-metadata',
+    'sdk-or-cli',
+  ]);
+});
+
+// the workflow can scan another URL by hand, and the list is not about that site
+test('the accept list is used only for a scan of this site', () => {
+  const { scan } = workflow<Workflow>('site-agent-checks.yml').jobs;
+  const action = scan!.steps.find((step) => step.uses === './')!;
+  assert.equal(
+    action.with!['accept-file'],
+    `\${{ env.URL == 'https://agentic-rollcall.andrewconnell.com/' && '${ACCEPT_LIST}' || '' }}`,
+  );
 });
 
 test('a fork neither scans nor monitors the original site', () => {

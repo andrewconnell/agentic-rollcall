@@ -75,6 +75,9 @@ jobs:
         uses: ./
         with:
           urls: ${{ env.URL }}
+          # the list is about this site only, and a run by hand can name
+          # another URL
+          accept-file: ${{ env.URL == 'https://agentic-rollcall.andrewconnell.com/' && '.github/agentic-rollcall-accept.yml' || '' }}
 
       - name: 💾  Keep the report
         if: always()
