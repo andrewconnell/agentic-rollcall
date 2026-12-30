@@ -230,7 +230,7 @@ The `reach` of a rule in the catalog says where its check can run:
 A rule that could be checked but has no check yet has the reason `not checked yet`.
 
 - **Not checked** means that no check ran for the rule. It is no failure, it is in no count, and the `not-checked` output has the number.
-- **Could not be checked** means that a check ran and got no answer, such as after a timeout. Its status is `error`, which never fails a run. A rule with no other result counts as `skip`. A page that could not be checked is listed with the pages to fix, with the reason.
+- **Could not be checked** means that a check ran and got no answer to judge. Causes include a timeout, a rate limit (status `429`) and a server error (a status of `500` or above). Its status is `error`, which never fails a run. A rule with no other result counts as `skip`. A page that could not be checked is listed with the pages to fix, with the reason.
 
 ### How pages are judged
 
@@ -259,7 +259,7 @@ Another scheme or host is another origin: `http://example.com`, `https://example
 | Size of one response | 5 MB. The rest is not read. |
 | Time for the whole scan | 30 minutes, then the scanner is unavailable |
 
-Each URL is fetched once for each way of asking, and all checks share the response. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
+Each URL is fetched once for each way of asking, and all checks share the response. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. That request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
 
 ### Own mode beside other scanners
 

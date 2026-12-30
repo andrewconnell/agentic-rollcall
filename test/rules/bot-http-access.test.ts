@@ -15,7 +15,9 @@ describe('bot-http-access', () => {
 
   it('fails a bot that is refused while others are not', async () => {
     await expect(run(403, 200)).resolves.toEqual({
-      status: 'fail', message: 'https://a.test/ answered GPTBot with 403 and a plain request with 200',
+      status: 'fail',
+      message: 'https://a.test/ answered GPTBot with 403 and a plain request with 200. The request used the name of '
+        + 'the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it',
     });
   });
 
@@ -23,6 +25,10 @@ describe('bot-http-access', () => {
     await expect(run(400, 503)).resolves.toEqual({
       status: 'skip', message: 'https://a.test/ fails for every client: 400 to GPTBot, 503 to a plain request',
     });
+  });
+
+  it.each([429, 500, 503])('cannot judge a site that answers the bot with %i', async (status) => {
+    await expect(run(status, 200)).rejects.toThrow(`https://a.test/ answered GPTBot with ${status}`);
   });
 
   it('cannot judge a failed request', async () => {

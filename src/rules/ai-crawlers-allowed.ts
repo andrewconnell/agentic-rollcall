@@ -14,9 +14,7 @@ export const aiCrawlersAllowed: Check = {
   judges: 'site',
   async run(ctx) {
     const response = await readFile(ctx, '/robots.txt');
-    const { url, status, body } = response;
-    // RFC 9309: a server error says nothing about what is allowed
-    if (status >= 500) throw new Error(`${url} answered ${status}`);
+    const { url, body } = response;
     const why = notTextFile(response);
     if (why !== null) return { status: 'pass', message: `no rule shuts a crawler out: ${url} ${why}` };
     const robots = parseRobots(body);

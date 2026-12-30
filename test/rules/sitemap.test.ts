@@ -26,7 +26,7 @@ describe('sitemap', () => {
 
   it('does not read sitemap lines from an HTML robots.txt', async () => {
     const finding = await judge('sitemap', {
-      '/robots.txt': { ...named('/other.xml'), type: 'text/html' }, '/other.xml': { body: urlset },
+      '/robots.txt': { body: `<html>\n${named('/other.xml').body}`, type: 'text/html' }, '/other.xml': { body: urlset },
     });
     expect(finding).toEqual({ status: 'fail', message: 'no sitemap: https://a.test/sitemap.xml answered 404' });
   });
@@ -59,6 +59,23 @@ describe('sitemap', () => {
         '/robots.txt': named('/bad.xml', '/s.xml'), '/bad.xml': bad, '/s.xml': { body: urlset },
       })).resolves.toMatchObject({ status: 'pass' });
     });
+
+  it.each([429, 500, 503])('cannot judge a sitemap that answers %i, unless another one passes', async (status) => {
+    await expect(judge('sitemap', { '/sitemap.xml': { status } }))
+      .rejects.toThrow(`https://a.test/sitemap.xml answered ${status}`);
+    await expect(judge('sitemap', {
+      '/robots.txt': named('/busy.xml', '/s.xml'), '/busy.xml': { status }, '/s.xml': { body: urlset },
+    })).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it.each<[string, { status: number } | Error]>([
+    ['https://a.test/robots.txt answered 503', { status: 503 }], ['reset', new Error('reset')],
+  ])('looks at the usual address when robots.txt cannot be read: %s', async (why, robots) => {
+    await expect(judge('sitemap', { '/robots.txt': robots, '/sitemap.xml': { body: urlset } }))
+      .resolves.toMatchObject({ status: 'pass' });
+    // robots.txt may name one
+    await expect(judge('sitemap', { '/robots.txt': robots })).rejects.toThrow(why);
+  });
 
   it('gives the first problem when no candidate passes', async () => {
     await expect(judge('sitemap', {

@@ -17,16 +17,27 @@ export function reasonOf(error: unknown): string {
   return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
 }
 
-/** True when the response is a web page, by its content type or by how its body starts. */
+/** Throws when the server was too busy or failed: that says nothing about what the site serves. */
+export function requireAnswer({ finalUrl, status }: Fetched, client?: string): void {
+  if (status !== 429 && status < 500) return;
+  throw new Error(`${finalUrl} answered ${client === undefined ? '' : `${client} with `}${status}`);
+}
+
+/**
+ * True when the response is a web page and not a text file, by how its body
+ * starts: a server can label a text file text/html, so the label only makes
+ * any tag at the start enough.
+ */
 export function isHtml({ headers, body }: Fetched): boolean {
   const type = headers.get('content-type')?.split(';')[0]!.trim().toLowerCase();
   // trimStart takes a byte order mark with the white space
-  return type === 'text/html' || /^(<!doctype html|<html)/i.test(body.trimStart());
+  return (type === 'text/html' ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(body.trimStart());
 }
 
-/** A file of the site. Throws when it is served but is too large to have been read whole. */
+/** A file of the site. Throws when the server gave no answer to judge, or too large a file to read whole. */
 export async function readFile(ctx: SiteContext, path: string): Promise<Fetched> {
   const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
+  requireAnswer(response);
   if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
   return response;
 }

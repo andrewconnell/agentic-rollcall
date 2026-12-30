@@ -34,8 +34,15 @@ describe('ai-crawlers-allowed', () => {
     });
   });
 
-  it('cannot judge a server error, a file over 5 MB or a failed request', async () => {
-    await expect(run({ status: 503 })).rejects.toThrow('https://a.test/robots.txt answered 503');
+  it('reads a text file that is labelled HTML', async () => {
+    await expect(run({ body: 'User-agent: *\nDisallow: /', type: 'text/html' })).resolves.toMatchObject({ status: 'fail' });
+  });
+
+  it.each([429, 500, 503])('cannot judge a site that answers %i', async (status) => {
+    await expect(run({ status })).rejects.toThrow(`https://a.test/robots.txt answered ${status}`);
+  });
+
+  it('cannot judge a file over 5 MB or a failed request', async () => {
     await expect(run(HUGE)).rejects.toThrow('https://a.test/robots.txt is larger than 5 MB');
     await expect(run(new Error('reset'))).rejects.toThrow('reset');
   });

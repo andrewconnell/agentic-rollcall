@@ -5,14 +5,14 @@ import { parseRobots } from '../own/robots.ts';
 // how many of the sitemaps robots.txt names are asked for
 const NAMED = 50;
 
-// those robots.txt names, or else the usual address
-async function candidates(ctx: SiteContext): Promise<string[]> {
+// those robots.txt names
+async function namedByRobots(ctx: SiteContext): Promise<string[]> {
   const robots = await readFile(ctx, '/robots.txt');
-  const named = (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : [])
+  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : [])
     .map((value) => webUrl(URL.parse(value, ctx.site)?.href ?? ''))
     .filter((url): url is URL => url !== null)
-    .map((url) => url.href);
-  return named.length === 0 ? [new URL('/sitemap.xml', ctx.site).href] : named.slice(0, NAMED);
+    .map((url) => url.href)
+    .slice(0, NAMED);
 }
 
 // a root element that is closed, and at least one location with text
@@ -27,9 +27,13 @@ export const sitemap: Check = {
   judges: 'site',
   async run(ctx) {
     const failed: string[] = [];
-    // the first candidate that could not be judged
+    // why the first file that could not be read was not; it may be or name a good sitemap
     let unjudged: unknown;
-    for (const url of await candidates(ctx)) {
+    const named = await namedByRobots(ctx).catch((error: unknown) => {
+      unjudged = error;
+      return [];
+    });
+    for (const url of named.length === 0 ? [new URL('/sitemap.xml', ctx.site).href] : named) {
       try {
         if (/\.gz$/i.test(new URL(url).pathname)) {
           throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
@@ -44,7 +48,7 @@ export const sitemap: Check = {
         unjudged ??= error;
       }
     }
-    // it may be a good one, so the site cannot be said to have none
+    // so the site cannot be said to have none
     if (unjudged !== undefined) throw unjudged;
     return { status: 'fail', message: `no sitemap: ${failed.join('; ')}` };
   },

@@ -37390,30 +37390,30 @@ function toMdUrls(url) {
     return [];
   }
   const pathname = parsed.pathname.replace(/\/$/, "") || "";
-  const candidates2 = [];
+  const candidates = [];
   const directMd = new URL(parsed.toString());
   directMd.pathname = pathname.replace(/\.html?$/, "") + ".md";
-  candidates2.push(directMd.toString());
+  candidates.push(directMd.toString());
   const indexMd = new URL(parsed.toString());
   indexMd.pathname = pathname + "/index.md";
-  candidates2.push(indexMd.toString());
-  return candidates2;
+  candidates.push(indexMd.toString());
+  return candidates;
 }
 
 // node_modules/afdocs/dist/checks/content-discoverability/llms-txt-exists.js
 function getCandidateUrls(baseUrl, origin) {
-  const candidates2 = /* @__PURE__ */ new Set();
-  candidates2.add(`${baseUrl}/llms.txt`);
-  candidates2.add(`${origin}/llms.txt`);
-  candidates2.add(`${origin}/docs/llms.txt`);
-  return Array.from(candidates2);
+  const candidates = /* @__PURE__ */ new Set();
+  candidates.add(`${baseUrl}/llms.txt`);
+  candidates.add(`${origin}/llms.txt`);
+  candidates.add(`${origin}/docs/llms.txt`);
+  return Array.from(candidates);
 }
 async function checkLlmsTxtExists(ctx) {
   const explicitUrl = ctx.options.llmsTxtUrl;
-  const candidates2 = explicitUrl ? [explicitUrl] : getCandidateUrls(ctx.baseUrl, ctx.origin);
+  const candidates = explicitUrl ? [explicitUrl] : getCandidateUrls(ctx.baseUrl, ctx.origin);
   const discovered = [];
   const checkedUrls = [];
-  for (const url of candidates2) {
+  for (const url of candidates) {
     try {
       const response = await ctx.http.fetch(url);
       const contentType = response.headers.get("content-type") ?? "";
@@ -37542,7 +37542,7 @@ async function checkLlmsTxtExists(ctx) {
   }
   if (discovered.length === 0) {
     const redirectNote2 = redirectedOrigins.length > 0 ? `; candidates redirected cross-host to ${redirectedOrigins.join(", ")} (agents can't follow cross-host redirects)` : "";
-    const message2 = explicitUrl ? `No llms.txt found at the URL specified via --llms-txt-url (${explicitUrl})${redirectNote2}${suffix}` : `No llms.txt found at any candidate location (${candidates2.join(", ")})${redirectNote2}${suffix}`;
+    const message2 = explicitUrl ? `No llms.txt found at the URL specified via --llms-txt-url (${explicitUrl})${redirectNote2}${suffix}` : `No llms.txt found at any candidate location (${candidates.join(", ")})${redirectNote2}${suffix}`;
     return {
       id: "llms-txt-exists",
       category: "content-discoverability",
@@ -46129,13 +46129,13 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
 }
 async function fetchLlmsTxtUrls(ctx) {
   const explicitUrl = ctx.options.llmsTxtUrl;
-  const candidates2 = explicitUrl ? [explicitUrl] : Array.from(/* @__PURE__ */ new Set([
+  const candidates = explicitUrl ? [explicitUrl] : Array.from(/* @__PURE__ */ new Set([
     `${ctx.baseUrl}/llms.txt`,
     `${ctx.origin}/llms.txt`,
     `${ctx.origin}/docs/llms.txt`
   ]));
   const discovered = [];
-  for (const url of candidates2) {
+  for (const url of candidates) {
     try {
       const response = await ctx.http.fetch(url);
       if (!response.ok)
@@ -46201,7 +46201,7 @@ async function discoverSitemapUrls(ctx, originOverride) {
     }
   }
   const fallbackOrigin = originOverride ?? ctx.origin;
-  const candidates2 = [
+  const candidates = [
     `${fallbackOrigin}/sitemap.xml`,
     `${fallbackOrigin}/sitemap-index.xml`,
     `${fallbackOrigin}/sitemap_index.xml`
@@ -46209,11 +46209,11 @@ async function discoverSitemapUrls(ctx, originOverride) {
   const baseUrlPath = new URL(ctx.baseUrl).pathname.replace(/\/$/, "");
   if (baseUrlPath && baseUrlPath !== "") {
     const subpathBase = `${fallbackOrigin}${baseUrlPath}`;
-    candidates2.push(`${subpathBase}/sitemap.xml`);
-    candidates2.push(`${subpathBase}/sitemap-index.xml`);
-    candidates2.push(`${subpathBase}/sitemap_index.xml`);
+    candidates.push(`${subpathBase}/sitemap.xml`);
+    candidates.push(`${subpathBase}/sitemap-index.xml`);
+    candidates.push(`${subpathBase}/sitemap_index.xml`);
   }
-  return candidates2;
+  return candidates;
 }
 function isGzipped(url) {
   return /\.gz($|\?)/i.test(url);
@@ -46241,21 +46241,21 @@ function filterLocaleSitemaps(subSitemapUrls, preferredLocale) {
   const pathLocalePattern = new RegExp(`/${LOCALE}/sitemap[^/]*\\.xml$`, "i");
   const infixLocaleTail = new RegExp(`^${LOCALE}(?:[_-]\\d+)?\\.xml$`, "i");
   function localeCandidates(pathname) {
-    const candidates2 = [];
+    const candidates = [];
     const filename = filenameLocalePattern.exec(pathname)?.[1];
     if (filename)
-      candidates2.push(filename);
+      candidates.push(filename);
     const segment = pathLocalePattern.exec(pathname)?.[1];
     if (segment)
-      candidates2.push(segment);
+      candidates.push(segment);
     for (let i = 0; i < pathname.length; i++) {
       if (pathname[i] !== "_" && pathname[i] !== "-")
         continue;
       const infix = infixLocaleTail.exec(pathname.slice(i + 1))?.[1];
       if (infix)
-        candidates2.push(infix);
+        candidates.push(infix);
     }
-    return candidates2;
+    return candidates;
   }
   const locales = /* @__PURE__ */ new Map();
   const nonLocale = [];
@@ -47120,8 +47120,8 @@ async function checkLlmsTxtLinksMarkdown(ctx) {
             } catch {
             }
           }
-          const candidates2 = toMdUrls(url);
-          for (const mdUrl of candidates2) {
+          const candidates = toMdUrls(url);
+          for (const mdUrl of candidates) {
             try {
               const mdResponse = await ctx.http.fetch(mdUrl, { method: "HEAD" });
               if (mdResponse.ok) {
@@ -47553,11 +47553,11 @@ function deriveParentCleanMd(pageUrl, originalMdUrl) {
     return null;
   }
 }
-function orderCandidates(candidates2, preference) {
+function orderCandidates(candidates, preference) {
   if (preference === "index") {
-    return [...candidates2].reverse();
+    return [...candidates].reverse();
   }
-  return candidates2;
+  return candidates;
 }
 async function check3(ctx) {
   const id = "markdown-url-support";
@@ -48026,8 +48026,8 @@ async function fetchMarkdownPages(ctx) {
   for (let i = 0; i < pageUrls.length; i += concurrency) {
     const batch = pageUrls.slice(i, i + concurrency);
     const batchResults = await Promise.all(batch.map(async (url) => {
-      const candidates2 = toMdUrls(url);
-      for (const candidateUrl of candidates2) {
+      const candidates = toMdUrls(url);
+      for (const candidateUrl of candidates) {
         try {
           const response = await ctx.http.fetch(candidateUrl);
           if (!response.ok)
@@ -48102,14 +48102,14 @@ async function fetchLlmsTxtLinkedMarkdownUncached(ctx) {
     }
   });
   const hasMdExtension = (url) => /\.mdx?$/i.test(new URL(url).pathname);
-  const candidates2 = [
+  const candidates = [
     ...scoped.filter((url) => hasMdExtension(url)),
     ...scoped.filter((url) => !hasMdExtension(url))
   ].slice(0, ctx.options.maxLinksToTest);
   const pages2 = [];
   const concurrency = ctx.options.maxConcurrency;
-  for (let i = 0; i < candidates2.length; i += concurrency) {
-    const batch = candidates2.slice(i, i + concurrency);
+  for (let i = 0; i < candidates.length; i += concurrency) {
+    const batch = candidates.slice(i, i + concurrency);
     const batchResults = await Promise.all(batch.map(async (url) => {
       try {
         const response = hasMdExtension(url) ? await ctx.http.fetch(url) : await ctx.http.fetch(url, { headers: { Accept: "text/markdown" } });
@@ -48952,11 +48952,11 @@ function detectPagination(content3, options) {
   const { baseUrl, pageUrl, linkHeader } = options;
   const bases = pageUrl && pageUrl !== baseUrl ? [baseUrl, pageUrl] : [baseUrl];
   const signals = [];
-  const candidates2 = [];
+  const candidates = [];
   const { textBlocks, visibleContent } = paginationContent(content3);
   const { links: links3, remainder } = collectLinks(visibleContent);
   const addCandidate = (url, offset) => {
-    candidates2.push({
+    candidates.push({
       url,
       resolvedUrl: resolveUrl(url, baseUrl),
       absolute: isAbsoluteUrl(url),
@@ -49037,8 +49037,8 @@ function detectPagination(content3, options) {
   }
   signals.sort((a, b) => (a.offset ?? Number.MAX_SAFE_INTEGER) - (b.offset ?? Number.MAX_SAFE_INTEGER));
   let continuation;
-  if (candidates2.length > 0) {
-    continuation = candidates2.reduce((a, b) => (b.offset ?? 0) < (a.offset ?? 0) ? b : a);
+  if (candidates.length > 0) {
+    continuation = candidates.reduce((a, b) => (b.offset ?? 0) < (a.offset ?? 0) ? b : a);
   } else if (headerNext) {
     continuation = {
       url: headerNext,
@@ -49565,8 +49565,8 @@ function formatSize3(chars) {
   return `${Math.round(chars / 1e3)}K`;
 }
 async function tryMdFallback(ctx, pageUrl) {
-  const candidates2 = toMdUrls(pageUrl);
-  for (const mdUrl of candidates2) {
+  const candidates = toMdUrls(pageUrl);
+  for (const mdUrl of candidates) {
     try {
       const response = await ctx.http.fetch(mdUrl);
       if (!response.ok)
@@ -55181,12 +55181,17 @@ function reasonOf(error) {
   if (!(error instanceof Error)) return String(error);
   return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
 }
+function requireAnswer({ finalUrl, status }, client) {
+  if (status !== 429 && status < 500) return;
+  throw new Error(`${finalUrl} answered ${client === void 0 ? "" : `${client} with `}${status}`);
+}
 function isHtml({ headers, body }) {
   const type = headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-  return type === "text/html" || /^(<!doctype html|<html)/i.test(body.trimStart());
+  return (type === "text/html" ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(body.trimStart());
 }
 async function readFile(ctx, path) {
   const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
+  requireAnswer(response);
   if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
   return response;
 }
@@ -56818,8 +56823,7 @@ var aiCrawlersAllowed = {
   judges: "site",
   async run(ctx) {
     const response = await readFile(ctx, "/robots.txt");
-    const { url, status, body } = response;
-    if (status >= 500) throw new Error(`${url} answered ${status}`);
+    const { url, body } = response;
     const why = notTextFile(response);
     if (why !== null) return { status: "pass", message: `no rule shuts a crawler out: ${url} ${why}` };
     const robots = parseRobots(body);
@@ -56834,10 +56838,15 @@ var botHttpAccess = {
   rule: "bot-http-access",
   judges: "site",
   async run({ site, fetcher }) {
-    const bot = (await fetcher.get(site, { userAgent: BOT })).status;
+    const answer2 = await fetcher.get(site, { userAgent: BOT });
+    requireAnswer(answer2, BOT);
+    const bot = answer2.status;
     if (bot < 400) return { status: "pass", message: `${site} answered ${BOT} with ${bot}` };
     const plain = (await fetcher.get(site)).status;
-    return plain >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain} to a plain request` } : { status: "fail", message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain}` };
+    return plain >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain} to a plain request` } : {
+      status: "fail",
+      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
+    };
   }
 };
 
@@ -57201,7 +57210,9 @@ var missingPagesReturn404 = {
   judges: "site",
   async run({ site, fetcher }) {
     const url = new URL(PATH, site).href;
-    const { status, finalUrl } = await fetcher.get(url);
+    const response = await fetcher.get(url);
+    requireAnswer(response);
+    const { status, finalUrl } = response;
     const answered = finalUrl === url ? `${url} answered` : `${url} redirected to ${finalUrl}, which answered`;
     return status === 404 || status === 410 ? { status: "pass", message: `${answered} ${status}` } : { status: "fail", message: `${answered} ${status}, not 404 or 410` };
   }
@@ -57302,10 +57313,9 @@ var serverRenderedContent = {
 
 // src/rules/sitemap.ts
 var NAMED = 50;
-async function candidates(ctx) {
+async function namedByRobots(ctx) {
   const robots = await readFile(ctx, "/robots.txt");
-  const named = (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl2(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href);
-  return named.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named.slice(0, NAMED);
+  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl2(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED);
 }
 function listsUrls(body) {
   const { xml, locs } = sitemapLocations(body);
@@ -57318,7 +57328,11 @@ var sitemap = {
   async run(ctx) {
     const failed = [];
     let unjudged2;
-    for (const url of await candidates(ctx)) {
+    const named = await namedByRobots(ctx).catch((error) => {
+      unjudged2 = error;
+      return [];
+    });
+    for (const url of named.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named) {
       try {
         if (/\.gz$/i.test(new URL(url).pathname)) {
           throw new Error(`the sitemap ${url} is gzipped, which is not supported`);

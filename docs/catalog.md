@@ -43,7 +43,7 @@
 
 ## What a hosted service would check
 
-A rule with `reach: hosted` needs data that a service stores over time, or an identity that another service has verified. No run on your own machine can judge it. The `hosted` rules in [`catalog/rules.json`](../catalog/rules.json) are the list of what such a service would check.
+A rule with `reach: hosted` needs data that a service stores over time, or an identity that another service has verified. No run on your own machine can judge it. No rule has this value yet. When rules have it, the `hosted` rules in [`catalog/rules.json`](../catalog/rules.json) will be the list of what such a service would check.
 
 ## Categories
 

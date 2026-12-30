@@ -11,11 +11,21 @@ describe('llms-txt', () => {
   });
 
   it.each([
-    [{ status: 500 }, 'answered 500'],
+    [{ status: 404 }, 'answered 404'],
+    [{ status: 403 }, 'answered 403'],
+    [{ body: '<head>', type: 'text/html' }, 'is HTML, not a text file'],
     [{ body: '<html></html>' }, 'is HTML, not a text file'],
     [{ body: ' \n ' }, 'is empty'],
   ])('fails %o', async (answer, why) => {
     await expect(run(answer)).resolves.toEqual({ status: 'fail', message: `https://a.test/llms.txt ${why}` });
+  });
+
+  it('reads a text file that is labelled HTML', async () => {
+    await expect(run({ body: '# A', type: 'text/html' })).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it.each([429, 500, 503])('cannot judge a site that answers %i', async (status) => {
+    await expect(run({ status })).rejects.toThrow(`https://a.test/llms.txt answered ${status}`);
   });
 
   it('cannot judge a file over 5 MB or a failed request', async () => {

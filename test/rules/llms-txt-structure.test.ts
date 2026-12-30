@@ -46,6 +46,14 @@ describe('llms-txt-structure', () => {
     });
   });
 
+  it('reads a text file that is labelled HTML', async () => {
+    await expect(run({ body: GOOD, type: 'text/html' })).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it.each([429, 500, 503])('cannot judge a site that answers %i', async (status) => {
+    await expect(run({ status })).rejects.toThrow(`https://a.test/llms.txt answered ${status}`);
+  });
+
   it('cannot judge a file over 5 MB or a failed request', async () => {
     await expect(run(HUGE)).rejects.toThrow('https://a.test/llms.txt is larger than 5 MB');
     await expect(run(new Error('reset'))).rejects.toThrow('reset');
