@@ -126,10 +126,15 @@ async function fromSitemap(
   return source.sample === null ? kept : spread(kept, source.sample);
 }
 
+// the pages of a run, and how many more there were past `maxPages`
+export interface PageChoice { pages: string[]; dropped: number }
+
 /** Throws Error with a plain reason when a sitemap cannot be used. */
-export async function selectPages(own: OwnOptions, fetcher: Getter): Promise<string[]> {
+export async function selectPages(own: OwnOptions, fetcher: Getter): Promise<PageChoice> {
   const { list, sitemap } = own.pages;
-  if (list.length === 0 && sitemap === null) return [own.site];
+  if (list.length === 0 && sitemap === null) return { pages: [own.site], dropped: 0 };
   const matches = sitemap === null ? [] : await fromSitemap(sitemap, own.site, fetcher, list.length === 0);
-  return unique([...list, ...matches]).slice(0, own.maxPages);
+  const found = unique([...list, ...matches]);
+  const pages = found.slice(0, own.maxPages);
+  return { pages, dropped: found.length - pages.length };
 }

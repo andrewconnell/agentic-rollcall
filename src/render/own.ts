@@ -13,6 +13,9 @@ export const MIXED_NOTE = "This run mixes Rollcall's own scanner with other scan
 export const OWN_NAME = "Rollcall's own checks";
 export const OWN_PLACE = 'local, no URL is sent to a scanning service';
 
+// in a run with other scanners, which did judge the rule or the page
+const BY_OWN = " by Rollcall's own scanner";
+
 const NOT_CHECKED_WORDS: Record<NotCheckedReason, string> = {
   public: 'needs the public site',
   browser: 'needs a browser',
@@ -38,12 +41,28 @@ export function titleOf(rules: Rules, id: string): string {
   return rules.find((rule) => rule.id === id)!.title;
 }
 
-export function profileWords({ profiles, leftOut, mixed }: OwnReport): string {
+function profileWords({ profiles, leftOut, mixed }: OwnReport): string {
   const names = `Profiles: ${profiles === 'all' ? 'all' : profiles.join(', ')}`;
   if (leftOut === 0) return names;
   const [are, were] = leftOut === 1 ? ['is', 'was'] : ['are', 'were'];
-  return `${names}. ${count(leftOut, 'rule')} ${are} outside these profiles and ${were} not run${
-    mixed ? " by Rollcall's own scanner" : ''}.`;
+  return `${names}. ${count(leftOut, 'rule')} ${are} outside these profiles and ${were} not run${mixed ? BY_OWN : ''}.`;
+}
+
+/** The pages of the run past its limit, or null when there were none. Also for the run log. */
+export function droppedWords({ pages, dropped = 0 }: Pick<OwnReport, 'pages' | 'dropped'>): string | null {
+  if (dropped === 0) return null;
+  const [are, were] = dropped === 1 ? ['is', 'was'] : ['are', 'were'];
+  // a run that left pages out took as many as it may
+  return `${count(dropped, 'page')} ${are} past max-pages (${pages}) and ${were} not scanned`;
+}
+
+// what a report says under its heading on how much the own scanner judged
+export function extentWords(own: OwnReport): string[] {
+  const dropped = droppedWords(own);
+  return [
+    profileWords(own),
+    ...(dropped === null ? [] : [`${dropped}${own.mixed ? BY_OWN : ''}.`]),
+  ];
 }
 
 export function excludedRules({ excluded }: OwnReport, rules: Rules): Array<{ title: string; reason: string }> {

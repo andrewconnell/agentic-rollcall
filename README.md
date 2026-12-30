@@ -65,7 +65,7 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
 | `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It follows redirects. |
 
-To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each host that receives a URL, and what it is sent.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt` or a redirect names.
 
 ## Inputs
 
@@ -84,7 +84,7 @@ The CLI takes the URLs as arguments, and each other input as an option of the sa
 
 ### URL rules
 
-- At least one URL and at most 10. With `scanners: rollcall` alone, the limit of 10 does not apply, and `urls` can be empty when the [config file](#the-config-file) gives `site`.
+- At least one URL and at most 10. With `scanners: rollcall` alone, the limit is `max-pages` of the [config file](#the-config-file) instead, with a default of 200. `urls` can then be empty when the file gives `site`. URLs past `max-pages` are not scanned. The run log and the report say how many.
 - Duplicates that differ only in the fragment, a trailing slash or the case of the host count once.
 - All URLs share one host. When `rollcall` is among the `scanners`, also beside others, all URLs share one origin: the `site` of the config file, or the origin of the first URL.
 - `http` or `https` only.
@@ -153,13 +153,13 @@ Give the file to the action as `config`, or to the CLI as `--config`. A copy to 
 | --- | --- | --- |
 | `site` | The origin of the first URL in `urls` | The origin to judge, such as `https://example.com`, without a path. Required when the file has `pages` or `urls` is empty. |
 | `profiles` | `all` | A list of [kinds of site](#profiles) |
-| `dns` | The host of `site` | A list of the hosts whose DNS records are checked. No check reads DNS records yet, so the key has no effect. |
+| `dns` | The host of `site` | No check reads DNS records yet, so the key has no effect. It is a list of the hosts whose DNS records are checked. |
 | `pages.list` | empty | A list of pages, each a URL on `site` or a path |
 | `pages.sitemap.url` | none | The URL or path of a sitemap. It can be on another origin. Required in `pages.sitemap`. |
 | `pages.sitemap.include` | Every page | A list of [patterns](#patterns). A page is kept when at least one matches. |
 | `pages.sitemap.exclude` | empty | A list of patterns. A page is left out when one matches, also when `include` matches. |
 | `pages.sitemap.sample` | Every match | How many of the matching pages to take |
-| `max-pages` | `200` | The most pages that one run scans. Pages after that number are not scanned. |
+| `max-pages` | `200` | The most pages that one run scans, from `urls` too. The run takes `urls` or `pages.list` first, then the pages of the sitemap, in the order of the sitemap or of the `sample`. It does not scan the rest, and the run log and the report say how many there are. |
 | `exclude` | empty | A list of [rules to leave out](#exclude-a-rule), each with a `rule` and a `reason` |
 
 A mistake in the file stops the run before any request: the action fails the step, and the CLI exits `2`. Examples are an unknown key, profile or rule, a page that is not on `site`, and a regular expression that is not valid. `config` or `profile` without `rollcall` among the `scanners` is also an input error.
@@ -191,7 +191,7 @@ A sitemap index is followed to a depth of 2 and to 50 sitemaps. Entries on anoth
 
 ### Patterns
 
-A pattern in `include` or `exclude` is compared with the path of a URL, without the query string.
+A pattern in `include` or `exclude` is compared with the path of a URL, without the query string. The path is percent-encoded, so write a space or a non-ASCII character in its encoded form, such as `/caf%C3%A9/**`.
 
 | Pattern | Meaning |
 | --- | --- |
@@ -266,7 +266,7 @@ Each URL is fetched once for each way of asking, and all checks share the respon
 Own mode is meant to run in place of the other scanners, not beside them. A run can name both, such as `scanners: afdocs,rollcall`. The run log and the reports then say that this is not the intended use. In such a run:
 
 - `rollcall` is one more column, and a rule takes the worst verdict of all scanners.
-- `urls` is required, with at most 10 URLs on one origin.
+- `urls` is required, with at most 10 URLs on one origin. `pages` in the config file is therefore not used.
 - Profiles and exclusions apply to `rollcall` only. A rule that they leave out still counts by what the other scanners say.
 
 ## Outputs

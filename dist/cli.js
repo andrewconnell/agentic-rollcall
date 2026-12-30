@@ -35628,10 +35628,19 @@ function tallyOf(rows, { countAccepted = false } = {}) {
   return countAccepted ? { ...tally, accepted: accepted2 } : tally;
 }
 function ownPart(own3, runs2) {
-  const { run: run6, profiles, leftOut, pages: pages2, excluded, notChecked, unusedExclusions } = own3;
+  const { run: run6, profiles, leftOut, pages: pages2, dropped, excluded, notChecked, unusedExclusions } = own3;
   const mixed = runs2.some(({ scanner }) => scanner !== "rollcall");
   return {
-    block: { mixed, profiles, leftOut, pages: pages2, excluded, notChecked, unusedExclusions },
+    block: {
+      mixed,
+      profiles,
+      leftOut,
+      pages: pages2,
+      ...dropped !== void 0 && { dropped },
+      excluded,
+      notChecked,
+      unusedExclusions
+    },
     hasRow: (id) => mixed || run6.includes(id)
   };
 }
@@ -55508,9 +55517,11 @@ async function fromSitemap(source, site, fetcher, alone) {
 }
 async function selectPages(own3, fetcher) {
   const { list: list4, sitemap: sitemap2 } = own3.pages;
-  if (list4.length === 0 && sitemap2 === null) return [own3.site];
+  if (list4.length === 0 && sitemap2 === null) return { pages: [own3.site], dropped: 0 };
   const matches2 = sitemap2 === null ? [] : await fromSitemap(sitemap2, own3.site, fetcher, list4.length === 0);
-  return unique([...list4, ...matches2]).slice(0, own3.maxPages);
+  const found = unique([...list4, ...matches2]);
+  const pages2 = found.slice(0, own3.maxPages);
+  return { pages: pages2, dropped: found.length - pages2.length };
 }
 
 // src/own/select.ts
@@ -55600,7 +55611,7 @@ async function run4(checks, catalog2, version2, input, deps) {
   const { own: own3 } = input;
   if (own3 === null) throw new Error("the own scanner was run without its options");
   const fetcher = createFetcher(deps, version2);
-  const pages2 = await selectPages(own3, fetcher).catch((error) => {
+  const { pages: pages2, dropped } = await selectPages(own3, fetcher).catch((error) => {
     throw new Error(reasonOf(error), { cause: error });
   });
   const selection = selectRules(catalog2, own3, (id) => checks.has(id));
@@ -55615,7 +55626,11 @@ async function run4(checks, catalog2, version2, input, deps) {
     headline: null,
     checks: await Promise.all(chosen.map((check24) => runCheck(check24, read, context))),
     // rule ids only: the catalog says the rest, and report.json stays small
-    raw: { pages: pages2, selection: { ...selection, run: selection.run.map((rule) => rule.id) } }
+    raw: {
+      pages: pages2,
+      dropped,
+      selection: { ...selection, run: selection.run.map((rule) => rule.id) }
+    }
   };
 }
 function rollcallAdapter(checks, catalog2, version2) {
@@ -55815,6 +55830,7 @@ function count(total, noun) {
 var MIXED_NOTE = "This run mixes Rollcall's own scanner with other scanners. The own scanner is meant to be run in their place, not beside them.";
 var OWN_NAME = "Rollcall's own checks";
 var OWN_PLACE = "local, no URL is sent to a scanning service";
+var BY_OWN = " by Rollcall's own scanner";
 var NOT_CHECKED_WORDS = {
   public: "needs the public site",
   browser: "needs a browser",
@@ -55836,7 +55852,19 @@ function profileWords({ profiles, leftOut, mixed }) {
   const names = `Profiles: ${profiles === "all" ? "all" : profiles.join(", ")}`;
   if (leftOut === 0) return names;
   const [are, were] = leftOut === 1 ? ["is", "was"] : ["are", "were"];
-  return `${names}. ${count(leftOut, "rule")} ${are} outside these profiles and ${were} not run${mixed ? " by Rollcall's own scanner" : ""}.`;
+  return `${names}. ${count(leftOut, "rule")} ${are} outside these profiles and ${were} not run${mixed ? BY_OWN : ""}.`;
+}
+function droppedWords({ pages: pages2, dropped = 0 }) {
+  if (dropped === 0) return null;
+  const [are, were] = dropped === 1 ? ["is", "was"] : ["are", "were"];
+  return `${count(dropped, "page")} ${are} past max-pages (${pages2}) and ${were} not scanned`;
+}
+function extentWords(own3) {
+  const dropped = droppedWords(own3);
+  return [
+    profileWords(own3),
+    ...dropped === null ? [] : [`${dropped}${own3.mixed ? BY_OWN : ""}.`]
+  ];
 }
 function excludedRules({ excluded }, rules) {
   return excluded.map(({ rule, reason }) => ({ title: titleOf(rules, rule), reason }));
@@ -56230,7 +56258,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     ...report.own?.mixed ? [MIXED_NOTE, ""] : [],
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip} skipped${accepted2 > 0 ? ` \xB7 \u2611\uFE0F ${accepted2} accepted` : ""}`,
     "",
-    ...report.own === void 0 ? [] : [profileWords(report.own), ""],
+    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [words2, ""]),
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
@@ -56391,7 +56419,7 @@ function summary(report, open) {
     `<p class="target">Rollcall for Agent Readiness: ${anchor(target2.primary, target2.primary)}</p>`,
     `<h1>${what}${jobs}</h1>`,
     ...own3?.mixed ? [`<p class="intro">${text5(MIXED_NOTE)}</p>`] : [],
-    ...own3 === void 0 ? [] : [`<p class="intro">${text5(profileWords(own3))}</p>`],
+    ...own3 === void 0 ? [] : extentWords(own3).map((words2) => `<p class="intro">${text5(words2)}</p>`),
     '<div class="card tally">',
     // the list below says the same
     ...parts.length === 0 ? [] : [`<div class="bar" aria-hidden="true">${parts.join("")}</div>`],
@@ -57395,8 +57423,13 @@ async function scan(adapter, input, env) {
 function ownRun(own3, runs2, catalog2) {
   const found = runs2.find(({ scanner }) => scanner === "rollcall");
   if (found?.available) {
-    const { pages: pages2, selection: selection2 } = found.raw;
-    return { ...selection2, profiles: own3.profiles, pages: pages2.length };
+    const { pages: pages2, dropped, selection: selection2 } = found.raw;
+    return {
+      ...selection2,
+      profiles: own3.profiles,
+      pages: pages2.length,
+      ...dropped > 0 && { dropped }
+    };
   }
   const selection = selectRules(catalog2, own3, (id) => CHECKS.has(id));
   return { ...selection, run: selection.run.map(({ id }) => id), profiles: own3.profiles, pages: 0 };
@@ -57453,6 +57486,8 @@ async function run5(options, env) {
     now: env.now,
     ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
+  const dropped = consolidated.own === void 0 ? null : droppedWords(consolidated.own);
+  if (dropped !== null) env.deps.log(`rollcall: ${dropped}`);
   const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs2));
   if (options.acceptList !== null) logAccepted(report, env.deps.log);
   const detail4 = Object.fromEntries(runs2.flatMap((found) => found.available ? [[

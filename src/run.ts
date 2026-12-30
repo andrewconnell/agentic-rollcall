@@ -18,7 +18,7 @@ import { renderBadge } from './render/badge.ts';
 import { renderHtml } from './render/html.ts';
 import { renderJson } from './render/json.ts';
 import { link } from './render/markdown.ts';
-import { MIXED_NOTE } from './render/own.ts';
+import { droppedWords, MIXED_NOTE } from './render/own.ts';
 import {
   renderBrief, renderFailingPages, renderScorecard, renderSummary, type ScorecardOptions,
 } from './render/scorecard.ts';
@@ -141,8 +141,10 @@ async function scan(adapter: Adapter, input: ScanInput, env: RunEnv): Promise<Sc
 function ownRun(own: OwnOptions, runs: ScannerRun[], catalog: Catalog): OwnRun {
   const found = runs.find(({ scanner }) => scanner === 'rollcall');
   if (found?.available) {
-    const { pages, selection } = found.raw as RollcallRaw;
-    return { ...selection, profiles: own.profiles, pages: pages.length };
+    const { pages, dropped, selection } = found.raw as RollcallRaw;
+    return {
+      ...selection, profiles: own.profiles, pages: pages.length, ...(dropped > 0 && { dropped }),
+    };
   }
   const selection = selectRules(catalog, own, (id) => CHECKS.has(id));
   return { ...selection, run: selection.run.map(({ id }) => id), profiles: own.profiles, pages: 0 };
@@ -214,6 +216,8 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
     catalog: env.catalog, runs, urls, tool: env.tool, now: env.now,
     ...(own !== null && { own: ownRun(own, runs, env.catalog) }),
   });
+  const dropped = consolidated.own === undefined ? null : droppedWords(consolidated.own);
+  if (dropped !== null) env.deps.log(`rollcall: ${dropped}`);
   const report = options.acceptList === null
     ? consolidated
     : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs));

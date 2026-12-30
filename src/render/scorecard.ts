@@ -10,8 +10,8 @@ import type {
 import { detailMarkdown } from './detail.ts';
 import { cell, inline, link, shorten, webUrl } from './markdown.ts';
 import {
-  columnsOf, excludedRules, failedChecks, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
-  profileWords, seeAlso, titleOf, uncheckedWords, unusedExclusionNotes,
+  columnsOf, excludedRules, extentWords, failedChecks, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
+  seeAlso, titleOf, uncheckedWords, unusedExclusionNotes,
 } from './own.ts';
 import { count, SCANNERS } from './words.ts';
 
@@ -468,7 +468,7 @@ export function renderBrief(report: Report, { catalog, fullReport }: BriefOption
     ...(report.own?.mixed ? [MIXED_NOTE, ''] : []),
     `🔴 ${fail} fail · 🟡 ${warn} warn · 🟢 ${pass} pass · ⚪ ${skip} skipped${accepted > 0 ? ` · ☑️ ${accepted} accepted` : ''}`,
     '',
-    ...(report.own === undefined ? [] : [profileWords(report.own), '']),
+    ...(report.own === undefined ? [] : extentWords(report.own).flatMap((words) => [words, ''])),
     fullReport,
     '',
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),

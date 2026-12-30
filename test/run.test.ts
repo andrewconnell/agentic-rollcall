@@ -214,6 +214,7 @@ describe('run: the own scanner', () => {
     expect(report.scanners).toMatchObject([{ scanner: 'rollcall', available: true, scopeCount: 1 }]);
     expect(report.own).toMatchObject({ mixed: false, profiles: 'all', pages: 1, excluded: [] });
     expect(report.own).not.toHaveProperty('run');
+    expect(report.own).not.toHaveProperty('dropped');
     expect(report.own!.notChecked.length).toBeGreaterThan(0);
     expect(report.rows.map((row) => row.ruleId)).toContain('robots-txt');
     expect(report.rows.find((row) => row.ruleId === 'robots-txt')!.verdict).toBe('pass');
@@ -267,6 +268,19 @@ describe('run: the own scanner', () => {
     expect(started).toEqual([30 * 60_000]);
     expect(report.scanners[0]!.reason).toBe('no result within the 30 minute limit');
     expect(report.own).toMatchObject({ pages: 0 });
+  });
+
+  it('says how many pages are past max-pages, in the log and in what a person reads', async () => {
+    const list = [SITE, `${SITE}b`, `${SITE}c`];
+    const { report, lines, brief, summary, scorecard, written, files } = await scanning(
+      { own: { ...own, maxPages: 1, pages: { list, sitemap: null } } },
+    );
+
+    const words = '2 pages are past max-pages (1) and were not scanned';
+    expect(report.own).toMatchObject({ pages: 1, dropped: 2 });
+    expect(report.raw.rollcall).toMatchObject({ pages: [SITE], dropped: 2 });
+    expect(lines).toEqual([CHECKING, `rollcall: ${words}`]);
+    for (const text of [brief, summary, scorecard, written.get(files.html)]) expect(text).toContain(words);
   });
 
   it('exits 1 on a failing rule with fail-on fail', async () => {

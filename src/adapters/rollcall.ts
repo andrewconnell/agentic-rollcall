@@ -12,6 +12,7 @@ import { isProblem, RANK } from './shared.ts';
 // what a run keeps as `raw`
 export interface RollcallRaw {
   pages: string[];                                         // the URLs chosen
+  dropped: number;                                         // pages past max-pages, not scanned
   selection: Omit<Selection, 'run'> & { run: string[] };   // rule ids
 }
 
@@ -78,7 +79,7 @@ async function run(
   const { own } = input;
   if (own === null) throw new Error('the own scanner was run without its options');
   const fetcher = createFetcher(deps, version);
-  const pages = await selectPages(own, fetcher).catch((error: unknown) => {
+  const { pages, dropped } = await selectPages(own, fetcher).catch((error: unknown) => {
     throw new Error(reasonOf(error), { cause: error });
   });
   const selection = selectRules(catalog, own, (id) => checks.has(id));
@@ -95,7 +96,9 @@ async function run(
     headline: null,
     checks: await Promise.all(chosen.map((check) => runCheck(check, read, context))),
     // rule ids only: the catalog says the rest, and report.json stays small
-    raw: { pages, selection: { ...selection, run: selection.run.map((rule) => rule.id) } } satisfies RollcallRaw,
+    raw: {
+      pages, dropped, selection: { ...selection, run: selection.run.map((rule) => rule.id) },
+    } satisfies RollcallRaw,
   };
 }
 

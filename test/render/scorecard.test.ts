@@ -968,6 +968,23 @@ describe('the own scanner', () => {
     expect(withOwn({ leftOut: 1 })).toContain('. 1 rule is outside these profiles and was not run.\n');
   });
 
+  it('says how many pages are past max-pages, also in the brief and in a shortened summary', () => {
+    const cut = { ...ownReport, own: { ...ownReport.own!, pages: 4, dropped: 3 } };
+    const line = '3 pages are past max-pages (4) and were not scanned.';
+    const detail: Detail = {
+      rollcall: [{ kind: 'table', heading: 'T', columns: ['Text'], rows: Array<string[]>(1100).fill(['x'.repeat(MESSAGE_CAP)]) }],
+    };
+    const summary = renderSummary(cut, { ...using, detail, path: 'out/scorecard.md' });
+    expect(summary).toContain('This scorecard is shortened');
+    for (const text of [renderBrief(cut, using), renderScorecard(cut, using), summary]) {
+      expect(text.split('\n')).toContain(line);
+    }
+    expect(withOwn({ pages: 4, dropped: 1 })).toContain('\n1 page is past max-pages (4) and was not scanned.\n');
+    expect(withOwn({ pages: 4, dropped: 3, mixed: true }))
+      .toContain("\n3 pages are past max-pages (4) and were not scanned by Rollcall's own scanner.\n");
+    expect(scorecard()).not.toContain('max-pages');
+  });
+
   it('lists the excluded rules with their reasons, and the exclusions not needed', () => {
     expect(titles(scorecard())).toContain('Excluded (1)');
     expect(section(scorecard(), 'Excluded')).toEqual([

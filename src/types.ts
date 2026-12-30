@@ -126,6 +126,7 @@ export interface OwnReport {
   profiles: Profile[] | 'all';
   leftOut: number;         // rules outside the profiles
   pages: number;
+  dropped?: number;        // pages past max-pages, not scanned; none without it
   excluded: Exclusion[];
   notChecked: Array<{ rule: string; why: NotCheckedReason }>;
   unusedExclusions: string[];   // excluded, but outside the profiles

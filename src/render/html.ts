@@ -12,8 +12,8 @@ import type {
 import { STYLE } from './html-style.ts';
 import { shorten, webUrl } from './markdown.ts';
 import {
-  columnsOf, excludedRules, failedChecks, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
-  profileWords, seeAlso, uncheckedWords, unusedExclusionNotes,
+  columnsOf, excludedRules, extentWords, failedChecks, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
+  seeAlso, uncheckedWords, unusedExclusionNotes,
 } from './own.ts';
 import {
   badPages, brokenPins, cellsOf, DOTS, earlierWords, firstUrlMissing, headingWords, legend,
@@ -140,7 +140,7 @@ function summary(report: Report, open: OpenJob[]): string {
     `<p class="target">Rollcall for Agent Readiness: ${anchor(target.primary, target.primary)}</p>`,
     `<h1>${what}${jobs}</h1>`,
     ...(own?.mixed ? [`<p class="intro">${text(MIXED_NOTE)}</p>`] : []),
-    ...(own === undefined ? [] : [`<p class="intro">${text(profileWords(own))}</p>`]),
+    ...(own === undefined ? [] : extentWords(own).map((words) => `<p class="intro">${text(words)}</p>`)),
     '<div class="card tally">',
     // the list below says the same
     ...(parts.length === 0 ? [] : [`<div class="bar" aria-hidden="true">${parts.join('')}</div>`]),

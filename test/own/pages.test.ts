@@ -31,24 +31,25 @@ function options(
   };
 }
 
+const chosen = async (...args: Parameters<typeof selectPages>): Promise<string[]> => (await selectPages(...args)).pages;
 const fromMap = (xml: string, sitemap: Partial<SitemapSource> = {}): Promise<string[]> =>
-  selectPages(options([], sitemap), stub({ [MAP]: xml }));
+  chosen(options([], sitemap), stub({ [MAP]: xml }));
 
 describe('selectPages', () => {
   it('gives the site when there is no list and no sitemap', async () => {
     const fetcher = stub({});
-    expect(await selectPages(options([]), fetcher)).toEqual([SITE]);
+    expect(await chosen(options([]), fetcher)).toEqual([SITE]);
     expect(fetcher.asked).toEqual([]);
   });
 
   it('gives the list without repeats, in its order', async () => {
     const list = on('/b', '/a/', '/b#top', '/a');
-    expect(await selectPages(options(list), stub({}))).toEqual(on('/b', '/a/'));
+    expect(await chosen(options(list), stub({}))).toEqual(on('/b', '/a/'));
   });
 
   it('gives the list, then what the sitemap adds', async () => {
     const fetcher = stub({ [MAP]: urlset(...on('/c', '/a/', '/d', '/d')) });
-    expect(await selectPages(options(on('/a'), {}), fetcher)).toEqual(on('/a', '/c', '/d'));
+    expect(await chosen(options(on('/a'), {}), fetcher)).toEqual(on('/a', '/c', '/d'));
   });
 
   it('refuses a sitemap that was cut off', async () => {
@@ -56,10 +57,12 @@ describe('selectPages', () => {
     await expect(selectPages(options([], {}), { get })).rejects.toThrow(`the sitemap ${MAP} is larger than 5 MB`);
   });
 
-  it('cuts the pages to maxPages', async () => {
-    const fetcher = stub({ [MAP]: urlset(...on('/c', '/d')) });
-    expect(await selectPages(options(on('/a', '/b'), {}, 3), fetcher)).toEqual(on('/a', '/b', '/c'));
-    expect(await selectPages(options(on('/a', '/b'), null, 1), stub({}))).toEqual(on('/a'));
+  it('cuts the pages to maxPages, and counts those it leaves out', async () => {
+    const fetcher = stub({ [MAP]: urlset(...on('/c', '/d', '/e')) });
+    expect(await selectPages(options(on('/a', '/b'), {}, 3), fetcher)).toEqual({ pages: on('/a', '/b', '/c'), dropped: 2 });
+    // a repeat is not a page that was left out
+    expect(await selectPages(options(on('/a', '/b', '/a'), null, 1), stub({}))).toEqual({ pages: on('/a'), dropped: 1 });
+    expect(await selectPages(options(on('/a', '/b'), null, 2), stub({}))).toEqual({ pages: on('/a', '/b'), dropped: 0 });
   });
 
   it('decodes the XML of a location', async () => {
@@ -124,7 +127,7 @@ describe('selectPages', () => {
 
     it('samples what the filters keep, and not the list', async () => {
       const fetcher = stub({ [MAP]: urlset(...on(...paths)) });
-      expect(await selectPages(options(on('/x', '/y'), { include: ['/docs/*'], sample: 1 }), fetcher))
+      expect(await chosen(options(on('/x', '/y'), { include: ['/docs/*'], sample: 1 }), fetcher))
         .toEqual(on('/x', '/y', '/docs/a'));
     });
   });
@@ -138,7 +141,7 @@ describe('selectPages', () => {
         [one]: urlset(...on('/1')),
         [two]: urlset(...on('/2'), 'https://cdn.test/no'),
       });
-      expect(await selectPages(options([], {}), fetcher)).toEqual(on('/1', '/2'));
+      expect(await chosen(options([], {}), fetcher)).toEqual(on('/1', '/2'));
       expect(fetcher.asked).toEqual([MAP, one, two]);
     });
 
@@ -159,7 +162,7 @@ describe('selectPages', () => {
         'https://a.test/1.xml': index('https://a.test/2.xml'),
         'https://a.test/2.xml': urlset(...on('/deep')),
       });
-      expect(await selectPages(options([], {}), fetcher)).toEqual(on('/deep'));
+      expect(await chosen(options([], {}), fetcher)).toEqual(on('/deep'));
     });
 
     it('may hold a sitemap with no pages', async () => {
@@ -168,7 +171,7 @@ describe('selectPages', () => {
         'https://a.test/1.xml': urlset(),
         'https://a.test/2.xml': urlset(...on('/a')),
       });
-      expect(await selectPages(options([], {}), fetcher)).toEqual(on('/a'));
+      expect(await chosen(options([], {}), fetcher)).toEqual(on('/a'));
     });
   });
 
@@ -181,7 +184,7 @@ describe('selectPages', () => {
     });
 
     it('reads 50 of them', async () => {
-      expect(await selectPages(options([], {}), stub(bodies(50)))).toHaveLength(50);
+      expect(await chosen(options([], {}), stub(bodies(50)))).toHaveLength(50);
     });
 
     it('refuses a 51st, counted over every index', async () => {
@@ -205,7 +208,7 @@ describe('selectPages', () => {
         `no page of the sitemap ${MAP} matches the filters`],
     ])('%s: throws without a list, and keeps to the list with one', async (_name, xml, filters, message) => {
       await expect(fromMap(xml, filters)).rejects.toThrow(new Error(message));
-      expect(await selectPages(options(on('/a'), filters), stub({ [MAP]: xml }))).toEqual(on('/a'));
+      expect(await chosen(options(on('/a'), filters), stub({ [MAP]: xml }))).toEqual(on('/a'));
     });
   });
 

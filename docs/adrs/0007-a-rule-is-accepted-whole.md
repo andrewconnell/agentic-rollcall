@@ -36,6 +36,7 @@ approval_date: 2026-12-29
 | --- | --- |
 | Chosen Solution | A YAML file of rules, each with a reason and an optional pin |
 | Rationale | A file is reviewed in a PR, holds prose well and mirrors `afdocs-config` |
+| Amended 2026-12-30 | Own mode also gives verdicts ([ADR 0011](0011-rollcall-has-an-own-scanner.md)). A pin may name `rollcall` for any rule. |
 | Key Assumptions | A rule is small enough to accept or not as one thing |
 
 - A rule is accepted whole: not one page, one scanner or one crawler.

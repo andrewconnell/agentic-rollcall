@@ -452,6 +452,12 @@ describe('renderHtml: the own scanner', () => {
     expect(html).not.toContain(NOTE);
   });
 
+  it('says how many pages are past max-pages', () => {
+    expect(section(withOwn({ pages: 4, dropped: 3 }), 'summary'))
+      .toContain('<p class="intro">3 pages are past max-pages (4) and were not scanned.</p>');
+    expect(html).not.toContain('max-pages');
+  });
+
   it('folds the excluded rules and those not checked, by reason', () => {
     const [, excluded, notChecked] = section(html, 'not-run').split('<details').map((part) => words(`<${part}`));
     expect(excluded).toContain(`1 rule Rule Reason ${title('sitemap')} The build adds the sitemap when it deploys.`);
