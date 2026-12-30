@@ -35572,7 +35572,8 @@ function ruleRow(catalog2, rule, runs, primary) {
     const checks = run5.checks.filter(
       (check24) => ruleFor(catalog2, run5.scanner, check24.checkId) === rule
     );
-    if (checks.length > 0) cells[run5.scanner] = toCell(checks, rule.scope === "site");
+    const scope = run5.scanner === "rollcall" ? rule.judges : rule.scope;
+    if (checks.length > 0) cells[run5.scanner] = toCell(checks, scope === "site");
   }
   const found = Object.values(cells);
   return {
@@ -35625,7 +35626,15 @@ function tallyOf(rows, { countAccepted = false } = {}) {
   tally.applicable = tally.pass + tally.warn + tally.fail;
   return countAccepted ? { ...tally, accepted: accepted2 } : tally;
 }
-function consolidate({ catalog: catalog2, runs, urls, tool, now }) {
+function ownPart(own3, runs) {
+  const { run: run5, profiles, leftOut, pages: pages2, excluded, notChecked, unusedExclusions } = own3;
+  const mixed = runs.some(({ scanner }) => scanner !== "rollcall");
+  return {
+    block: { mixed, profiles, leftOut, pages: pages2, excluded, notChecked, unusedExclusions },
+    hasRow: (id) => mixed || run5.includes(id)
+  };
+}
+function consolidate({ catalog: catalog2, runs, urls, tool, now, own: own3 }) {
   const [primary] = urls;
   if (primary === void 0) throw new Error("consolidate needs at least one URL");
   const seen = /* @__PURE__ */ new Set();
@@ -35635,7 +35644,8 @@ function consolidate({ catalog: catalog2, runs, urls, tool, now }) {
   }
   const available = availableRuns(runs);
   const order = (rule) => catalog2.categories.indexOf(rule.category);
-  const rows = catalog2.rules.toSorted((a, b) => order(a) - order(b)).map((rule) => ruleRow(catalog2, rule, available, primary));
+  const part = own3 === void 0 ? null : ownPart(own3, runs);
+  const rows = catalog2.rules.filter(({ id }) => part === null || part.hasRow(id)).toSorted((a, b) => order(a) - order(b)).map((rule) => ruleRow(catalog2, rule, available, primary));
   return {
     schemaVersion: 1,
     tool,
@@ -35660,7 +35670,8 @@ function consolidate({ catalog: catalog2, runs, urls, tool, now }) {
     tally: tallyOf(rows),
     rows,
     unmapped: unmappedChecks(catalog2, available).map(({ scanner, checkId, results }) => unmappedRow(scanner, checkId, results)),
-    raw: Object.fromEntries(available.map((run5) => [run5.scanner, run5.raw]))
+    raw: Object.fromEntries(available.map((run5) => [run5.scanner, run5.raw])),
+    ...part !== null && { own: part.block }
   };
 }
 
@@ -35706,12 +35717,12 @@ function parsePin(value, rule, where) {
   const pins = Object.entries(value);
   if (pins.length === 0) throw new Error(`${where}: 'pin' must name at least one scanner`);
   return Object.fromEntries(pins.map(([scanner, pinned]) => {
-    if (!DEFAULT_SCANNERS.includes(scanner)) {
+    if (!SCANNER_IDS.includes(scanner)) {
       throw new Error(
-        `${where}: unknown scanner${quoted(scanner)} under 'pin', use ${DEFAULT_SCANNERS.join(", ")}`
+        `${where}: unknown scanner${quoted(scanner)} under 'pin', use ${SCANNER_IDS.join(", ")}`
       );
     }
-    if (!rule.checks[scanner]?.length) {
+    if (scanner !== "rollcall" && !rule.checks[scanner]?.length) {
       throw new Error(
         `${where}: no check of '${scanner}' is mapped to rule '${rule.id}', so this pin cannot match`
       );
@@ -35780,8 +35791,7 @@ function applyAcceptList(report, entries, messages) {
   const accepted2 = /* @__PURE__ */ new Map();
   for (const { rule, reason, pin } of entries) {
     const row = report.rows.find(({ ruleId }) => ruleId === rule);
-    if (row === void 0) continue;
-    if (row.verdict === "pass" || row.verdict === "skip") {
+    if (row === void 0 || row.verdict === "pass" || row.verdict === "skip") {
       unused.push(rule);
       continue;
     }
@@ -55374,8 +55384,61 @@ var SEVERITY_WORDS = {
   low: "\u26AA Low"
 };
 var LEGEND = (counts) => `Each dot is the scanner's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. ${counts} means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. \u2020 means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.`;
+var OWN_LEGEND = (counts) => `Each dot is Rollcall's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the check could not run). ${counts} means that n of the m pages scanned fail.`;
+var MIXED_LEGEND = "An empty cell of Rollcall can also mean that its own scanner did not run the rule: it is excluded, outside the profiles or not checked.";
 var ACCEPTED_LEGEND = "\u2611\uFE0F accepted by the site owner (not counted).";
+var MIXED_NOTE = "This run mixes Rollcall's own scanner with other scanners. The own scanner is meant to be run in their place, not beside them.";
+var OWN_NAME = "Rollcall's own checks";
+var OWN_PLACE = "local, no URL is sent to a scanning service";
+var NOT_CHECKED_WORDS = {
+  public: "needs the public site",
+  browser: "needs a browser",
+  hosted: "needs a hosted service",
+  "no-check": "not checked yet"
+};
+var NOT_CHECKED_REASONS = Object.keys(NOT_CHECKED_WORDS);
 var SUMMARY_CAP_BYTES = 1e6;
+function columnsOf({ own: own3 }) {
+  if (own3 === void 0) return DEFAULT_SCANNERS;
+  return own3.mixed ? SCANNER_IDS : ["rollcall"];
+}
+function ownMode({ own: own3 }) {
+  return own3 !== void 0 && !own3.mixed;
+}
+function titleOf(rules, id) {
+  return rules.find((rule) => rule.id === id).title;
+}
+function profileWords({ profiles, leftOut, mixed }) {
+  const names = `Profiles: ${profiles === "all" ? "all" : profiles.join(", ")}`;
+  if (leftOut === 0) return names;
+  const [are, were] = leftOut === 1 ? ["is", "was"] : ["are", "were"];
+  return `${names}. ${count(leftOut, "rule")} ${are} outside these profiles and ${were} not run${mixed ? " by Rollcall's own scanner" : ""}.`;
+}
+function excludedRules({ excluded }, rules) {
+  return excluded.map(({ rule, reason }) => ({ title: titleOf(rules, rule), reason }));
+}
+function unusedExclusionNotes({ unusedExclusions }) {
+  return unusedExclusions.map((rule) => `'${rule}' is excluded, but the profiles already leave it out`);
+}
+function notCheckedRules({ notChecked }, rules) {
+  return NOT_CHECKED_REASONS.flatMap((reason) => {
+    const titles = notChecked.filter(({ why }) => why === reason).map(({ rule }) => titleOf(rules, rule));
+    return titles.length === 0 ? [] : [{ why: NOT_CHECKED_WORDS[reason], titles }];
+  });
+}
+function seeAlso(report, { ruleId }, rules) {
+  if (!ownMode(report)) return null;
+  const { checks } = rules.find(({ id }) => id === ruleId);
+  const named = DEFAULT_SCANNERS.flatMap((id) => {
+    const ids = checks[id] ?? [];
+    return ids.length === 0 ? [] : [`${SCANNERS[id].name} (${ids.join(", ")})`];
+  });
+  return named.length === 0 ? null : `See also: ${named.join(", ")}`;
+}
+function uncheckedWords({ pages: pages2 }, id) {
+  const unchecked = id === "rollcall" ? pages2.filter(({ status }) => status === "error").length : 0;
+  return unchecked === 0 ? "" : `${count(unchecked, "page")} could not be checked`;
+}
 function cellsOf(row) {
   return SCANNER_IDS.flatMap((id) => {
     const found = row.cells[id];
@@ -55412,11 +55475,15 @@ function earlierWords({ earlierScan }) {
   return { lead: "Not a new scan:", rest: `the result is from ${at === null ? "an unknown time" : minute(at)}.` };
 }
 function scannerLine(report, scanner) {
+  const own3 = scanner.scanner === "rollcall";
   const { name, site } = SCANNERS[scanner.scanner];
+  if (own3 && scanner.available) {
+    return `- ${link2(OWN_NAME, site)}: ${scopeWords(report, scanner)}; ${OWN_PLACE}`;
+  }
   const score = firstUrlMissing(report, scanner) ? "no score; the first URL did not answer" : headlineWords(scanner.headline);
   const found = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten3(scanner.reason))}`;
   const earlier2 = earlierWords(scanner);
-  return `- ${link2(name, site)}: ${found}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
+  return `- ${link2(own3 ? OWN_NAME : name, site)}: ${found}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
 }
 function block(heading, lines) {
   return lines.length === 0 ? [] : [heading, "", ...lines, ""];
@@ -55497,10 +55564,12 @@ function problemItem(report, row, verdict2, rules) {
   const { word, pages: pages2 } = PROBLEMS[verdict2];
   const cells = cellsOf(row).filter(([, found]) => found.status === verdict2);
   const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
+  const also = seeAlso(report, row, rules);
   return [
     `- ${DOTS[verdict2]} **${word}: ${inline(row.title)}**${severityWords(row)}`,
     ...goal === void 0 ? [] : [`  - Goal: ${inline(goal)}`],
     ...cells.map(([id, found]) => messageLine(`${id}${pages2(found)}`, found)),
+    ...also === null ? [] : [`  - ${inline(also)}`],
     ...pinLines(report, row),
     ...linkLines(row, cells)
   ];
@@ -55536,24 +55605,43 @@ function acceptedScanners(row) {
     ...linkLines(row, cells)
   ];
 }
-function unusedEntries({ rows, acceptList }) {
+function unusedEntries({ rows, acceptList }, rules) {
   return (acceptList?.unused ?? []).map((id) => {
-    const { title, verdict: verdict2 } = rows.find(({ ruleId }) => ruleId === id);
+    const row = rows.find(({ ruleId }) => ruleId === id);
     return {
-      title,
-      note: verdict2 === "pass" ? "passes now. If it keeps passing, remove it from the accept file." : "was not judged this run, so its entry was not used."
+      title: row?.title ?? titleOf(rules, id),
+      note: row?.verdict === "pass" ? "passes now. If it keeps passing, remove it from the accept file." : "was not judged this run, so its entry was not used."
     };
   });
 }
-function acceptedLines(report, { short }) {
+function acceptedLines(report, rules, { short }) {
   const entries = bySeverity(report.rows.filter((row) => row.accepted !== void 0)).flatMap((row) => [
     `- \u2611\uFE0F **${inline(row.title)}**${severityWords(row)}`,
     `  - Reason: ${quoted2(row.accepted.reason)}`,
     ...short ? [] : acceptedScanners(row)
   ]);
-  const unused = unusedEntries(report).map(({ title, note }) => `- ${inline(title)} ${note}`);
+  return withUnused(entries, unusedEntries(report, rules).map(({ title, note }) => `${inline(title)} ${note}`));
+}
+function withUnused(entries, unused) {
   if (unused.length === 0) return entries;
-  return [...entries, ...entries.length === 0 ? [] : [""], "Not needed this run:", ...unused];
+  return [
+    ...entries,
+    ...entries.length === 0 ? [] : [""],
+    "Not needed this run:",
+    ...unused.map((note) => `- ${note}`)
+  ];
+}
+function notRun({ own: own3 }, rules) {
+  if (own3 === void 0) return [];
+  const excluded = excludedRules(own3, rules).map(({ title, reason }) => `- **${inline(title)}**: ${quoted2(reason)}`);
+  const groups = notCheckedRules(own3, rules).flatMap(({ why, titles }) => [
+    `- ${why} (${titles.length})`,
+    ...titles.map((title) => `  - ${inline(title)}`)
+  ]);
+  return [
+    ...collapsed2("Excluded", own3.excluded.length, withUnused(excluded, unusedExclusionNotes(own3).map(inline))),
+    ...collapsed2("Not checked", own3.notChecked.length, groups)
+  ];
 }
 function disagreements(all2) {
   const rows = all2.filter((row) => row.flag === "disagreement");
@@ -55566,21 +55654,25 @@ function disagreements(all2) {
 function marked(row, found) {
   return found.mixed || row.flag === "scope-difference" && found.status === "fail";
 }
-function statusCell(row, found) {
+function statusCell(row, id) {
+  const found = row.cells[id];
   if (found === void 0) return "";
-  return `${DOTS[found.status]}${pageCount(found)}${marked(row, found) ? " \u2020" : ""}`;
+  const unchecked = uncheckedWords(found, id);
+  return `${DOTS[found.status]}${pageCount(found)}${marked(row, found) ? " \u2020" : ""}${unchecked === "" ? "" : ` \xB7 ${unchecked}`}`;
 }
-function table(rows) {
+function table(report, rows) {
   if (rows.length === 0) return [];
+  const columns = columnsOf(report);
+  const heads = ownMode(report) ? ["Result"] : columns;
   const lines = rows.map((row, index2) => {
     const category2 = row.category === rows[index2 - 1]?.category ? "" : cell(row.category);
-    const statuses = DEFAULT_SCANNERS.map((id) => statusCell(row, row.cells[id]));
+    const statuses = columns.map((id) => statusCell(row, id));
     const title = `${cell(row.title)}${row.accepted === void 0 ? "" : " \u2611\uFE0F"}`;
     return `| ${[category2, title, ...statuses].join(" | ")} |`;
   });
   return [
-    `| Category | Rule | ${DEFAULT_SCANNERS.join(" | ")} |`,
-    `| --- | --- |${" --- |".repeat(DEFAULT_SCANNERS.length)}`,
+    `| Category | Rule | ${heads.join(" | ")} |`,
+    `| --- | --- |${" --- |".repeat(heads.length)}`,
     ...lines
   ];
 }
@@ -55588,8 +55680,9 @@ function badPages(row) {
   const pages2 = /* @__PURE__ */ new Map();
   for (const [id, found] of cellsOf(row)) {
     for (const { url, status } of found.pages) {
-      if (status !== "fail" && status !== "warn") continue;
       const key = pageKey(url);
+      if (status === "pass" || status === "skip") continue;
+      if (status === "error" && (id !== "rollcall" || pages2.has(key))) continue;
       const page = pages2.get(key) ?? { url, status, scanners: [] };
       pages2.set(key, page);
       if (RANK[status] > RANK[page.status]) page.status = status;
@@ -55602,7 +55695,7 @@ function pageLists(report, heading, cap) {
   return [...report.rows, ...report.unmapped].flatMap((row) => {
     const pages2 = badPages(row);
     const items = pages2.slice(0, cap).map(
-      ({ url, status, scanners }) => `- ${DOTS[status]} ${link2(url, url)} (${scanners.join(", ")})`
+      ({ url, status, scanners }) => `- ${DOTS[status]} ${link2(url, url)} (${scanners.join(", ")}${status === "error" ? ", could not be checked" : ""})`
     );
     if (pages2.length > cap) items.push(`- and ${pages2.length - cap} more`);
     return block(`${heading} ${inline(row.title)}`, items);
@@ -55620,9 +55713,13 @@ function details(report, detail4) {
     return collapsed2(`${id} detail`, null, body === "" ? [] : [body]);
   });
 }
-function legend(rows, counts) {
-  const accepted2 = rows.some((row) => row.accepted !== void 0);
-  return `${LEGEND(counts)}${accepted2 ? ` ${ACCEPTED_LEGEND}` : ""}`;
+function legend(report, counts) {
+  const accepted2 = report.rows.some((row) => row.accepted !== void 0);
+  return [
+    ownMode(report) ? OWN_LEGEND(counts) : LEGEND(counts),
+    ...report.own?.mixed ? [MIXED_LEGEND] : [],
+    ...accepted2 ? [ACCEPTED_LEGEND] : []
+  ].join(" ");
 }
 function headingWords({ tally: { fail, applicable, accepted: accepted2 = 0 } }, open) {
   if (fail > 0) {
@@ -55647,8 +55744,10 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
   const lines = [
     `## ${what} on ${inline(report.target.primary)}${jobs}`,
     "",
+    ...report.own?.mixed ? [MIXED_NOTE, ""] : [],
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip} skipped${accepted2 > 0 ? ` \xB7 \u2611\uFE0F ${accepted2} accepted` : ""}`,
     "",
+    ...report.own === void 0 ? [] : [profileWords(report.own), ""],
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
@@ -55661,9 +55760,9 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
 function renderScorecard(report, options) {
   const { rows, unmapped: unmapped2 } = report;
   const { detail: detail4, failingPagesCap, catalog: catalog2 } = options;
-  const pages2 = new Set(
-    [...rows, ...unmapped2].flatMap((row) => badPages(row).map(({ url }) => pageKey(url)))
-  );
+  const bad = [...rows, ...unmapped2].flatMap(badPages);
+  const pages2 = new Set(bad.map(({ url }) => pageKey(url)));
+  const pagesTitle = bad.some(({ status }) => status === "error") ? "Pages to fix, or that could not be checked" : "Pages to fix";
   const lines = [
     renderBrief(report, options),
     ...failures(report, jobsOf(report, catalog2.jobs), catalog2.rules),
@@ -55671,12 +55770,13 @@ function renderScorecard(report, options) {
     ...collapsed2(
       "Accepted",
       rows.filter((row) => row.accepted !== void 0).length,
-      acceptedLines(report, { short: false })
+      acceptedLines(report, catalog2.rules, { short: false })
     ),
     ...disagreements(rows),
-    ...collapsed2("All rules", rows.length, rows.length === 0 ? [] : [legend(rows, "(n/m pages)"), "", ...table(rows)]),
-    ...collapsed2("Unmapped checks", unmapped2.length, table(unmapped2)),
-    ...collapsed2("Pages to fix", pages2.size, pageLists(report, "####", failingPagesCap)),
+    ...notRun(report, catalog2.rules),
+    ...collapsed2("All rules", rows.length, rows.length === 0 ? [] : [legend(report, "(n/m pages)"), "", ...table(report, rows)]),
+    ...collapsed2("Unmapped checks", unmapped2.length, table(report, unmapped2)),
+    ...collapsed2(pagesTitle, pages2.size, pageLists(report, "####", failingPagesCap)),
     ...details(report, detail4)
   ];
   return `${lines.join("\n").trimEnd()}
@@ -55687,7 +55787,7 @@ function renderSummary(report, options) {
   if (Buffer.byteLength(scorecard) <= SUMMARY_CAP_BYTES) return scorecard;
   return [
     renderBrief(report, options),
-    ...block("### Accepted", acceptedLines(report, { short: true })),
+    ...block("### Accepted", acceptedLines(report, options.catalog.rules, { short: true })),
     `This scorecard is shortened, because the full one is too long for a job summary. The full scorecard is in the output file ${inline(options.path)}.
 `
   ].join("\n");
@@ -55764,9 +55864,12 @@ ${parts.join("\n")}
 function scannerCard(report, scanner) {
   const { name, site } = SCANNERS[scanner.scanner];
   const { headline: headline4 } = scanner;
-  const lines = [`<h2>${anchor(name, site)}</h2>`];
+  const own3 = scanner.scanner === "rollcall";
+  const lines = [`<h2>${anchor(own3 ? OWN_NAME : name, site)}</h2>`];
   if (!scanner.available) {
     lines.push(`<p>Unavailable: ${text5(scanner.reason)}</p>`);
+  } else if (own3) {
+    lines.push(`<p class="figure">${scopeWords(report, scanner)}</p>`, `<p>Where: ${OWN_PLACE}</p>`);
   } else {
     if (firstUrlMissing(report, scanner)) {
       lines.push('<p class="figure">No score</p>', "<p>The first URL did not answer.</p>");
@@ -55790,7 +55893,7 @@ ${lines.join("\n")}
 </article>`;
 }
 function summary(report, open) {
-  const { tally, target } = report;
+  const { tally, target, own: own3 } = report;
   const { what, jobs } = headingWords(report, open);
   const accepted2 = tally.accepted ?? 0;
   const parts = ["fail", "warn", "pass", "skip"].filter((status) => tally[status] > 0).map((status) => `<span class="${status}" style="flex-grow:${tally[status]}"></span>`);
@@ -55805,6 +55908,8 @@ function summary(report, open) {
     '<section id="summary">',
     `<p class="target">Rollcall for Agent Readiness: ${anchor(target.primary, target.primary)}</p>`,
     `<h1>${what}${jobs}</h1>`,
+    ...own3?.mixed ? [`<p class="intro">${text5(MIXED_NOTE)}</p>`] : [],
+    ...own3 === void 0 ? [] : [`<p class="intro">${text5(profileWords(own3))}</p>`],
     '<div class="card tally">',
     // the list below says the same
     ...parts.length === 0 ? [] : [`<div class="bar" aria-hidden="true">${parts.join("")}</div>`],
@@ -55847,6 +55952,7 @@ function item(sign, row, lines) {
 function problem(report, row, verdict2, rules) {
   const cells = cellsOf(row).filter(([, found]) => found.status === verdict2);
   const goal = rules.find(({ id }) => id === row.ruleId)?.description;
+  const also = seeAlso(report, row, rules);
   return item(dot(verdict2), row, [
     ...goal === void 0 ? [] : [`<p class="goal">${text5(goal)}</p>`],
     ...cells.map(([id, found]) => `<p>${said(id, found.message, pageCounts(found))}</p>`),
@@ -55855,6 +55961,7 @@ ${list3([
       ...pinned.map((message) => `Pinned: ${quoted3(message)}`),
       ...current.map((message) => `Now: ${quoted3(message)}`)
     ])}`),
+    ...also === null ? [] : [`<p>${text5(also)}</p>`],
     ...links2(row, cells)
   ]);
 }
@@ -55884,18 +55991,28 @@ function pages(report) {
   const found = /* @__PURE__ */ new Map();
   for (const row of [...report.rows, ...report.unmapped]) {
     for (const { url, status } of badPages(row)) {
-      const page = found.get(pageKey(url)) ?? { url, fail: [], warn: [] };
+      const page = found.get(pageKey(url)) ?? { url, fail: [], warn: [], error: [] };
       found.set(pageKey(url), page);
-      page[status === "fail" ? "fail" : "warn"].push(row);
+      page[status].push(row);
     }
   }
   const names = (rows2) => list3(rows2.map(
     (row) => `${text5(row.title)}${row.accepted === void 0 ? "" : ` ${ACCEPTED}`}`
   ));
-  const rows = [...found.values()].sort((a, b) => b.fail.length - a.fail.length || b.warn.length - a.warn.length).map(({ url, fail, warn }) => [anchor(pageLabel(report, url), url), names(fail), names(warn)]);
-  return section("pages", `${count(rows.length, "page")} to fix`, rows.length === 0 ? [] : [
-    '<p class="intro">Every page that a scanner failed or warned about, once each.</p>',
-    table2("Pages to fix", ["Page", "Fails", "Warns"], rows)
+  const all2 = [...found.values()];
+  const unchecked = all2.some(({ error }) => error.length > 0);
+  const toFix = all2.filter(({ fail, warn }) => fail.length + warn.length > 0).length;
+  const others = all2.length - toFix;
+  const rows = all2.sort((a, b) => b.fail.length - a.fail.length || b.warn.length - a.warn.length).map(({ url, fail, warn, error }) => [
+    anchor(pageLabel(report, url), url),
+    names(fail),
+    names(warn),
+    ...unchecked ? [names(error)] : []
+  ]);
+  const title = `${count(toFix, "page")} to fix${others === 0 ? "" : `, ${others} could not be checked`}`;
+  return section("pages", title, rows.length === 0 ? [] : [
+    `<p class="intro">Every page that a scanner failed or warned about${unchecked ? ", or could not check" : ""}, once each.</p>`,
+    table2("Pages to fix", ["Page", "Fails", "Warns", ...unchecked ? ["Could not be checked"] : []], rows)
   ]);
 }
 function warnings2(report, rules) {
@@ -55921,9 +56038,9 @@ ${list3(messages.map(quoted3))}`;
     ...links2(row, cells)
   ]);
 }
-function accepted(report) {
+function accepted(report, rules) {
   const rows = bySeverity(report.rows.filter((row) => row.accepted !== void 0));
-  const unused = unusedEntries(report).map(({ title, note }) => `${text5(title)} ${note}`);
+  const unused = unusedEntries(report, rules).map(({ title, note }) => `${text5(title)} ${note}`);
   return section("accepted", `${count(rows.length, "accepted rule")}`, [
     ...rows.length === 0 ? [] : [
       '<p class="intro">These fail or warn on purpose, so they are not counted.</p>',
@@ -55939,25 +56056,30 @@ function disagreements2(rows) {
     list3(cellsOf(row).map(([id, found]) => `${dot(found.status)} ${said(id, found.message)}`))
   ].join("\n")));
 }
-function answer(row, found) {
+function answer(row, id) {
+  const found = row.cells[id];
   if (found === void 0) return "";
   const { failingPages, testedPages } = found;
+  const unchecked = uncheckedWords(found, id);
   return [
     dot(found.status),
     ...failingPages > 0 && testedPages > 1 ? [`${failingPages} of ${testedPages} pages`] : [],
-    ...marked(row, found) ? ['<span class="mark">\u2020</span>'] : []
+    ...marked(row, found) ? ['<span class="mark">\u2020</span>'] : [],
+    ...unchecked === "" ? [] : [`\xB7 ${unchecked}`]
   ].join(" ");
 }
-function rulesTable(label, rows) {
-  return table2(label, ["Rule", ...DEFAULT_SCANNERS.map((id) => SCANNERS[id].name)], rows.map((row) => [
+function rulesTable(report, label, rows) {
+  const columns = columnsOf(report);
+  const heads = ownMode(report) ? ["Result"] : columns.map((id) => SCANNERS[id].name);
+  return table2(label, ["Rule", ...heads], rows.map((row) => [
     `${text5(row.title)}${row.accepted === void 0 ? "" : ` ${ACCEPTED}`}`,
-    ...DEFAULT_SCANNERS.map((id) => answer(row, row.cells[id]))
+    ...columns.map((id) => answer(row, id))
   ]));
 }
 function urgency(row) {
   return row.accepted === void 0 ? RANK[row.verdict] : (RANK.pass + RANK.warn) / 2;
 }
-function category(name, rows) {
+function category(report, name, rows) {
   const total = (verdict2) => rows.filter((row) => row.accepted === void 0 && row.verdict === verdict2).length;
   const taken = rows.filter((row) => row.accepted !== void 0).length;
   const failed = total("fail");
@@ -55968,21 +56090,55 @@ function category(name, rows) {
     `<summary><span class="name">${text5(name)}</span>`,
     `<span class="dots">${dots.join(" ")}</span>`,
     `<span class="counts">${counts}${taken > 0 ? `, ${taken} accepted` : ""}</span></summary>`,
-    rulesTable(`Rules: ${name}`, rows.toSorted((a, b) => urgency(b) - urgency(a))),
+    rulesTable(report, `Rules: ${name}`, rows.toSorted((a, b) => urgency(b) - urgency(a))),
     "</details>"
   ].join("\n");
 }
-function allRules(rows) {
+function allRules(report) {
+  const { rows } = report;
   const names = [...new Set(rows.map((row) => row.category))];
   return section("rules", `All ${count(rows.length, "rule")}`, rows.length === 0 ? [] : [
-    `<p class="intro">One dot per rule, with its worst verdict. Open a category to see its rules. ${escapeHtml(legend(rows, '"n of m pages"'))}</p>`,
-    ...names.map((name) => category(name, rows.filter((row) => row.category === name)))
+    `<p class="intro">One dot per rule, with its worst verdict. Open a category to see its rules. ${escapeHtml(legend(report, '"n of m pages"'))}</p>`,
+    ...names.map((name) => category(report, name, rows.filter((row) => row.category === name)))
   ]);
 }
-function unmapped(rows) {
+function unmapped(report) {
+  const { unmapped: rows } = report;
   return section("unmapped", "Unmapped checks", rows.length === 0 ? [] : [
     '<p class="intro">Checks that no rule of the catalog covers yet. They are not counted.</p>',
-    rulesTable("Unmapped checks", rows)
+    rulesTable(report, "Unmapped checks", rows)
+  ]);
+}
+function folded(name, about, total, columns, rows) {
+  return rows.length === 0 ? [] : [[
+    '<details class="category">',
+    `<summary><span class="name">${name}</span>`,
+    `<span class="dots">${about}</span>`,
+    `<span class="counts">${count(total, "rule")}</span></summary>`,
+    table2(name, columns, rows),
+    "</details>"
+  ].join("\n")];
+}
+function notRun2({ own: own3 }, rules) {
+  if (own3 === void 0) return [];
+  const unused = unusedExclusionNotes(own3).map(text5);
+  return section("not-run", `Not run${own3.mixed ? " by Rollcall's own scanner" : ""}`, [
+    ...folded(
+      "Excluded",
+      "Left out by the config file",
+      own3.excluded.length,
+      ["Rule", "Reason"],
+      excludedRules(own3, rules).map(({ title, reason }) => [text5(title), quoted3(reason)])
+    ),
+    ...folded(
+      "Not checked",
+      "No check could run for these",
+      own3.notChecked.length,
+      ["Why", "Rules"],
+      notCheckedRules(own3, rules).map(({ why, titles }) => [why, list3(titles.map(text5))])
+    ),
+    ...unused.length === 0 ? [] : [`<h3>Not needed this run</h3>
+${list3(unused)}`]
   ]);
 }
 function detailCell(value) {
@@ -56037,10 +56193,11 @@ ${fontFace(font)}${STYLE}</style>`,
     ...fixFirst(report, open, catalog2.rules),
     ...pages(report),
     ...warnings2(report, catalog2.rules),
-    ...accepted(report),
+    ...accepted(report, catalog2.rules),
     ...disagreements2(rows),
-    ...allRules(rows),
-    ...unmapped(report.unmapped),
+    ...notRun2(report, catalog2.rules),
+    ...allRules(report),
+    ...unmapped(report),
     ...scannerDetail(report, detail4),
     `<footer>${text5(tool.name)} ${text5(tool.version)} \xB7 ${text5(time)}</footer>`,
     "</main>",
@@ -56138,7 +56295,7 @@ function logAccepted({ rows, tally, acceptList }, log) {
   const more = count2 > LOGGED_RULES_CAP ? ` and ${count2 - LOGGED_RULES_CAP} more` : "";
   log(`accept-file: ${count2} ${count2 === 1 ? "rule" : "rules"} accepted${count2 > 0 ? `: ${named}${more}` : ""}`);
   for (const rule of unused) {
-    log(rows.find(({ ruleId }) => ruleId === rule).verdict === "pass" ? `accept-file: '${rule}' passes, so its entry may no longer be needed` : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
+    log(rows.find(({ ruleId }) => ruleId === rule)?.verdict === "pass" ? `accept-file: '${rule}' passes, so its entry may no longer be needed` : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }
   for (const rule of new Set(unmatchedPins.map((pin) => pin.rule))) {
     const scanners = new Set(unmatchedPins.filter((pin) => pin.rule === rule).map((pin) => pin.scanner));

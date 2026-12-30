@@ -164,7 +164,7 @@ function logAccepted({ rows, tally, acceptList }: Report, log: Deps['log']): voi
   const more = count > LOGGED_RULES_CAP ? ` and ${count - LOGGED_RULES_CAP} more` : '';
   log(`accept-file: ${count} ${count === 1 ? 'rule' : 'rules'} accepted${count > 0 ? `: ${named}${more}` : ''}`);
   for (const rule of unused) {
-    log(rows.find(({ ruleId }) => ruleId === rule)!.verdict === 'pass'
+    log(rows.find(({ ruleId }) => ruleId === rule)?.verdict === 'pass'
       ? `accept-file: '${rule}' passes, so its entry may no longer be needed`
       : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }

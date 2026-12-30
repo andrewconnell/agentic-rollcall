@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rollcall for Agent Readiness: http://localhost:4000/</title>
+<style>
+:root{color-scheme:light;--ink:#0E1F43;--soft:#55617A;--line:#E3DECF;--strong:#D7D1BF;--accent:#D96200}
+*{box-sizing:border-box}
+body{margin:0;background:#EFEBE0;color:var(--ink);font:14px/1.6 Sora,system-ui,sans-serif;overflow-wrap:anywhere;-webkit-text-size-adjust:100%}
+main{max-width:1120px;min-height:100vh;margin:0 auto;padding:48px;background:#F4F1EA}
+section+section{margin-top:56px}
+h1{max-width:18em;margin:8px 0 32px;font-size:48px;font-weight:800;line-height:1.12;letter-spacing:-.02em}
+h2{margin:0 0 8px;font-size:28px;font-weight:700;line-height:1.25;letter-spacing:-.01em}
+h3{margin:28px 0 8px;font-size:18px;font-weight:700}
+h4{margin:20px 0 8px;font-size:14px;font-weight:700}
+p{margin:0}
+b{font-weight:700}
+small{font-size:inherit;font-weight:400;color:var(--soft)}
+ul{margin:4px 0;padding-left:20px}
+a{color:inherit;text-decoration:underline;text-decoration-color:var(--accent);text-underline-offset:3px}
+a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+.target{font-size:15px;font-weight:600;color:var(--soft)}
+.target a{color:var(--ink)}
+.intro{max-width:52em;margin-bottom:20px;color:var(--soft)}
+.dot{display:inline-block;font-style:normal;line-height:1}
+.card{padding:24px;background:#FFFFFF;border:1px solid var(--line);border-radius:12px}
+.bar{display:flex;gap:3px;height:28px;margin-bottom:16px;border-radius:6px;overflow:hidden}
+.bar span{min-width:4px;flex-basis:0}
+.bar .fail{background:#DD2E44}
+.bar .warn{background:#F9C937}
+.bar .pass{background:#1F8A5B}
+.bar .skip{background:#FFFFFF;border:1px solid #8A8675;border-radius:0 6px 6px 0}
+.bar .skip:first-child{border-radius:6px}
+.tally ul{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0;padding:0;list-style:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:32px}
+.cards h2{margin:0 0 8px;font-size:15px;letter-spacing:0}
+.cards p{color:var(--soft)}
+.cards .figure{margin-bottom:8px;font-size:32px;font-weight:800;line-height:1.25;color:var(--ink)}
+.figure small{font-size:15px}
+.meter{height:8px;margin-bottom:12px;background:var(--line);border-radius:2px}
+.meter span{display:block;height:100%;background:var(--ink);border-radius:2px}
+summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 4px 12px;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg)}
+details[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}
+.jobs{background:#FFFFFF;border:1px solid var(--line);border-radius:12px}
+.job+.job{border-top:1px solid var(--strong)}
+.job>summary{padding:20px 24px}
+.job .number{flex:none;width:40px;font-size:24px;font-weight:800}
+.job .name{flex:1;font-size:18px;font-weight:700;line-height:1.35}
+.job>.rule{margin:0 24px 0 72px}
+.job>.rule:last-child{padding-bottom:28px}
+.tag{flex:none;padding:3px 8px;background:#F4F1EA;border:1px solid var(--line);border-radius:2px;font-size:12px;font-weight:700;color:var(--soft)}
+.tag.high{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
+.rule{display:flex;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.rule>.dot{flex:none;margin-top:4px}
+.rule>div{flex:1;min-width:0}
+.rule p,.rule li{color:var(--soft)}
+.rule b{color:var(--ink)}
+.rule .goal{margin-bottom:4px;font-style:normal}
+.links a{margin-left:6px;color:var(--ink)}
+.columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin-top:20px}
+.scroll{overflow-x:auto;background:#FFFFFF;border:1px solid var(--line);border-radius:12px}
+table{width:100%;min-width:600px;border-collapse:collapse}
+th,td{padding:12px 14px;text-align:left;vertical-align:top;font-weight:400}
+thead th{background:#FAF8F3;font-size:12px;font-weight:700;color:var(--soft)}
+tbody tr{border-top:1px solid var(--line)}
+tbody th{width:46%}
+td ul{margin:0;padding-left:16px}
+td a{margin-right:6px}
+.category{margin-top:8px;background:#FAF8F3;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.category>summary:focus-visible,.category>.scroll:focus-visible{outline-offset:-2px}
+.category>summary{padding:12px 16px}
+.category .name{flex:none;width:112px;font-size:15px;font-weight:700;text-transform:capitalize}
+.category .dots{flex:1;font-size:15px;line-height:1.5}
+.category .counts{flex:none;max-width:40%;font-size:12px;color:var(--soft)}
+.category>.scroll{border-width:1px 0 0;border-radius:0}
+footer{margin-top:56px;padding-top:16px;border-top:1px solid var(--strong);font-size:12px;color:var(--soft)}
+@media (max-width:760px){
+main{padding:20px}
+h1{font-size:34px}
+h2{font-size:24px}
+.columns{grid-template-columns:minmax(0,1fr)}
+.job>summary{flex-wrap:wrap;position:relative;padding:16px 44px 16px 16px}
+.job .number{width:24px}
+.job .name{flex:1 0 calc(100% - 32px)}
+.job .number+.name+.tag{margin-left:32px}
+.job>summary::after{position:absolute;top:24px;right:16px}
+.job>.rule{margin:0 16px}
+.category>summary{flex-wrap:wrap}
+.category .name{flex:1}
+.category .dots{order:1;flex:1 0 100%}
+.category .counts{order:2;flex:1 0 100%;max-width:none}
+}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+main{max-width:none;padding:0}
+details::details-content{content-visibility:visible;block-size:auto}
+.scroll{overflow:visible}
+.rule,tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main>
+<section id="summary">
+<p class="target">Rollcall for Agent Readiness: <a href="http://localhost:4000/">http://localhost:4000/</a></p>
+<h1>1 rule fails, in 1 job</h1>
+<p class="intro">Profiles: content, ecommerce. 12 rules are outside these profiles and were not run.</p>
+<div class="card tally">
+<div class="bar" aria-hidden="true"><span class="fail" style="flex-grow:1"></span><span class="warn" style="flex-grow:1"></span><span class="pass" style="flex-grow:1"></span></div>
+<ul>
+<li><span class="dot" role="img" aria-label="fail">🔴</span> <b>1</b> fail</li>
+<li><span class="dot" role="img" aria-label="warn">🟡</span> <b>1</b> warn</li>
+<li><span class="dot" role="img" aria-label="pass">🟢</span> <b>1</b> pass</li>
+<li><span class="dot" role="img" aria-label="skipped">⚪</span> <b>0</b> skipped (does not apply, or no verdict)</li>
+</ul>
+</div>
+<div class="cards">
+<article class="card">
+<h2><a href="https://github.com/andrewconnell/agentic-rollcall">Rollcall&#39;s own checks</a></h2>
+<p class="figure">4 pages</p>
+<p>Where: local, no URL is sent to a scanning service</p>
+</article>
+</div>
+</section>
+<section id="fix-first">
+<h2>Fix first</h2>
+<p class="intro">Each job is one piece of work that fixes the rules inside it. Open a job to see them.</p>
+<div class="jobs">
+<details class="job" open>
+<summary><span class="number">1</span> <span class="name">Fix the page templates</span>
+<span class="tag medium">🟡 Medium</span> <span class="tag">1 rule</span></summary>
+<div class="rule"><span class="dot" role="img" aria-label="fail">🔴</span><div>
+<p class="title"><b>Images have a text alternative</b> <small>(medium)</small></p>
+<p class="goal">Every image carries alternative text, or an empty alt attribute when it is only decoration.</p>
+<p><b>Rollcall (2 of 4 pages fail):</b> 2 of 5 images have no alt attribute.</p>
+<p>See also: IsAgentReady (ia.image-alt)</p>
+<p class="links">Links: <a href="https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html">reference</a></p>
+</div></div>
+</details>
+</div>
+</section>
+<section id="pages">
+<h2>2 pages to fix, 1 could not be checked</h2>
+<p class="intro">Every page that a scanner failed or warned about, or could not check, once each.</p>
+<div class="scroll" role="region" aria-label="Pages to fix" tabindex="0">
+<table>
+<thead><tr><th scope="col">Page</th><th scope="col">Fails</th><th scope="col">Warns</th><th scope="col">Could not be checked</th></tr></thead>
+<tbody>
+<tr><th scope="row"><a href="http://localhost:4000/about">/about</a></th><td><ul>
+<li>Images have a text alternative</li>
+</ul></td><td></td><td></td></tr>
+<tr><th scope="row"><a href="http://localhost:4000/blog">/blog</a></th><td><ul>
+<li>Images have a text alternative</li>
+</ul></td><td></td><td></td></tr>
+<tr><th scope="row"><a href="http://localhost:4000/gone">/gone</a></th><td></td><td></td><td><ul>
+<li>Pages have a descriptive title</li>
+<li>Images have a text alternative</li>
+</ul></td></tr>
+</tbody>
+</table>
+</div>
+</section>
+<section id="warnings">
+<h2>1 warning</h2>
+<div class="columns">
+<div class="rule"><span class="dot" role="img" aria-label="warn">🟡</span><div>
+<p class="title"><b>llms.txt is laid out so a parser can read it</b> <small>(medium)</small></p>
+<p class="goal">The file has one title, a short summary, and lists of links grouped under headings, as llmstxt.org describes.</p>
+<p><b>Rollcall:</b> llms.txt has no summary under its title.</p>
+<p>See also: afdocs (llms-txt-valid)</p>
+</div></div>
+</div>
+</section>
+<section id="not-run">
+<h2>Not run</h2>
+<details class="category">
+<summary><span class="name">Excluded</span>
+<span class="dots">Left out by the config file</span>
+<span class="counts">1 rule</span></summary>
+<div class="scroll" role="region" aria-label="Excluded" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">Reason</th></tr></thead>
+<tbody>
+<tr><th scope="row">An XML sitemap is published</th><td>The build adds the sitemap when it deploys.</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="category">
+<summary><span class="name">Not checked</span>
+<span class="dots">No check could run for these</span>
+<span class="counts">5 rules</span></summary>
+<div class="scroll" role="region" aria-label="Not checked" tabindex="0">
+<table>
+<thead><tr><th scope="col">Why</th><th scope="col">Rules</th></tr></thead>
+<tbody>
+<tr><th scope="row">needs the public site</th><td><ul>
+<li>The site uses HTTPS</li>
+</ul></td></tr>
+<tr><th scope="row">needs a browser</th><td><ul>
+<li>Controls work from the keyboard</li>
+</ul></td></tr>
+<tr><th scope="row">needs a hosted service</th><td><ul>
+<li>The page offers WebMCP tools</li>
+</ul></td></tr>
+<tr><th scope="row">not checked yet</th><td><ul>
+<li>Editorial pages state their dates</li>
+<li>Checkout accepts agent payments</li>
+</ul></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<h3>Not needed this run</h3>
+<ul>
+<li>&#39;mcp-server-card&#39; is excluded, but the profiles already leave it out</li>
+</ul>
+</section>
+<section id="rules">
+<h2>All 3 rules</h2>
+<p class="intro">One dot per rule, with its worst verdict. Open a category to see its rules. Each dot is Rollcall&#39;s own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the check could not run). &quot;n of m pages&quot; means that n of the m pages scanned fail.</p>
+<details class="category">
+<summary><span class="name">discovery</span>
+<span class="dots"><span class="dot" role="img" aria-label="warn" title="llms.txt is laid out so a parser can read it">🟡</span></span>
+<span class="counts">0 fail, 1 warn, 0 pass, 0 skipped</span></summary>
+<div class="scroll" role="region" aria-label="Rules: discovery" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr><th scope="row">llms.txt is laid out so a parser can read it</th><td><span class="dot" role="img" aria-label="warn">🟡</span></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="category" open>
+<summary><span class="name">content</span>
+<span class="dots"><span class="dot" role="img" aria-label="pass" title="Pages have a descriptive title">🟢</span> <span class="dot" role="img" aria-label="fail" title="Images have a text alternative">🔴</span></span>
+<span class="counts">1 fail, 0 warn, 1 pass, 0 skipped</span></summary>
+<div class="scroll" role="region" aria-label="Rules: content" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">Result</th></tr></thead>
+<tbody>
+<tr><th scope="row">Images have a text alternative</th><td><span class="dot" role="img" aria-label="fail">🔴</span> 2 of 4 pages · 1 page could not be checked</td></tr>
+<tr><th scope="row">Pages have a descriptive title</th><td><span class="dot" role="img" aria-label="pass">🟢</span> · 1 page could not be checked</td></tr>
+</tbody>
+</table>
+</div>
+</details>
+</section>
+<footer>agentic-rollcall 0.0.0 · 2026-12-30 00:00 UTC</footer>
+</main>
+</body>
+</html>

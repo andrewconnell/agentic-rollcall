@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { applyAcceptList } from '../../src/accept.ts';
 import { loadCatalog } from '../../src/catalog.ts';
 import { escapeHtml, renderHtml } from '../../src/render/html.ts';
 import { MESSAGE_CAP } from '../../src/render/markdown.ts';
@@ -6,7 +7,7 @@ import type {
   CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status, Tally,
 } from '../../src/types.ts';
 import { JOBS } from '../stubs.ts';
-import { recorded } from './report-fixture.ts';
+import { mixedReport, OWN_SITE, ownReport, recorded } from './report-fixture.ts';
 
 const HOSTILE = `</style><script>alert(1)</script>"'><img src=x onerror=alert(1)>`;
 const OPTIONS = { detail: {}, catalog: loadCatalog(), font: '' };
@@ -417,4 +418,110 @@ it('draws the focus ring of a category inside it', () => {
   const html = render(report([failing('a')]));
   expect(html).toMatch(/\.category\{[^}]*overflow:hidden/);
   expect(html).toContain('.category>summary:focus-visible,.category>.scroll:focus-visible{outline-offset:-2px}');
+});
+
+describe('renderHtml: the own scanner', () => {
+  const { catalog } = OPTIONS;
+  const title = (id: string) => catalog.rules.find((rule) => rule.id === id)!.title;
+  const html = renderHtml(ownReport, OPTIONS);
+  const mixed = renderHtml(mixedReport, OPTIONS);
+  const withOwn = (extra: Partial<NonNullable<Report['own']>>) =>
+    renderHtml({ ...ownReport, own: { ...ownReport.own!, ...extra } }, OPTIONS);
+  const NOTE = 'This run mixes Rollcall&#39;s own scanner with other scanners. The own scanner is meant to be run in their place, not beside them.';
+
+  it('matches its snapshot', async () => {
+    await expect(html).toMatchFileSnapshot('./__snapshots__/report-own.html');
+  });
+
+  it('has a card with the pages it judged and where', () => {
+    const cards = html.split('<article').slice(1).map((card) => words(`<${card.split('</article>')[0]}`));
+    expect(cards).toEqual(['Rollcall&#39;s own checks 4 pages Where: local, no URL is sent to a scanning service']);
+  });
+
+  it('gives the reason in the card when it was unavailable', () => {
+    const scanners: Report['scanners'] = [
+      { scanner: 'rollcall', available: false, reason: 'no page matches', scope: null, headline: null },
+    ];
+    expect(words(section(renderHtml({ ...ownReport, scanners }, OPTIONS), 'summary')))
+      .toMatch(/own checks Unavailable: no page matches$/);
+  });
+
+  it('states the profiles, and mixes no other scanner in', () => {
+    expect(section(html, 'summary')).toContain('Profiles: content, ecommerce. 12 rules are outside these profiles and were not run.');
+    expect(section(withOwn({ profiles: 'all', leftOut: 0 }), 'summary')).toContain('>Profiles: all</p>');
+    expect(html).not.toContain(NOTE);
+  });
+
+  it('folds the excluded rules and those not checked, by reason', () => {
+    const [, excluded, notChecked] = section(html, 'not-run').split('<details').map((part) => words(`<${part}`));
+    expect(excluded).toContain(`1 rule Rule Reason ${title('sitemap')} The build adds the sitemap when it deploys.`);
+    for (const line of [
+      `needs the public site ${title('https')}`, `needs a browser ${title('keyboard-access')}`,
+      `needs a hosted service ${title('webmcp-tools')}`,
+      `not checked yet ${title('content-dates')} ${title('agent-checkout')}`,
+    ]) expect(notChecked).toContain(line);
+    expect(notChecked).toMatch(/Not needed this run &#39;mcp-server-card&#39; is excluded, but the profiles already leave it out$/);
+  });
+
+  it('leaves the section out when every rule ran', () => {
+    expect(ids(withOwn({ excluded: [], notChecked: [], unusedExclusions: [] }))).not.toContain('not-run');
+    expect(ids(render(report([failing('one')])))).not.toContain('not-run');
+  });
+
+  it('keeps a hostile reason as text', () => {
+    expect(withOwn({ excluded: [{ rule: 'https', reason: HOSTILE }] })).not.toContain('<script>');
+  });
+
+  it('names the matching checks of the other scanners under a failure and a warning', () => {
+    expect(section(html, 'fix-first')).toMatch(/<p>See also: IsAgentReady \([^)]+\)<\/p>/);
+    expect(section(html, 'warnings')).toMatch(/<p>See also: afdocs \([^)]+\)<\/p>/);
+    const rules = catalog.rules.map((rule) => ({ ...rule, checks: {} }));
+    expect(renderHtml(ownReport, { ...OPTIONS, catalog: { ...catalog, rules } })).not.toContain('See also');
+  });
+
+  it('has one column, and says beside a dot which pages could not be checked', () => {
+    const rules = section(html, 'rules');
+    expect(rules).toContain('<th scope="col">Rule</th><th scope="col">Result</th></tr>');
+    expect(words(rules)).toContain(`${title('document-title')} 🟢 · 1 page could not be checked`);
+    expect(words(rules)).toContain(`${title('image-alt-text')} 🔴 2 of 4 pages · 1 page could not be checked`);
+    expect(words(rules)).not.toMatch(/afdocs|†/);
+  });
+
+  it('has no section about other scanners', () => {
+    expect(ids(html)).toEqual(['summary', 'fix-first', 'pages', 'warnings', 'not-run', 'rules']);
+  });
+
+  it('lists the pages it could not check after the pages to fix', () => {
+    const pages = section(html, 'pages');
+    const lines = pages.split('<tr>').slice(1).map(words);
+    expect(pages).toContain('<h2>2 pages to fix, 1 could not be checked</h2>');
+    expect(lines[0]).toBe('Page Fails Warns Could not be checked');
+    expect(lines.at(-1)).toBe(`/gone ${title('document-title')} ${title('image-alt-text')}`);
+    expect(pages).toContain(`href="${OWN_SITE}gone"`);
+  });
+
+  it('adds no words when a page to fix is also one it could not check', () => {
+    const pages = section(render(report([
+      row('one', 'fail', { rollcall: found('fail', { pages: [at('a')] }) }),
+      row('two', 'pass', { rollcall: found('pass', { pages: [at('a', 'error')] }) }),
+    ])), 'pages');
+    expect(pages).toContain('<h2>1 page to fix</h2>');
+    expect(words(pages)).toContain('/a one title two title');
+  });
+
+  it('names the entries of the accept file whose rules it did not run', () => {
+    const accepted = applyAcceptList(ownReport, [{ rule: 'https', reason: 'x', pin: null }], new Map());
+    expect(words(section(renderHtml(accepted, OPTIONS), 'accepted')))
+      .toContain(`${title('https')} was not judged this run, so its entry was not used.`);
+  });
+
+  it('is one more column beside another scanner, with a note at the top', () => {
+    expect(section(mixed, 'summary')).toContain(NOTE);
+    expect(section(mixed, 'summary')).toContain('were not run by Rollcall&#39;s own scanner.');
+    expect(section(mixed, 'not-run')).toContain('<h2>Not run by Rollcall\'s own scanner</h2>');
+    expect(section(mixed, 'rules')).toContain(
+      ['Rule', 'IsItAgentReady', 'IsAgentReady', 'afdocs', 'Rollcall'].map((name) => `<th scope="col">${name}</th>`).join(''),
+    );
+    expect(mixed).not.toContain('See also');
+  });
 });

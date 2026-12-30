@@ -1,5 +1,6 @@
 import type { AgentDocsConfig } from 'afdocs';
-import type { OwnOptions } from './own/config.ts';
+import type { Exclusion, OwnOptions } from './own/config.ts';
+import type { NotCheckedReason } from './own/select.ts';
 
 // `rollcall` is the own scanner; the rest are other projects'
 export type ScannerId = 'isitagentready' | 'isagentready' | 'afdocs' | 'rollcall';
@@ -116,6 +117,16 @@ export interface Tally {
   pass: number; warn: number; fail: number; skip: number; applicable: number;
   accepted?: number;       // rows with `accepted`, which are in no other count
 }
+// what the own scanner was asked to judge, and what it left out
+export interface OwnReport {
+  mixed: boolean;          // another scanner ran in the same run
+  profiles: Profile[] | 'all';
+  leftOut: number;         // rules outside the profiles
+  pages: number;
+  excluded: Exclusion[];
+  notChecked: Array<{ rule: string; why: NotCheckedReason }>;
+  unusedExclusions: string[];   // excluded, but outside the profiles
+}
 export interface Report {
   schemaVersion: 1;
   tool: { name: string; version: string };
@@ -130,11 +141,13 @@ export interface Report {
   unmapped: Row[];        // ruleId is `${scanner}:${checkId}`, severity and scope null
   raw: Partial<Record<ScannerId, unknown>>;
   acceptList?: {           // present only when an accept file was given
-    unused: string[];      // rule ids whose verdict was pass or skip
+    // rule ids whose verdict was pass or skip, or that an own run has no row for
+    unused: string[];
     // one item per message that is not pinned; `pinned` is all that the pin
     // has for the scanner, and is empty when it does not name the scanner
     unmatchedPins: Array<{
       rule: string; scanner: ScannerId; pinned: string[]; current: string;
     }>;
   };
+  own?: OwnReport;         // present only when the own scanner was named
 }

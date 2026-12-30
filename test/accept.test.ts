@@ -3,7 +3,7 @@ import {
   applyAcceptList, parseAcceptFile, problemMessages, type AcceptEntry, type ProblemMessages,
 } from '../src/accept.ts';
 import { parseCatalog } from '../src/catalog.ts';
-import { consolidate } from '../src/consolidate.ts';
+import { consolidate, type OwnRun } from '../src/consolidate.ts';
 import type { Catalog, CheckResult, Report, ScannerRun, Status } from '../src/types.ts';
 import { availableRun, catalogRule, checkResult, JOBS } from './stubs.ts';
 
@@ -135,7 +135,7 @@ describe('parseAcceptFile', () => {
     ['a file of another kind', 'SECRET_TOKEN=abc: def', ': unknown key'],
     ['a reason typed as the rule', entry('rule: The SECRET reason.', 'reason: ok'), ': entry 1: unknown rule'],
     ['a message used as a pin key', entry('rule: rule-a', 'reason: ok', 'pin: { "No SECRET found.": x }'),
-      ": entry 1 (rule-a): unknown scanner under 'pin', use isitagentready, isagentready, afdocs"],
+      ": entry 1 (rule-a): unknown scanner under 'pin', use isitagentready, isagentready, afdocs, rollcall"],
     ['a long entry key', entry('rule: rule-a', 'reason: ok', `SECRET${'x'.repeat(60)}: 1`), ': entry 1: unknown key'],
   ])('quotes no key or id that is not short and plain: %s', (_name, content, expected) => {
     const text = message(content);
@@ -395,4 +395,50 @@ describe('applyAcceptList', () => {
     expect(problemMessages(catalog, [availableRun('afdocs', checkResult('afdocs', 'new', 'fail'))]))
       .toEqual(new Map());
   });
+});
+
+describe('the accept list and the own scanner', () => {
+  const own: OwnRun = {
+    run: ['rule-a', 'rule-c'], profiles: 'all', leftOut: 0, pages: 1,
+    excluded: [{ rule: 'rule-b', reason: 'x' }], notChecked: [], unusedExclusions: [],
+  };
+  function scanned(current: string): [Report, ProblemMessages] {
+    const runs = [availableRun('rollcall', checkResult('rollcall', 'rule-c', 'fail', [], current))];
+    const report = consolidate({
+      catalog: CATALOG, runs, urls: ['https://x.test/'], tool: { name: 't', version: '0' }, now: new Date(0), own,
+    });
+    return [report, problemMessages(CATALOG, runs)];
+  }
+
+  // rule-c maps no check of any other scanner
+  const entries = read('accept: [{ rule: rule-c, reason: x, pin: { rollcall: No header. } }]');
+
+  it('takes a pin of the own scanner for any rule', () => {
+    expect(entries).toEqual([{ rule: 'rule-c', reason: 'x', pin: { rollcall: ['No header.'] } }]);
+  });
+
+  it('accepts the rule while its pin matches', () => {
+    const found = applyAcceptList(...withEntries(scanned('No  header.')));
+    expect(found.rows.find(({ ruleId }) => ruleId === 'rule-c')!.accepted)
+      .toEqual({ reason: 'x', messages: { rollcall: ['No  header.'] } });
+    expect(found.tally).toMatchObject({ fail: 0, accepted: 1 });
+  });
+
+  it('counts the rule again when its pin breaks', () => {
+    const found = applyAcceptList(...withEntries(scanned('Two headers.')));
+    expect(found.tally).toMatchObject({ fail: 1, accepted: 0 });
+    expect(found.acceptList!.unmatchedPins).toEqual([
+      { rule: 'rule-c', scanner: 'rollcall', pinned: ['No header.'], current: 'Two headers.' },
+    ]);
+  });
+
+  it('lists an entry as unused when the run left its rule out', () => {
+    const [report, messages] = scanned('No header.');
+    expect(applyAcceptList(report, [{ rule: 'rule-b', reason: 'x', pin: null }], messages).acceptList)
+      .toEqual({ unused: ['rule-b'], unmatchedPins: [] });
+  });
+
+  function withEntries([report, messages]: [Report, ProblemMessages]): Parameters<typeof applyAcceptList> {
+    return [report, entries, messages];
+  }
 });

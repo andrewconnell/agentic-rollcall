@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseCatalog } from '../src/catalog.ts';
-import { catalogDrift, consolidate, reportDrift, sameUrl } from '../src/consolidate.ts';
+import { catalogDrift, consolidate, reportDrift, sameUrl, type OwnRun } from '../src/consolidate.ts';
 import type { CheckResult, PageStatus, Report, ScannerRun, Status } from '../src/types.ts';
 import { availableRun as available, catalogRule as rule, checkResult as check, JOBS } from './stubs.ts';
 
@@ -443,5 +443,85 @@ describe('sameUrl', () => {
 describe('consolidate: URLs', () => {
   it('throws on an empty list, which would leave no primary URL', () => {
     expect(() => report([], [])).toThrow('consolidate needs at least one URL');
+  });
+});
+
+describe('consolidate: the own scanner', () => {
+  const own: OwnRun = {
+    run: ['llms-txt', 'robots-txt'],
+    profiles: ['docs'],
+    leftOut: 4,
+    pages: 2,
+    excluded: [{ rule: 'markdown', reason: 'On purpose.' }],
+    notChecked: [{ rule: 'https', why: 'public' }],
+    unusedExclusions: ['pricing-page'],
+  };
+  const pages: PageStatus[] = [
+    { url: 'https://x.test/', status: 'pass' }, { url: 'https://x.test/a', status: 'fail' },
+  ];
+  const scan = available(
+    'rollcall', check('rollcall', 'llms-txt', 'fail', pages), check('rollcall', 'robots-txt', 'pass'),
+  );
+  const consolidated = (runs: ScannerRun[], using = catalog) => consolidate({
+    catalog: using, runs, urls: ['https://x.test/'], tool: { name: 't', version: '0' }, now: new Date(0), own,
+  });
+
+  it('gives a row to the rules it ran only, and counts no other', () => {
+    const result = consolidated([scan]);
+    expect(result.rows.map(({ ruleId, verdict }) => `${ruleId} ${verdict}`))
+      .toEqual(['robots-txt pass', 'llms-txt fail']);
+    expect(result.rows[1]!.cells).toEqual({
+      rollcall: expect.objectContaining({ checkIds: ['llms-txt'], testedPages: 2, failingPages: 1 }),
+    });
+    expect(result.tally).toEqual({ pass: 1, warn: 0, fail: 1, skip: 0, applicable: 2 });
+    expect(result.unmapped).toEqual([]);
+  });
+
+  it('writes what was asked of it to the report, without the ids of the rules it ran', () => {
+    const { run: _run, ...rest } = own;
+    expect(consolidated([scan]).own).toEqual({ mixed: false, ...rest });
+  });
+
+  it('keeps a row for every rule beside another scanner', () => {
+    const result = consolidated([
+      available('afdocs', check('afdocs', 'markdown-negotiation', 'warn'), check('afdocs', 'llms-exists', 'pass')), scan,
+    ]);
+    expect(result.own!.mixed).toBe(true);
+    expect(result.rows.map(({ ruleId, verdict }) => `${ruleId} ${verdict}`))
+      .toEqual(['robots-txt pass', 'llms-txt fail', 'markdown warn']);
+    expect(Object.keys(result.rows[2]!.cells)).toEqual(['afdocs']);
+    expect(result.tally).toMatchObject({ pass: 1, warn: 1, fail: 1 });
+  });
+
+  it('is mixed also when the other scanner was unavailable', () => {
+    expect(consolidated([{ scanner: 'afdocs', available: false, reason: 'down' }, scan]).own!.mixed).toBe(true);
+  });
+
+  it('gives its rules a row without a verdict when it was unavailable', () => {
+    const result = consolidated([{ scanner: 'rollcall', available: false, reason: 'no pages' }]);
+    expect(result.rows.map(({ verdict }) => verdict)).toEqual(['skip', 'skip']);
+    expect(result.scanners).toMatchObject([{ scanner: 'rollcall', available: false, reason: 'no pages' }]);
+  });
+
+  it('writes no own block without the own scanner', () => {
+    expect(report([])).not.toHaveProperty('own');
+  });
+
+  // a rule may judge pages although a hosted scanner gives one answer for it
+  it('calls differing pages mixed by what the own check judges, not by the scope', () => {
+    const judging = parseCatalog({
+      ...catalog,
+      rules: [{ ...rule('llms-txt', 'content', 'site', { afdocs: ['llms-exists'] }), judges: 'page' }],
+    });
+    const { cells } = consolidated([available('afdocs', check('afdocs', 'llms-exists', 'fail', pages)), scan], judging).rows[0]!;
+    expect(cells.afdocs!.mixed).toBe(true);
+    expect(cells.rollcall!.mixed).toBe(false);
+  });
+
+  it('never drifts from the catalog', () => {
+    const runs = [available('rollcall', check('rollcall', 'llms-txt', 'pass'), check('rollcall', 'no-such-rule', 'fail'))];
+    expect(catalogDrift(catalog, runs)).toEqual({ unmapped: [], stale: [] });
+    expect(report(runs).unmapped).toEqual([]);
+    expect(reportDrift(catalog, consolidated([scan]))).toEqual({ unmapped: [], stale: [] });
   });
 });

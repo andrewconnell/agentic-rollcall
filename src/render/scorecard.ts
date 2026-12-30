@@ -4,8 +4,9 @@ import { isProblem, minute, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
 import { bySeverity, jobsOf, type OpenJob, type Severity } from '../jobs.ts';
 import { DEFAULT_SCANNERS, SCANNER_IDS } from '../types.ts';
+import type { NotCheckedReason } from '../own/select.ts';
 import type {
-  Catalog, Cell, Detail, Headline, Report, Row, ScannerId, Status,
+  Catalog, Cell, Detail, Headline, OwnReport, Report, Row, ScannerId, Status,
 } from '../types.ts';
 import { detailMarkdown } from './detail.ts';
 import { cell, inline, link, shorten, webUrl } from './markdown.ts';
@@ -33,8 +34,27 @@ const LEGEND = (counts: string): string => 'Each dot is the scanner\'s own verdi
   + 'fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. '
   + '† means that the answers differ with the pages judged: a site-wide rule varied between '
   + 'pages, or a scanner failed only pages that no passing scanner passed.';
+// in a run of the own scanner alone
+const OWN_LEGEND = (counts: string): string => "Each dot is Rollcall's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), "
+  + `⚫ error (the check could not run). ${counts} means that n of the m pages scanned fail.`;
+const MIXED_LEGEND = 'An empty cell of Rollcall can also mean that its own scanner did not run the rule: '
+  + 'it is excluded, outside the profiles or not checked.';
 // only when a row carries the mark
 const ACCEPTED_LEGEND = '☑️ accepted by the site owner (not counted).';
+
+// The own scanner in the words of both renderers and of the run log.
+export const MIXED_NOTE = "This run mixes Rollcall's own scanner with other scanners. "
+  + 'The own scanner is meant to be run in their place, not beside them.';
+export const OWN_NAME = "Rollcall's own checks";
+export const OWN_PLACE = 'local, no URL is sent to a scanning service';
+
+const NOT_CHECKED_WORDS: Record<NotCheckedReason, string> = {
+  public: 'needs the public site',
+  browser: 'needs a browser',
+  hosted: 'needs a hosted service',
+  'no-check': 'not checked yet',
+};
+const NOT_CHECKED_REASONS = Object.keys(NOT_CHECKED_WORDS) as NotCheckedReason[];
 
 // GitHub drops a job summary over 1 MiB (1,048,576 bytes) for one step
 export const SUMMARY_CAP_BYTES = 1_000_000;
@@ -49,6 +69,66 @@ export interface ScorecardOptions {
   fullReport: string;       // where the HTML report is: one line of markdown, already safe
 }
 type BriefOptions = Pick<ScorecardOptions, 'catalog' | 'fullReport'>;
+
+// The columns of a table of rules: in a run of the own scanner alone, its
+// verdict is the only one.
+export function columnsOf({ own }: Report): readonly ScannerId[] {
+  if (own === undefined) return DEFAULT_SCANNERS;
+  return own.mixed ? SCANNER_IDS : ['rollcall'];
+}
+
+// whether the own scanner ran alone
+export function ownMode({ own }: Report): boolean {
+  return own !== undefined && !own.mixed;
+}
+
+// a rule that the run may have no row for
+function titleOf(rules: Rules, id: string): string {
+  return rules.find((rule) => rule.id === id)!.title;
+}
+
+export function profileWords({ profiles, leftOut, mixed }: OwnReport): string {
+  const names = `Profiles: ${profiles === 'all' ? 'all' : profiles.join(', ')}`;
+  if (leftOut === 0) return names;
+  const [are, were] = leftOut === 1 ? ['is', 'was'] : ['are', 'were'];
+  return `${names}. ${count(leftOut, 'rule')} ${are} outside these profiles and ${were} not run${
+    mixed ? " by Rollcall's own scanner" : ''}.`;
+}
+
+export function excludedRules({ excluded }: OwnReport, rules: Rules): Array<{ title: string; reason: string }> {
+  return excluded.map(({ rule, reason }) => ({ title: titleOf(rules, rule), reason }));
+}
+
+export function unusedExclusionNotes({ unusedExclusions }: OwnReport): string[] {
+  return unusedExclusions.map((rule) => `'${rule}' is excluded, but the profiles already leave it out`);
+}
+
+// the titles of the rules without a check in this run, by reason
+export function notCheckedRules({ notChecked }: OwnReport, rules: Rules): Array<{ why: string; titles: string[] }> {
+  return NOT_CHECKED_REASONS.flatMap((reason) => {
+    const titles = notChecked.filter(({ why }) => why === reason).map(({ rule }) => titleOf(rules, rule));
+    return titles.length === 0 ? [] : [{ why: NOT_CHECKED_WORDS[reason], titles }];
+  });
+}
+
+// In a run of the own scanner alone, which checks of the others match the
+// rule, or null when none does.
+export function seeAlso(report: Report, { ruleId }: Row, rules: Rules): string | null {
+  if (!ownMode(report)) return null;
+  const { checks } = rules.find(({ id }) => id === ruleId)!;
+  const named = DEFAULT_SCANNERS.flatMap((id) => {
+    const ids = checks[id] ?? [];
+    return ids.length === 0 ? [] : [`${SCANNERS[id].name} (${ids.join(', ')})`];
+  });
+  return named.length === 0 ? null : `See also: ${named.join(', ')}`;
+}
+
+// An error on one page is below the pass of another, so a cell of the own
+// scanner says it beside its dot; '' when every page was checked.
+export function uncheckedWords({ pages }: Cell, id: ScannerId): string {
+  const unchecked = id === 'rollcall' ? pages.filter(({ status }) => status === 'error').length : 0;
+  return unchecked === 0 ? '' : `${count(unchecked, 'page')} could not be checked`;
+}
 
 // A row's cells, in the order of the columns.
 export function cellsOf(row: Row): Array<[ScannerId, Cell]> {
@@ -100,7 +180,11 @@ export function earlierWords({ earlierScan }: Scanner): { lead: string; rest: st
 }
 
 function scannerLine(report: Report, scanner: Scanner): string {
+  const own = scanner.scanner === 'rollcall';
   const { name, site } = SCANNERS[scanner.scanner];
+  if (own && scanner.available) {
+    return `- ${link(OWN_NAME, site)}: ${scopeWords(report, scanner)}; ${OWN_PLACE}`;
+  }
   const score = firstUrlMissing(report, scanner)
     ? 'no score; the first URL did not answer'
     : headlineWords(scanner.headline);
@@ -108,7 +192,7 @@ function scannerLine(report: Report, scanner: Scanner): string {
     ? `${score} (${scopeWords(report, scanner)})`
     : `unavailable: ${inline(shorten(scanner.reason!))}`;
   const earlier = earlierWords(scanner);
-  return `- ${link(name, site)}: ${found}${earlier === null ? '' : `. **${earlier.lead}** ${earlier.rest}`}`;
+  return `- ${link(own ? OWN_NAME : name, site)}: ${found}${earlier === null ? '' : `. **${earlier.lead}** ${earlier.rest}`}`;
 }
 
 // A heading and its lines, or nothing when there are no lines.
@@ -219,10 +303,12 @@ function problemItem(report: Report, row: Row, verdict: 'fail' | 'warn', rules: 
   const { word, pages } = PROBLEMS[verdict];
   const cells = cellsOf(row).filter(([, found]) => found.status === verdict);
   const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
+  const also = seeAlso(report, row, rules);
   return [
     `- ${DOTS[verdict]} **${word}: ${inline(row.title)}**${severityWords(row)}`,
     ...(goal === undefined ? [] : [`  - Goal: ${inline(goal)}`]),
     ...cells.map(([id, found]) => messageLine(`${id}${pages(found)}`, found)),
+    ...(also === null ? [] : [`  - ${inline(also)}`]),
     ...pinLines(report, row),
     ...linkLines(row, cells),
   ];
@@ -266,12 +352,14 @@ function acceptedScanners(row: Row): string[] {
 
 // The entries of the accept list that accepted nothing and need not have:
 // each rule's title, and what to say after it.
-export function unusedEntries({ rows, acceptList }: Report): Array<{ title: string; note: string }> {
+export function unusedEntries(
+  { rows, acceptList }: Report, rules: Rules,
+): Array<{ title: string; note: string }> {
   return (acceptList?.unused ?? []).map((id) => {
-    const { title, verdict } = rows.find(({ ruleId }) => ruleId === id)!;
+    const row = rows.find(({ ruleId }) => ruleId === id);
     return {
-      title,
-      note: verdict === 'pass'
+      title: row?.title ?? titleOf(rules, id),
+      note: row?.verdict === 'pass'
         ? 'passes now. If it keeps passing, remove it from the accept file.'
         : 'was not judged this run, so its entry was not used.',
     };
@@ -280,17 +368,37 @@ export function unusedEntries({ rows, acceptList }: Report): Array<{ title: stri
 
 // The accepted rules, each with its owner's reason; `short` leaves out
 // what the scanners say.
-function acceptedLines(report: Report, { short }: { short: boolean }): string[] {
+function acceptedLines(report: Report, rules: Rules, { short }: { short: boolean }): string[] {
   const entries = bySeverity(report.rows.filter((row) => row.accepted !== undefined))
     .flatMap((row) => [
       `- ☑️ **${inline(row.title)}**${severityWords(row)}`,
       `  - Reason: ${quoted(row.accepted!.reason)}`,
       ...(short ? [] : acceptedScanners(row)),
     ]);
-  const unused = unusedEntries(report).map(({ title, note }) => `- ${inline(title)} ${note}`);
+  return withUnused(entries, unusedEntries(report, rules).map(({ title, note }) => `${inline(title)} ${note}`));
+}
+
+// The entries of a file that the run used, then what to say of the others.
+function withUnused(entries: string[], unused: string[]): string[] {
   if (unused.length === 0) return entries;
   // the blank line ends the list of entries above
-  return [...entries, ...(entries.length === 0 ? [] : ['']), 'Not needed this run:', ...unused];
+  return [
+    ...entries, ...(entries.length === 0 ? [] : ['']),
+    'Not needed this run:', ...unused.map((note) => `- ${note}`),
+  ];
+}
+
+// What the own scanner did not run although the profiles hold it.
+function notRun({ own }: Report, rules: Rules): string[] {
+  if (own === undefined) return [];
+  const excluded = excludedRules(own, rules).map(({ title, reason }) => `- **${inline(title)}**: ${quoted(reason)}`);
+  const groups = notCheckedRules(own, rules).flatMap(({ why, titles }) => [
+    `- ${why} (${titles.length})`, ...titles.map((title) => `  - ${inline(title)}`),
+  ]);
+  return [
+    ...collapsed('Excluded', own.excluded.length, withUnused(excluded, unusedExclusionNotes(own).map(inline))),
+    ...collapsed('Not checked', own.notChecked.length, groups),
+  ];
 }
 
 function disagreements(all: Row[]): string[] {
@@ -308,34 +416,43 @@ export function marked(row: Row, found: Cell): boolean {
   return found.mixed || (row.flag === 'scope-difference' && found.status === 'fail');
 }
 
-function statusCell(row: Row, found: Cell | undefined): string {
+function statusCell(row: Row, id: ScannerId): string {
+  const found = row.cells[id];
   if (found === undefined) return '';
-  return `${DOTS[found.status]}${pageCount(found)}${marked(row, found) ? ' †' : ''}`;
+  const unchecked = uncheckedWords(found, id);
+  return `${DOTS[found.status]}${pageCount(found)}${marked(row, found) ? ' †' : ''}${unchecked === '' ? '' : ` · ${unchecked}`}`;
 }
 
-function table(rows: Row[]): string[] {
+function table(report: Report, rows: Row[]): string[] {
   if (rows.length === 0) return [];
+  const columns = columnsOf(report);
+  const heads = ownMode(report) ? ['Result'] : columns;
   const lines = rows.map((row, index) => {
     const category = row.category === rows[index - 1]?.category ? '' : cell(row.category);
-    const statuses = DEFAULT_SCANNERS.map((id) => statusCell(row, row.cells[id]));
+    const statuses = columns.map((id) => statusCell(row, id));
     const title = `${cell(row.title)}${row.accepted === undefined ? '' : ' ☑️'}`;
     return `| ${[category, title, ...statuses].join(' | ')} |`;
   });
   return [
-    `| Category | Rule | ${DEFAULT_SCANNERS.join(' | ')} |`,
-    `| --- | --- |${' --- |'.repeat(DEFAULT_SCANNERS.length)}`,
+    `| Category | Rule | ${heads.join(' | ')} |`,
+    `| --- | --- |${' --- |'.repeat(heads.length)}`,
     ...lines,
   ];
 }
 
+interface BadPage { url: string; status: 'fail' | 'warn' | 'error'; scanners: ScannerId[] }
+
 // The pages that fail or warn, whatever the row's verdict, each once with the worst status any
-// scanner gave it, failures first.
-export function badPages(row: Row): Array<{ url: string; status: Status; scanners: ScannerId[] }> {
-  const pages = new Map<string, { url: string; status: Status; scanners: ScannerId[] }>();
+// scanner gave it, failures first. Last come those with no such status that the own scanner
+// could not check.
+export function badPages(row: Row): BadPage[] {
+  const pages = new Map<string, BadPage>();
   for (const [id, found] of cellsOf(row)) {
     for (const { url, status } of found.pages) {
-      if (status !== 'fail' && status !== 'warn') continue;
       const key = pageKey(url);
+      // the own scanner is the last of the cells, so the others' answers are in
+      if (status === 'pass' || status === 'skip') continue;
+      if (status === 'error' && (id !== 'rollcall' || pages.has(key))) continue;
       const page = pages.get(key) ?? { url, status, scanners: [] };
       pages.set(key, page);
       if (RANK[status] > RANK[page.status]) page.status = status;
@@ -350,7 +467,8 @@ function pageLists(report: Report, heading: string, cap: number): string[] {
   return [...report.rows, ...report.unmapped].flatMap((row) => {
     const pages = badPages(row);
     const items = pages.slice(0, cap).map(
-      ({ url, status, scanners }) => `- ${DOTS[status]} ${link(url, url)} (${scanners.join(', ')})`,
+      ({ url, status, scanners }) => `- ${DOTS[status]} ${link(url, url)} (${scanners.join(', ')}${
+        status === 'error' ? ', could not be checked' : ''})`,
     );
     if (pages.length > cap) items.push(`- and ${pages.length - cap} more`);
     return block(`${heading} ${inline(row.title)}`, items);
@@ -372,9 +490,13 @@ function details(report: Report, detail: Detail): string[] {
 }
 
 // `counts` is how the table writes a count of pages
-export function legend(rows: Row[], counts: string): string {
-  const accepted = rows.some((row) => row.accepted !== undefined);
-  return `${LEGEND(counts)}${accepted ? ` ${ACCEPTED_LEGEND}` : ''}`;
+export function legend(report: Report, counts: string): string {
+  const accepted = report.rows.some((row) => row.accepted !== undefined);
+  return [
+    ownMode(report) ? OWN_LEGEND(counts) : LEGEND(counts),
+    ...(report.own?.mixed ? [MIXED_LEGEND] : []),
+    ...(accepted ? [ACCEPTED_LEGEND] : []),
+  ].join(' ');
 }
 
 // What fails, where, and in how many pieces of work. Nothing fails also
@@ -407,8 +529,10 @@ export function renderBrief(report: Report, { catalog, fullReport }: BriefOption
   const lines = [
     `## ${what} on ${inline(report.target.primary)}${jobs}`,
     '',
+    ...(report.own?.mixed ? [MIXED_NOTE, ''] : []),
     `🔴 ${fail} fail · 🟡 ${warn} warn · 🟢 ${pass} pass · ⚪ ${skip} skipped${accepted > 0 ? ` · ☑️ ${accepted} accepted` : ''}`,
     '',
+    ...(report.own === undefined ? [] : [profileWords(report.own), '']),
     fullReport,
     '',
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
@@ -421,21 +545,23 @@ export function renderBrief(report: Report, { catalog, fullReport }: BriefOption
 export function renderScorecard(report: Report, options: ScorecardOptions): string {
   const { rows, unmapped } = report;
   const { detail, failingPagesCap, catalog } = options;
-  const pages = new Set(
-    [...rows, ...unmapped].flatMap((row) => badPages(row).map(({ url }) => pageKey(url))),
-  );
+  const bad = [...rows, ...unmapped].flatMap(badPages);
+  const pages = new Set(bad.map(({ url }) => pageKey(url)));
+  const pagesTitle = bad.some(({ status }) => status === 'error')
+    ? 'Pages to fix, or that could not be checked' : 'Pages to fix';
   const lines = [
     renderBrief(report, options),
     ...failures(report, jobsOf(report, catalog.jobs), catalog.rules),
     ...warnings(report, catalog.rules),
     ...collapsed(
       'Accepted', rows.filter((row) => row.accepted !== undefined).length,
-      acceptedLines(report, { short: false }),
+      acceptedLines(report, catalog.rules, { short: false }),
     ),
     ...disagreements(rows),
-    ...collapsed('All rules', rows.length, rows.length === 0 ? [] : [legend(rows, '(n/m pages)'), '', ...table(rows)]),
-    ...collapsed('Unmapped checks', unmapped.length, table(unmapped)),
-    ...collapsed('Pages to fix', pages.size, pageLists(report, '####', failingPagesCap)),
+    ...notRun(report, catalog.rules),
+    ...collapsed('All rules', rows.length, rows.length === 0 ? [] : [legend(report, '(n/m pages)'), '', ...table(report, rows)]),
+    ...collapsed('Unmapped checks', unmapped.length, table(report, unmapped)),
+    ...collapsed(pagesTitle, pages.size, pageLists(report, '####', failingPagesCap)),
     ...details(report, detail),
   ];
   return `${lines.join('\n').trimEnd()}\n`;
@@ -452,7 +578,7 @@ export function renderSummary(
   if (Buffer.byteLength(scorecard) <= SUMMARY_CAP_BYTES) return scorecard;
   return [
     renderBrief(report, options),
-    ...block('### Accepted', acceptedLines(report, { short: true })),
+    ...block('### Accepted', acceptedLines(report, options.catalog.rules, { short: true })),
     'This scorecard is shortened, because the full one is too long for a job summary. '
       + `The full scorecard is in the output file ${inline(options.path)}.\n`,
   ].join('\n');

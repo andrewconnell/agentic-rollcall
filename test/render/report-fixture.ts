@@ -6,8 +6,9 @@ import { createAfdocs } from '../../src/adapters/afdocs.ts';
 import { isagentready } from '../../src/adapters/isagentready.ts';
 import { isitagentready } from '../../src/adapters/isitagentready.ts';
 import { loadCatalog } from '../../src/catalog.ts';
-import { consolidate } from '../../src/consolidate.ts';
-import type { Adapter, Deps, Detail, Report, ScannerRun } from '../../src/types.ts';
+import { consolidate, type OwnRun } from '../../src/consolidate.ts';
+import type { Adapter, Deps, Detail, Report, ScannerRun, Status } from '../../src/types.ts';
+import { checkResult } from '../stubs.ts';
 
 export function recorded<T>(path: string): T {
   return JSON.parse(readFileSync(new URL(`../fixtures/${path}`, import.meta.url), 'utf8')) as T;
@@ -71,3 +72,71 @@ export async function buildReport(): Promise<{
   });
   return { report, detail };
 }
+
+// A local site, so the rules that need the public one are not checked.
+export const OWN_SITE = 'http://localhost:4000/';
+const onPages = (home: Status, about: Status, blog: Status) => [
+  { url: OWN_SITE, status: home },
+  { url: `${OWN_SITE}about`, status: about },
+  { url: `${OWN_SITE}blog`, status: blog },
+  // a page that answered 404, which no page check can judge
+  { url: `${OWN_SITE}gone`, status: 'error' as const },
+];
+const OWN_SCAN: ScannerRun = {
+  scanner: 'rollcall',
+  available: true,
+  scope: 'page-list',
+  scopeCount: 4,
+  headline: null,
+  checks: [
+    checkResult('rollcall', 'document-title', 'pass', onPages('pass', 'pass', 'pass'), 'The title is "Home".'),
+    checkResult('rollcall', 'image-alt-text', 'fail', onPages('pass', 'fail', 'fail'), '2 of 5 images have no alt attribute.'),
+    checkResult('rollcall', 'llms-txt-structure', 'warn', [], 'llms.txt has no summary under its title.'),
+  ],
+  raw: {},
+};
+export const OWN: OwnRun = {
+  run: ['document-title', 'image-alt-text', 'llms-txt-structure'],
+  profiles: ['content', 'ecommerce'],
+  leftOut: 12,
+  pages: 4,
+  excluded: [{ rule: 'sitemap', reason: 'The build adds the sitemap when it deploys.' }],
+  notChecked: [
+    { rule: 'content-dates', why: 'no-check' },
+    { rule: 'https', why: 'public' },
+    { rule: 'keyboard-access', why: 'browser' },
+    // no rule of the catalog is `hosted` yet, so this one stands in
+    { rule: 'webmcp-tools', why: 'hosted' },
+    { rule: 'agent-checkout', why: 'no-check' },
+  ],
+  unusedExclusions: ['mcp-server-card'],
+};
+
+function ownScan(...others: ScannerRun[]): Report {
+  return consolidate({
+    catalog: loadCatalog(),
+    runs: [...others, OWN_SCAN],
+    urls: [OWN_SITE],
+    tool: { name: 'agentic-rollcall', version: '0.0.0' },
+    now: new Date('2026-12-30T00:00:00Z'),
+    own: OWN,
+  });
+}
+
+export const ownReport: Report = ownScan();
+
+const afdocsCheck = (rule: string): string =>
+  loadCatalog().rules.find(({ id }) => id === rule)!.checks.afdocs![0]!;
+// the same with afdocs beside it, which judges a rule that the own scanner did not
+export const mixedReport: Report = ownScan({
+  scanner: 'afdocs',
+  available: true,
+  scope: 'page-list',
+  scopeCount: 2,
+  headline: { kind: 'score', score: 91, grade: 'A' },
+  checks: [
+    checkResult('afdocs', afdocsCheck('llms-txt-structure'), 'pass'),
+    checkResult('afdocs', afdocsCheck('llms-txt-links-resolve'), 'pass'),
+  ],
+  raw: {},
+});

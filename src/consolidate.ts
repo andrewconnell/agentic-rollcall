@@ -4,8 +4,8 @@ import { RANK } from './adapters/shared.ts';
 import { ruleFor } from './catalog.ts';
 import { DEFAULT_SCANNERS } from './types.ts';
 import type {
-  Catalog, CatalogRule, Cell, CheckResult, Flag, PageStatus, Report, Row, ScannerId, ScannerRun,
-  Status, Tally, Verdict,
+  Catalog, CatalogRule, Cell, CheckResult, Flag, OwnReport, PageStatus, Report, Row, ScannerId,
+  ScannerRun, Status, Tally, Verdict,
 } from './types.ts';
 
 type AvailableRun = Extract<ScannerRun, { available: true }>;
@@ -101,7 +101,9 @@ function ruleRow(
     const checks = run.checks.filter(
       (check) => ruleFor(catalog, run.scanner, check.checkId) === rule,
     );
-    if (checks.length > 0) cells[run.scanner] = toCell(checks, rule.scope === 'site');
+    // `scope` is how the other scanners answer, `judges` how the own one does
+    const scope = run.scanner === 'rollcall' ? rule.judges : rule.scope;
+    if (checks.length > 0) cells[run.scanner] = toCell(checks, scope === 'site');
   }
   const found = Object.values(cells);
   return {
@@ -123,7 +125,8 @@ function compare(a: string, b: string): number {
   return a < b ? -1 : Number(a > b);
 }
 
-// each unmapped check once, ordered by scanner and then check id
+// each unmapped check once, ordered by scanner and then check id; the own
+// scanner has none, because its check ids are rule ids
 function unmappedChecks(
   catalog: Catalog, runs: AvailableRun[],
 ): Array<{ scanner: ScannerId; checkId: string; results: CheckResult[] }> {
@@ -167,12 +170,27 @@ export function tallyOf(rows: Row[], { countAccepted = false } = {}): Tally {
   return countAccepted ? { ...tally, accepted } : tally;
 }
 
-export function consolidate({ catalog, runs, urls, tool, now }: {
+/** What the own scanner was asked: `run` holds the ids of the rules it judges. */
+export type OwnRun = Omit<OwnReport, 'mixed'> & { run: string[] };
+
+// the own block of the report, and which rules get a row: all of them when
+// other scanners judged them too
+function ownPart(own: OwnRun, runs: ScannerRun[]): { block: OwnReport; hasRow: (id: string) => boolean } {
+  const { run, profiles, leftOut, pages, excluded, notChecked, unusedExclusions } = own;
+  const mixed = runs.some(({ scanner }) => scanner !== 'rollcall');
+  return {
+    block: { mixed, profiles, leftOut, pages, excluded, notChecked, unusedExclusions },
+    hasRow: (id) => mixed || run.includes(id),
+  };
+}
+
+export function consolidate({ catalog, runs, urls, tool, now, own }: {
   catalog: Catalog;
   runs: ScannerRun[];
   urls: string[];
   tool: Report['tool'];
   now: Date;
+  own?: OwnRun;            // only when the own scanner was named
 }): Report {
   const [primary] = urls;
   if (primary === undefined) throw new Error('consolidate needs at least one URL');
@@ -183,7 +201,9 @@ export function consolidate({ catalog, runs, urls, tool, now }: {
   }
   const available = availableRuns(runs);
   const order = (rule: CatalogRule): number => catalog.categories.indexOf(rule.category);
+  const part = own === undefined ? null : ownPart(own, runs);
   const rows = catalog.rules
+    .filter(({ id }) => part === null || part.hasRow(id))
     .toSorted((a, b) => order(a) - order(b))
     .map((rule) => ruleRow(catalog, rule, available, primary));
   return {
@@ -208,6 +228,7 @@ export function consolidate({ catalog, runs, urls, tool, now }: {
     unmapped: unmappedChecks(catalog, available)
       .map(({ scanner, checkId, results }) => unmappedRow(scanner, checkId, results)),
     raw: Object.fromEntries(available.map((run) => [run.scanner, run.raw])),
+    ...(part !== null && { own: part.block }),
   };
 }
 
