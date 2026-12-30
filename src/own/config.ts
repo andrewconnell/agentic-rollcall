@@ -81,6 +81,19 @@ function onSite(entry: string, site: string, where: string): string {
   return url.href;
 }
 
+// A sitemap may be hosted elsewhere, such as on a CDN. Only the pages it
+// lists are held to the site.
+function onWeb(entry: string, site: string, where: string): string {
+  const url = URL.parse(entry, site);
+  if (url !== null && (url.username !== '' || url.password !== '')) {
+    throw new Error(`${where} carries credentials, which a scan would publish; remove them`);
+  }
+  if (url === null || !['http:', 'https:'].includes(url.protocol)) {
+    throw new Error(`${where} must be an http or https URL or a path`);
+  }
+  return url.href;
+}
+
 function parsePatterns(value: unknown, key: 'include' | 'exclude', file: string): string[] {
   const name = `'pages.sitemap.${key}'`;
   if (value === undefined) return [];
@@ -100,7 +113,7 @@ function parseSitemap(value: unknown, site: string, file: string): SitemapSource
   const sitemap = mapping(value, ['url', 'include', 'exclude', 'sample'], `${file}: 'pages.sitemap'`);
   if (!isText(sitemap.url)) throw new Error(`${file}: 'pages.sitemap.url' must be a URL or a path`);
   return {
-    url: onSite(sitemap.url, site, `${file}: 'pages.sitemap.url'`),
+    url: onWeb(sitemap.url, site, `${file}: 'pages.sitemap.url'`),
     include: parsePatterns(sitemap.include, 'include', file),
     exclude: parsePatterns(sitemap.exclude, 'exclude', file),
     sample: positiveInteger(sitemap.sample, `${file}: 'pages.sitemap.sample'`),

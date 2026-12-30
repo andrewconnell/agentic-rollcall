@@ -35857,6 +35857,16 @@ function onSite(entry, site, where) {
   if (url === null || `${url.origin}/` !== site) throw new Error(`${where} is not on the origin of 'site'`);
   return url.href;
 }
+function onWeb(entry, site, where) {
+  const url = URL.parse(entry, site);
+  if (url !== null && (url.username !== "" || url.password !== "")) {
+    throw new Error(`${where} carries credentials, which a scan would publish; remove them`);
+  }
+  if (url === null || !["http:", "https:"].includes(url.protocol)) {
+    throw new Error(`${where} must be an http or https URL or a path`);
+  }
+  return url.href;
+}
 function parsePatterns(value, key, file) {
   const name = `'pages.sitemap.${key}'`;
   if (value === void 0) return [];
@@ -35875,7 +35885,7 @@ function parseSitemap(value, site, file) {
   const sitemap = mapping(value, ["url", "include", "exclude", "sample"], `${file}: 'pages.sitemap'`);
   if (!isText2(sitemap.url)) throw new Error(`${file}: 'pages.sitemap.url' must be a URL or a path`);
   return {
-    url: onSite(sitemap.url, site, `${file}: 'pages.sitemap.url'`),
+    url: onWeb(sitemap.url, site, `${file}: 'pages.sitemap.url'`),
     include: parsePatterns(sitemap.include, "include", file),
     exclude: parsePatterns(sitemap.exclude, "exclude", file),
     sample: positiveInteger(sitemap.sample, `${file}: 'pages.sitemap.sample'`)

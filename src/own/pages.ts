@@ -1,0 +1,118 @@
+// The pages the own scanner reads: the caller's list, then what the
+// sitemap adds after its filters and sample, each page once.
+import { pageKey } from '../consolidate.ts';
+import type { OwnOptions, SitemapSource } from './config.ts';
+import { compilePattern } from './patterns.ts';
+
+// what selectPages needs of the fetch layer
+interface Getter { get(url: string): Promise<{ status: number; body: string }> }
+
+// how many levels of sitemaps are followed below the one the caller names
+const DEPTH = 2;
+
+// A location holds no '<', so no match reaches past the next tag and a
+// hostile file cannot make either expression backtrack over the rest of it.
+const LOC = /<loc\s*>(?:\s*<!\[CDATA\[([^<]*?)\]\]>\s*|([^<]*))<\/loc\s*>/g;
+// one that never closes takes the rest of the file
+const COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
+
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+
+function decodeXml(text: string): string {
+  return text.replace(/&(?:#(\d+)|#x([0-9a-fA-F]+)|(amp|lt|gt|quot|apos));/g, (whole, decimal, hex, name) => {
+    if (name !== undefined) return ENTITIES[name]!;
+    const code = decimal === undefined ? parseInt(hex, 16) : parseInt(decimal, 10);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : whole;
+  });
+}
+
+// the URL of a location, when it is one the scanner may name in a report
+function webUrl(text: string): URL | null {
+  const url = URL.parse(text);
+  if (url === null || !['http:', 'https:'].includes(url.protocol)) return null;
+  return url.username === '' && url.password === '' ? url : null;
+}
+
+// Every page location of a sitemap and of the sitemaps an index names.
+async function locations(root: string, fetcher: Getter): Promise<string[]> {
+  const found: string[] = [];
+  const seen = new Set([root]);
+  const read = async (url: string, depth: number): Promise<void> => {
+    if (/\.gz$/i.test(new URL(url).pathname)) {
+      throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
+    }
+    const { status, body } = await fetcher.get(url);
+    if (status !== 200) throw new Error(`the sitemap ${url} answered ${status}`);
+    const xml = body.replace(COMMENT, '');
+    const locs = Array.from(xml.matchAll(LOC), (match) =>
+      match[1]?.trim() ?? decodeXml(match[2]!.trim()));
+    if (!/<sitemapindex[\s>]/.test(xml)) {
+      for (const loc of locs) found.push(loc);
+      return;
+    }
+    if (depth === DEPTH) return;
+    for (const loc of locs) {
+      const next = webUrl(loc)?.href;
+      if (next === undefined || seen.has(next)) continue;
+      seen.add(next);
+      await read(next, depth + 1);
+    }
+  };
+  await read(root, 0);
+  if (found.length === 0) throw new Error(`the sitemap ${root} lists no pages`);
+  return found;
+}
+
+function unique(urls: string[]): string[] {
+  const pages = new Map<string, string>();
+  for (const url of urls) {
+    const key = pageKey(url);
+    if (!pages.has(key)) pages.set(key, url);
+  }
+  return [...pages.values()];
+}
+
+function filtered(urls: URL[], { include, exclude }: SitemapSource): URL[] {
+  const included = include.map(compilePattern);
+  const excluded = exclude.map(compilePattern);
+  return urls.filter(({ pathname }) =>
+    (included.length === 0 || included.some((matches) => matches(pathname)))
+    && !excluded.some((matches) => matches(pathname)));
+}
+
+// Takes from each first path segment in turn, so that a section with many
+// pages does not crowd out the rest. Sorted, so that the order of the
+// sitemap does not change the answer.
+function spread(urls: string[], size: number): string[] {
+  const groups = new Map<string, string[]>();
+  for (const url of [...urls].sort()) {
+    const segment = new URL(url).pathname.split('/')[1]!;
+    const group = groups.get(segment);
+    if (group === undefined) groups.set(segment, [url]);
+    else group.push(url);
+  }
+  const queues = [...groups.keys()].sort().map((segment) => groups.get(segment)!);
+  const picked: string[] = [];
+  for (let turn = 0; picked.length < Math.min(size, urls.length); turn += 1) {
+    for (const queue of queues) {
+      if (turn < queue.length && picked.length < size) picked.push(queue[turn]!);
+    }
+  }
+  return picked;
+}
+
+async function fromSitemap(source: SitemapSource, site: string, fetcher: Getter): Promise<string[]> {
+  const entries = (await locations(source.url, fetcher))
+    .map(webUrl)
+    .filter((url): url is URL => url !== null && `${url.origin}/` === site);
+  const kept = unique(filtered(entries, source).map((url) => url.href));
+  return source.sample === null ? kept : spread(kept, source.sample);
+}
+
+/** Throws Error with a plain reason when a sitemap cannot be used. */
+export async function selectPages(own: OwnOptions, fetcher: Getter): Promise<string[]> {
+  const { list, sitemap } = own.pages;
+  if (list.length === 0 && sitemap === null) return [own.site];
+  const matches = sitemap === null ? [] : await fromSitemap(sitemap, own.site, fetcher);
+  return unique([...list, ...matches]).slice(0, own.maxPages);
+}

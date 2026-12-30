@@ -1,0 +1,184 @@
+import { describe, expect, it } from 'vitest';
+import type { OwnOptions, SitemapSource } from '../../src/own/config.ts';
+import { selectPages } from '../../src/own/pages.ts';
+
+const SITE = 'https://a.test/';
+const MAP = 'https://a.test/sitemap.xml';
+
+const urlset = (...locs: string[]): string =>
+  `<?xml version="1.0"?><urlset>${locs.map((loc) => `<url><loc>${loc}</loc></url>`).join('')}</urlset>`;
+const index = (...locs: string[]): string =>
+  `<sitemapindex>${locs.map((loc) => `<sitemap><loc>${loc}</loc></sitemap>`).join('')}</sitemapindex>`;
+const on = (...paths: string[]): string[] => paths.map((path) => `https://a.test${path}`);
+
+// answers from `bodies`; a URL that is not there is a 404
+function stub(bodies: Record<string, string>) {
+  const asked: string[] = [];
+  const get = async (url: string) => {
+    asked.push(url);
+    const body = bodies[url];
+    return body === undefined ? { status: 404, body: '' } : { status: 200, body };
+  };
+  return { asked, get };
+}
+
+function options(
+  list: string[], sitemap: Partial<SitemapSource> | null = null, maxPages = 100,
+): OwnOptions {
+  return {
+    site: SITE, profiles: 'all', dns: [], exclude: [], maxPages, local: false,
+    pages: { list, sitemap: sitemap && { url: MAP, include: [], exclude: [], sample: null, ...sitemap } },
+  };
+}
+
+const fromMap = (xml: string, sitemap: Partial<SitemapSource> = {}): Promise<string[]> =>
+  selectPages(options([], sitemap), stub({ [MAP]: xml }));
+
+describe('selectPages', () => {
+  it('gives the site when there is no list and no sitemap', async () => {
+    const fetcher = stub({});
+    expect(await selectPages(options([]), fetcher)).toEqual([SITE]);
+    expect(fetcher.asked).toEqual([]);
+  });
+
+  it('gives the list without repeats, in its order', async () => {
+    const list = on('/b', '/a/', '/b#top', '/a');
+    expect(await selectPages(options(list), stub({}))).toEqual(on('/b', '/a/'));
+  });
+
+  it('gives the list, then what the sitemap adds', async () => {
+    const fetcher = stub({ [MAP]: urlset(...on('/c', '/a/', '/d', '/d')) });
+    expect(await selectPages(options(on('/a'), {}), fetcher)).toEqual(on('/a', '/c', '/d'));
+  });
+
+  it('cuts the pages to maxPages', async () => {
+    const fetcher = stub({ [MAP]: urlset(...on('/c', '/d')) });
+    expect(await selectPages(options(on('/a', '/b'), {}, 3), fetcher)).toEqual(on('/a', '/b', '/c'));
+    expect(await selectPages(options(on('/a', '/b'), null, 1), stub({}))).toEqual(on('/a'));
+  });
+
+  it('decodes the XML of a location', async () => {
+    const xml = urlset(
+      '\n  https://a.test/?a=1&amp;b=&#50;&#x26;c=&apos;&quot;&lt;&gt;\n  ',
+      '<![CDATA[https://a.test/?x=1&amp;[y]]]>',
+      'https://a.test/&nbsp;&#99999999;',
+    );
+    expect(await fromMap(xml)).toEqual([
+      new URL('https://a.test/?a=1&b=2&c=\'"<>').href,
+      new URL('https://a.test/?x=1&amp;[y]').href,
+      new URL('https://a.test/&nbsp;&#99999999;').href,
+    ]);
+  });
+
+  it('reads neither a comment nor the location of an image', async () => {
+    const xml = `<urlset><!-- <loc>https://a.test/old</loc> -->
+      <url><loc >https://a.test/a</loc ><image:image><image:loc>https://a.test/i.png</image:loc></image:image></url>
+      <!-- <loc>https://a.test/unclosed</loc></urlset>`;
+    expect(await fromMap(xml)).toEqual(on('/a'));
+  });
+
+  it('drops an entry that is not a page of the site', async () => {
+    const xml = urlset(
+      'https://b.test/x', 'http://a.test/x', '/relative', 'mailto:x@a.test',
+      'https://user:secret@a.test/x', 'https://A.test/kept',
+    );
+    expect(await fromMap(xml)).toEqual(on('/kept'));
+  });
+
+  it.each<[string, Partial<SitemapSource>, string[]]>([
+    ['any include', { include: ['/blog/**', '/pricing'] }, ['/blog/a', '/blog/b', '/pricing']],
+    ['no exclude', { exclude: ['/blog/**', '/about'] }, ['/pricing']],
+    ['an include and no exclude', { include: ['/blog/**'], exclude: ['/b$/'] }, ['/blog/a']],
+  ])('keeps a path that matches %s', async (_name, filters, expected) => {
+    const xml = urlset(...on('/blog/a', '/blog/b', '/pricing', '/about'));
+    expect(await fromMap(xml, filters)).toEqual(on(...expected));
+  });
+
+  it('matches the patterns against the path alone', async () => {
+    const xml = urlset(...on('/a?draft=1'));
+    expect(await fromMap(xml, { include: ['/a'] })).toEqual(on('/a?draft=1'));
+  });
+
+  describe('sample', () => {
+    const paths = ['/docs/c', '/blog/b', '/docs/a', '/', '/blog/a', '/docs/b', '/blog/a'];
+
+    it('takes from each first segment in turn, sorted', async () => {
+      expect(await fromMap(urlset(...on(...paths)), { sample: 4 }))
+        .toEqual(on('/', '/blog/a', '/docs/a', '/blog/b'));
+    });
+
+    it('gives the same pages whatever the order of the sitemap', async () => {
+      expect(await fromMap(urlset(...on(...paths.toReversed())), { sample: 4 }))
+        .toEqual(on('/', '/blog/a', '/docs/a', '/blog/b'));
+    });
+
+    it('gives every page once when there are too few', async () => {
+      expect(await fromMap(urlset(...on(...paths)), { sample: 50 }))
+        .toEqual(on('/', '/blog/a', '/docs/a', '/blog/b', '/docs/b', '/docs/c'));
+    });
+
+    it('samples what the filters keep, and not the list', async () => {
+      const fetcher = stub({ [MAP]: urlset(...on(...paths)) });
+      expect(await selectPages(options(on('/x', '/y'), { include: ['/docs/*'], sample: 1 }), fetcher))
+        .toEqual(on('/x', '/y', '/docs/a'));
+    });
+  });
+
+  describe('a sitemap index', () => {
+    it('is followed, to any origin, and fetches each sitemap once', async () => {
+      const one = 'https://a.test/one.xml';
+      const two = 'https://cdn.test/two.xml';
+      const fetcher = stub({
+        [MAP]: index(one, two, one, MAP, 'ftp://a.test/s', 'https://u:p@a.test/s', 'nonsense'),
+        [one]: urlset(...on('/1')),
+        [two]: urlset(...on('/2'), 'https://cdn.test/no'),
+      });
+      expect(await selectPages(options([], {}), fetcher)).toEqual(on('/1', '/2'));
+      expect(fetcher.asked).toEqual([MAP, one, two]);
+    });
+
+    it('is followed to a depth of 2 and no further', async () => {
+      const fetcher = stub({
+        [MAP]: index('https://a.test/1.xml'),
+        'https://a.test/1.xml': index('https://a.test/2.xml'),
+        'https://a.test/2.xml': index('https://a.test/3.xml'),
+      });
+      await expect(selectPages(options([], {}), fetcher)).rejects.toThrow(`the sitemap ${MAP} lists no pages`);
+      expect(fetcher.asked).toEqual([MAP, 'https://a.test/1.xml', 'https://a.test/2.xml']);
+    });
+
+    it('takes the pages at depth 2', async () => {
+      const fetcher = stub({
+        [MAP]: index('https://a.test/1.xml'),
+        'https://a.test/1.xml': index('https://a.test/2.xml'),
+        'https://a.test/2.xml': urlset(...on('/deep')),
+      });
+      expect(await selectPages(options([], {}), fetcher)).toEqual(on('/deep'));
+    });
+
+    it('may hold a sitemap with no pages', async () => {
+      const fetcher = stub({
+        [MAP]: index('https://a.test/1.xml', 'https://a.test/2.xml'),
+        'https://a.test/1.xml': urlset(),
+        'https://a.test/2.xml': urlset(...on('/a')),
+      });
+      expect(await selectPages(options([], {}), fetcher)).toEqual(on('/a'));
+    });
+  });
+
+  describe('a sitemap that cannot be used', () => {
+    const child = 'https://a.test/child.xml';
+
+    it.each<[string, string, Record<string, string>, string]>([
+      ['is gzipped', `${MAP}.gz`, {}, `the sitemap ${MAP}.gz is gzipped, which is not supported`],
+      ['is gzipped, with a query', `${MAP}.GZ?v=1`, {}, `the sitemap ${MAP}.GZ?v=1 is gzipped, which is not supported`],
+      ['is missing', MAP, {}, `the sitemap ${MAP} answered 404`],
+      ['lists no pages', MAP, { [MAP]: urlset() }, `the sitemap ${MAP} lists no pages`],
+      ['is not XML', MAP, { [MAP]: '<html>no</html>' }, `the sitemap ${MAP} lists no pages`],
+      ['names a gzipped one', MAP, { [MAP]: index(`${child}.gz`) }, `the sitemap ${child}.gz is gzipped, which is not supported`],
+      ['names a missing one', MAP, { [MAP]: index(child) }, `the sitemap ${child} answered 404`],
+    ])('%s', async (_name, url, bodies, message) => {
+      await expect(selectPages(options(on('/a'), { url }), stub(bodies))).rejects.toThrow(new Error(message));
+    });
+  });
+});

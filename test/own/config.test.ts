@@ -50,6 +50,10 @@ max-pages: 500
     });
   });
 
+  it.each(['https://cdn.test/s.xml', 'http://a.test/s.xml'])('takes a sitemap on another origin: %s', (url) => {
+    expect(read(`${SITE}pages: { sitemap: { url: "${url}" } }`).pages!.sitemap!.url).toBe(url);
+  });
+
   it('fills the lists that pages and sitemap leave out', () => {
     expect(read(`${SITE}pages: {}`).pages).toEqual({ list: [], sitemap: null });
     expect(read(`${SITE}pages: { sitemap: { url: /s.xml } }`).pages).toEqual({
@@ -93,7 +97,9 @@ max-pages: 500
     ['has a sitemap that is not a mapping', `${SITE}pages: { sitemap: /s.xml }`, ": 'pages.sitemap' must be a mapping"],
     ['has an unknown key under sitemap', `${SITE}pages: { sitemap: { url: /s, filter: x } }`, ": 'pages.sitemap': unknown key 'filter'"],
     ['has a sitemap without a url', `${SITE}pages: { sitemap: {} }`, ": 'pages.sitemap.url' must be a URL or a path"],
-    ['has a sitemap url on another origin', `${SITE}pages: { sitemap: { url: "https://b.test/s" } }`, ": 'pages.sitemap.url' is not on the origin of 'site'"],
+    ['has a sitemap url of another scheme', `${SITE}pages: { sitemap: { url: "ftp://b.test/s" } }`, ": 'pages.sitemap.url' must be an http or https URL or a path"],
+    ['has a sitemap url that is no URL', `${SITE}pages: { sitemap: { url: "http://[" } }`, ": 'pages.sitemap.url' must be an http or https URL or a path"],
+    ['has a sitemap url with credentials', `${SITE}pages: { sitemap: { url: "https://u:SECRET@b.test/s" } }`, ": 'pages.sitemap.url' carries credentials, which a scan would publish; remove them"],
     ['has an include that is not a list', `${SITE}pages: { sitemap: { url: /s, include: x } }`, ": 'pages.sitemap.include' must be a list of patterns"],
     ['has an exclude pattern that is not text', `${SITE}pages: { sitemap: { url: /s, exclude: [1] } }`, ": 'pages.sitemap.exclude' must be a list of patterns"],
     ['has a pattern that does not compile', `${SITE}pages: { sitemap: { url: /s, include: [/a, "/(SECRET/"] } }`, ": entry 2 of 'pages.sitemap.include' is not a valid regular expression"],
