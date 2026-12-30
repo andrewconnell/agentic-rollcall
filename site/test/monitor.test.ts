@@ -51,6 +51,8 @@ const healthy = () =>
     [`${SITE}index.md`]: [res(200)],
     [`${SITE}robots.txt`]: [res(200)],
     [`${SITE}sitemap.xml`]: [res(200)],
+    [`${SITE}.well-known/ai-catalog.json`]: [res(200)],
+    [`${SITE}.well-known/agent-skills/index.json`]: [res(200)],
     ["http://agentic-rollcall.andrewconnell.com/"]: [res(301, SITE)],
   });
 
@@ -142,7 +144,7 @@ describe("certificateCheck", () => {
 });
 
 describe("runChecks", () => {
-  it("checks the five files, the redirect and the certificate, in order", async () => {
+  it("checks every file, the redirect and the certificate, in order", async () => {
     const readCert = vi.fn(async () => new Date("2027-03-01T00:00:00Z"));
     const checks = await runChecks(SITE.slice(0, -1), { fetcher: healthy(), readCert, now: () => NOW, retry: noWait });
     expect(checks.map((c) => c.name)).toEqual([
@@ -151,6 +153,8 @@ describe("runChecks", () => {
       `GET ${SITE}index.md`,
       `GET ${SITE}robots.txt`,
       `GET ${SITE}sitemap.xml`,
+      `GET ${SITE}.well-known/ai-catalog.json`,
+      `GET ${SITE}.well-known/agent-skills/index.json`,
       "http://agentic-rollcall.andrewconnell.com/ redirects to https",
       "TLS certificate for agentic-rollcall.andrewconnell.com",
     ]);

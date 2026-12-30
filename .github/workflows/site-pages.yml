@@ -80,6 +80,9 @@ jobs:
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site/dist
+          # or the upload leaves out /.well-known/. The build fails when any
+          # other file or folder starts with a dot
+          include-hidden-files: true
 
   deploy:
     name: Deploy to GitHub Pages

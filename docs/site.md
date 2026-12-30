@@ -10,12 +10,12 @@ The template comes from the companion projects, [Zonekeeper](https://github.com/
 | --- | --- |
 | `site/content/site.yml` | Metadata, links, the hero, the agent prompt, the report tour and the footer. Also the robots.txt content signal (`contentSignal`) and the privacy note ([Analytics](#analytics)). |
 | `site/content/sections/*.md` | The prose sections: `how-it-works.md`, `features.md`, `quick-start.md`. A missing file drops its section and its header link. |
-| `site/content/llms.txt` | The agent runbook, served at `/llms.txt`. |
+| `site/content/llms.txt` | The agent runbook, served at `/llms.txt` and as an Agent Skill ([The discovery files](#the-discovery-files)). |
 | `site/content/images/` | Images, and the videos beside them, that the content names as `images/<file>`, copied to `dist/images/`. |
 | `site/public/` | Files served as they are: `favicon.svg` and `social.png`. |
 | `site/src/content/` | The typed content loader (`load.ts`), the section parser and the `SiteContent` types. |
 | `site/src/components/` | One React component per section. No product text lives here. |
-| `site/src/generate/` | The head tags (the analytics tags among them), JSON-LD, `index.md`, `robots.txt` and `sitemap.xml` generators. |
+| `site/src/generate/` | The head tags (the analytics tags among them), JSON-LD, `index.md`, `robots.txt`, `sitemap.xml` and discovery file generators. |
 | `site/src/lib/` | Browser code: the theme, copying, and the analytics event dispatcher (`analytics.ts`). |
 | `site/tools/` | Node tooling: `prerender.mts`, `serve.mts`, `social-image.mts`, `report-tour.mts`, `test-visual.mts`, `build-analytics-test.mts`, and `monitor.mts`, the live-site monitor. |
 | `site/test/` | Vitest tests. `facts.test.ts` checks the site's claims against this repository. |
@@ -27,7 +27,17 @@ The template comes from the companion projects, [Zonekeeper](https://github.com/
 
 1. `vite build` bundles the app into `site/dist/`. A Vite plugin in `vite.config.mts` runs the content loader and hands the result to the app as the `virtual:site-content` module, so the browser never parses YAML.
 1. `vite build --ssr src/entry-server.tsx` builds the server renderer into `site/.build/ssr/`.
-1. `node tools/prerender.mts` renders the app into `dist/index.html`, adds the head tags (canonical, Open Graph, Twitter card, the agent directive comment, the markdown and `llms.txt` links, JSON-LD) and the hidden agent links at the top of `<body>`, and writes `index.md`, `llms.txt`, `robots.txt` and `sitemap.xml`.
+1. `node tools/prerender.mts` renders the app into `dist/index.html`, adds the head tags (canonical, Open Graph, Twitter card, the agent directive comment, the markdown and `llms.txt` links, JSON-LD) and the hidden agent links at the top of `<body>`, and writes `index.md`, `llms.txt`, `robots.txt`, `sitemap.xml` and the discovery files below.
+
+### The discovery files
+
+| File | What it is |
+| --- | --- |
+| `/.well-known/agent-skills/<name>/SKILL.md` | The runbook in `site/content/llms.txt`, under the name and description from `skill` in `site.yml` |
+| `/.well-known/agent-skills/index.json` | The skills index, with the SHA-256 digest of the file above |
+| `/.well-known/ai-catalog.json` | The AI catalog, which lists the skill. The head of the page links to it. |
+
+`site-pages.yml` uploads files that start with a dot, or `/.well-known/` would not go live. The build fails when any other dot path is in `dist/`.
 
 `index.md` is generated from the same content as the page, so the two cannot drift. The header version comes from the root `package.json` (`product.versionFrom` in `site.yml`); set `SITE_VERSION` to override it. The header's **Support** link points to `product.sponsorUrl`; remove that line to drop the link.
 
@@ -156,7 +166,7 @@ node dist/cli.js scan https://agentic-rollcall.andrewconnell.com/
 
 GitHub Pages issues and renews the custom domain's TLS certificate itself, and a renewal can fail silently, for example if the CNAME is ever proxied through Cloudflare. `site-monitor.yml` runs `site/tools/monitor.mts` once a day. It checks that:
 
-- `/`, `llms.txt`, `index.md`, `robots.txt` and `sitemap.xml` each answer 200 directly, not through a redirect
+- `/`, `llms.txt`, `index.md`, `robots.txt`, `sitemap.xml`, `.well-known/ai-catalog.json` and `.well-known/agent-skills/index.json` each answer 200 directly, not through a redirect
 - `http://` answers with a redirect to the same host on `https://`
 - the certificate is trusted and expires more than 14 days out
 

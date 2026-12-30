@@ -8,6 +8,7 @@ import { absolute, escapeHtml } from "./urls.ts";
 
 export const MARKDOWN_PATH = "index.md";
 export const LLMS_PATH = "llms.txt";
+export const AI_CATALOG_PATH = ".well-known/ai-catalog.json";
 
 /**
  * The STOP! comment, after Cloudflare's agent-readiness pattern and the
@@ -52,6 +53,7 @@ export function renderHead(data: SiteData): string {
     `<link rel="icon" href="/favicon.svg" type="image/svg+xml" />`,
     `<link rel="alternate" type="text/markdown" href="${e(absolute(meta.url, MARKDOWN_PATH))}" />`,
     `<link rel="describedby" href="${e(absolute(meta.url, LLMS_PATH))}" type="text/plain" />`,
+    `<link rel="ai-catalog" href="/${AI_CATALOG_PATH}" type="application/ai-catalog+json" />`,
     agentComment(data),
     `<meta property="og:type" content="website" />`,
     `<meta property="og:site_name" content="${e(data.content.product.name)}" />`,

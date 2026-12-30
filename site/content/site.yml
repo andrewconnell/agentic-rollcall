@@ -89,6 +89,21 @@ agent:
     label: Read the agent runbook (llms.txt)
     href: llms.txt
 
+# The runbook again, as an Agent Skill under /.well-known/agent-skills/.
+# The build makes the skill from llms.txt; this is what the skills index
+# and the AI catalog say about it.
+skill:
+  name: add-agentic-rollcall
+  description: >-
+    Add the Agentic Rollcall GitHub Action to a repository as a weekly
+    agent-readiness scan of one public site, and open a pull request for
+    review. Use when someone wants to know whether AI agents can find,
+    read and use their website, or wants that checked on a schedule.
+  queries:
+    - add a weekly agent-readiness scan to this repo
+    - check whether AI agents can use my website
+    - run Agentic Rollcall on my site in GitHub Actions
+
 # Recorded from a real scan of this site; docs/site.md, "The report tour".
 reportTour:
   views:

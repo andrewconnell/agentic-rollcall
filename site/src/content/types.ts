@@ -225,6 +225,17 @@ export interface SiteData {
   meta: SiteMeta;
   /** The agent runbook, served as /llms.txt. Placeholders already filled in. */
   llms: string;
+  skill: SkillMeta;
+}
+
+/** The runbook as an Agent Skill: what the discovery files say about it. */
+export interface SkillMeta {
+  /** Lowercase words joined by hyphens, 64 characters at most. */
+  name: string;
+  /** What the skill does and when to use it, 1024 characters at most. */
+  description: string;
+  /** 2 to 5 requests that the skill answers, for search in an agent catalog. */
+  queries: string[];
 }
 
 export interface SiteMeta {

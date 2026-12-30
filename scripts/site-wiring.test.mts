@@ -42,7 +42,7 @@ test('the analytics key is not in the site content', () => {
   assert.doesNotMatch(read('site/content/site.yml'), /ahrefsKey|data-key/);
 });
 
-type Step = { id?: string; run?: string; uses?: string; if?: string; env?: Record<string, string>; with?: Record<string, string> };
+type Step = { id?: string; run?: string; uses?: string; if?: string; env?: Record<string, string>; with?: Record<string, unknown> };
 type Job = { if?: string; uses?: string; needs?: string; 'timeout-minutes'?: number; steps: Step[] };
 type Workflow = { permissions: Record<string, string>; jobs: Record<string, Job> };
 
@@ -54,6 +54,13 @@ test('only the build in this repo, not in a fork, carries analytics', () => {
     "${{ github.repository == 'andrewconnell/agentic-rollcall' && 'on' || 'off' }}",
   );
   assert.equal(build.env!.AHREFS_ANALYTICS_ID, '${{ vars.AHREFS_ANALYTICS_ID }}');
+});
+
+// the upload drops every dot folder without it, and says nothing
+test('the Pages upload keeps /.well-known/', () => {
+  const pages = workflow<Workflow>('site-pages.yml');
+  const upload = pages.jobs.build!.steps.find((step) => step.uses?.startsWith('actions/upload-pages-artifact@'))!;
+  assert.equal(upload.with!['include-hidden-files'], true);
 });
 
 test('the live site is scanned after each deploy', () => {

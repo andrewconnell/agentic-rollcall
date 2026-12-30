@@ -1,9 +1,27 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { strayDotPaths } from "../tools/dot-paths.mts";
 import { contentType, resolvePath } from "../tools/serve.mts";
 import { analyticsTestEnv, ANALYTICS_TEST_DIST, dockerRunArgs, parseArgs, playwrightImage, playwrightTestArgs, prefixer } from "../tools/test-visual/lib.mts";
 import { analyticsEnv } from "../src/content/load.ts";
 import { render } from "../src/entry-server";
 import { realSite } from "./helpers";
+
+// the Pages upload publishes dot files, so that /.well-known/ goes live
+describe("strayDotPaths", () => {
+  it("finds every dot path but /.well-known at the root", () => {
+    const dist = mkdtempSync(join(tmpdir(), "site-dist-"));
+    try {
+      for (const dir of [".well-known/agent-skills", "images/.cache", ".git"]) mkdirSync(join(dist, dir), { recursive: true });
+      for (const file of ["index.html", ".well-known/ai-catalog.json", ".well-known/.env", ".DS_Store", "images/.cache/x"]) writeFileSync(join(dist, file), "");
+      expect(strayDotPaths(dist).sort()).toEqual([".DS_Store", ".git", ".well-known/.env", "images/.cache"]);
+    } finally {
+      rmSync(dist, { recursive: true });
+    }
+  });
+});
 
 describe("test-visual parseArgs", () => {
   it("reads the platform, --update and --no-build, and passes the rest through", () => {

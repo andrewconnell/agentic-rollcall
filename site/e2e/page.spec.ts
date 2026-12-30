@@ -219,6 +219,9 @@ test.describe("static output", () => {
       ["/sitemap.xml", "<urlset"],
       ["/social.png", ""],
       ["/favicon.svg", "<svg"],
+      ["/.well-known/ai-catalog.json", "/.well-known/agent-skills/add-agentic-rollcall/SKILL.md"],
+      ["/.well-known/agent-skills/index.json", "sha256:"],
+      ["/.well-known/agent-skills/add-agentic-rollcall/SKILL.md", "# Rollcall for Agent Readiness:"],
     ]) {
       const res = await request.get(path);
       expect(res.status(), path).toBe(200);

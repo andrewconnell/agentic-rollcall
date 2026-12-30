@@ -27,6 +27,7 @@ import {
   type SiteContent,
   type SiteData,
   type SiteMeta,
+  type SkillMeta,
   type UsedOnSection,
 } from "./types.ts";
 
@@ -231,6 +232,7 @@ export function loadSite({ root, version: versionOverride, analytics: analyticsO
     "author",
     "hero",
     "agent",
+    "skill",
     "reportTour",
     "usedOn",
     "footer",
@@ -393,7 +395,24 @@ export function loadSite({ root, version: versionOverride, analytics: analyticsO
   const llms = fillPlaceholders(readFileSync(llmsPath, "utf8"), values, llmsFile);
   if (!llms.startsWith("# ")) throw new ContentError(`${llmsFile}: must start with a "# " title (llmstxt.org)`);
 
-  return { content, meta, llms };
+  return { content, meta, llms, skill: loadSkill(r, top.skill) };
+}
+
+/** The limits are those of the Agent Skills format (agentskills.io). */
+function loadSkill(r: Reader, value: unknown): SkillMeta {
+  const o = r.obj(value, "skill", ["name", "description", "queries"]);
+  const name = r.str(o, "name", "skill");
+  if (name.length > 64 || !/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) {
+    r.fail("skill.name", `"${name}" must be lowercase words joined by single hyphens, 64 characters at most`);
+  }
+  const description = r.str(o, "description", "skill");
+  if (description.length > 1024) r.fail("skill.description", "must have 1024 characters at most");
+  const queries = r.list(o, "queries", "skill", { min: 2 }).map((q, i) => {
+    if (typeof q !== "string" || !q.trim()) r.fail(`skill.queries[${i}]`, "must be a non-empty string");
+    return q.trim();
+  });
+  if (queries.length > 5) r.fail("skill.queries", "must have 5 items at most");
+  return { name, description, queries };
 }
 
 function loadSections(root: string, values: Record<string, string | undefined>): Partial<SiteContent> {

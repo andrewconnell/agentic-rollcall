@@ -8,15 +8,18 @@
 //   dist/llms.txt     the agent runbook
 //   dist/robots.txt   with the Content-Signal from site.yml
 //   dist/sitemap.xml
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+//   dist/.well-known/ the skill, the skills index and the AI catalog
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { analyticsEnv, loadSite } from "../src/content/load.ts";
 import type { SiteContent } from "../src/content/types.ts";
 import { renderRobots, renderSitemap } from "../src/generate/crawl.ts";
+import { AI_CATALOG_PATH, renderAiCatalog, renderSkill, renderSkillsIndex, skillPath, SKILLS_INDEX_PATH } from "../src/generate/discovery.ts";
 import { LLMS_PATH, MARKDOWN_PATH } from "../src/generate/head.ts";
 import { renderMarkdown } from "../src/generate/markdown.ts";
 import { renderPage } from "../src/generate/page.ts";
+import { strayDotPaths } from "./dot-paths.mts";
 
 const root = join(import.meta.dirname, "..");
 // SITE_DIST matches vite.config.mts: the analytics test build goes elsewhere
@@ -35,6 +38,16 @@ async function main(): Promise<void> {
   writeFileSync(join(dist, "robots.txt"), renderRobots(data));
   writeFileSync(join(dist, "sitemap.xml"), renderSitemap(data));
 
+
+  const skill = join(dist, skillPath(data.skill.name));
+  mkdirSync(dirname(skill), { recursive: true });
+  writeFileSync(skill, renderSkill(data));
+  // the digest is of the file on disk, which is what the site serves
+  writeFileSync(join(dist, SKILLS_INDEX_PATH), renderSkillsIndex(data, readFileSync(skill)));
+  writeFileSync(join(dist, AI_CATALOG_PATH), renderAiCatalog(data));
+
+  const stray = strayDotPaths(dist);
+  if (stray.length > 0) throw new Error(`the site would publish ${stray.join(", ")}; only .well-known may start with a dot`);
   for (const file of ["favicon.svg", data.meta.socialImage.src]) {
     if (!existsSync(join(dist, file))) throw new Error(`dist/${file} is missing; it belongs in public/`);
   }
