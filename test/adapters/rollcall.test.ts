@@ -166,6 +166,78 @@ describe('rollcallAdapter', () => {
     expect(seen[0]).toBe(seen[1]);
   });
 
+  describe('with many pages', () => {
+    const paths = Array.from({ length: 40 }, (_, index) => at(`/p${index}`));
+    const many = Object.fromEntries(paths.map((url) => [url, titledPage]));
+
+    it('judges a page before it fetches those well after it, and holds few trees', async () => {
+      const events: string[] = [];
+      const stub = deps(many);
+      const fetch = stub.deps.fetch;
+      stub.deps.fetch = (async (url: string, init: RequestInit) => {
+        events.push(`fetch ${url}`);
+        return fetch(url, init);
+      }) as typeof fetch;
+      const map = checks(async ({ url }) => {
+        events.push(`judged ${url}`);
+        return { status: 'pass', message: '' };
+      });
+      const run = await rollcallAdapter(map, CATALOG, '1.2.3').run(input(paths), stub.deps);
+
+      paths.slice(0, -8).forEach((url, index) => {
+        expect(events.indexOf(`judged ${url}`)).toBeGreaterThan(-1);
+        expect(events.indexOf(`judged ${url}`)).toBeLessThan(events.indexOf(`fetch ${paths[index + 8]!}`));
+      });
+      // in the order asked for, whatever order they were judged in
+      expect(run).toMatchObject({ checks: [{ pages: paths.map((url) => ({ url })) }, {}] });
+    });
+
+    it('answers the site checks while pages are being judged', async () => {
+      let judged = 0;
+      let judgedBefore = -1;
+      const stub = deps({ ...many, [at('/file.txt')]: {} });
+      const fetch = stub.deps.fetch;
+      stub.deps.fetch = (async (url: string, init: RequestInit) => {
+        // the server's answer comes through the event loop
+        if (url === at('/file.txt')) await new Promise((resolve) => { setImmediate(resolve); });
+        return fetch(url, init);
+      }) as typeof fetch;
+      const map = checks(async () => {
+        judged += 1;
+        return { status: 'pass', message: '' };
+      }, async (context) => {
+        const finding = await found.run(context);
+        judgedBefore = judged;
+        return finding;
+      });
+      const run = await rollcallAdapter(map, CATALOG, '1.2.3').run(input(paths), stub.deps);
+
+      expect(run).toMatchObject({ checks: [{ status: 'pass' }, { status: 'pass' }] });
+      expect(judged).toBe(40);
+      expect(judgedBefore).toBeGreaterThan(-1);
+      expect(judgedBefore).toBeLessThan(20);
+    });
+
+    it('lets other work run between pages', async () => {
+      let ticks = 0;
+      let running = true;
+      const tick = (): void => {
+        ticks += 1;
+        if (running) setImmediate(tick);
+      };
+      setImmediate(tick);
+      // every response is there already, so only the scanner itself can give way
+      const seen: number[] = [];
+      const map = checks(async () => {
+        seen.push(ticks);
+        return { status: 'pass', message: '' };
+      });
+      await rollcallAdapter(map, CATALOG, '1.2.3').run(input(paths), deps(many).deps);
+      running = false;
+      expect(new Set(seen).size).toBeGreaterThanOrEqual(paths.length / 4);
+    });
+  });
+
   it('fetches no page when no check judges one', async () => {
     const stub = deps({});
     const run = await rollcallAdapter(new Map(), CATALOG, '1.2.3').run(input(), stub.deps);

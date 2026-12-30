@@ -1,5 +1,6 @@
 // The own scanner: chooses the pages and the rules, then runs the check of
 // each rule. Its check ids are the rule ids.
+import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parseHtml, reasonOf, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
 import { createFetcher, type Fetched, type Fetcher } from '../own/fetcher.ts';
 import { selectPages } from '../own/pages.ts';
@@ -9,6 +10,10 @@ import type {
 } from '../types.ts';
 import { isProblem, RANK } from './shared.ts';
 
+// Pages in work at the same time. Each holds a tree many times the size of
+// its HTML, so a run must not keep more of them than this.
+const PAGES_AT_ONCE = 4;
+
 // what a run keeps as `raw`
 export interface RollcallRaw {
   pages: string[];                                         // the URLs chosen
@@ -16,8 +21,12 @@ export interface RollcallRaw {
   selection: Omit<Selection, 'run'> & { run: string[] };   // rule ids
 }
 
+type PageCheck = Extract<Check, { judges: 'page' }>;
+type SiteCheck = Extract<Check, { judges: 'site' }>;
 // a page for the page checks to judge, or what each of them answers instead
-type Read = { url: string } & ({ page: Page } | { finding: Finding });
+type Read = { page: Page } | { finding: Finding };
+// what the page checks found on a page, by rule; its tree is not kept
+interface Judged { url: string; findings: Map<string, Finding> }
 
 async function attempt(work: () => Promise<Finding>): Promise<Finding> {
   try {
@@ -44,29 +53,54 @@ async function readPage(url: string, site: string, fetcher: Fetcher): Promise<Re
   try {
     const response = await fetcher.get(url);
     const finding = unjudged(response, site);
-    if (finding !== null) return { url, finding };
-    return { url, page: { url, response, html: parseHtml(response.body) } };
+    if (finding !== null) return { finding };
+    return { page: { url, response, html: parseHtml(response.body) } };
   } catch (error) {
-    return { url, finding: { status: 'error', message: reasonOf(error) } };
+    return { finding: { status: 'error', message: reasonOf(error) } };
   }
 }
 
-async function runCheck(check: Check, read: Read[], context: SiteContext): Promise<CheckResult> {
-  const result = (finding: Finding, pages: PageStatus[]): CheckResult => ({
-    scanner: 'rollcall', checkId: check.rule, ...finding, link: null, pages,
-  });
-  if (check.judges === 'site') return result(await attempt(() => check.run(context)), []);
+async function judgePage(url: string, checks: PageCheck[], context: SiteContext): Promise<Judged> {
+  const read = await readPage(url, context.site, context.fetcher);
+  const findings = new Map<string, Finding>();
+  for (const check of checks) {
+    findings.set(check.rule, 'page' in read ? await attempt(() => check.run(read.page, context)) : read.finding);
+  }
+  return { url, findings };
+}
 
-  const judged = await Promise.all(read.map(async (entry) => ({
-    url: entry.url,
-    ...('page' in entry ? await attempt(() => check.run(entry.page, context)) : entry.finding),
-  })));
+// Judges a few pages at a time, and gives what was found in the order of the
+// pages. Reading a page keeps the thread busy, so after each one the answers
+// that arrived meanwhile get their turn: a site check would time out without.
+async function judgePages(checks: PageCheck[], context: SiteContext): Promise<Judged[]> {
+  const judged: Judged[] = [];
+  const left = context.pages.entries();   // shared, so each page is taken once
+  const work = async (): Promise<void> => {
+    for (const [index, url] of left) {
+      judged[index] = await judgePage(url, checks, context);
+      await nextTurn();
+    }
+  };
+  await Promise.all(Array.from({ length: PAGES_AT_ONCE }, work));
+  return judged;
+}
+
+const result = (check: Check, finding: Finding, pages: PageStatus[]): CheckResult => ({
+  scanner: 'rollcall', checkId: check.rule, ...finding, link: null, pages,
+});
+
+async function siteResult(check: SiteCheck, context: SiteContext): Promise<CheckResult> {
+  return result(check, await attempt(() => check.run(context)), []);
+}
+
+function pageResult(check: PageCheck, all: Judged[]): CheckResult {
+  const judged = all.map(({ url, findings }) => ({ url, ...findings.get(check.rule)! }));
   // the first of the pages with the worst status speaks for the check
   const { status, message } = judged.reduce((worst, next) => (RANK[next.status] > RANK[worst.status] ? next : worst));
   // each of them, so that a pin on one does not hide another
   const messages = [...new Set(judged.filter((page) => isProblem(page.status)).map((page) => page.message))];
   return {
-    ...result({ status, message }, judged.map((page) => ({
+    ...result(check, { status, message }, judged.map((page) => ({
       url: page.url, status: page.status, ...(page.status === 'error' && { reason: page.message }),
     }))),
     ...(messages.length > 0 && { messages }),
@@ -84,17 +118,22 @@ async function run(
   });
   const selection = selectRules(catalog, own, (id) => checks.has(id));
   const chosen = selection.run.map((rule) => checks.get(rule.id)!);
-  const read = chosen.some((check) => check.judges === 'page')
-    ? await Promise.all(pages.map((url) => readPage(url, own.site, fetcher)))
-    : [];
   const context: SiteContext = { site: own.site, fetcher, pages };
+  const pageChecks = chosen.filter((check) => check.judges === 'page');
+  const [siteResults, judged] = await Promise.all([
+    Promise.all(chosen.filter((check) => check.judges === 'site').map((check) => siteResult(check, context))),
+    pageChecks.length === 0 ? [] : judgePages(pageChecks, context),
+  ]);
+  const results = new Map(
+    [...siteResults, ...pageChecks.map((check) => pageResult(check, judged))].map((each) => [each.checkId, each]),
+  );
   return {
     scanner: 'rollcall',
     available: true,
     scope: 'page-list',
     scopeCount: pages.length,
     headline: null,
-    checks: await Promise.all(chosen.map((check) => runCheck(check, read, context))),
+    checks: chosen.map((check) => results.get(check.rule)!),
     // rule ids only: the catalog says the rest, and report.json stays small
     raw: {
       pages, dropped, selection: { ...selection, run: selection.run.map((rule) => rule.id) },

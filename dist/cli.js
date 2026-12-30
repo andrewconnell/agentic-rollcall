@@ -7429,12 +7429,12 @@ var require_he = __commonJS({
         if (!options) {
           return defaults;
         }
-        var result = {};
+        var result2 = {};
         var key2;
         for (key2 in defaults) {
-          result[key2] = has(options, key2) ? options[key2] : defaults[key2];
+          result2[key2] = has(options, key2) ? options[key2] : defaults[key2];
         }
-        return result;
+        return result2;
       };
       var codePointToSymbol = function(codePoint, strict) {
         var output = "";
@@ -8112,11 +8112,11 @@ var require_node2 = __commonJS({
       if (recursive === void 0) {
         recursive = false;
       }
-      var result;
+      var result2;
       if (isText4(node2)) {
-        result = new Text(node2.data);
+        result2 = new Text(node2.data);
       } else if (isComment(node2)) {
-        result = new Comment(node2.data);
+        result2 = new Comment(node2.data);
       } else if (isTag(node2)) {
         var children = recursive ? cloneChildren(node2.children) : [];
         var clone_1 = new Element(node2.name, __assign({}, node2.attribs), children);
@@ -8132,14 +8132,14 @@ var require_node2 = __commonJS({
         if (node2["x-attribsPrefix"]) {
           clone_1["x-attribsPrefix"] = __assign({}, node2["x-attribsPrefix"]);
         }
-        result = clone_1;
+        result2 = clone_1;
       } else if (isCDATA(node2)) {
         var children = recursive ? cloneChildren(node2.children) : [];
         var clone_2 = new CDATA(children);
         children.forEach(function(child) {
           return child.parent = clone_2;
         });
-        result = clone_2;
+        result2 = clone_2;
       } else if (isDocument(node2)) {
         var children = recursive ? cloneChildren(node2.children) : [];
         var clone_3 = new Document(children);
@@ -8149,7 +8149,7 @@ var require_node2 = __commonJS({
         if (node2["x-mode"]) {
           clone_3["x-mode"] = node2["x-mode"];
         }
-        result = clone_3;
+        result2 = clone_3;
       } else if (isDirective(node2)) {
         var instruction = new ProcessingInstruction(node2.name, node2.data);
         if (node2["x-name"] != null) {
@@ -8157,16 +8157,16 @@ var require_node2 = __commonJS({
           instruction["x-publicId"] = node2["x-publicId"];
           instruction["x-systemId"] = node2["x-systemId"];
         }
-        result = instruction;
+        result2 = instruction;
       } else {
         throw new Error("Not implemented yet: ".concat(node2.type));
       }
-      result.startIndex = node2.startIndex;
-      result.endIndex = node2.endIndex;
+      result2.startIndex = node2.startIndex;
+      result2.endIndex = node2.endIndex;
       if (node2.sourceCodeLocation != null) {
-        result.sourceCodeLocation = node2.sourceCodeLocation;
+        result2.sourceCodeLocation = node2.sourceCodeLocation;
       }
-      return result;
+      return result2;
     }
     exports.cloneNode = cloneNode;
     function cloneChildren(childs) {
@@ -8457,12 +8457,12 @@ var require_decode = __commonJS({
     });
     var __importStar = exports && exports.__importStar || function(mod) {
       if (mod && mod.__esModule) return mod;
-      var result = {};
+      var result2 = {};
       if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result2, mod, k);
       }
-      __setModuleDefault(result, mod);
-      return result;
+      __setModuleDefault(result2, mod);
+      return result2;
     };
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -8674,17 +8674,17 @@ var require_decode = __commonJS({
         };
         EntityDecoder2.prototype.emitNotTerminatedNamedEntity = function() {
           var _a;
-          var _b = this, result = _b.result, decodeTree = _b.decodeTree;
-          var valueLength = (decodeTree[result] & BinTrieFlags.VALUE_LENGTH) >> 14;
-          this.emitNamedEntityData(result, valueLength, this.consumed);
+          var _b = this, result2 = _b.result, decodeTree = _b.decodeTree;
+          var valueLength = (decodeTree[result2] & BinTrieFlags.VALUE_LENGTH) >> 14;
+          this.emitNamedEntityData(result2, valueLength, this.consumed);
           (_a = this.errors) === null || _a === void 0 ? void 0 : _a.missingSemicolonAfterCharacterReference();
           return this.consumed;
         };
-        EntityDecoder2.prototype.emitNamedEntityData = function(result, valueLength, consumed) {
+        EntityDecoder2.prototype.emitNamedEntityData = function(result2, valueLength, consumed) {
           var decodeTree = this.decodeTree;
-          this.emitCodePoint(valueLength === 1 ? decodeTree[result] & ~BinTrieFlags.VALUE_LENGTH : decodeTree[result + 1], consumed);
+          this.emitCodePoint(valueLength === 1 ? decodeTree[result2] & ~BinTrieFlags.VALUE_LENGTH : decodeTree[result2 + 1], consumed);
           if (valueLength === 3) {
-            this.emitCodePoint(decodeTree[result + 2], consumed);
+            this.emitCodePoint(decodeTree[result2 + 2], consumed);
           }
           return consumed;
         };
@@ -8737,9 +8737,9 @@ var require_decode = __commonJS({
           lastIndex = offset + len;
           offset = len === 0 ? lastIndex + 1 : lastIndex;
         }
-        var result = ret + str.slice(lastIndex);
+        var result2 = ret + str.slice(lastIndex);
         ret = "";
-        return result;
+        return result2;
       };
     }
     function determineBranch(decodeTree, current, nodeIdx, char) {
@@ -8854,15 +8854,15 @@ var require_escape = __commonJS({
       return function escape(data) {
         var match;
         var lastIdx = 0;
-        var result = "";
+        var result2 = "";
         while (match = regex.exec(data)) {
           if (lastIdx !== match.index) {
-            result += data.substring(lastIdx, match.index);
+            result2 += data.substring(lastIdx, match.index);
           }
-          result += map.get(match[0].charCodeAt(0));
+          result2 += map.get(match[0].charCodeAt(0));
           lastIdx = match.index + 1;
         }
-        return result + data.substring(lastIdx);
+        return result2 + data.substring(lastIdx);
       };
     }
     exports.escapeUTF8 = getEscaper(/[&<>'"]/g, xmlCodeMap);
@@ -9213,12 +9213,12 @@ var require_lib4 = __commonJS({
     });
     var __importStar = exports && exports.__importStar || function(mod) {
       if (mod && mod.__esModule) return mod;
-      var result = {};
+      var result2 = {};
       if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result2, mod, k);
       }
-      __setModuleDefault(result, mod);
-      return result;
+      __setModuleDefault(result2, mod);
+      return result2;
     };
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.render = void 0;
@@ -9625,13 +9625,13 @@ var require_querying = __commonJS({
       return find(test, Array.isArray(node2) ? node2 : [node2], recurse, limit);
     }
     function find(test, nodes, recurse, limit) {
-      var result = [];
+      var result2 = [];
       var nodeStack = [Array.isArray(nodes) ? nodes : [nodes]];
       var indexStack = [0];
       for (; ; ) {
         if (indexStack[0] >= nodeStack[0].length) {
           if (indexStack.length === 1) {
-            return result;
+            return result2;
           }
           nodeStack.shift();
           indexStack.shift();
@@ -9639,9 +9639,9 @@ var require_querying = __commonJS({
         }
         var elem = nodeStack[0][indexStack[0]++];
         if (test(elem)) {
-          result.push(elem);
+          result2.push(elem);
           if (--limit <= 0)
-            return result;
+            return result2;
         }
         if (recurse && (0, domhandler_1.hasChildren)(elem) && elem.children.length > 0) {
           indexStack.unshift(0);
@@ -9676,13 +9676,13 @@ var require_querying = __commonJS({
       });
     }
     function findAll(test, nodes) {
-      var result = [];
+      var result2 = [];
       var nodeStack = [Array.isArray(nodes) ? nodes : [nodes]];
       var indexStack = [0];
       for (; ; ) {
         if (indexStack[0] >= nodeStack[0].length) {
           if (nodeStack.length === 1) {
-            return result;
+            return result2;
           }
           nodeStack.shift();
           indexStack.shift();
@@ -9690,7 +9690,7 @@ var require_querying = __commonJS({
         }
         var elem = nodeStack[0][indexStack[0]++];
         if ((0, domhandler_1.isTag)(elem) && test(elem))
-          result.push(elem);
+          result2.push(elem);
         if ((0, domhandler_1.hasChildren)(elem) && elem.children.length > 0) {
           indexStack.unshift(0);
           nodeStack.unshift(elem.children);
@@ -11720,12 +11720,12 @@ var require_compile2 = __commonJS({
     });
     var __importStar = exports && exports.__importStar || function(mod) {
       if (mod && mod.__esModule) return mod;
-      var result = {};
+      var result2 = {};
       if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result2, mod, k);
       }
-      __setModuleDefault(result, mod);
-      return result;
+      __setModuleDefault(result2, mod);
+      return result2;
     };
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -11852,12 +11852,12 @@ var require_lib7 = __commonJS({
     });
     var __importStar = exports && exports.__importStar || function(mod) {
       if (mod && mod.__esModule) return mod;
-      var result = {};
+      var result2 = {};
       if (mod != null) {
-        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result, mod, k);
+        for (var k in mod) if (k !== "default" && Object.prototype.hasOwnProperty.call(mod, k)) __createBinding(result2, mod, k);
       }
-      __setModuleDefault(result, mod);
-      return result;
+      __setModuleDefault(result2, mod);
+      return result2;
     };
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -12035,17 +12035,17 @@ var require_matcher = __commonJS({
       return elem;
     }
     function findAll(test, nodes) {
-      let result = [];
+      let result2 = [];
       for (let i = 0, j = nodes.length; i < j; i++) {
         if (!isTag(nodes[i]))
           continue;
         if (test(nodes[i]))
-          result.push(nodes[i]);
+          result2.push(nodes[i]);
         const childs = getChildren(nodes[i]);
         if (childs)
-          result = result.concat(findAll(test, childs));
+          result2 = result2.concat(findAll(test, childs));
       }
-      return result;
+      return result2;
     }
     exports.default = {
       isTag,
@@ -13992,9 +13992,9 @@ var require_EventTarget = __commonJS({
           event.button,
           null
         );
-        var result = this._dispatchEvent(click, true);
+        var result2 = this._dispatchEvent(click, true);
         if (activated) {
-          if (result) {
+          if (result2) {
             if (activated._post_click_activation_steps)
               activated._post_click_activation_steps(click);
           } else {
@@ -15832,8 +15832,8 @@ var require_Element = __commonJS({
       getElementsByClassName: { value: function getElementsByClassName(names) {
         names = String(names).trim();
         if (names === "") {
-          var result = new NodeList();
-          return result;
+          var result2 = new NodeList();
+          return result2;
         }
         names = names.split(/[ \t\r\n\f]+/);
         return new FilteredElementList(this, classNamesElementFilter(names));
@@ -16119,7 +16119,7 @@ var require_Element = __commonJS({
         if (attr.ownerElement !== null && attr.ownerElement !== this) {
           utils.InUseAttributeError();
         }
-        var result = null;
+        var result2 = null;
         var oldAttrs = this._attrsByQName.get(attr.name);
         if (oldAttrs) {
           if (!Array.isArray(oldAttrs)) {
@@ -16135,10 +16135,10 @@ var require_Element = __commonJS({
           oldAttrs.forEach(function(a) {
             this.removeAttributeNode(a);
           }, this);
-          result = oldAttrs[0];
+          result2 = oldAttrs[0];
         }
         this.setAttributeNodeNS(attr);
-        return result;
+        return result2;
       } },
       setAttributeNodeNS: { value: function setAttributeNodeNS(attr) {
         if (attr.ownerElement !== null) {
@@ -17252,16 +17252,16 @@ var require_CSSStyleDeclaration = __commonJS({
       return true;
     }
     function parseStyles(value) {
-      const result = {
+      const result2 = {
         property: /* @__PURE__ */ Object.create(null),
         priority: /* @__PURE__ */ Object.create(null)
       };
       if (!value) {
-        return result;
+        return result2;
       }
       const styleValues = parse9(value);
       if (styleValues.length < 2) {
-        return result;
+        return result2;
       }
       for (let i = 0; i < styleValues.length; i += 2) {
         const name = styleValues[i];
@@ -17274,13 +17274,13 @@ var require_CSSStyleDeclaration = __commonJS({
             idx--;
           }
           if ((backslashes & 1) === 0) {
-            result.priority[name] = "important";
+            result2.priority[name] = "important";
             value2 = value2.slice(0, -IMPORTANT_BANG.length).trim();
           }
         }
-        result.property[name] = value2;
+        result2.property[name] = value2;
       }
-      return result;
+      return result2;
     }
     var NO_CHANGE = {};
     CSSStyleDeclaration.prototype = Object.create(Object.prototype, {
@@ -19728,33 +19728,33 @@ var require_NodeUtils = __commonJS({
       return text6.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     }
     function escapeMatchingClosingTags(rawText, parentTag, ancestorTags) {
-      let result = escapeMatchingClosingTag(rawText, parentTag);
+      let result2 = escapeMatchingClosingTag(rawText, parentTag);
       if (ancestorTags) {
         for (const ancestorTag of ancestorTags) {
-          result = escapeMatchingClosingTag(result, ancestorTag);
+          result2 = escapeMatchingClosingTag(result2, ancestorTag);
         }
       }
-      return result;
+      return result2;
     }
     function escapeFallbackRawText(rawText, parentTag, ancestorTags) {
-      let result = "";
+      let result2 = "";
       let index2 = 0;
       while (index2 < rawText.length) {
         const commentStart = rawText.indexOf("<!--", index2);
         if (commentStart === -1) {
-          result += escape(rawText.slice(index2));
+          result2 += escape(rawText.slice(index2));
           break;
         }
-        result += escape(rawText.slice(index2, commentStart));
+        result2 += escape(rawText.slice(index2, commentStart));
         const commentEnd = findCommentEnd(rawText, commentStart + 4);
         if (commentEnd === -1) {
-          result += escapeMatchingClosingTags(rawText.slice(commentStart), parentTag, ancestorTags);
+          result2 += escapeMatchingClosingTags(rawText.slice(commentStart), parentTag, ancestorTags);
           break;
         }
-        result += escapeMatchingClosingTags(rawText.slice(commentStart, commentEnd), parentTag, ancestorTags);
+        result2 += escapeMatchingClosingTags(rawText.slice(commentStart, commentEnd), parentTag, ancestorTags);
         index2 = commentEnd;
       }
-      return result;
+      return result2;
     }
     function findCommentEnd(rawText, index2) {
       if (rawText.charAt(index2) === ">")
@@ -20702,14 +20702,14 @@ var require_Text = __commonJS({
         return newnode;
       } },
       wholeText: { get: function wholeText() {
-        var result = this.textContent;
+        var result2 = this.textContent;
         for (var next = this.nextSibling; next; next = next.nextSibling) {
           if (next.nodeType !== Node.TEXT_NODE) {
             break;
           }
-          result += next.textContent;
+          result2 += next.textContent;
         }
-        return result;
+        return result2;
       } },
       // Obsolete, removed from spec.
       replaceWholeText: { value: utils.nyi },
@@ -21014,15 +21014,15 @@ var require_TreeWalker = __commonJS({
       previous: "previousSibling"
     };
     function traverseChildren(tw, type) {
-      var child, node2, parent, result, sibling;
+      var child, node2, parent, result2, sibling;
       node2 = tw._currentNode[mapChild[type]];
       while (node2 !== null) {
-        result = tw._internalFilter(node2);
-        if (result === NodeFilter.FILTER_ACCEPT) {
+        result2 = tw._internalFilter(node2);
+        if (result2 === NodeFilter.FILTER_ACCEPT) {
           tw._currentNode = node2;
           return node2;
         }
-        if (result === NodeFilter.FILTER_SKIP) {
+        if (result2 === NodeFilter.FILTER_SKIP) {
           child = node2[mapChild[type]];
           if (child !== null) {
             node2 = child;
@@ -21046,7 +21046,7 @@ var require_TreeWalker = __commonJS({
       return null;
     }
     function traverseSiblings(tw, type) {
-      var node2, result, sibling;
+      var node2, result2, sibling;
       node2 = tw._currentNode;
       if (node2 === tw.root) {
         return null;
@@ -21055,13 +21055,13 @@ var require_TreeWalker = __commonJS({
         sibling = node2[mapSibling[type]];
         while (sibling !== null) {
           node2 = sibling;
-          result = tw._internalFilter(node2);
-          if (result === NodeFilter.FILTER_ACCEPT) {
+          result2 = tw._internalFilter(node2);
+          if (result2 === NodeFilter.FILTER_ACCEPT) {
             tw._currentNode = node2;
             return node2;
           }
           sibling = node2[mapChild[type]];
-          if (result === NodeFilter.FILTER_REJECT || sibling === null) {
+          if (result2 === NodeFilter.FILTER_REJECT || sibling === null) {
             sibling = node2[mapSibling[type]];
           }
         }
@@ -21112,7 +21112,7 @@ var require_TreeWalker = __commonJS({
        *  NodeFilter.FILTER_REJECT or NodeFilter.FILTER_SKIP.
        */
       _internalFilter: { value: function _internalFilter(node2) {
-        var result, filter;
+        var result2, filter;
         if (this._active) {
           utils.InvalidStateError();
         }
@@ -21121,20 +21121,20 @@ var require_TreeWalker = __commonJS({
         }
         filter = this._filter;
         if (filter === null) {
-          result = NodeFilter.FILTER_ACCEPT;
+          result2 = NodeFilter.FILTER_ACCEPT;
         } else {
           this._active = true;
           try {
             if (typeof filter === "function") {
-              result = filter(node2);
+              result2 = filter(node2);
             } else {
-              result = filter.acceptNode(node2);
+              result2 = filter.acceptNode(node2);
             }
           } finally {
             this._active = false;
           }
         }
-        return +result;
+        return +result2;
       } },
       /**
        * @spec https://dom.spec.whatwg.org/#dom-treewalker-parentnode
@@ -21197,23 +21197,23 @@ var require_TreeWalker = __commonJS({
        * @return {Node|null}
        */
       previousNode: { value: function previousNode() {
-        var node2, result, previousSibling, lastChild;
+        var node2, result2, previousSibling, lastChild;
         node2 = this._currentNode;
         while (node2 !== this._root) {
           for (previousSibling = node2.previousSibling; previousSibling; previousSibling = node2.previousSibling) {
             node2 = previousSibling;
-            result = this._internalFilter(node2);
-            if (result === NodeFilter.FILTER_REJECT) {
+            result2 = this._internalFilter(node2);
+            if (result2 === NodeFilter.FILTER_REJECT) {
               continue;
             }
             for (lastChild = node2.lastChild; lastChild; lastChild = node2.lastChild) {
               node2 = lastChild;
-              result = this._internalFilter(node2);
-              if (result === NodeFilter.FILTER_REJECT) {
+              result2 = this._internalFilter(node2);
+              if (result2 === NodeFilter.FILTER_REJECT) {
                 break;
               }
             }
-            if (result === NodeFilter.FILTER_ACCEPT) {
+            if (result2 === NodeFilter.FILTER_ACCEPT) {
               this._currentNode = node2;
               return node2;
             }
@@ -21237,28 +21237,28 @@ var require_TreeWalker = __commonJS({
        * @return {Node|null}
        */
       nextNode: { value: function nextNode() {
-        var node2, result, firstChild, nextSibling;
+        var node2, result2, firstChild, nextSibling;
         node2 = this._currentNode;
-        result = NodeFilter.FILTER_ACCEPT;
+        result2 = NodeFilter.FILTER_ACCEPT;
         CHILDREN:
           while (true) {
             for (firstChild = node2.firstChild; firstChild; firstChild = node2.firstChild) {
               node2 = firstChild;
-              result = this._internalFilter(node2);
-              if (result === NodeFilter.FILTER_ACCEPT) {
+              result2 = this._internalFilter(node2);
+              if (result2 === NodeFilter.FILTER_ACCEPT) {
                 this._currentNode = node2;
                 return node2;
-              } else if (result === NodeFilter.FILTER_REJECT) {
+              } else if (result2 === NodeFilter.FILTER_REJECT) {
                 break;
               }
             }
             for (nextSibling = NodeTraversal.nextSkippingChildren(node2, this.root); nextSibling; nextSibling = NodeTraversal.nextSkippingChildren(node2, this.root)) {
               node2 = nextSibling;
-              result = this._internalFilter(node2);
-              if (result === NodeFilter.FILTER_ACCEPT) {
+              result2 = this._internalFilter(node2);
+              if (result2 === NodeFilter.FILTER_ACCEPT) {
                 this._currentNode = node2;
                 return node2;
-              } else if (result === NodeFilter.FILTER_SKIP) {
+              } else if (result2 === NodeFilter.FILTER_SKIP) {
                 continue CHILDREN;
               }
             }
@@ -21312,8 +21312,8 @@ var require_NodeIterator = __commonJS({
             return null;
           }
         }
-        var result = ni._internalFilter(node2);
-        if (result === NodeFilter.FILTER_ACCEPT) {
+        var result2 = ni._internalFilter(node2);
+        if (result2 === NodeFilter.FILTER_ACCEPT) {
           break;
         }
       }
@@ -21356,7 +21356,7 @@ var require_NodeIterator = __commonJS({
        *  NodeFilter.FILTER_REJECT or NodeFilter.FILTER_SKIP.
        */
       _internalFilter: { value: function _internalFilter(node2) {
-        var result, filter;
+        var result2, filter;
         if (this._active) {
           utils.InvalidStateError();
         }
@@ -21365,20 +21365,20 @@ var require_NodeIterator = __commonJS({
         }
         filter = this._filter;
         if (filter === null) {
-          result = NodeFilter.FILTER_ACCEPT;
+          result2 = NodeFilter.FILTER_ACCEPT;
         } else {
           this._active = true;
           try {
             if (typeof filter === "function") {
-              result = filter(node2);
+              result2 = filter(node2);
             } else {
-              result = filter.acceptNode(node2);
+              result2 = filter.acceptNode(node2);
             }
           } finally {
             this._active = false;
           }
         }
-        return +result;
+        return +result2;
       } },
       /**
        * @spec https://dom.spec.whatwg.org/#nodeiterator-pre-removing-steps
@@ -25146,18 +25146,18 @@ var require_HTMLParser = __commonJS({
       if (buf.length < CHUNKSIZE) {
         return String.fromCharCode.apply(String, buf);
       }
-      var result = "";
+      var result2 = "";
       for (var i = 0; i < buf.length; i += CHUNKSIZE) {
-        result += String.fromCharCode.apply(String, buf.slice(i, i + CHUNKSIZE));
+        result2 += String.fromCharCode.apply(String, buf.slice(i, i + CHUNKSIZE));
       }
-      return result;
+      return result2;
     }
     function str2buf(s) {
-      var result = [];
+      var result2 = [];
       for (var i = 0; i < s.length; i++) {
-        result[i] = s.charCodeAt(i);
+        result2[i] = s.charCodeAt(i);
       }
-      return result;
+      return result2;
     }
     function isA(elt, set) {
       if (typeof set === "string") {
@@ -29694,8 +29694,8 @@ var require_HTMLParser = __commonJS({
               case "strong":
               case "tt":
               case "u":
-                var result = adoptionAgency(value);
-                if (result) return;
+                var result2 = adoptionAgency(value);
+                if (result2) return;
                 break;
               // Go to the "any other end tag" case
               case "applet":
@@ -33440,25 +33440,25 @@ var require_picomatch = __commonJS({
       }
       const matcher = (input, returnObject = false) => {
         const { isMatch, match, output } = picomatch2.test(input, regex, options, { glob, posix });
-        const result = { glob, state, regex, posix, input, output, match, isMatch };
+        const result2 = { glob, state, regex, posix, input, output, match, isMatch };
         if (typeof opts.onResult === "function") {
-          opts.onResult(result);
+          opts.onResult(result2);
         }
         if (isMatch === false) {
-          result.isMatch = false;
-          return returnObject ? result : false;
+          result2.isMatch = false;
+          return returnObject ? result2 : false;
         }
         if (isIgnored(input)) {
           if (typeof opts.onIgnore === "function") {
-            opts.onIgnore(result);
+            opts.onIgnore(result2);
           }
-          result.isMatch = false;
-          return returnObject ? result : false;
+          result2.isMatch = false;
+          return returnObject ? result2 : false;
         }
         if (typeof opts.onMatch === "function") {
-          opts.onMatch(result);
+          opts.onMatch(result2);
         }
-        return returnObject ? result : true;
+        return returnObject ? result2 : true;
       };
       if (returnState) {
         matcher.state = state;
@@ -37083,8 +37083,8 @@ function checkDependenciesMet(deps, previousResults) {
   const normalized = normalizeDeps(deps);
   for (const orGroup of normalized) {
     const anyPassed = orGroup.some((id) => {
-      const result = previousResults.get(id);
-      return result?.status === "pass" || result?.status === "warn";
+      const result2 = previousResults.get(id);
+      return result2?.status === "pass" || result2?.status === "warn";
     });
     if (!anyPassed)
       return false;
@@ -37169,10 +37169,10 @@ async function runChecks(baseUrl, options) {
     index2++;
     onProgress?.({ phase: "start", checkId: check24.id, index: index2, total: selectedChecks.length });
     const startedAt = Date.now();
-    let result;
+    let result2;
     let storeInPreviousResults = true;
     if (skipCheckIds.includes(check24.id)) {
-      result = {
+      result2 = {
         id: check24.id,
         category: check24.category,
         status: "skip",
@@ -37185,7 +37185,7 @@ async function runChecks(baseUrl, options) {
       // check handle standalone mode itself.
       check24.dependsOn.length > 0 && normalizeDeps(check24.dependsOn).some((orGroup) => orGroup.some((id) => ctx.previousResults.has(id))) && !checkDependenciesMet(check24.dependsOn, ctx.previousResults)
     ) {
-      result = {
+      result2 = {
         id: check24.id,
         category: check24.category,
         status: "skip",
@@ -37196,9 +37196,9 @@ async function runChecks(baseUrl, options) {
       if (ctx.fetchLedger)
         ctx.fetchLedger.currentCheckId = check24.id;
       try {
-        result = await check24.run(ctx);
+        result2 = await check24.run(ctx);
       } catch (err) {
-        result = {
+        result2 = {
           id: check24.id,
           category: check24.category,
           status: "error",
@@ -37209,16 +37209,16 @@ async function runChecks(baseUrl, options) {
           ctx.fetchLedger.currentCheckId = void 0;
       }
     }
-    results.push(result);
+    results.push(result2);
     if (storeInPreviousResults) {
-      ctx.previousResults.set(check24.id, result);
+      ctx.previousResults.set(check24.id, result2);
     }
     onProgress?.({
       phase: "complete",
       checkId: check24.id,
       index: index2,
       total: selectedChecks.length,
-      result,
+      result: result2,
       durationMs: Date.now() - startedAt
     });
   }
@@ -37619,12 +37619,12 @@ function one(value, includeImageAlt, includeHtml) {
   return "";
 }
 function all(values, includeImageAlt, includeHtml) {
-  const result = [];
+  const result2 = [];
   let index2 = -1;
   while (++index2 < values.length) {
-    result[index2] = one(values[index2], includeImageAlt, includeHtml);
+    result2[index2] = one(values[index2], includeImageAlt, includeHtml);
   }
-  return result.join("");
+  return result2.join("");
 }
 function node(value) {
   return Boolean(value && typeof value === "object");
@@ -43737,7 +43737,7 @@ function sliceChunks(chunks, token2) {
 }
 function serializeChunks(chunks, expandTabs) {
   let index2 = -1;
-  const result = [];
+  const result2 = [];
   let atTab;
   while (++index2 < chunks.length) {
     const chunk = chunks[index2];
@@ -43775,9 +43775,9 @@ function serializeChunks(chunks, expandTabs) {
       }
     }
     atTab = chunk === -2;
-    result.push(value);
+    result2.push(value);
   }
-  return result.join("");
+  return result2.join("");
 }
 
 // node_modules/micromark/lib/parse.js
@@ -44487,8 +44487,8 @@ function compiler(options) {
       value = decodeNumericCharacterReference(data2, type === "characterReferenceMarkerNumeric" ? 10 : 16);
       this.data.characterReferenceType = void 0;
     } else {
-      const result = decodeNamedCharacterReference(data2);
-      value = result;
+      const result2 = decodeNamedCharacterReference(data2);
+      value = result2;
     }
     const tail = this.stack[this.stack.length - 1];
     tail.value += value;
@@ -45613,16 +45613,16 @@ async function fetchPage(ctx, url) {
   const contentType = response.headers.get("content-type") ?? "";
   const isMarkdownType = contentType.includes("text/markdown") || contentType.includes("text/plain");
   const isHtml2 = !isMarkdownType && (contentType.includes("text/html") || looksLikeHtml(body));
-  const result = { url, status: response.status, body, contentType, isHtml: isHtml2, bytes };
+  const result2 = { url, status: response.status, body, contentType, isHtml: isHtml2, bytes };
   const contentEncoding = response.headers.get("content-encoding")?.trim().toLowerCase();
   if (contentEncoding && contentEncoding !== "identity") {
-    result.contentEncoding = contentEncoding;
+    result2.contentEncoding = contentEncoding;
     const length = Number(response.headers.get("content-length"));
     if (Number.isInteger(length) && length > 0)
-      result.wireBytes = length;
+      result2.wireBytes = length;
   }
-  ctx.htmlCache.set(url, result);
-  return result;
+  ctx.htmlCache.set(url, result2);
+  return result2;
 }
 
 // node_modules/afdocs/dist/helpers/locale-codes.js
@@ -45984,20 +45984,20 @@ async function getUrlsFromCachedLlmsTxtWithOriginals(ctx) {
   const existsResult = ctx.previousResults.get("llms-txt-exists");
   const discovered = getLlmsTxtFilesForAnalysis(existsResult);
   const entries = extractLinksFromLlmsTxtFiles(discovered, ctx.options.urlPathPattern);
-  const result = await walkAggregateLinksWithOriginals(ctx, entries, discovered);
+  const result2 = await walkAggregateLinksWithOriginals(ctx, entries, discovered);
   return {
-    pageUrls: result.pageUrls.map((p) => p.url),
-    originalMdUrls: collectOriginalMdUrls(result.pageUrls)
+    pageUrls: result2.pageUrls.map((p) => p.url),
+    originalMdUrls: collectOriginalMdUrls(result2.pageUrls)
   };
 }
 async function getUrlsFromCachedLlmsTxtWithOmitted(ctx) {
   const existsResult = ctx.previousResults.get("llms-txt-exists");
   const discovered = getLlmsTxtFilesForAnalysis(existsResult);
   const entries = extractLinksFromLlmsTxtFiles(discovered, ctx.options.urlPathPattern);
-  const result = await walkAggregateLinksWithOriginals(ctx, entries, discovered);
+  const result2 = await walkAggregateLinksWithOriginals(ctx, entries, discovered);
   return {
-    pageUrls: result.pageUrls.map((p) => p.url),
-    omittedTxtUrls: result.omittedTxtUrls
+    pageUrls: result2.pageUrls.map((p) => p.url),
+    omittedTxtUrls: result2.omittedTxtUrls
   };
 }
 function collectOriginalMdUrls(pages2) {
@@ -46161,10 +46161,10 @@ async function fetchLlmsTxtUrls(ctx) {
   const canonical = selectCanonicalLlmsTxt(discovered, ctx.baseUrl);
   const filesForAnalysis = canonical ? [canonical] : [];
   const entries = extractLinksFromLlmsTxtFiles(filesForAnalysis, ctx.options.urlPathPattern);
-  const result = await walkAggregateLinksWithOriginals(ctx, entries, filesForAnalysis);
+  const result2 = await walkAggregateLinksWithOriginals(ctx, entries, filesForAnalysis);
   return {
-    pageUrls: result.pageUrls.map((p) => p.url),
-    originalMdUrls: collectOriginalMdUrls(result.pageUrls)
+    pageUrls: result2.pageUrls.map((p) => p.url),
+    originalMdUrls: collectOriginalMdUrls(result2.pageUrls)
   };
 }
 function parseSitemapDirectives(robotsTxt2) {
@@ -46382,7 +46382,7 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
   const duplicatedCount = Array.from(groups.values()).filter((g) => g.length > 1).reduce((sum, g) => sum + g.length, 0);
   if (duplicatedCount < urls.length * 0.2)
     return urls;
-  const result = [];
+  const result2 = [];
   const seen = /* @__PURE__ */ new Set();
   for (const p of parsed) {
     if (seen.has(p.key))
@@ -46390,36 +46390,36 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
     seen.add(p.key);
     const group = groups.get(p.key);
     if (group.length === 1) {
-      result.push(group[0].url);
+      result2.push(group[0].url);
       continue;
     }
     if (preferredVersion) {
       const match = group.find((g) => g.version?.toLowerCase() === preferredVersion.toLowerCase());
       if (match) {
-        result.push(match.url);
+        result2.push(match.url);
         continue;
       }
     }
     const unversioned = group.find((g) => g.version === null);
     if (unversioned) {
-      result.push(unversioned.url);
+      result2.push(unversioned.url);
       continue;
     }
     const latestStable = group.find((g) => /^(latest|stable|current)$/i.test(g.version ?? ""));
     if (latestStable) {
-      result.push(latestStable.url);
+      result2.push(latestStable.url);
       continue;
     }
     const isPreRelease = (v) => /^(dev|next|nightly|canary)$/i.test(v ?? "");
     const stable = group.filter((g) => !isPreRelease(g.version));
     if (stable.length > 0) {
       const sorted = [...stable].sort((a, b) => (b.version ?? "").localeCompare(a.version ?? "", void 0, { numeric: true }));
-      result.push(sorted[0].url);
+      result2.push(sorted[0].url);
     } else {
-      result.push(group[0].url);
+      result2.push(group[0].url);
     }
   }
-  return result;
+  return result2;
 }
 function warnOnNarrowPathPrefix(warnings3, source, prefixPath, matchingUrls, examinedUrls) {
   if (prefixPath && examinedUrls > 0 && matchingUrls / examinedUrls < 0.01) {
@@ -52039,17 +52039,17 @@ function parseCacheControl(header) {
   }
   return { maxAge, sMaxAge, mustRevalidate, noCache, noStore };
 }
-function classifyCache(result) {
-  if (result.noCache || result.noStore)
+function classifyCache(result2) {
+  if (result2.noCache || result2.noStore)
     return "pass";
-  if (result.mustRevalidate && (result.etag || result.lastModified))
+  if (result2.mustRevalidate && (result2.etag || result2.lastModified))
     return "pass";
-  const effective = result.effectiveMaxAge;
+  const effective = result2.effectiveMaxAge;
   if (effective === null) {
-    if (!result.cacheControl && !result.expires && !result.etag && !result.lastModified) {
+    if (!result2.cacheControl && !result2.expires && !result2.etag && !result2.lastModified) {
       return "fail";
     }
-    if (result.etag || result.lastModified)
+    if (result2.etag || result2.lastModified)
       return "pass";
     return "fail";
   }
@@ -52731,18 +52731,18 @@ function getCheckWeight(checkId) {
 }
 
 // node_modules/afdocs/dist/scoring/proportions.js
-function getCheckProportion(result, weight) {
-  if (result.status === "skip" || result.status === "error") {
+function getCheckProportion(result2, weight) {
+  if (result2.status === "skip" || result2.status === "error") {
     return void 0;
   }
-  const extractor = PROPORTION_EXTRACTORS[result.id];
+  const extractor = PROPORTION_EXTRACTORS[result2.id];
   if (extractor) {
-    const extracted = extractor(result, weight);
+    const extracted = extractor(result2, weight);
     if (extracted !== void 0)
       return extracted;
   }
   return {
-    proportion: statusToProportion(result.status, weight.warnCoefficient),
+    proportion: statusToProportion(result2.status, weight.warnCoefficient),
     tested: 1
   };
 }
@@ -52792,8 +52792,8 @@ var PROPORTION_EXTRACTORS = {
   "llms-txt-coverage": llmsTxtCoverageExtractor,
   "bot-protection-interference": botProtectionExtractor
 };
-function bucketExtractor(result, weight) {
-  const d = result.details;
+function bucketExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pass = d.passBucket ?? 0;
@@ -52808,8 +52808,8 @@ function bucketExtractor(result, weight) {
     tested: total
   };
 }
-function pageResultsStatusExtractor(result, weight) {
-  const d = result.details;
+function pageResultsStatusExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pageResults = d.pageResults;
@@ -52841,8 +52841,8 @@ function countByStatus(items, warnCoefficient) {
     tested: total
   };
 }
-function renderingStrategyExtractor(result, weight) {
-  const d = result.details;
+function renderingStrategyExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const serverRendered = d.serverRendered ?? 0;
@@ -52857,8 +52857,8 @@ function renderingStrategyExtractor(result, weight) {
     tested: total
   };
 }
-function tabbedContentExtractor(result, weight) {
-  const d = result.details;
+function tabbedContentExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pages2 = d.tabbedPages;
@@ -52866,8 +52866,8 @@ function tabbedContentExtractor(result, weight) {
     return void 0;
   return countByStatus(pages2, weight.warnCoefficient);
 }
-function sectionHeaderExtractor(result, weight) {
-  const d = result.details;
+function sectionHeaderExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const analyses = d.analyses;
@@ -52878,8 +52878,8 @@ function sectionHeaderExtractor(result, weight) {
   }));
   return countByStatus(items, weight.warnCoefficient);
 }
-function markdownUrlSupportExtractor(result, weight) {
-  const d = result.details;
+function markdownUrlSupportExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pageResults = d.pageResults;
@@ -52890,8 +52890,8 @@ function markdownUrlSupportExtractor(result, weight) {
   }));
   return countByStatus(items, weight.warnCoefficient);
 }
-function contentNegotiationExtractor(result, weight) {
-  const d = result.details;
+function contentNegotiationExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pageResults = d.pageResults;
@@ -52911,8 +52911,8 @@ function contentNegotiationExtractor(result, weight) {
   });
   return countByStatus(items, weight.warnCoefficient);
 }
-function httpStatusCodesExtractor(result, weight) {
-  const d = result.details;
+function httpStatusCodesExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pageResults = d.pageResults;
@@ -52932,8 +52932,8 @@ function httpStatusCodesExtractor(result, weight) {
     return void 0;
   return countByStatus(items, weight.warnCoefficient);
 }
-function llmsTxtDirectiveExtractor(result, weight) {
-  const d = result.details;
+function llmsTxtDirectiveExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pageResults = d.pageResults;
@@ -52948,8 +52948,8 @@ function llmsTxtDirectiveExtractor(result, weight) {
   });
   return countByStatus(items, weight.warnCoefficient);
 }
-function redirectBehaviorExtractor(result, weight) {
-  const d = result.details;
+function redirectBehaviorExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pageResults = d.pageResults;
@@ -52970,8 +52970,8 @@ function redirectBehaviorExtractor(result, weight) {
   });
   return countByStatus(items, weight.warnCoefficient);
 }
-function authGateExtractor(result, weight) {
-  const d = result.details;
+function authGateExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const pageResults = d.pageResults;
@@ -52992,8 +52992,8 @@ function authGateExtractor(result, weight) {
   });
   return countByStatus(items, weight.warnCoefficient);
 }
-function llmsTxtValidExtractor(result, weight) {
-  const d = result.details;
+function llmsTxtValidExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const validations = d.validations;
@@ -53008,8 +53008,8 @@ function llmsTxtValidExtractor(result, weight) {
   });
   return countByStatus(items, weight.warnCoefficient);
 }
-function llmsTxtSizeExtractor(result, weight) {
-  const d = result.details;
+function llmsTxtSizeExtractor(result2, weight) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const sizes = d.sizes;
@@ -53028,8 +53028,8 @@ function llmsTxtSizeExtractor(result, weight) {
   });
   return countByStatus(items, weight.warnCoefficient);
 }
-function llmsTxtLinksResolveExtractor(result) {
-  const d = result.details;
+function llmsTxtLinksResolveExtractor(result2) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const resolveRate = d.resolveRate;
@@ -53041,8 +53041,8 @@ function llmsTxtLinksResolveExtractor(result) {
     tested: testedLinks
   };
 }
-function llmsTxtLinksMarkdownExtractor(result) {
-  const d = result.details;
+function llmsTxtLinksMarkdownExtractor(result2) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const markdownRate = d.markdownRate;
@@ -53054,8 +53054,8 @@ function llmsTxtLinksMarkdownExtractor(result) {
     tested: testedLinks
   };
 }
-function llmsTxtCoverageExtractor(result) {
-  const d = result.details;
+function llmsTxtCoverageExtractor(result2) {
+  const d = result2.details;
   if (!d)
     return void 0;
   const coverageRate = d.coverageRate;
@@ -53066,10 +53066,10 @@ function llmsTxtCoverageExtractor(result) {
     tested: 1
   };
 }
-function botProtectionExtractor(result, weight) {
-  if (result.status !== "warn")
+function botProtectionExtractor(result2, weight) {
+  if (result2.status !== "warn")
     return void 0;
-  const d = result.details;
+  const d = result2.details;
   if (!d)
     return void 0;
   const requests = d.requests;
@@ -53559,8 +53559,8 @@ var DIAGNOSTIC_DEFINITIONS = [
     id: "gzipped-sitemap-skipped",
     severity: "info",
     triggers: (results) => {
-      for (const result of results.values()) {
-        const warnings3 = result.details?.discoveryWarnings;
+      for (const result2 of results.values()) {
+        const warnings3 = result2.details?.discoveryWarnings;
         if (warnings3?.some((w2) => w2.includes("gzipped sitemap")))
           return true;
       }
@@ -53568,8 +53568,8 @@ var DIAGNOSTIC_DEFINITIONS = [
     },
     message: (results) => {
       const urls = [];
-      for (const result of results.values()) {
-        const warnings3 = result.details?.discoveryWarnings;
+      for (const result2 of results.values()) {
+        const warnings3 = result2.details?.discoveryWarnings;
         if (!warnings3)
           continue;
         for (const w2 of warnings3) {
@@ -53591,8 +53591,8 @@ var DIAGNOSTIC_DEFINITIONS = [
     triggers: (results) => {
       let totalTested = 0;
       let totalRateLimited = 0;
-      for (const result of results.values()) {
-        const d = result.details;
+      for (const result2 of results.values()) {
+        const d = result2.details;
         if (!d)
           continue;
         const rl = d.rateLimited;
@@ -53609,8 +53609,8 @@ var DIAGNOSTIC_DEFINITIONS = [
     message: (results) => {
       let totalTested = 0;
       let totalRateLimited = 0;
-      for (const result of results.values()) {
-        const d = result.details;
+      for (const result2 of results.values()) {
+        const d = result2.details;
         if (!d)
           continue;
         const rl = d.rateLimited;
@@ -53989,16 +53989,16 @@ function countStatus(d, status) {
     return 0;
   return pageResults.filter((p) => p.status === status).length;
 }
-function getResolution(result) {
-  if (result.status !== "warn" && result.status !== "fail")
+function getResolution(result2) {
+  if (result2.status !== "warn" && result2.status !== "fail")
     return void 0;
-  const template = RESOLUTION_TEMPLATES[result.id];
+  const template = RESOLUTION_TEMPLATES[result2.id];
   if (!template)
     return void 0;
-  const fn = result.status === "warn" ? template.warn : template.fail;
+  const fn = result2.status === "warn" ? template.warn : template.fail;
   if (!fn)
     return void 0;
-  return fn(result.details ?? {});
+  return fn(result2.details ?? {});
 }
 
 // node_modules/afdocs/dist/scoring/tag-scores.js
@@ -54129,15 +54129,15 @@ function computeTagScores(report, checkScores) {
     let earned = 0;
     let max = 0;
     const checks = [];
-    for (const result of report.results) {
-      if (SINGLE_RESOURCE_CHECKS.has(result.id))
+    for (const result2 of report.results) {
+      if (SINGLE_RESOURCE_CHECKS.has(result2.id))
         continue;
-      if (!result.details)
+      if (!result2.details)
         continue;
-      const cs = checkScores[result.id];
+      const cs = checkScores[result2.id];
       if (!cs)
         continue;
-      const items = getPageItems(result.details, result.id);
+      const items = getPageItems(result2.details, result2.id);
       if (!items)
         continue;
       const tagItems = items.filter((item2) => urls.has(item2.url));
@@ -54159,13 +54159,13 @@ function computeTagScores(report, checkScores) {
       }
       if (total === 0)
         continue;
-      const warnCoeff = CHECK_WEIGHTS[result.id]?.warnCoefficient ?? 0.5;
+      const warnCoeff = CHECK_WEIGHTS[result2.id]?.warnCoefficient ?? 0.5;
       const proportion = (pass + warn * warnCoeff) / total;
       earned += proportion * cs.effectiveWeight;
       max += cs.effectiveWeight;
       checks.push({
-        checkId: result.id,
-        category: result.category,
+        checkId: result2.id,
+        category: result2.category,
         weight: cs.effectiveWeight,
         proportion,
         pages: tagItems
@@ -54216,19 +54216,19 @@ function computeScore(report) {
   const insufficientData = isDiscoveryBased && report.testedPages !== void 0 && report.testedPages < MIN_PAGES_FOR_SCORING;
   const partialSample = isScanDegradedByBotProtection(resultMap, report);
   const checkScores = {};
-  for (const result of report.results) {
-    const weight = getCheckWeight(result.id);
+  for (const result2 of report.results) {
+    const weight = getCheckWeight(result2.id);
     if (!weight)
       continue;
-    const proportionResult = getCheckProportion(result, weight);
+    const proportionResult = getCheckProportion(result2, weight);
     if (!proportionResult) {
       continue;
     }
-    const coefficient = getCoefficient(result.id, resultMap);
+    const coefficient = getCoefficient(result2.id, resultMap);
     const effectiveWeight = weight.weight * coefficient;
     const earnedScore = proportionResult.proportion * effectiveWeight;
-    const isNotApplicable = insufficientData && PAGE_LEVEL_CHECKS.has(result.id);
-    checkScores[result.id] = {
+    const isNotApplicable = insufficientData && PAGE_LEVEL_CHECKS.has(result2.id);
+    checkScores[result2.id] = {
       baseWeight: weight.weight,
       coefficient,
       effectiveWeight,
@@ -54236,7 +54236,7 @@ function computeScore(report) {
       earnedScore,
       maxScore: effectiveWeight,
       scoreDisplayMode: isNotApplicable ? "notApplicable" : "numeric",
-      ...partialSample && PAGE_LEVEL_CHECKS.has(result.id) && { partialSample: true }
+      ...partialSample && PAGE_LEVEL_CHECKS.has(result2.id) && { partialSample: true }
     };
   }
   let totalEarned = 0;
@@ -54258,10 +54258,10 @@ function computeScore(report) {
     let catMax = 0;
     let hasNumericCheck = false;
     let hasScoredCheck = false;
-    for (const result of report.results) {
-      if (result.category !== cat.id)
+    for (const result2 of report.results) {
+      if (result2.category !== cat.id)
         continue;
-      const cs = checkScores[result.id];
+      const cs = checkScores[result2.id];
       if (!cs)
         continue;
       hasScoredCheck = true;
@@ -54281,10 +54281,10 @@ function computeScore(report) {
     }
   }
   const resolutions = {};
-  for (const result of report.results) {
-    const resolution = getResolution(result);
+  for (const result2 of report.results) {
+    const resolution = getResolution(result2);
     if (resolution) {
-      resolutions[result.id] = resolution;
+      resolutions[result2.id] = resolution;
     }
   }
   const scoreResult = {
@@ -54378,10 +54378,10 @@ function isJudgedPage(checkId, value) {
   return isObject(value) && typeof value.url === "string" && (!value.error || COUNT_UNREAD.has(checkId));
 }
 function untaggedScores(report) {
-  const results = report.results.filter(({ status }) => status !== "skip" && status !== "error").map((result) => ({
-    ...result,
-    details: Object.fromEntries(Object.entries(result.details ?? {}).map(
-      ([key, value]) => [key, Array.isArray(value) ? value.filter((page) => isJudgedPage(result.id, page)) : value]
+  const results = report.results.filter(({ status }) => status !== "skip" && status !== "error").map((result2) => ({
+    ...result2,
+    details: Object.fromEntries(Object.entries(result2.details ?? {}).map(
+      ([key, value]) => [key, Array.isArray(value) ? value.filter((page) => isJudgedPage(result2.id, page)) : value]
     ))
   }));
   const urls = results.flatMap(({ details: details2 }) => Object.values(details2).filter(Array.isArray).flat()).map(({ url }) => url);
@@ -54808,19 +54808,19 @@ var createApiClient = (configuration = {}) => {
       while (Date.now() < deadline) {
         let waitMs;
         try {
-          const result = await getScanResults2(domain, {}, controller.signal);
+          const result2 = await getScanResults2(domain, {}, controller.signal);
           if (controller.signal.aborted)
             throw new Error(timeoutMessage);
-          if (!isScanResult(result))
+          if (!isScanResult(result2))
             throw new ApiResponseError("Unexpected scan response");
-          if (result.status === "completed")
-            return result;
-          if (result.status === "failed")
+          if (result2.status === "completed")
+            return result2;
+          if (result2.status === "failed")
             throw new ScanFailedError(`Scan failed for ${domain}`);
-          if (result.status === "canceled")
+          if (result2.status === "canceled")
             throw new Error(`Scan canceled for ${domain}`);
-          onProgress?.(result.status);
-          waitMs = pollWaitMs(result.retry_after);
+          onProgress?.(result2.status);
+          waitMs = pollWaitMs(result2.retry_after);
         } catch (err) {
           const limited = err instanceof ApiError && err.status === HTTP_TOO_MANY_REQUESTS;
           const retryMs = limited && err.retryAfter !== null ? Math.max(err.retryAfter, MIN_POLL_SECONDS) * 1e3 : null;
@@ -55083,8 +55083,8 @@ function mergeChecks(responses) {
         const page = { url, status: STATUSES3.get(check24.status) ?? "error" };
         const message = text(check24.message);
         const messages = isProblem(page.status) ? [message] : [];
-        const result = results.get(checkId);
-        if (result === void 0) {
+        const result2 = results.get(checkId);
+        if (result2 === void 0) {
           results.set(checkId, {
             scanner: "isitagentready",
             checkId,
@@ -55096,11 +55096,11 @@ function mergeChecks(responses) {
           });
           continue;
         }
-        result.pages.push(page);
-        result.messages.push(...messages);
-        if (RANK[page.status] > RANK[result.status]) {
-          result.status = page.status;
-          result.message = message;
+        result2.pages.push(page);
+        result2.messages.push(...messages);
+        if (RANK[page.status] > RANK[result2.status]) {
+          result2.status = page.status;
+          result2.message = message;
         }
       }
     }
@@ -55174,6 +55174,9 @@ var isitagentready = {
   run: run3,
   detail: detail3
 };
+
+// src/adapters/rollcall.ts
+import { setImmediate as nextTurn } from "node:timers/promises";
 
 // src/own/check.ts
 var import_node_html_parser6 = __toESM(require_dist2(), 1);
@@ -55563,6 +55566,7 @@ function selectRules(catalog2, own3, hasCheck) {
 }
 
 // src/adapters/rollcall.ts
+var PAGES_AT_ONCE = 4;
 async function attempt(work) {
   try {
     return await work();
@@ -55584,29 +55588,48 @@ async function readPage(url, site, fetcher) {
   try {
     const response = await fetcher.get(url);
     const finding = unjudged(response, site);
-    if (finding !== null) return { url, finding };
-    return { url, page: { url, response, html: parseHtml(response.body) } };
+    if (finding !== null) return { finding };
+    return { page: { url, response, html: parseHtml(response.body) } };
   } catch (error) {
-    return { url, finding: { status: "error", message: reasonOf(error) } };
+    return { finding: { status: "error", message: reasonOf(error) } };
   }
 }
-async function runCheck(check24, read, context) {
-  const result = (finding, pages2) => ({
-    scanner: "rollcall",
-    checkId: check24.rule,
-    ...finding,
-    link: null,
-    pages: pages2
-  });
-  if (check24.judges === "site") return result(await attempt(() => check24.run(context)), []);
-  const judged = await Promise.all(read.map(async (entry) => ({
-    url: entry.url,
-    ..."page" in entry ? await attempt(() => check24.run(entry.page, context)) : entry.finding
-  })));
+async function judgePage(url, checks, context) {
+  const read = await readPage(url, context.site, context.fetcher);
+  const findings = /* @__PURE__ */ new Map();
+  for (const check24 of checks) {
+    findings.set(check24.rule, "page" in read ? await attempt(() => check24.run(read.page, context)) : read.finding);
+  }
+  return { url, findings };
+}
+async function judgePages(checks, context) {
+  const judged = [];
+  const left = context.pages.entries();
+  const work = async () => {
+    for (const [index2, url] of left) {
+      judged[index2] = await judgePage(url, checks, context);
+      await nextTurn();
+    }
+  };
+  await Promise.all(Array.from({ length: PAGES_AT_ONCE }, work));
+  return judged;
+}
+var result = (check24, finding, pages2) => ({
+  scanner: "rollcall",
+  checkId: check24.rule,
+  ...finding,
+  link: null,
+  pages: pages2
+});
+async function siteResult(check24, context) {
+  return result(check24, await attempt(() => check24.run(context)), []);
+}
+function pageResult(check24, all2) {
+  const judged = all2.map(({ url, findings }) => ({ url, ...findings.get(check24.rule) }));
   const { status, message } = judged.reduce((worst, next) => RANK[next.status] > RANK[worst.status] ? next : worst);
   const messages = [...new Set(judged.filter((page) => isProblem(page.status)).map((page) => page.message))];
   return {
-    ...result({ status, message }, judged.map((page) => ({
+    ...result(check24, { status, message }, judged.map((page) => ({
       url: page.url,
       status: page.status,
       ...page.status === "error" && { reason: page.message }
@@ -55623,15 +55646,22 @@ async function run4(checks, catalog2, version2, input, deps) {
   });
   const selection = selectRules(catalog2, own3, (id) => checks.has(id));
   const chosen = selection.run.map((rule) => checks.get(rule.id));
-  const read = chosen.some((check24) => check24.judges === "page") ? await Promise.all(pages2.map((url) => readPage(url, own3.site, fetcher))) : [];
   const context = { site: own3.site, fetcher, pages: pages2 };
+  const pageChecks = chosen.filter((check24) => check24.judges === "page");
+  const [siteResults, judged] = await Promise.all([
+    Promise.all(chosen.filter((check24) => check24.judges === "site").map((check24) => siteResult(check24, context))),
+    pageChecks.length === 0 ? [] : judgePages(pageChecks, context)
+  ]);
+  const results = new Map(
+    [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged))].map((each) => [each.checkId, each])
+  );
   return {
     scanner: "rollcall",
     available: true,
     scope: "page-list",
     scopeCount: pages2.length,
     headline: null,
-    checks: await Promise.all(chosen.map((check24) => runCheck(check24, read, context))),
+    checks: chosen.map((check24) => results.get(check24.rule)),
     // rule ids only: the catalog says the rest, and report.json stays small
     raw: {
       pages: pages2,
