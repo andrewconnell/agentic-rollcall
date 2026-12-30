@@ -285,6 +285,17 @@ describe('renderScorecard', () => {
       .toContain('no score (50 pages)');
   });
 
+  it('says when a result is from an earlier scan', () => {
+    const line = (at: string | null) => render({
+      scanners: [{ ...report().scanners[1]!, earlierScan: { at } }],
+    }).split('\n').find((text) => text.startsWith('- [IsAgentReady]'));
+
+    expect(line('2026-12-30T09:54:52.427Z'))
+      .toMatch(/ \(site\)\. \*\*Not a new scan:\*\* the result is from 2026-12-30 09:54 UTC\.$/);
+    expect(line(null)).toMatch(/ \*\*Not a new scan:\*\* the result is from an unknown time\.$/);
+    expect(render()).not.toContain('Not a new scan');
+  });
+
   it('gives an unavailable scanner a reason and an empty column', () => {
     const markdown = render({
       scanners: [{

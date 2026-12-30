@@ -230,6 +230,15 @@ describe('renderHtml: the summary', () => {
     expect(words(section(html, 'detail'))).toContain('URLs that did not answer https://example.com/ : HTTP 500');
   });
 
+  it('says when a result is from an earlier scan', () => {
+    const second = report([]).scanners[1]!;
+    const card = words(section(render(report([], {
+      scanners: [{ ...second, earlierScan: { at: '2026-12-30T09:54:52.427Z' } }],
+    })), 'summary'));
+    expect(card).toContain('Judged: site Not a new scan: the result is from 2026-12-30 09:54 UTC.');
+    expect(render(report([]))).not.toContain('Not a new scan');
+  });
+
   it('names the tool and the time in the footer', () => {
     expect(words(render(report([])).split('<footer>')[1]!))
       .toBe('agentic-rollcall 1.2.3 · 2026-12-29 01:02 UTC');

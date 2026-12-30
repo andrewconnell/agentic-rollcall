@@ -1,6 +1,6 @@
 // The markdown a person reads: the scorecard, its top alone, and every
 // failing page for those the scorecard cuts short. Pure functions, no I/O.
-import { isProblem, RANK } from '../adapters/shared.ts';
+import { isProblem, minute, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
 import { bySeverity, jobsOf, type OpenJob, type Severity } from '../jobs.ts';
 import { SCANNER_IDS } from '../types.ts';
@@ -90,6 +90,14 @@ export function firstUrlMissing(report: Report, { unanswered = [] }: Scanner): b
   return unanswered.some(({ url }) => url === report.target.primary);
 }
 
+// What to say when a scanner gave a result it had already, so that nobody
+// reads it as the state of the site now.
+export function earlierWords({ earlierScan }: Scanner): { lead: string; rest: string } | null {
+  if (earlierScan === undefined) return null;
+  const { at } = earlierScan;
+  return { lead: 'Not a new scan:', rest: `the result is from ${at === null ? 'an unknown time' : minute(at)}.` };
+}
+
 function scannerLine(report: Report, scanner: Scanner): string {
   const { name, site } = SCANNERS[scanner.scanner];
   const score = firstUrlMissing(report, scanner)
@@ -98,7 +106,8 @@ function scannerLine(report: Report, scanner: Scanner): string {
   const found = scanner.available
     ? `${score} (${scopeWords(report, scanner)})`
     : `unavailable: ${inline(shorten(scanner.reason!))}`;
-  return `- ${link(name, site)}: ${found}`;
+  const earlier = earlierWords(scanner);
+  return `- ${link(name, site)}: ${found}${earlier === null ? '' : `. **${earlier.lead}** ${earlier.rest}`}`;
 }
 
 // A heading and its lines, or nothing when there are no lines.

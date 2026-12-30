@@ -24,10 +24,14 @@ export type Headline =
   | { kind: 'score'; score: number; grade: string };
 // a URL the scanner was to judge and gave no answer for
 export interface UnansweredUrl { url: string; reason: string }
+// a result the scanner had already, in place of a new scan; `at` is when it
+// was made, as an ISO time, or null when the scanner does not say
+export interface EarlierScan { at: string | null }
 export type ScannerRun =
   | { scanner: ScannerId; available: true; scope: RunScope; headline: Headline | null;
       scopeCount?: number;     // pages the scanner says it tested, or URLs that answered
       unanswered?: UnansweredUrl[];   // left out when every URL answered
+      earlierScan?: EarlierScan;      // left out when the scan is new
       checks: CheckResult[]; raw: unknown }
   | { scanner: ScannerId; available: false; reason: string };
 
@@ -104,7 +108,8 @@ export interface Report {
   target: { primary: string; urls: string[] };
   scanners: Array<{ scanner: ScannerId; available: boolean; reason: string | null;
                     scope: RunScope | null; headline: Headline | null;
-                    scopeCount?: number; unanswered?: UnansweredUrl[] }>;
+                    scopeCount?: number; unanswered?: UnansweredUrl[];
+                    earlierScan?: EarlierScan }>;
   tally: Tally;
   rows: Row[];
   unmapped: Row[];        // ruleId is `${scanner}:${checkId}`, severity and scope null

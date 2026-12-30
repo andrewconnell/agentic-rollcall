@@ -197,6 +197,7 @@ export function consolidate({ catalog, runs, urls, tool, now }: {
         scope: run.scope, headline: run.headline,
         ...(run.scopeCount !== undefined && { scopeCount: run.scopeCount }),
         ...(run.unanswered !== undefined && { unanswered: run.unanswered }),
+        ...(run.earlierScan !== undefined && { earlierScan: run.earlierScan }),
       }
       : {
         scanner: run.scanner, available: false, reason: run.reason,

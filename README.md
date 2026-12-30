@@ -171,6 +171,7 @@ With several `urls`, the level of `isitagentready` belongs to the first URL, and
 - **Scanners disagree.** One scanner passes a rule and another fails it, and the page lists do not show a scope difference. A fail that names no page always counts as a disagreement. A warning beside a pass or a fail does not.
 - **Scope difference (†).** One scanner passes and another fails, and every failing scanner failed only pages that no passing scanner passed. A page that fails under a passing afdocs check is not a page afdocs passed. An answer without a page list counts as an answer about the first URL. The † also marks a site-wide rule that one scanner answered differently from page to page.
 - **Unavailable.** A scanner that cannot return a result shows `unavailable:` and the reason, and its column is empty. Causes include a network error, a rate limit, an afdocs option that afdocs rejects, and a time limit: 10 minutes for each hosted scanner and 45 minutes for afdocs. `isitagentready` is unavailable only when no URL answers. It sends no more URLs after 8 minutes, and reports those left with the reason `time limit`.
+- **Not a new scan.** `isagentready.com` keeps the result of a site for one hour. A run in that hour gets the same result again, and the line of the scanner says `Not a new scan:` with the time of the scan. A change to the site after that time is not in the result. In `report.json`, the entry in `scanners` has `earlierScan`.
 - **Unmapped checks.** A check the [catalog](docs/catalog.md) does not map has its own row. It does not change the tally, the badge or `fail-on`.
 
 ## Open the full report
@@ -315,6 +316,7 @@ The action writes the file. Your workflow publishes it, for example in one of th
 
 - The two hosted scanners fetch your site themselves, so they need a public URL. Use `scanners: afdocs` for a preview or `localhost` build.
 - The hosted scanners set their own rate limits. `isagentready.com` limits requests by address, and a shared GitHub runner address can already be at its limit. The scanner then shows as unavailable.
+- `isagentready.com` scans a site at most once an hour. To check a fix, wait until an hour after its last scan, which another run or another person may have started.
 - [`accept-file`](#accept-a-failure-you-chose) takes a whole rule out of the counts. It does not change what is judged. `scanners`, and `checks` and `skipChecks` in the afdocs config file, narrow that.
 
 ## Scanners and credits

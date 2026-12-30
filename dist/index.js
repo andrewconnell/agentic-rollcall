@@ -3129,9 +3129,9 @@ var require_timestamp = __commonJS({
         const match = str.match(timestamp.test);
         if (!match)
           throw new Error("!!timestamp expects a date, starting with yyyy-mm-dd");
-        const [, year, month, day, hour, minute, second] = match.map(Number);
+        const [, year, month, day, hour, minute2, second] = match.map(Number);
         const millisec = match[7] ? Number((match[7] + "00").substr(1, 3)) : 0;
-        let date = Date.UTC(year, month - 1, day, hour || 0, minute || 0, second || 0, millisec);
+        let date = Date.UTC(year, month - 1, day, hour || 0, minute2 || 0, second || 0, millisec);
         const tz = match[8];
         if (tz && tz !== "Z") {
           let d = parseSexagesimal(tz, false);
@@ -33577,6 +33577,9 @@ function isObject(value) {
 function text(value) {
   return typeof value === "string" ? value : "";
 }
+function minute(iso) {
+  return `${iso.slice(0, 16).replace("T", " ")} UTC`;
+}
 function points(value) {
   return typeof value === "number" ? String(value) : "\u2013";
 }
@@ -35308,7 +35311,8 @@ function consolidate({ catalog: catalog2, runs, urls, tool, now }) {
       scope: run5.scope,
       headline: run5.headline,
       ...run5.scopeCount !== void 0 && { scopeCount: run5.scopeCount },
-      ...run5.unanswered !== void 0 && { unanswered: run5.unanswered }
+      ...run5.unanswered !== void 0 && { unanswered: run5.unanswered },
+      ...run5.earlierScan !== void 0 && { earlierScan: run5.earlierScan }
     } : {
       scanner: run5.scanner,
       available: false,
@@ -54428,10 +54432,17 @@ function unavailable(reason, deps) {
   deps.log(`isagentready: scan failed: ${reason}`);
   return { scanner: "isagentready", available: false, reason };
 }
+function earlier(scannedAt, deps) {
+  const time = new Date(text(scannedAt));
+  const at = Number.isNaN(time.getTime()) ? null : time.toISOString();
+  deps.log(`isagentready: no new scan; the result is from ${at === null ? "an unknown time" : minute(at)}`);
+  return { at };
+}
 async function run2(input2, deps) {
   const client = createClient({ fetch: deps.fetch });
   const started = await client.startScan(input2.urls[0]);
   if (!started.ok) return unavailable(describeError(started.error), deps);
+  const cached = started.data.status === "completed";
   const done = await client.pollUntilComplete(started.data.domain, void 0, {
     firstWaitSeconds: started.data.retry_after,
     sleep: deps.sleep
@@ -54442,11 +54453,13 @@ async function run2(input2, deps) {
   if (scored === null || exposure === null) {
     return unavailable("unexpected response: no readable checkpoints", deps);
   }
+  const { scanned_at: scannedAt } = done.data;
   return {
     scanner: "isagentready",
     available: true,
     scope: "site",
     headline: headline(done.data.overall_score, done.data.letter_grade),
+    ...cached && { earlierScan: earlier(scannedAt, deps) },
     checks: [...scored, ...exposure],
     raw: done.data
   };
@@ -54877,11 +54890,17 @@ function headlineWords(headline4) {
 function firstUrlMissing(report, { unanswered = [] }) {
   return unanswered.some(({ url }) => url === report.target.primary);
 }
+function earlierWords({ earlierScan }) {
+  if (earlierScan === void 0) return null;
+  const { at } = earlierScan;
+  return { lead: "Not a new scan:", rest: `the result is from ${at === null ? "an unknown time" : minute(at)}.` };
+}
 function scannerLine(report, scanner) {
   const { name, site } = SCANNERS[scanner.scanner];
   const score = firstUrlMissing(report, scanner) ? "no score; the first URL did not answer" : headlineWords(scanner.headline);
   const found = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten3(scanner.reason))}`;
-  return `- ${link2(name, site)}: ${found}`;
+  const earlier2 = earlierWords(scanner);
+  return `- ${link2(name, site)}: ${found}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
 }
 function block(heading, lines) {
   return lines.length === 0 ? [] : [heading, "", ...lines, ""];
@@ -55247,6 +55266,8 @@ function scannerCard(report, scanner) {
       );
     }
     lines.push(`<p>Judged: ${scopeWords(report, scanner)}</p>`);
+    const earlier2 = earlierWords(scanner);
+    if (earlier2 !== null) lines.push(`<p><b>${earlier2.lead}</b> ${earlier2.rest}</p>`);
   }
   return `<article class="card">
 ${lines.join("\n")}
@@ -55482,7 +55503,7 @@ function fontFace(font) {
 function renderHtml(report, { detail: detail4, catalog: catalog2, font }) {
   const { rows, tool, generatedAt } = report;
   const open = jobsOf(report, catalog2.jobs);
-  const time = `${generatedAt.slice(0, 16).replace("T", " ")} UTC`;
+  const time = minute(generatedAt);
   return `${[
     "<!doctype html>",
     '<html lang="en">',

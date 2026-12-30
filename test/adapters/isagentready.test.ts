@@ -205,6 +205,30 @@ describe('isagentready', () => {
     });
   });
 
+  it('says when the server answers with an earlier scan', async () => {
+    const earlier = { ...fixture(), scanned_at: '2026-12-30T09:54:52.427000Z' };
+    const deps = stub(earlier, earlier); // the start answers 200, completed
+    expect(available(await scan(deps)).earlierScan).toEqual({ at: '2026-12-30T09:54:52.427Z' });
+    expect(deps.log).toHaveBeenCalledWith(
+      'isagentready: no new scan; the result is from 2026-12-30 09:54 UTC',
+    );
+  });
+
+  it.each([null, 'soon', 7])('says so without a time when the time is %j', async (scanned_at) => {
+    const earlier = { ...fixture(), scanned_at };
+    const deps = stub(earlier, earlier);
+    expect(available(await scan(deps)).earlierScan).toEqual({ at: null });
+    expect(deps.log).toHaveBeenCalledWith(
+      'isagentready: no new scan; the result is from an unknown time',
+    );
+  });
+
+  it('says nothing of an earlier scan when it started a new one', async () => {
+    const deps = stub(started(), { ...fixture(), scanned_at: '2026-12-30T09:54:52.427000Z' });
+    expect(available(await scan(deps))).not.toHaveProperty('earlierScan');
+    expect(deps.log).not.toHaveBeenCalled();
+  });
+
   it('waits as the server asks, with the given sleep', async () => {
     const deps = stub(
       started({ retry_after: 7 }),

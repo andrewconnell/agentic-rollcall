@@ -3,9 +3,9 @@
 // envelope of a result only, so the rest is narrowed here before use.
 import { createClient, type SdkError } from 'isagentready/sdk';
 import type {
-  Adapter, CheckResult, Deps, DetailBlock, Headline, ScannerRun, ScanInput, Status,
+  Adapter, CheckResult, Deps, DetailBlock, EarlierScan, Headline, ScannerRun, ScanInput, Status,
 } from '../types.ts';
-import { isObject, points, text } from './shared.ts';
+import { isObject, minute, points, text } from './shared.ts';
 
 const HOST = 'isagentready.com';
 
@@ -89,10 +89,21 @@ function unavailable(reason: string, deps: Deps): ScannerRun {
   return { scanner: 'isagentready', available: false, reason };
 }
 
+function earlier(scannedAt: unknown, deps: Deps): EarlierScan {
+  const time = new Date(text(scannedAt));
+  const at = Number.isNaN(time.getTime()) ? null : time.toISOString();
+  deps.log(`isagentready: no new scan; the result is from ${at === null ? 'an unknown time' : minute(at)}`);
+  return { at };
+}
+
 async function run(input: ScanInput, deps: Deps): Promise<ScannerRun> {
   const client = createClient({ fetch: deps.fetch });
   const started = await client.startScan(input.urls[0]!);
   if (!started.ok) return unavailable(describeError(started.error), deps);
+
+  // The server keeps a result for an hour. Asked for a scan in that time, it
+  // answers with that result, already completed, and starts nothing.
+  const cached = started.data.status === 'completed';
 
   // a failed or canceled scan comes back as an error naming which
   const done = await client.pollUntilComplete(started.data.domain, undefined, {
@@ -106,11 +117,14 @@ async function run(input: ScanInput, deps: Deps): Promise<ScannerRun> {
   if (scored === null || exposure === null) {
     return unavailable('unexpected response: no readable checkpoints', deps);
   }
+  // in the response, but not in the SDK's type
+  const { scanned_at: scannedAt } = done.data as typeof done.data & { scanned_at?: unknown };
   return {
     scanner: 'isagentready',
     available: true,
     scope: 'site',
     headline: headline(done.data.overall_score, done.data.letter_grade),
+    ...(cached && { earlierScan: earlier(scannedAt, deps) }),
     checks: [...scored, ...exposure],
     raw: done.data,
   };

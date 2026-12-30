@@ -303,6 +303,15 @@ describe('consolidate: the report', () => {
     expect(scanners[1]).not.toHaveProperty('unanswered');
   });
 
+  it('says which scanner returned an earlier scan', () => {
+    const earlierScan = { at: '2026-01-02T02:00:00.000Z' };
+    const { scanners } = report([
+      { ...available('isagentready'), earlierScan } as ScannerRun, available('afdocs'),
+    ]);
+    expect(scanners[0]).toMatchObject({ scanner: 'isagentready', earlierScan });
+    expect(scanners[1]).not.toHaveProperty('earlierScan');
+  });
+
   it('keeps the URLs that did not answer', () => {
     const unanswered = [{ url: 'https://a.test/b', reason: 'HTTP 500' }];
     const { scanners } = report([{ ...available('isitagentready'), unanswered } as ScannerRun]);

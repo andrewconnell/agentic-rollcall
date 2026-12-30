@@ -18,6 +18,11 @@ export function text(value: unknown): string {
   return typeof value === 'string' ? value : '';
 }
 
+/** An ISO time to the minute, for a person to read. */
+export function minute(iso: string): string {
+  return `${iso.slice(0, 16).replace('T', ' ')} UTC`;
+}
+
 export function points(value: unknown): string {
   return typeof value === 'number' ? String(value) : '–';
 }

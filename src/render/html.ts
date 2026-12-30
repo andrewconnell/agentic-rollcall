@@ -2,7 +2,7 @@
 // request, its styles and font inside. Pure functions, no I/O. Every text
 // that comes from a scanner, a URL or a file goes through `text` or
 // `escapeHtml`, and every link through `webUrl`.
-import { isProblem, RANK } from '../adapters/shared.ts';
+import { isProblem, minute, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
 import { bySeverity, jobsOf, type OpenJob } from '../jobs.ts';
 import { SCANNER_IDS } from '../types.ts';
@@ -12,8 +12,8 @@ import type {
 import { STYLE } from './html-style.ts';
 import { shorten, webUrl } from './markdown.ts';
 import {
-  badPages, brokenPins, cellsOf, count, DOTS, firstUrlMissing, headingWords, legend, linksOf,
-  marked, SCANNERS, scopeWords, SEVERITY_WORDS, unusedEntries,
+  badPages, brokenPins, cellsOf, count, DOTS, earlierWords, firstUrlMissing, headingWords, legend,
+  linksOf, marked, SCANNERS, scopeWords, SEVERITY_WORDS, unusedEntries,
 } from './scorecard.ts';
 
 export interface HtmlOptions {
@@ -107,6 +107,8 @@ function scannerCard(report: Report, scanner: Report['scanners'][number]): strin
       );
     }
     lines.push(`<p>Judged: ${scopeWords(report, scanner)}</p>`);
+    const earlier = earlierWords(scanner);
+    if (earlier !== null) lines.push(`<p><b>${earlier.lead}</b> ${earlier.rest}</p>`);
   }
   return `<article class="card">\n${lines.join('\n')}\n</article>`;
 }
@@ -377,7 +379,7 @@ function fontFace(font: string): string {
 export function renderHtml(report: Report, { detail, catalog, font }: HtmlOptions): string {
   const { rows, tool, generatedAt } = report;
   const open = jobsOf(report, catalog.jobs);
-  const time = `${generatedAt.slice(0, 16).replace('T', ' ')} UTC`;
+  const time = minute(generatedAt);
   return `${[
     '<!doctype html>',
     '<html lang="en">',
