@@ -4,7 +4,7 @@ description: What Rollcall for Agent Readiness is, who maintains it, and how it 
 type: AboutPage
 ---
 
-Rollcall for Agent Readiness is a GitHub Action and a command-line tool. It runs three agent-readiness scanners against a website and writes one report, in which checks that mean the same thing share a row. The code and the npm package are called Agentic Rollcall.
+Rollcall for Agent Readiness is a GitHub Action and a command-line tool. By default, it runs three agent-readiness scanners against a website and writes one report, in which checks that mean the same thing share a row. The code and the npm package are called Agentic Rollcall.
 
 ## Who is behind it
 
@@ -14,7 +14,8 @@ Rollcall for Agent Readiness is a GitHub Action and a command-line tool. It runs
 
 The three scanners are `isitagentready.com`, `isagentready.com` and `afdocs`. Other people make them. Rollcall is independent of all three: it is not affiliated with them, and none of them endorses it.
 
-- Every verdict in a report comes from a scanner. Rollcall adds no checks of its own and gives no score of its own.
+- In a scan with these scanners, every verdict comes from one of them. Rollcall adds none, and gives no score of its own.
+- Rollcall also has a scanner of its own, as a preview. It is meant to run in place of the three, not beside them. The [README]({{repo}}#own-mode-preview) describes it.
 - When the scanners disagree, the report shows what each one says.
 - The rules that group the checks are written for this project and kept in a [public catalog]({{repo}}/blob/main/docs/catalog.md).
 

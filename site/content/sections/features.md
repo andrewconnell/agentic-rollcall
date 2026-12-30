@@ -4,9 +4,9 @@ navLabel: Features
 intro: It reports what the scanners say, and shows where they don't agree.
 ---
 
-## Every verdict is a scanner's {icon=shield}
+## You see who gave each verdict {icon=shield}
 
-It runs no checks of its own. It matches, sorts and reports theirs.
+The three scanners give the verdicts. Rollcall matches, sorts and reports them, and changes none.
 
 ## No blended score {icon=layers}
 
@@ -26,4 +26,4 @@ One step with a URL. No account, no token and no checkout.
 
 ## Keep a scan local {icon=bolt}
 
-Set `scanners: afdocs`, and no URL goes to a scanning service.
+Set `scanners: afdocs`, and no URL goes to a scanning service. Rollcall's [own checks]({{repo}}#own-mode-preview), a preview, are local too: set `scanners: rollcall`.

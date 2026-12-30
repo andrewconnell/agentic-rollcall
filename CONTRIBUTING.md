@@ -53,6 +53,7 @@ npm run lint:workflows:security  # zizmor
 | `release-title-pattern.test.mts` | the release PR title pattern cannot round-trip through release-please's parser |
 | `third-party-notices.test.mts` | `dist/licenses.txt` misses a package that a committed bundle contains |
 | `typescript-only.test.mts` | a tracked `.js`, `.mjs`, `.cjs` or `.jsx` file is not on the allowlist |
+| `unchecked-rules.test.mts` | `scripts/unchecked-rules.txt` is not the list of the rules that Rollcall's own scanner could check and has no check for |
 | `zizmor-version.test.mts` | the zizmor version differs between `package.json` and the workflow |
 
 After you change a `uses:` line or add a workflow, run `npm run actions:lock` and commit the lockfile. See [`CLAUDE.md`](CLAUDE.md) for the action pin and lockfile rules.

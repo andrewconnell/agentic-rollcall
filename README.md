@@ -2,9 +2,14 @@
 
 [![@andrewconnell/agentic-rollcall on npm](https://img.shields.io/npm/v/@andrewconnell/agentic-rollcall?logo=npm&label=agentic%2Drollcall&color=0E1F43)](https://www.npmjs.com/package/@andrewconnell/agentic-rollcall)
 
-`agentic-rollcall` is a GitHub Action and CLI that runs three agent-readiness scanners against a site and writes one report: JSON, a markdown scorecard, an HTML page, a list of failing pages and an SVG badge. A [rule catalog](docs/catalog.md) puts the checks that mean the same thing in one row, with each scanner's verdict beside it. It is for site owners who want one list of what to fix.
+`agentic-rollcall` is a GitHub Action and CLI that checks how ready a site is for AI agents and writes one report: JSON, a markdown scorecard, an HTML page, a list of failing pages and an SVG badge. It is for site owners who want one list of what to fix.
 
-This project runs no checks of its own. Every verdict is a scanner's.
+It works in one of two modes, which the [`scanners`](#inputs) input selects:
+
+| Mode | `scanners` | Who judges the site |
+| --- | --- | --- |
+| Aggregate mode, the default | One or more of `isitagentready`, `isagentready` and `afdocs` | Three scanners that others make. A [rule catalog](docs/catalog.md) puts the checks that mean the same thing in one row, with each scanner's verdict beside it. Rollcall adds no verdict of its own. |
+| [Own mode](#own-mode-preview), a preview | `rollcall` | Rollcall's own scanner, which runs where the action or CLI runs |
 
 Project site: [agentic-rollcall.andrewconnell.com](https://agentic-rollcall.andrewconnell.com/). The action is also on the [GitHub Marketplace](https://github.com/marketplace/actions/rollcall-for-agent-readiness).
 
@@ -44,7 +49,7 @@ The CLI prints the top of the scorecard and writes the report files to `agentic-
 | --- | --- |
 | `0` | The scan ran |
 | `1` | A rule that is not [accepted](#accept-a-failure-you-chose) fails and `--fail-on fail` is set, or the run hit an unexpected error |
-| `2` | The command line or an input is wrong, such as an `afdocs-config` or `accept-file` that cannot be read. Nothing was scanned. |
+| `2` | The command line or an input is wrong, such as a `config`, `afdocs-config` or `accept-file` that cannot be read. Nothing was scanned. |
 
 A complete workflow that scans weekly and keeps the report: [`examples/weekly-scan.yml`](examples/weekly-scan.yml).
 
@@ -58,31 +63,33 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It follows redirects. |
 
-To keep a scan local, set `scanners: afdocs`. The run log names each host that receives a URL, and what it is sent.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each host that receives a URL, and what it is sent.
 
 ## Inputs
 
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `urls` | empty | URLs to scan, separated by newlines or commas. The first is the primary URL. See [URL rules](#url-rules). |
-| `scanners` | `isitagentready,isagentready,afdocs` | Scanners to run, separated by commas |
+| `scanners` | `isitagentready,isagentready,afdocs` | Scanners to run, separated by commas: `isitagentready`, `isagentready`, `afdocs` and `rollcall`. `rollcall` is meant to run alone. See [Own mode](#own-mode-preview). |
 | `fail-on` | `none` | `none` only reports. `fail` fails the step when a rule that is not accepted fails. |
 | `output-dir` | `agentic-rollcall` | Folder the report files are written to, relative to the working directory |
 | `afdocs-config` | empty | Path of an [afdocs config file](#choose-the-pages-afdocs-reads). The job must check out or create the file. |
 | `accept-file` | empty | Path of a YAML file of [rules that fail on purpose](#accept-a-failure-you-chose). The job must check out or create the file. |
-| `config` | empty | Path of the config file of the `rollcall` scanner, such as [`examples/rollcall.yml`](examples/rollcall.yml). Needs `rollcall` among the `scanners`. |
-| `profile` | empty | Kinds of site the `rollcall` scanner judges: `content`, `docs`, `ecommerce`, `app` or `all`, separated by commas. Needs `rollcall` among the `scanners`. Empty takes the config file's, else `all`. |
+| `config` | empty | Path of the [config file of the `rollcall` scanner](#the-config-file). The job must check out or create the file. Needs `rollcall` among the `scanners`. |
+| `profile` | empty | [Kinds of site](#profiles) the `rollcall` scanner judges: `content`, `docs`, `ecommerce`, `app` or `all`, separated by commas. Needs `rollcall` among the `scanners`. Empty takes the config file's, else `all`. |
 
 The CLI takes the URLs as arguments, and each other input as an option of the same name, such as `--fail-on`. `--quiet` stops it printing the top of the scorecard.
 
 ### URL rules
 
-- At least one URL and at most 10. Duplicates that differ only in the fragment, a trailing slash or the case of the host count once.
-- All URLs share one host.
+- At least one URL and at most 10. With `scanners: rollcall` alone, the limit of 10 does not apply, and `urls` can be empty when the [config file](#the-config-file) gives `site`.
+- Duplicates that differ only in the fragment, a trailing slash or the case of the host count once.
+- All URLs share one host. When `rollcall` is among the `scanners`, also beside others, all URLs share one origin: the `site` of the config file, or the origin of the first URL.
 - `http` or `https` only.
 - No user name or password in a URL.
-- A private or local address, such as `localhost` or `192.168.0.1`, is accepted only when `scanners` is exactly `afdocs`. The check reads the host as written and does not resolve names.
+- A private or local address, such as `localhost` or `192.168.0.1`, is accepted only when every scanner in `scanners` runs locally: `afdocs`, `rollcall` or both. The check reads the host as written and does not resolve names.
 
 ### What each scanner judges
 
@@ -91,6 +98,7 @@ The CLI takes the URLs as arguments, and each other input as an option of the sa
 | `isitagentready` | Each URL in `urls`, one request per URL | The level of the first URL |
 | `isagentready` | The site of the first URL, once | A score and grade for the site |
 | `afdocs` | Its own list of pages for the site of the first URL | A score and grade for those pages |
+| `rollcall` | The site, and the [pages you choose](#choose-the-pages) | None |
 
 The result of an afdocs check is afdocs' own verdict, not the worst of its pages. afdocs passes some checks on a threshold, so a rule can pass while some pages fail. `isitagentready` gives one answer per URL and no verdict for the site, so its result is the worst of those answers.
 
@@ -112,6 +120,155 @@ The file is checked before any URL is sent, also when `afdocs` is not among the 
 
 Tags are optional. With them, the scorecard also shows afdocs' score for each tag. Tag every page or none: when any page has a tag, the failing-page lists and page counts for afdocs cover the tagged pages only.
 
+## Own mode (preview)
+
+> [!IMPORTANT]
+> Own mode is a preview. It does not check every rule of the catalog yet. The report lists each rule that has no check under **Not checked**. A report without failures therefore does not mean that the site passes every rule.
+
+With `scanners: rollcall`, Rollcall judges the site itself and needs no hosted scanner. Each verdict comes from one check for one rule. The rules are in [`catalog/rules.json`](catalog/rules.json), and the checks are in [`src/rules/`](src/rules/), each in a file with the id of its rule. Those two places are the source of truth for what a check requires.
+
+Own mode replaces the other three scanners in a run:
+
+```bash
+npx @andrewconnell/agentic-rollcall scan https://example.com --scanners rollcall --profile content
+```
+
+With a config file, the action needs a checkout step before it:
+
+```yaml
+- uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+  with:
+    persist-credentials: false
+- uses: andrewconnell/agentic-rollcall@<commit-sha> # vX.Y.Z
+  with:
+    scanners: rollcall
+    config: rollcall.yml
+```
+
+### The config file
+
+Give the file to the action as `config`, or to the CLI as `--config`. A copy to start from: [`examples/rollcall.yml`](examples/rollcall.yml). Every key is optional, but an empty file is an input error.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `site` | The origin of the first URL in `urls` | The origin to judge, such as `https://example.com`, without a path. Required when the file has `pages` or `urls` is empty. |
+| `profiles` | `all` | A list of [kinds of site](#profiles) |
+| `dns` | The host of `site` | A list of the hosts whose DNS records are checked. No check reads DNS records yet, so the key has no effect. |
+| `pages.list` | empty | A list of pages, each a URL on `site` or a path |
+| `pages.sitemap.url` | none | The URL or path of a sitemap. It can be on another origin. Required in `pages.sitemap`. |
+| `pages.sitemap.include` | Every page | A list of [patterns](#patterns). A page is kept when at least one matches. |
+| `pages.sitemap.exclude` | empty | A list of patterns. A page is left out when one matches, also when `include` matches. |
+| `pages.sitemap.sample` | Every match | How many of the matching pages to take |
+| `max-pages` | `200` | The most pages that one run scans. Pages after that number are not scanned. |
+| `exclude` | empty | A list of [rules to leave out](#exclude-a-rule), each with a `rule` and a `reason` |
+
+A mistake in the file stops the run before any request: the action fails the step, and the CLI exits `2`. Examples are an unknown key, profile or rule, a page that is not on `site`, and a regular expression that is not valid. `config` or `profile` without `rollcall` among the `scanners` is also an input error.
+
+### Profiles
+
+A profile is a kind of site: `content`, `docs`, `ecommerce` or `app`. A run judges the rules that every site needs (`base` in the catalog) and the rules of each profile you pick. `all` picks every rule and is the default. Rollcall does not guess the kind of site, so pick the profiles that fit yours.
+
+The `profile` input takes the place of `profiles` in the config file. A rule outside the profiles is not run and is in no count. The scorecard names the profiles and says how many rules they left out.
+
+### Choose the pages
+
+| Given | Pages that are scanned |
+| --- | --- |
+| `urls` | Those URLs. They take the place of `pages` in the config file. |
+| `pages` in the config file, without `urls` | `pages.list`, then the pages of `pages.sitemap`, each page once |
+| Neither | The home page of `site` |
+
+One config file can therefore serve two scans: a scheduled scan of the whole site, and a scan of the pages that a change touched. The second gives those pages as `urls`.
+
+`sample` takes pages from each first path segment in turn, such as `/blog` and `/docs`, so that a large section does not crowd out a small one. It takes the same pages on every run while the sitemap does not change.
+
+A sitemap index is followed to a depth of 2 and to 50 sitemaps. Entries on another origin than `site` are ignored. In these cases the scanner is unavailable, with the reason in the report, and nothing is judged:
+
+- A sitemap does not answer `200`, or its address ends in `.gz`.
+- A sitemap is larger than 5 MB, or lists no page.
+- An index passes the limits above.
+- There is no `pages.list`, and the sitemap has no page on `site` or no page that matches the patterns.
+
+### Patterns
+
+A pattern in `include` or `exclude` is compared with the path of a URL, without the query string.
+
+| Pattern | Meaning |
+| --- | --- |
+| `/blog/*` | A wildcard pattern, which must match the whole path. `*` matches any text inside one path segment. |
+| `/blog/**` | `**` matches any text, also across segments. |
+| `/^\/docs\/v[0-9]+\//` | An entry between slashes is a regular expression, which can match any part of the path. |
+
+> [!NOTE]
+> `/blog/` starts and ends with a slash, so it is the regular expression `blog`. To match a section, write `/blog/**`.
+
+### Exclude a rule
+
+An exclusion takes a rule out of the run. An [accept file](#accept-a-failure-you-chose) also works in own mode, and does something else:
+
+| | `exclude` in the config file | `accept-file` |
+| --- | --- | --- |
+| Use it when | The rule does not apply to the site | The rule applies, and the site fails it on purpose |
+| The check runs | no | yes |
+| In the report | Under **Excluded**, with your reason | Under **Accepted**, with your reason and what the check found |
+| In the counts | In none. The `excluded` output has the number. | In `accepted` only |
+| Can end by itself | no | yes, with a [`pin`](#pin-a-message), when the message changes |
+
+A rule that the profiles already leave out needs no exclusion. The scorecard lists such an exclusion under **Not needed this run:**.
+
+### What can be checked where
+
+The `reach` of a rule in the catalog says where its check can run:
+
+| `reach` | A public site | A private or local address | Reason under **Not checked** |
+| --- | --- | --- | --- |
+| `local` | Checked | Checked | |
+| `public` | Checked | Not checked | needs the public site |
+| `browser` | Not checked | Not checked | needs a browser |
+| `hosted` | Not checked | Not checked | needs a hosted service |
+
+A rule that could be checked but has no check yet has the reason `not checked yet`.
+
+- **Not checked** means that no check ran for the rule. It is no failure, it is in no count, and the `not-checked` output has the number.
+- **Could not be checked** means that a check ran and got no answer, such as after a timeout. Its status is `error`, which never fails a run. A rule with no other result counts as `skip`. A page that could not be checked is listed with the pages to fix, with the reason.
+
+### How pages are judged
+
+The `judges` field of a rule says whether its check gives one answer for the site or one for each page. A rule that judges pages fails when any page fails. Its result shows the failing pages out of the pages scanned, and says how many pages could not be checked.
+
+These pages are not judged:
+
+| The page | Status |
+| --- | --- |
+| Redirects to another origin | `skip` |
+| Is not served as `text/html` | `skip` |
+| Answers with status 400 or above | `error` |
+| Is larger than 5 MB | `error` |
+| Cannot be fetched | `error` |
+
+Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
+
+### Requests
+
+| Limit | Value |
+| --- | --- |
+| Requests at the same time | 4 |
+| Pause between requests to one host | 100 ms |
+| Time for one request, with its redirects | 20 seconds |
+| Redirects for one request | 10 |
+| Size of one response | 5 MB. The rest is not read. |
+| Time for the whole scan | 30 minutes, then the scanner is unavailable |
+
+Each URL is fetched once for each way of asking, and all checks share the response. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
+
+### Own mode beside other scanners
+
+Own mode is meant to run in place of the other scanners, not beside them. A run can name both, such as `scanners: afdocs,rollcall`. The run log and the reports then say that this is not the intended use. In such a run:
+
+- `rollcall` is one more column, and a rule takes the worst verdict of all scanners.
+- `urls` is required, with at most 10 URLs on one origin.
+- Profiles and exclusions apply to `rollcall` only. A rule that they leave out still counts by what the other scanners say.
+
 ## Outputs
 
 | Output | Value |
@@ -127,8 +284,8 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 | `skip` | Rules that no scanner gave a verdict |
 | `applicable` | Rules that at least one scanner gave a verdict, without the accepted rules |
 | `accepted` | Failing or warning rules that `accept-file` took out of the other counts. `0` without the file. |
-| `excluded` | Rules that the `config` file excluded, empty without the `rollcall` scanner |
-| `not-checked` | Rules that the `rollcall` scanner had no way to check, empty without it |
+| `excluded` | Rules that the `config` file [excluded](#exclude-a-rule), empty without the `rollcall` scanner |
+| `not-checked` | Rules that the `rollcall` scanner [had no way to check](#what-can-be-checked-where), empty without it |
 | `isitagentready-level` | The level `isitagentready.com` reports, empty when it gave none |
 | `isagentready-score` | The score `isagentready.com` reports, empty when it gave none |
 | `afdocs-score` | The score afdocs reports, empty when it gave none |
@@ -147,14 +304,17 @@ The sections below the jobs are collapsed, and most titles have a count. Select 
 | **Warnings** | The rules with a warning, highest severity first |
 | **Accepted** | The rules that [`accept-file`](#accept-a-failure-you-chose) takes out of the two sections before it |
 | **Scanners disagree** | What each scanner said about a rule that one passes and another fails |
-| **All rules** | Every rule with each scanner's result, and a legend |
+| **Excluded** | The rules that the `config` file [excludes](#exclude-a-rule), each with its reason |
+| **Not checked** | The rules that [no check of `rollcall` could judge](#what-can-be-checked-where), by reason |
+| **Could not be checked** | The checks of `rollcall` for the whole site that ended in an error, each with its message |
+| **All rules** | Every rule with each scanner's result, and a legend. In own mode, the rules that ran, with one result. |
 | **Unmapped checks** | The checks that the catalog does not map |
-| **Pages to fix** | The failing and warning pages of each rule, also when the rule passes |
+| **Pages to fix** | The failing and warning pages of each rule, also when the rule passes, and the pages that `rollcall` could not check |
 | Detail of each scanner | What the scanner says beyond its checks, and the URLs that did not answer |
 
 A section with nothing to show is left out. A very long scanner message is cut and ends in `…`; `report.json` has all of it. A scorecard that is too long for a job summary is shortened there to its top and the accepted rules.
 
-A rule's title states what is true when the site passes. An entry under **Failing rules** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Failing rules** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only.
+A rule's title states what is true when the site passes. An entry under **Failing rules** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Failing rules** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only. In own mode, a `See also:` line names the checks of the other scanners that the catalog maps to the rule.
 
 With several `urls`, the level of `isitagentready` belongs to the first URL, and its line says so. When some URLs did not answer, the line reads such as `2 of 3 URLs`, and the detail of `isitagentready` lists each of them with the reason. When the first URL did not answer, there is no level and no list of what the next level requires, and the line says so, such as `no score; the first URL did not answer (1 of 2 URLs)`. The rules below it then hold the results of the URLs that did answer. In `report.json`, the scanner's `unanswered` field holds the same list.
 
@@ -174,7 +334,7 @@ With several `urls`, the level of `isitagentready` belongs to the first URL, and
 - **Verdict.** A rule takes the worst of `fail`, `warn` and `pass` that any scanner gave it. A rule with only `skip` and `error` results is `skip`.
 - **Scanners disagree.** One scanner passes a rule and another fails it, and the page lists do not show a scope difference. A fail that names no page always counts as a disagreement. A warning beside a pass or a fail does not.
 - **Scope difference (†).** One scanner passes and another fails, and every failing scanner failed only pages that no passing scanner passed. A page that fails under a passing afdocs check is not a page afdocs passed. An answer without a page list counts as an answer about the first URL. The † also marks a site-wide rule that one scanner answered differently from page to page.
-- **Unavailable.** A scanner that cannot return a result shows `unavailable:` and the reason, and its column is empty. Causes include a network error, a rate limit, an afdocs option that afdocs rejects, and a time limit: 10 minutes for each hosted scanner and 45 minutes for afdocs. `isitagentready` is unavailable only when no URL answers. It sends no more URLs after 8 minutes, and reports those left with the reason `time limit`.
+- **Unavailable.** A scanner that cannot return a result shows `unavailable:` and the reason, and its column is empty. Causes include a network error, a rate limit, an afdocs option that afdocs rejects, and a time limit: 10 minutes for each hosted scanner, 45 minutes for afdocs and 30 minutes for `rollcall`. `isitagentready` is unavailable only when no URL answers. It sends no more URLs after 8 minutes, and reports those left with the reason `time limit`.
 - **Not a new scan.** `isagentready.com` keeps the result of a site for one hour. A run in that hour gets the same result again, and the line of the scanner says `Not a new scan:` with the time of the scan. A change to the site after that time is not in the result. In `report.json`, the entry in `scanners` has `earlierScan`.
 - **Unmapped checks.** A check the [catalog](docs/catalog.md) does not map has its own row. It does not change the tally, the badge or `fail-on`.
 
@@ -229,7 +389,7 @@ Give the file to the action as `accept-file`, or to the CLI as `--accept-file`. 
 | `accept` | yes | The list of entries. It is the only top-level key. |
 | `rule` | yes | A rule id from [`catalog/rules.json`](catalog/rules.json) |
 | `reason` | yes | Why the rule fails on purpose. It must not be empty. |
-| `pin` | no | A map from a scanner id (`isitagentready`, `isagentready` or `afdocs`) to the [message](#pin-a-message) that scanner gave, or to a list of its messages |
+| `pin` | no | A map from a scanner id (`isitagentready`, `isagentready`, `afdocs` or `rollcall`) to the [message](#pin-a-message) that scanner gave, or to a list of its messages |
 
 The scorecard shows titles, not rule ids. To find an id, search [`catalog/rules.json`](catalog/rules.json) for the title. In `report.json`, each entry of `rows` has `ruleId` beside `title`.
 
@@ -264,10 +424,10 @@ Do not copy from the scorecard: markdown escapes some characters, and a very lon
 | Rule | Behavior |
 | --- | --- |
 | Comparison | The whole message. Leading, trailing and repeated whitespace is ignored. |
-| Coverage | The pin must hold every distinct failing or warning message of every scanner, from all URLs in `urls` and all checks mapped to the rule. |
+| Coverage | The pin must hold every distinct failing or warning message of every scanner, from all URLs in `urls` and all checks mapped to the rule. For a rule that judges pages, `rollcall` can give a different message for each page, and the pin must list every distinct one. |
 | Several messages | A list under the scanner's id. A message may be in it once. |
 | Messages that are gone | A pinned message that the scanner no longer gives does not break the pin. |
-| Scanner | A pin may name only a scanner that has a check mapped to the rule. |
+| Scanner | A pin may name only a scanner that has a check mapped to the rule. It may name `rollcall` for every rule. |
 | No message | A rule cannot be pinned while a scanner that fails or warns on it gives no message. |
 
 A message that holds a page count changes when the count changes.
@@ -279,7 +439,7 @@ When a pin stops matching, the rule counts again. It returns to **Failing rules*
 
 ### Entries that are not needed
 
-An entry accepts nothing when its rule passes, or when no scanner judged the rule, for example because a scanner was unavailable. The scorecard lists it under **Not needed this run:**, and the run log names it. It never fails the run.
+An entry accepts nothing when its rule passes, or when no scanner judged the rule, for example because a scanner was unavailable or because the profiles leave the rule out. The scorecard lists it under **Not needed this run:**, and the run log names it. It never fails the run.
 
 ### Mistakes in the file
 
@@ -292,7 +452,7 @@ A mistake stops the run before any URL is sent: the action fails the step, and t
 - A `rule` is missing, unknown or listed twice.
 - A `reason` is missing or empty.
 - A `pin` is not a mapping, is empty, or holds an empty message, an empty list or the same message twice.
-- A `pin` names an unknown scanner, or a scanner with no check mapped to the rule.
+- A `pin` names an unknown scanner, or a scanner other than `rollcall` with no check mapped to the rule.
 
 An empty file, or a file of comments only, accepts nothing.
 
@@ -318,10 +478,10 @@ The action writes the file. Your workflow publishes it, for example in one of th
 
 ## Limits
 
-- The two hosted scanners fetch your site themselves, so they need a public URL. Use `scanners: afdocs` for a preview or `localhost` build.
+- The two hosted scanners fetch your site themselves, so they need a public URL. For a preview or `localhost` build, use `scanners: afdocs` or `scanners: rollcall`.
 - The hosted scanners set their own rate limits. `isagentready.com` limits requests by address, and a shared GitHub runner address can already be at its limit. The scanner then shows as unavailable.
 - `isagentready.com` scans a site at most once an hour. To check a fix, wait until an hour after its last scan, which another run or another person may have started.
-- [`accept-file`](#accept-a-failure-you-chose) takes a whole rule out of the counts. It does not change what is judged. `scanners`, and `checks` and `skipChecks` in the afdocs config file, narrow that.
+- [`accept-file`](#accept-a-failure-you-chose) takes a whole rule out of the counts. It does not change what is judged. `scanners`, and `checks` and `skipChecks` in the afdocs config file, narrow that. For `rollcall`, [profiles](#profiles) and [exclusions](#exclude-a-rule) do.
 
 ## Scanners and credits
 
@@ -331,14 +491,14 @@ The action writes the file. Your workflow publishes it, for example in one of th
 | [isagentready.com](https://isagentready.com/) | A hosted service, called through the [`isagentready`](https://github.com/isagentready/isagentready-cli) npm package | MIT |
 | [afdocs](https://afdocs.dev/) | The [`afdocs`](https://github.com/agent-ecosystem/afdocs) npm package | MIT |
 
-Each scanner defines its own checks and verdicts. This project maps them onto one catalog and reports them.
+Each of these scanners defines its own checks and verdicts. This project maps them onto one catalog and reports them. The `rollcall` scanner is this project's own code, under the [MIT licence](LICENSE).
 
 The bundles in `dist/` contain these packages and the packages they depend on, and [`dist/licenses.txt`](dist/licenses.txt) holds the licence notice of each. `report.html` embeds the [Sora](https://github.com/sora-xor/sora-font) font, whose licence is in [`assets/sora-LICENSE.txt`](assets/sora-LICENSE.txt).
 
 ## More
 
 - [Rule catalog](docs/catalog.md)
-- [Design](docs/specs/agentic-rollcall-design.md)
+- [Design](docs/specs/agentic-rollcall-design.md), and the [design of the own scanner](docs/specs/issue-044-20261230-own-scanner-design.md)
 - [Architecture decision records](docs/adrs/README.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)

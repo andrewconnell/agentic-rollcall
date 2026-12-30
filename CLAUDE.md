@@ -4,13 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Agentic Rollcall (Rollcall for Agent Readiness) is a GitHub Action and CLI that runs three agent-readiness scanners against a site and writes one report that says what is wrong once. The founding design is [`docs/specs/agentic-rollcall-design.md`](docs/specs/agentic-rollcall-design.md). What a caller sees is in [`README.md`](README.md), the rule catalog in [`docs/catalog.md`](docs/catalog.md) and the decisions in [`docs/adrs/`](docs/adrs/README.md).
+Agentic Rollcall (Rollcall for Agent Readiness) is a GitHub Action and CLI that judges a site's agent readiness and writes one report that says what is wrong once. In aggregate mode, the default, it runs three scanners that others make. In own mode (`scanners: rollcall`, a preview) it runs its own scanner: the engine in `src/own/` and one check per rule in `src/rules/`. The founding design is [`docs/specs/agentic-rollcall-design.md`](docs/specs/agentic-rollcall-design.md), and the design of own mode is [`docs/specs/issue-044-20261230-own-scanner-design.md`](docs/specs/issue-044-20261230-own-scanner-design.md). What a caller sees is in [`README.md`](README.md), the rule catalog in [`docs/catalog.md`](docs/catalog.md) and the decisions in [`docs/adrs/`](docs/adrs/README.md).
 
 It is a JavaScript Action and a CLI that share one code path, and the CLI is the npm package `@andrewconnell/agentic-rollcall`. This repo is public: no tokens, account ids or references into private repos' contents are committed.
 
 The product rules:
 
-- Every verdict comes from a scanner: no native checks.
+- Aggregate mode never judges: every verdict comes from one of the three scanners.
+- Own mode judges only through a check in `src/rules/` that is named by its rule id.
 - No blended score or grade.
 - A scanner that is unavailable, or a check with status `error`, never fails the run and never fails `fail-on`.
 - A scanner check the catalog does not map is reported in `unmapped`, never dropped.
@@ -39,7 +40,7 @@ npm run actions:lock:verify      # verify the lockfile without rewriting it
 
 Repo tooling is TypeScript run directly by Node type stripping: `node scripts/foo.mts`. See `.claude/rules/TYPESCRIPT.md`.
 
-`dist/` is committed: after any change under `src/`, run `npm run build` and commit `dist/` with it. The tool reads its version from `package.json` when it runs, so a release does not change `dist/`. The bundles hold every package they import, so a package that `src/` imports goes in `devDependencies`: an npm install of the CLI then adds nothing else.
+`dist/` is committed: after any change under `src/` (the own scanner in `src/own/` and `src/rules/` included) or to `catalog/rules.json`, run `npm run build` and commit `dist/` with it. The tool reads its version from `package.json` when it runs, so a release does not change `dist/`. The bundles hold every package they import, so a package that `src/` imports goes in `devDependencies`: an npm install of the CLI then adds nothing else.
 
 The project site has its own commands, run from `site/`: `npm run dev`, `npm run build`, `npm run typecheck`, `npm test` and `npm run test:visual`. `site/test/facts.test.ts` checks the page against `README.md`, `action.yml` and the example workflow, so a change to those can need a change to the page.
 
@@ -47,6 +48,8 @@ The project site has its own commands, run from `site/`: `npm run dev`, `npm run
 
 ```text
 src/               the action's and CLI's sources (main.ts and cli.ts are the entry points)
+src/own/           the own scanner's engine: config file, page selection, fetch layer, rule selection
+src/rules/         the own scanner's checks, one file per rule id, and their registry (index.ts)
 test/              Vitest tests for src/
 dist/              the bundles and their licence notices (committed; CI fails when stale)
 catalog/           rules.json, the rule catalog, and fixes/, how to fix a rule (docs/catalog.md)

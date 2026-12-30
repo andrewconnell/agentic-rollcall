@@ -99,7 +99,7 @@ Test a merge by reading the scorecard. A row under "Scanners disagree" must be a
 
 ## Change a published rule
 
-Callers name rule ids, and scanners under `pin`, in their [accept files](../README.md#accept-a-failure-you-chose). An edit to the catalog can stop their runs or widen what they accepted.
+Callers name rule ids, and scanners under `pin`, in their [accept files](../README.md#accept-a-failure-you-chose). They also name rule ids under `exclude` in the [config file](../README.md#exclude-a-rule) of the own scanner. An edit to the catalog can stop their runs or widen what they accepted.
 
 | Edit | Effect on a caller who lists the rule | What to do |
 | --- | --- | --- |

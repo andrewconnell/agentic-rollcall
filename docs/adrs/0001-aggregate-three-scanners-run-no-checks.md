@@ -1,11 +1,14 @@
 ---
 number: "0001"
 title: Aggregate three scanners and run no checks
-status: Accepted
+status: Superseded
 approval_date: 2026-12-29
 ---
 
 # Aggregate three scanners and run no checks
+
+> [!NOTE]
+> Superseded by [ADR 0011](0011-rollcall-has-an-own-scanner.md): Rollcall also has a scanner of its own. Aggregate mode still works as this record says.
 
 ## Context
 
@@ -57,3 +60,4 @@ Trade-Offs:
 
 - Issue: [#1](https://github.com/andrewconnell/agentic-rollcall/issues/1)
 - Design: [`docs/specs/agentic-rollcall-design.md`](../specs/agentic-rollcall-design.md)
+- Superseded by: [ADR 0011](0011-rollcall-has-an-own-scanner.md)
