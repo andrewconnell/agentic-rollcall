@@ -7,14 +7,44 @@ const short = (count: number) => ({
   status: 'fail', message: `the HTML has ${count} characters of text, fewer than 200`,
 });
 const long = (count: number) => ({ status: 'pass', message: `the HTML has ${count} characters of text` });
+const scriptless = (count: number) => ({
+  status: 'pass', message: `the HTML has ${count} characters of text; the page is short and has no script`,
+});
+const APP = '<script src="/app.js"></script>';
 
 describe('server-rendered-content', () => {
   it('passes a body with 200 characters', async () => {
     await expect(run(`<body><p>${'a'.repeat(200)}</p></body>`)).resolves.toEqual(long(200));
   });
 
-  it('fails a body with 199', async () => {
-    await expect(run(`<body><p>${'a'.repeat(199)}</p></body>`)).resolves.toEqual(short(199));
+  it('fails a body with 199 on a page with a script', async () => {
+    await expect(run(`<body><p>${'a'.repeat(199)}</p>${APP}</body>`)).resolves.toEqual(short(199));
+  });
+
+  it('passes a short page that has no script', async () => {
+    await expect(run('<body><p>Hi</p></body>')).resolves.toEqual(scriptless(2));
+  });
+
+  it.each([
+    '<script>render()</script>',
+    APP,
+    '<script type="">render()</script>',
+    '<script type="module">render()</script>',
+    '<script type=" Text/JavaScript ">render()</script>',
+    '<script type="application/x-ecmascript">render()</script>',
+  ])('fails a short page that runs %s', async (script) => {
+    await expect(run(`<head>${script}</head><body><p>Hi</p></body>`)).resolves.toEqual(short(2));
+  });
+
+  it.each([
+    '<script type="application/ld+json">{}</script>',
+    '<script type="application/json">{}</script>',
+    '<script type="importmap">{}</script>',
+    '<script type="speculationrules">{}</script>',
+    '<noscript><script>render()</script></noscript>',
+    '<template><script>render()</script></template>',
+  ])('passes a short page where nothing runs: %s', async (script) => {
+    await expect(run(`<body><p>Hi</p>${script}</body>`)).resolves.toEqual(scriptless(2));
   });
 
   it('counts runs of white space as one, and no text a reader does not see', async () => {
@@ -24,14 +54,14 @@ describe('server-rendered-content', () => {
   });
 
   it('counts none of the head', async () => {
-    const html = `<html><head><title>${'t'.repeat(300)}</title></head><body><div id="root"></div></body></html>`;
+    const html = `<html><head><title>${'t'.repeat(300)}</title></head><body><div id="root"></div>${APP}</body></html>`;
     await expect(run(html)).resolves.toEqual(short(0));
   });
 
   it('judges a document with no html or body element', async () => {
     const before = `<!DOCTYPE html><head><title>T</title></head><title>${'t'.repeat(300)}</title>`;
     await expect(run(`${before}<p>${'a'.repeat(200)}`)).resolves.toEqual(long(200));
-    await expect(run('')).resolves.toEqual(short(0));
+    await expect(run('')).resolves.toEqual(scriptless(0));
   });
 
   it('counts the text after a head that is left open', async () => {

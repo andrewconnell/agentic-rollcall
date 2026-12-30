@@ -35564,12 +35564,12 @@ function flagOf(cells, primary) {
   });
   return elsewhere ? "scope-difference" : "disagreement";
 }
-function availableRuns(runs) {
-  return runs.filter((run6) => run6.available);
+function availableRuns(runs2) {
+  return runs2.filter((run6) => run6.available);
 }
-function ruleRow(catalog2, rule, runs, primary) {
+function ruleRow(catalog2, rule, runs2, primary) {
   const cells = {};
-  for (const run6 of runs) {
+  for (const run6 of runs2) {
     const checks = run6.checks.filter(
       (check24) => ruleFor(catalog2, run6.scanner, check24.checkId) === rule
     );
@@ -35593,10 +35593,10 @@ function ruleRow(catalog2, rule, runs, primary) {
 function compare(a, b) {
   return a < b ? -1 : Number(a > b);
 }
-function unmappedChecks(catalog2, runs) {
+function unmappedChecks(catalog2, runs2) {
   return DEFAULT_SCANNERS.flatMap((scanner) => {
     const unmapped2 = /* @__PURE__ */ new Map();
-    for (const check24 of runs.filter((run6) => run6.scanner === scanner).flatMap((run6) => run6.checks)) {
+    for (const check24 of runs2.filter((run6) => run6.scanner === scanner).flatMap((run6) => run6.checks)) {
       if (ruleFor(catalog2, scanner, check24.checkId) !== void 0) continue;
       unmapped2.set(check24.checkId, [...unmapped2.get(check24.checkId) ?? [], check24]);
     }
@@ -35627,32 +35627,32 @@ function tallyOf(rows, { countAccepted = false } = {}) {
   tally.applicable = tally.pass + tally.warn + tally.fail;
   return countAccepted ? { ...tally, accepted: accepted2 } : tally;
 }
-function ownPart(own3, runs) {
+function ownPart(own3, runs2) {
   const { run: run6, profiles, leftOut, pages: pages2, excluded, notChecked, unusedExclusions } = own3;
-  const mixed = runs.some(({ scanner }) => scanner !== "rollcall");
+  const mixed = runs2.some(({ scanner }) => scanner !== "rollcall");
   return {
     block: { mixed, profiles, leftOut, pages: pages2, excluded, notChecked, unusedExclusions },
     hasRow: (id) => mixed || run6.includes(id)
   };
 }
-function consolidate({ catalog: catalog2, runs, urls, tool, now, own: own3 }) {
+function consolidate({ catalog: catalog2, runs: runs2, urls, tool, now, own: own3 }) {
   const [primary] = urls;
   if (primary === void 0) throw new Error("consolidate needs at least one URL");
   const seen = /* @__PURE__ */ new Set();
-  for (const { scanner } of runs) {
+  for (const { scanner } of runs2) {
     if (seen.has(scanner)) throw new Error(`more than one run for scanner '${scanner}'`);
     seen.add(scanner);
   }
-  const available = availableRuns(runs);
+  const available = availableRuns(runs2);
   const order = (rule) => catalog2.categories.indexOf(rule.category);
-  const part = own3 === void 0 ? null : ownPart(own3, runs);
+  const part = own3 === void 0 ? null : ownPart(own3, runs2);
   const rows = catalog2.rules.filter(({ id }) => part === null || part.hasRow(id)).toSorted((a, b) => order(a) - order(b)).map((rule) => ruleRow(catalog2, rule, available, primary));
   return {
     schemaVersion: 1,
     tool,
     generatedAt: now.toISOString(),
     target: { primary, urls },
-    scanners: runs.map((run6) => run6.available ? {
+    scanners: runs2.map((run6) => run6.available ? {
       scanner: run6.scanner,
       available: true,
       reason: null,
@@ -35762,9 +35762,9 @@ function parseAcceptFile(path, content3, catalog2) {
     return { rule, reason, pin: parsePin(pin, known, where) };
   });
 }
-function problemMessages(catalog2, runs) {
+function problemMessages(catalog2, runs2) {
   const found = /* @__PURE__ */ new Map();
-  for (const run6 of runs) {
+  for (const run6 of runs2) {
     for (const check24 of run6.available ? run6.checks : []) {
       const rule = ruleFor(catalog2, run6.scanner, check24.checkId);
       if (rule === void 0) continue;
@@ -57246,6 +57246,8 @@ var semanticLandmarks = {
 // src/rules/server-rendered-content.ts
 var ENOUGH = 200;
 var HEAD_ONLY = /* @__PURE__ */ new Set(["title", "script", "style", "meta", "link", "base"]);
+var RUNS = /^(|module|(application|text)\/(x-)?(ecma|java)script|text\/(javascript1\.[0-5]|jscript|livescript))$/;
+var runs = (element) => tagOf(element) === "script" && RUNS.test((element.getAttribute("type") ?? "").trim().toLowerCase());
 var serverRenderedContent = {
   rule: "server-rendered-content",
   judges: "page",
@@ -57255,7 +57257,8 @@ var serverRenderedContent = {
     const text6 = body === void 0 ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) }).replace(/<!doctype[^>]*>/i, "") : visibleText(body);
     const { length } = oneLine(text6);
     const found = `the HTML has ${length} characters of text`;
-    return length >= ENOUGH ? { status: "pass", message: found } : { status: "fail", message: `${found}, fewer than ${ENOUGH}` };
+    if (length >= ENOUGH) return { status: "pass", message: found };
+    return elements(root).some(runs) ? { status: "fail", message: `${found}, fewer than ${ENOUGH}` } : { status: "pass", message: `${found}; the page is short and has no script` };
   }
 };
 
@@ -57389,8 +57392,8 @@ async function scan(adapter, input2, env) {
     cancel();
   }
 }
-function ownRun(own3, runs, catalog2) {
-  const found = runs.find(({ scanner }) => scanner === "rollcall");
+function ownRun(own3, runs2, catalog2) {
+  const found = runs2.find(({ scanner }) => scanner === "rollcall");
   if (found?.available) {
     const { pages: pages2, selection: selection2 } = found.raw;
     return { ...selection2, profiles: own3.profiles, pages: pages2.length };
@@ -57439,20 +57442,20 @@ async function run5(options, env) {
     env.deps.log(`rollcall: checking ${own3.site} from this machine; no URL is sent to a scanning service`);
     if (adapters.length > 1) env.deps.log(MIXED_NOTE);
   }
-  const runs = await Promise.all(
+  const runs2 = await Promise.all(
     adapters.map((adapter) => scan(adapter, { urls, afdocsConfig, own: own3 }, env))
   );
   const consolidated = consolidate({
     catalog: env.catalog,
-    runs,
+    runs: runs2,
     urls,
     tool: env.tool,
     now: env.now,
-    ...own3 !== null && { own: ownRun(own3, runs, env.catalog) }
+    ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
-  const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs));
+  const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs2));
   if (options.acceptList !== null) logAccepted(report, env.deps.log);
-  const detail4 = Object.fromEntries(runs.flatMap((found) => found.available ? [[
+  const detail4 = Object.fromEntries(runs2.flatMap((found) => found.available ? [[
     found.scanner,
     detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log)
   ]] : []));

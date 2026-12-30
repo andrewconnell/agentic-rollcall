@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { cli, liveIo, type CliIo } from '../src/cli.ts';
@@ -66,16 +67,24 @@ describe('the CLI', () => {
   });
 
   it('runs the own scanner from the site of its config file, with no URL', async () => {
-    const result = await invoke(
-      ['scan', '--scanners', 'rollcall', '--config', 'examples/rollcall.yml', '--profile', 'docs'],
-    );
+    const folder = mkdtempSync(join(tmpdir(), 'rollcall-'));
+    // no sitemap: the stub answers every request with an empty body
+    const config = join(folder, 'rollcall.yml');
+    writeFileSync(config, 'site: https://a.test\npages: { list: [/, /pricing] }\n');
+    try {
+      const result = await invoke(['scan', '--scanners', 'rollcall', '--config', config, '--profile', 'docs']);
 
-    expect(result).toMatchObject({ code: 0 });
-    expect(result.err).toContain(
-      'rollcall: checking https://example.com/ from this machine; no URL is sent to a scanning service\n',
-    );
-    expect(result.out).toContain('Profiles: docs');
-    expect(result.written).toHaveLength(5);
+      expect(result).toMatchObject({ code: 0 });
+      expect(result.err).toContain(
+        'rollcall: checking https://a.test/ from this machine; no URL is sent to a scanning service\n',
+      );
+      expect(result.err).not.toContain('scan failed');
+      expect(result.out).toContain('Profiles: docs');
+      expect(result.out).toContain('2 pages; local');
+      expect(result.written).toHaveLength(5);
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
   });
 
   it('passes the other flags on, and --quiet prints no summary', async () => {
