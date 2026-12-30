@@ -16,6 +16,20 @@ describe('content-security-policy', () => {
     });
   });
 
+  it.each(['default-src *', "DEFAULT-SRC * 'unsafe-inline'; frame-ancestors 'none'"])(
+    'warns %s, which restricts nothing', async (value) => {
+      await expect(run({ [ENFORCED]: value })).resolves.toEqual({
+        status: 'warn', message: `${SITE} sends Content-Security-Policy: ${value}, which restricts nothing`,
+      });
+    });
+
+  it.each([
+    "default-src *; script-src 'self'",
+    "default-src *, default-src 'self'",
+  ])('passes %s', async (value) => {
+    await expect(run({ [ENFORCED]: value })).resolves.toMatchObject({ status: 'pass' });
+  });
+
   it('shortens a long value', async () => {
     const value = `default-src ${'a'.repeat(300)}`;
     await expect(run({ [ENFORCED]: value })).resolves.toEqual({

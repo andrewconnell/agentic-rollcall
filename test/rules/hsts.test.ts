@@ -31,6 +31,13 @@ describe('hsts', () => {
     });
   });
 
+  it('skips a home page that ends on http:', async () => {
+    const headers = { [NAME]: 'max-age=31536000' };
+    await expect(judge('hsts', { [SITE]: { to: 'http://a.test/' }, 'http://a.test/': { headers } })).resolves.toEqual({
+      status: 'skip', message: 'the home page is http://a.test/, and browsers heed this header only over https:',
+    });
+  });
+
   it('skips an http: site', async () => {
     await expect(judge('hsts', {}, 'http://a.test/')).resolves.toEqual({
       status: 'skip', message: 'the site is http://a.test/, and browsers heed this header only over https:',

@@ -1,4 +1,18 @@
-import type { Check } from '../own/check.ts';
+import { reasonOf, type Check } from '../own/check.ts';
+
+// Node's codes for a certificate that it does not accept
+const CERTIFICATE = new Set([
+  'CERT_HAS_EXPIRED', 'CERT_NOT_YET_VALID', 'CERT_REVOKED', 'CERT_UNTRUSTED', 'DEPTH_ZERO_SELF_SIGNED_CERT',
+  'SELF_SIGNED_CERT_IN_CHAIN', 'UNABLE_TO_GET_ISSUER_CERT', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY',
+  'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'ERR_TLS_CERT_ALTNAME_INVALID',
+]);
+
+// the certificate code that a request was rejected with, or null for any other rejection
+function certificateCode(error: unknown): string | null {
+  const { cause } = error as Error;   // fetch and the fetcher reject with an Error
+  if (!(cause instanceof Error) || !('code' in cause)) return null;
+  return typeof cause.code === 'string' && CERTIFICATE.has(cause.code) ? cause.code : null;
+}
 
 export const https: Check = {
   rule: 'https',
@@ -8,8 +22,14 @@ export const https: Check = {
     if (secure.protocol !== 'https:') {
       return { status: 'fail', message: `the site is ${site}, which is not encrypted` };
     }
-    // a certificate that is not accepted rejects this request
-    const { finalUrl } = await fetcher.get(site);
+    let finalUrl;
+    try {
+      ({ finalUrl } = await fetcher.get(site));
+    } catch (error) {
+      const code = certificateCode(error);
+      if (code === null) throw error;
+      return { status: 'fail', message: `the certificate met on the way to ${site} is not accepted: ${code}` };
+    }
     if (new URL(finalUrl).protocol !== 'https:') {
       return { status: 'fail', message: `${site} redirected to ${finalUrl}, which is not encrypted` };
     }
@@ -19,17 +39,17 @@ export const https: Check = {
     try {
       answer = await fetcher.get(plain.href);
     } catch (error) {
-      return { status: 'warn', message: `${plain.href} did not answer: ${(error as Error).message}` };
+      return { status: 'warn', message: `${plain.href} did not answer: ${reasonOf(error)}` };
     }
     const end = new URL(answer.finalUrl);
-    if (end.protocol === 'https:' && end.hostname === secure.hostname) {
+    if (end.protocol === 'https:') {
       return { status: 'pass', message: `${plain.href} redirected to ${end.href}` };
     }
     return {
       status: 'warn',
       message: answer.finalUrl === plain.href
-        ? `${plain.href} answered ${answer.status} without redirecting to https: on the same host`
-        : `${plain.href} redirected to ${end.href}, not to https: on the same host`,
+        ? `${plain.href} answered ${answer.status} without redirecting to https:`
+        : `${plain.href} redirected to ${end.href}, not to https:`,
     };
   },
 };

@@ -11,6 +11,9 @@ export const hsts: Check = {
       return { status: 'skip', message: `the site is ${ctx.site}, and browsers heed this header only over https:` };
     }
     const { url, headers } = await homeHeaders(ctx);
+    if (new URL(url).protocol !== 'https:') {
+      return { status: 'skip', message: `the home page is ${url}, and browsers heed this header only over https:` };
+    }
     const value = headers.get(NAME);
     if (value === null) return { status: 'fail', message: `${url} sends no ${NAME} header` };
     const found = `${url} sends ${headerAsFound(NAME, value)}`;

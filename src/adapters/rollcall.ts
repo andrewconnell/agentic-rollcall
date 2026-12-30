@@ -1,6 +1,6 @@
 // The own scanner: chooses the pages and the rules, then runs the check of
 // each rule. Its check ids are the rule ids.
-import { parseHtml, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
+import { parseHtml, reasonOf, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
 import { createFetcher, type Fetched, type Fetcher } from '../own/fetcher.ts';
 import { selectPages } from '../own/pages.ts';
 import { selectRules } from '../own/select.ts';
@@ -11,12 +11,6 @@ import { RANK } from './shared.ts';
 
 // a page for the page checks to judge, or what each of them answers instead
 type Read = { url: string } & ({ page: Page } | { finding: Finding });
-
-// `fetch failed` alone says nothing; its cause does
-function reasonOf(error: unknown): string {
-  if (!(error instanceof Error)) return String(error);
-  return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
-}
 
 async function attempt(work: () => Promise<Finding>): Promise<Finding> {
   try {

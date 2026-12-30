@@ -11,6 +11,12 @@ export type Check =
   | { rule: string; judges: 'site'; run(ctx: SiteContext): Promise<Finding> }
   | { rule: string; judges: 'page'; run(page: Page, ctx: SiteContext): Promise<Finding> };
 
+/** What went wrong. `fetch failed` alone says nothing; its cause does. */
+export function reasonOf(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
+}
+
 /** True when the response is a web page, by its content type or by how its body starts. */
 export function isHtml({ headers, body }: Fetched): boolean {
   const type = headers.get('content-type')?.split(';')[0]!.trim().toLowerCase();

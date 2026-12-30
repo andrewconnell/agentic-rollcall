@@ -18,6 +18,19 @@ describe('frame-protection', () => {
     });
   });
 
+  it.each(['frame-ancestors *', "frame-ancestors 'self' *"])('fails %s, whatever X-Frame-Options says', async (value) => {
+    await expect(run({ 'content-security-policy': value, 'x-frame-options': 'DENY' })).resolves.toEqual({
+      status: 'fail', message: `${SITE} sends Content-Security-Policy: ${value}, which lets any site frame the page`,
+    });
+  });
+
+  it.each([
+    "frame-ancestors *, frame-ancestors 'self'",
+    'frame-ancestors',
+  ])('passes %s', async (value) => {
+    await expect(run({ 'content-security-policy': value })).resolves.toMatchObject({ status: 'pass' });
+  });
+
   it('fails a response with neither', async () => {
     await expect(run({})).resolves.toEqual({ status: 'fail', message: none });
   });
