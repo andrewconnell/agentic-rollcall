@@ -124,6 +124,14 @@ describe("the text pages", () => {
       for (const text of blockText(slug)) expect(plainText(md)).toContain(text);
     });
 
+    // the afdocs llms-txt-directive-md check: an agent that lands here finds the runbook
+    it("points to llms.txt near the top of its markdown version", () => {
+      const md = renderTextPage(site, page(slug));
+      const at = md.indexOf(`(${URL_}llms.txt)`);
+      expect(at).toBeGreaterThan(0);
+      expect(at / md.length).toBeLessThan(0.1);
+    });
+
     it("is in the sitemap and llms.txt", () => {
       expect(renderSitemap(site)).toContain(`<loc>${url}</loc>`);
       expect(site.llms).toContain(`(${url}index.md)`);

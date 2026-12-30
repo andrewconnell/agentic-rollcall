@@ -97,12 +97,12 @@ export function renderMarkdown({ content, meta }: SiteData): string {
   return `${out.join("\n\n")}\n`;
 }
 
-/** A text page as Markdown, served as index.md in the folder of the page. */
+/** A text page as Markdown, served as index.md in the folder of the page. The pointer to llms.txt comes first, for an agent that starts here. */
 export function renderTextPage({ meta }: SiteData, page: TextPage): string {
   const abs = (text: string) => absoluteLinks(meta.url, text);
   const blocks = page.blocks.map((block) => {
     if (block.kind === "heading") return `## ${block.text}`;
     return block.kind === "list" ? block.items.map((item) => `- ${abs(item)}`).join("\n") : abs(block.text);
   });
-  return `${[`# ${page.title}`, `> ${page.description}`, ...blocks].join("\n\n")}\n`;
+  return `${[`# ${page.title}`, `> ${page.description}`, `[Agent runbook](${absolute(meta.url, LLMS_PATH)})`, ...blocks].join("\n\n")}\n`;
 }
