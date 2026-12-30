@@ -9,7 +9,7 @@ const robots = (content: string) => `<meta name="robots" content="${content}">`;
 const passed = { status: 'pass', message: 'no robots directive hides the page or bars quoting it' };
 
 describe('indexing-allowed', () => {
-  it.each(['', robots('index, follow'), robots('max-snippet:-1, max-image-preview:none'), '<meta name="robots">',
+  it.each(['', '<meta charset="utf-8">', robots('index, follow'), robots('max-snippet:-1, max-image-preview:none'), '<meta name="robots">',
     '<meta name="description" content="noindex">', `<template>${robots('noindex')}</template>`,
     `<noscript>${robots('noindex')}</noscript>`])('passes %s', async (meta) => {
     await expect(run(meta)).resolves.toEqual(passed);
@@ -30,6 +30,12 @@ describe('indexing-allowed', () => {
   it('reads the name in any case, and every robots meta', async () => {
     await expect(run(`${robots('all')}<META NAME="Robots" CONTENT="noindex">`)).resolves.toEqual({
       status: 'fail', message: '<meta name="robots"> says noindex',
+    });
+  });
+
+  it.each(['googlebot', 'googlebot-news', 'bingbot', 'GoogleBot'])('fails a noindex meta for %s', async (name) => {
+    await expect(run(`${robots('all')}<meta name="${name}" content="noindex">`)).resolves.toEqual({
+      status: 'fail', message: `<meta name="${name.toLowerCase()}"> says noindex`,
     });
   });
 

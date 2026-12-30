@@ -30,6 +30,13 @@ describe('heading-order', () => {
     });
   });
 
+  it.each([['Build<br>faster', 'Build faster'], ['<div>Title</div>', 'Title']])(
+    'names <h1>%s</h1> "%s"', async (inner, name) => {
+      await expect(run(`<h1>A</h1><h1>${inner}</h1>`)).resolves.toEqual({
+        status: 'warn', message: `the page has 2 <h1> elements, the second "${name}"`,
+      });
+    });
+
   it.each(['', '<h2>B</h2>', '<template><h1>A</h1></template>'])('fails %s', async (html) => {
     await expect(run(html)).resolves.toEqual(noH1);
   });

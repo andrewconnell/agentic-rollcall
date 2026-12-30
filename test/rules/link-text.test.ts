@@ -5,10 +5,10 @@ const run = (html: string) => judgePage('link-text', html);
 
 const passed = { status: 'pass', message: 'every link has text that says where it goes' };
 const vague = (count: number, text: string, href: string) => ({
-  status: 'warn', message: `${count} with vague text, the first "${text}" on href="${href}"`,
+  status: 'warn', message: `${count} link${count === 1 ? '' : 's'} with vague text, the first "${text}" on href="${href}"`,
 });
 const empty = (count: number, href: string) => ({
-  status: 'fail', message: `${count} with no text, the first with href="${href}"`,
+  status: 'fail', message: `${count} link${count === 1 ? '' : 's'} with no text, the first with href="${href}"`,
 });
 
 describe('link-text', () => {
@@ -47,6 +47,29 @@ describe('link-text', () => {
 
   it('fails over warning, giving the count and the first href', async () => {
     await expect(run('<a href="/h">here</a><a href="/x"></a><a href=""></a>')).resolves.toEqual(empty(2, '/x'));
+  });
+
+  it.each([
+    '<span id="n">Pricing</span><a href="/a" aria-labelledby="n"></a>',
+    '<a href="/a" aria-labelledby="gone n"></a><span id="n" aria-hidden="true">Pricing</span>',
+    '<img id="n" src="i" alt="Pricing"><a href="/a" aria-labelledby="n"></a>',
+    '<span id="n" aria-label="Pricing"></span><a href="/a" aria-labelledby="n">here</a>',
+    '<a href="/a"><img src="i" aria-label="Home"></a>', '<a href="/a"><span aria-label="Home"></span></a>',
+    '<a href="/a" aria-labelledby="gone">Pricing</a>',
+    '<p id="n">Pricing</p><p id="n"></p><a href="/a" aria-labelledby="n"></a>',
+  ])('takes the name of %s', async (html) => {
+    await expect(run(html)).resolves.toEqual(passed);
+  });
+
+  it('puts aria-labelledby over aria-label, joining what its ids name', async () => {
+    const html = '<p id="a">read</p><p id="b">more</p><a href="/a" aria-label="Pricing" aria-labelledby="a b"></a>';
+    await expect(run(`${html}<a href="/b" aria-labelledby="b"></a>`)).resolves.toEqual(vague(2, 'read more', '/a'));
+  });
+
+  it.each(['<a href="/a" aria-labelledby="gone"></a>', '<span id="n"></span><a href="/a" aria-labelledby="n"></a>',
+    '<template><span id="n">x</span></template><a href="/a" aria-labelledby="n"></a>',
+    '<a href="/a"><span aria-label=" "></span></a>'])('fails %s', async (html) => {
+    await expect(run(html)).resolves.toEqual(empty(1, '/a'));
   });
 
   it('gives an unclosed link none of the text of the next one', async () => {

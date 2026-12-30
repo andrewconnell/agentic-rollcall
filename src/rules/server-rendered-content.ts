@@ -1,6 +1,7 @@
 import { elements, oneLine, pageHtml, tagOf, visibleText, type Check } from '../own/check.ts';
 
 const ENOUGH = 200;
+const HEAD_ONLY = new Set(['title', 'script', 'style', 'meta', 'link', 'base']);
 
 export const serverRenderedContent: Check = {
   rule: 'server-rendered-content',
@@ -8,9 +9,9 @@ export const serverRenderedContent: Check = {
   async run(page) {
     const root = pageHtml(page);
     const body = elements(root).find((element) => tagOf(element) === 'body');
-    // the body tags are optional: without them, all but the head is the body
+    // the body and </head> tags are optional: without a body, count all that only a head does not hold
     const text = body === undefined
-      ? visibleText(root, { skips: (element) => ['head', 'title'].includes(tagOf(element)) })
+      ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) })
         .replace(/<!doctype[^>]*>/i, '')
       : visibleText(body);
     const { length } = oneLine(text);

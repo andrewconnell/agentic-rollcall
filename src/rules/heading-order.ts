@@ -1,8 +1,12 @@
 import type { HTMLElement } from 'node-html-parser';
 import { cut, elements, isBlock, oneLine, pageHtml, tagOf, visibleText, type Check } from '../own/check.ts';
 
-// its own text: a heading left open holds the blocks that follow it
-const textOf = (heading: HTMLElement): string => cut(oneLine(visibleText(heading, { ends: isBlock })));
+// its own text: a heading left open holds the blocks that follow it. One that
+// holds its text in a block is named by all of it
+function textOf(heading: HTMLElement): string {
+  const own = oneLine(visibleText(heading, { ends: (inner) => isBlock(inner) && tagOf(inner) !== 'br' }));
+  return cut(own || oneLine(visibleText(heading)));
+}
 
 export const headingOrder: Check = {
   rule: 'heading-order',

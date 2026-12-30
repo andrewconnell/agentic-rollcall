@@ -34,6 +34,11 @@ describe('server-rendered-content', () => {
     await expect(run('')).resolves.toEqual(short(0));
   });
 
+  it('counts the text after a head that is left open', async () => {
+    const head = '<head><meta charset="utf-8"><link rel="icon"><base href="/"><title>T</title><script>s</script>';
+    await expect(run(`${head}<style>c</style><p>${'a'.repeat(250)}</p>`)).resolves.toEqual(long(250));
+  });
+
   it('counts the body that an unclosed title holds', async () => {
     await expect(run(`<head><title>T</head><body><p>${'a'.repeat(200)}`)).resolves.toEqual(long(200));
   });
