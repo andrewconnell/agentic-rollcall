@@ -2,7 +2,7 @@
 // the prerendered app. Each marker must appear exactly once, so a
 // template edit that drops one fails the build instead of shipping a
 // page without its SEO or content.
-import type { SiteData } from "../content/types.ts";
+import type { SiteData, TextPage } from "../content/types.ts";
 import { agentLinks, renderHead } from "./head.ts";
 
 export const MARKERS = {
@@ -20,9 +20,9 @@ function replaceOnce(html: string, marker: string, value: string): string {
   return html.replace(marker, () => value);
 }
 
-export function renderPage(template: string, appHtml: string, data: SiteData): string {
+export function renderPage(template: string, appHtml: string, data: SiteData, page?: TextPage): string {
   let html = template.replace(/<html lang="[^"]*"/, `<html lang="${data.meta.language}"`);
-  html = replaceOnce(html, MARKERS.head, renderHead(data));
-  html = replaceOnce(html, MARKERS.body, agentLinks(data));
+  html = replaceOnce(html, MARKERS.head, renderHead(data, page));
+  html = replaceOnce(html, MARKERS.body, agentLinks(data, page));
   return replaceOnce(html, MARKERS.html, appHtml);
 }

@@ -282,10 +282,10 @@ describe("robots.txt and sitemap.xml", () => {
     );
   });
 
-  it("sitemap.xml is a flat urlset with the canonical URL", () => {
+  it("sitemap.xml is a flat urlset with the canonical URL of every page", () => {
     const xml = renderSitemap(site);
     expect(xml).toMatch(/^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
-    expect([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([URL_]);
+    expect([...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])).toEqual([URL_, `${URL_}about/`, `${URL_}contact/`, `${URL_}privacy/`]);
     expect(xml).not.toContain("sitemapindex");
   });
 });

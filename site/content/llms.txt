@@ -3,6 +3,9 @@
 > Add the Agentic Rollcall GitHub Action to a repository as a weekly scan of one site, and open a pull request. The action runs three agent-readiness scanners and writes one report. Two of the scanners are third-party services that receive the site's URLs, so the human agrees to that first. This runbook changes nothing on the site.
 
 - [Project site]({{url}}index.md): what the tool does, in one page, as markdown.
+- [About]({{url}}about/index.md): who maintains the project, and how it relates to the scanners.
+- [Contact]({{url}}contact/index.md): where to report a bug, a security problem or a wrong result.
+- [Privacy]({{url}}privacy/index.md): what the site records, and what a scan sends to others.
 - [README]({{repo}}#readme): every input, output, verdict and limit.
 - [Where your URLs are sent]({{repo}}#where-your-urls-are-sent): what each scanner receives.
 - [Example workflow]({{repo}}/blob/main/examples/weekly-scan.yml): the workflow below, with comments.

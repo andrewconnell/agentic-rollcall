@@ -1,6 +1,6 @@
 # The project site
 
-The one-page project site for `agentic-rollcall.andrewconnell.com` lives in [`site/`](../site/). It is its own npm package, separate from the action and the CLI: TypeScript, Vite, React, Tailwind CSS, Vitest and Playwright. The page is prerendered to static HTML at build time and hydrated in the browser, so it reads fully without JavaScript. Nothing under `site/` is part of the action or cuts a release.
+The project site for `agentic-rollcall.andrewconnell.com` lives in [`site/`](../site/). It is its own npm package, separate from the action and the CLI: TypeScript, Vite, React, Tailwind CSS, Vitest and Playwright. It has a home page and three pages of prose. Each page is prerendered to static HTML at build time and hydrated in the browser, so the site reads fully without JavaScript. Nothing under `site/` is part of the action or cuts a release.
 
 The template comes from the companion projects, [Zonekeeper](https://github.com/andrewconnell/zonekeeper) and [Purge or Keep](https://github.com/andrewconnell/purge-or-keep). Carry a fix to the template, not the content, to the other repos.
 
@@ -10,6 +10,7 @@ The template comes from the companion projects, [Zonekeeper](https://github.com/
 | --- | --- |
 | `site/content/site.yml` | Metadata, links, the hero, the agent prompt, the report tour and the footer. Also the robots.txt content signal (`contentSignal`) and the privacy note ([Analytics](#analytics)). |
 | `site/content/sections/*.md` | The prose sections: `how-it-works.md`, `features.md`, `quick-start.md`. A missing file drops its section and its header link. |
+| `site/content/pages/*.md` | The pages of prose: `about.md`, `contact.md` and `privacy.md`. The file name is the path. |
 | `site/content/llms.txt` | The agent runbook, served at `/llms.txt` and as an Agent Skill ([The discovery files](#the-discovery-files)). |
 | `site/content/images/` | Images, and the videos beside them, that the content names as `images/<file>`, copied to `dist/images/`. |
 | `site/public/` | Files served as they are: `favicon.svg` and `social.png`. |
@@ -27,7 +28,7 @@ The template comes from the companion projects, [Zonekeeper](https://github.com/
 
 1. `vite build` bundles the app into `site/dist/`. A Vite plugin in `vite.config.mts` runs the content loader and hands the result to the app as the `virtual:site-content` module, so the browser never parses YAML.
 1. `vite build --ssr src/entry-server.tsx` builds the server renderer into `site/.build/ssr/`.
-1. `node tools/prerender.mts` renders the app into `dist/index.html`, adds the head tags (canonical, Open Graph, Twitter card, the agent directive comment, the markdown and `llms.txt` links, JSON-LD) and the hidden agent links at the top of `<body>`, and writes `index.md`, `llms.txt`, `robots.txt`, `sitemap.xml` and the discovery files below.
+1. `node tools/prerender.mts` renders the app into `dist/index.html`, does the same for each file in `content/pages/` at `dist/<name>/index.html`, adds the head tags (canonical, Open Graph, Twitter card, the agent directive comment, the markdown and `llms.txt` links, JSON-LD) and the hidden agent links at the top of `<body>`, and writes `index.md`, `llms.txt`, `robots.txt`, `sitemap.xml` and the discovery files below.
 
 ### The discovery files
 
@@ -57,6 +58,7 @@ The loader validates everything and fails the build with the file and the path o
 - Strings in `site.yml`, the section files and `llms.txt` can use `{{url}}`, `{{repo}}`, `{{npm}}`, `{{marketplace}}` and `{{version}}`. Single braces, such as `{owner}` in a `gh` command, are left alone.
 - Inline text accepts `code`, **bold** and `[links](https://example.com)`. `{rel=nofollow}` right after a link adds nofollow to it on the page. Nothing else is parsed, and no HTML is ever injected.
 - A section file is YAML front matter (`title`, optional `navLabel` and `intro`) and a body. `how-it-works.md` and `features.md` use `## Title` blocks with one paragraph each; a feature sets its icon with `{icon=shield}` after the title. `quick-start.md` uses `1.` list items, each one paragraph with an optional fenced code block indented four spaces.
+- A page in `content/pages/` is YAML front matter (`title`, `description` and `type`, a schema.org page type) and a body of `##` headings, paragraphs and `- ` lists. The build adds it to `sitemap.xml` and writes a markdown version beside it. Link it from `footer.links` in `site.yml` and from `llms.txt`; `site/test/pages.test.tsx` checks both. `{{privacyNote}}` is the footer note about analytics, or a sentence that says there are none in a build without them.
 - Image widths and heights are read from the files. A light and dark pair must be the same size.
 - After changing the product name, tagline or description, redraw the social card with `npm run social-image` and commit `public/social.png`. It is deterministic: the same inputs give the same bytes.
 
@@ -166,7 +168,7 @@ node dist/cli.js scan https://agentic-rollcall.andrewconnell.com/
 
 GitHub Pages issues and renews the custom domain's TLS certificate itself, and a renewal can fail silently, for example if the CNAME is ever proxied through Cloudflare. `site-monitor.yml` runs `site/tools/monitor.mts` once a day. It checks that:
 
-- `/`, `llms.txt`, `index.md`, `robots.txt`, `sitemap.xml`, `.well-known/ai-catalog.json`, `.well-known/agent-skills/index.json` and the skill it lists each answer 200 directly, not through a redirect
+- `/`, `llms.txt`, `index.md`, `robots.txt`, `sitemap.xml`, `about/`, `contact/`, `privacy/`, `.well-known/ai-catalog.json`, `.well-known/agent-skills/index.json` and the skill it lists each answer 200 directly, not through a redirect
 - `http://` answers with a redirect to the same host on `https://`
 - the certificate is trusted and expires more than 14 days out
 

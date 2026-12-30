@@ -3,7 +3,7 @@
 // React page, section by section in page order, so the two cannot drift.
 // Content text is already inline Markdown; only its links are made
 // absolute, because the file is read away from the page.
-import type { SiteData } from "../content/types.ts";
+import type { SiteData, TextPage } from "../content/types.ts";
 import { LLMS_PATH } from "./head.ts";
 import { absolute, absoluteLinks } from "./urls.ts";
 
@@ -95,4 +95,14 @@ export function renderMarkdown({ content, meta }: SiteData): string {
   if (analytics) out.push(abs(analytics.privacyNote).replace(/\n/g, " "));
 
   return `${out.join("\n\n")}\n`;
+}
+
+/** A text page as Markdown, served as index.md in the folder of the page. */
+export function renderTextPage({ meta }: SiteData, page: TextPage): string {
+  const abs = (text: string) => absoluteLinks(meta.url, text);
+  const blocks = page.blocks.map((block) => {
+    if (block.kind === "heading") return `## ${block.text}`;
+    return block.kind === "list" ? block.items.map((item) => `- ${abs(item)}`).join("\n") : abs(block.text);
+  });
+  return `${[`# ${page.title}`, `> ${page.description}`, ...blocks].join("\n\n")}\n`;
 }

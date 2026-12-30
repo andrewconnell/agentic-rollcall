@@ -1,5 +1,5 @@
-// robots.txt and sitemap.xml. The site is one page, so the sitemap has
-// one URL; the robots.txt Content-Signal comes from site.yml
+// robots.txt and sitemap.xml. The sitemap has the home page and the text
+// pages; the robots.txt Content-Signal comes from site.yml
 // (`contentSignal`), so flipping a signal is a one-line content change.
 import type { SiteData } from "../content/types.ts";
 import { absolute, escapeHtml } from "./urls.ts";
@@ -20,13 +20,12 @@ export function renderRobots({ meta }: SiteData): string {
   ].join("\n");
 }
 
-export function renderSitemap({ meta }: SiteData): string {
+export function renderSitemap({ content, meta }: SiteData): string {
+  const urls = [meta.url, ...(content.pages ?? []).map((page) => absolute(meta.url, `${page.slug}/`))];
   return [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    "  <url>",
-    `    <loc>${escapeHtml(meta.url)}</loc>`,
-    "  </url>",
+    ...urls.flatMap((url) => ["  <url>", `    <loc>${escapeHtml(url)}</loc>`, "  </url>"]),
     "</urlset>",
     "",
   ].join("\n");

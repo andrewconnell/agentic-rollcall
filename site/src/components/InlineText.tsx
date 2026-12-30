@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { siteHref } from "../content/pages";
 
 /**
  * Renders the inline Markdown subset that content fields allow:
@@ -33,7 +34,7 @@ export function InlineText({ text }: { text: string }) {
       parts.push(
         <a
           key={key}
-          href={href}
+          href={siteHref(href ?? "")}
           {...(/^https?:\/\//.test(href ?? "") ? { target: "_blank", rel: nofollow ? "nofollow noopener noreferrer" : "noopener noreferrer" } : {})}
           className="font-medium text-content underline decoration-accent decoration-2 underline-offset-4 hover:decoration-accent-hover">
           {label}

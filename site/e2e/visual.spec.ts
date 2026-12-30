@@ -10,4 +10,10 @@ for (const scheme of ["light", "dark"] as Scheme[]) {
     });
     await expect(page).toHaveScreenshot(`home-${scheme}.png`, { fullPage: true });
   });
+
+  // one page stands for the three: they share a component, and about has a heading, links and a list
+  test(`text page, ${scheme}`, async ({ page }) => {
+    await openPage(page, scheme, "/about/");
+    await expect(page).toHaveScreenshot(`about-${scheme}.png`, { fullPage: true });
+  });
 }

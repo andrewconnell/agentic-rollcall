@@ -132,6 +132,9 @@ footer:
     - "Rollcall for Agent Readiness on [GitHub]({{repo}})"
     - "[Setup guide]({{repo}}#quick-start)"
     - "[Agent runbook: llms.txt](llms.txt)"
+    - "[About](about/)"
+    - "[Contact](contact/)"
+    - "[Privacy](privacy/)"
     - "[Security policy]({{repo}}/blob/main/SECURITY.md)"
     - "[License]({{repo}}/blob/main/LICENSE)"
 

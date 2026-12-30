@@ -1,6 +1,6 @@
 // Builds the SiteData object from site/content/ at build time: site.yml
-// (metadata, links, hero), sections/*.md (prose sections), llms.txt (the
-// agent runbook) and images/. It runs in Node only — the Vite plugin in
+// (metadata, links, hero), sections/*.md (prose sections), pages/*.md (the
+// text pages), llms.txt (the agent runbook) and images/. It runs in Node only — the Vite plugin in
 // vite.config.mts serves the result to the app as a virtual module, and
 // scripts/prerender.mts uses it for the generated files — so the browser
 // never parses YAML.
@@ -8,13 +8,14 @@
 // Validation is strict: a missing field, a wrong type, an unknown key, an
 // unknown placeholder or a missing image fails the build with the file
 // and the path of the bad value.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { imageSize } from "./image-size.ts";
-import { ContentError, parseBlocks, parseFrontMatter, parseSteps } from "./parse-markdown.ts";
+import { ContentError, parseBlocks, parseFrontMatter, parsePage, parseSteps } from "./parse-markdown.ts";
 import {
   ICON_NAMES,
+  PAGE_TYPES,
   type AgentRunbook,
   type Analytics,
   type FeaturesSection,
@@ -28,6 +29,7 @@ import {
   type SiteData,
   type SiteMeta,
   type SkillMeta,
+  type TextPage,
   type UsedOnSection,
 } from "./types.ts";
 
@@ -119,7 +121,7 @@ function join2(path: string, key: string): string {
   return path ? `${path}.${key}` : key;
 }
 
-const PLACEHOLDER = /\{\{\s*([a-z]+)\s*\}\}/g;
+const PLACEHOLDER = /\{\{\s*([a-zA-Z]+)\s*\}\}/g;
 
 /** Fills {{name}} placeholders; an unknown name is an error. */
 export function fillPlaceholders(text: string, values: Record<string, string | undefined>, file: string): string {
@@ -343,6 +345,8 @@ export function loadSite({ root, version: versionOverride, analytics: analyticsO
     ...(reportTour ? { reportTour } : {}),
     ...loadSections(root, values),
     ...(usedOn ? { usedOn } : {}),
+    // the privacy page says what the footer note says, or that there is nothing to say
+    pages: loadPages(root, { ...values, privacyNote: analytics?.privacyNote ?? NO_ANALYTICS }),
     footer: {
       links: footerLinks,
       author: { label: r.str(author1, "name", "author"), href: r.url(author1, "url", "author") },
@@ -413,6 +417,25 @@ function loadSkill(r: Reader, value: unknown): SkillMeta {
   });
   if (queries.length > 5) r.fail("skill.queries", "must have 5 items at most");
   return { name, description, queries };
+}
+
+const NO_ANALYTICS = "This copy of the site runs no analytics.";
+
+function loadPages(root: string, values: Record<string, string | undefined>): TextPage[] {
+  const dir = "content/pages";
+  if (!existsSync(join(root, dir))) return [];
+  const names = readdirSync(join(root, dir)).filter((name) => name.endsWith(".md"));
+  return names.sort().map((name) => {
+    const rel = `${dir}/${name}`;
+    const slug = name.slice(0, -".md".length);
+    const { data, body, bodyLine } = parseFrontMatter(fillPlaceholders(readFileSync(join(root, rel), "utf8"), values, rel), rel);
+    const r: Reader = new Reader(rel);
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) r.fail("", "the file name must be lowercase words joined by hyphens");
+    const o = r.obj(data, "", ["title", "description", "type"]);
+    const type = PAGE_TYPES.find((t) => t === o.type);
+    if (!type) r.fail("type", `must be one of ${PAGE_TYPES.join(", ")}`);
+    return { slug, title: r.str(o, "title", ""), description: r.str(o, "description", ""), type, blocks: parsePage(body, rel, bodyLine) };
+  });
 }
 
 function loadSections(root: string, values: Record<string, string | undefined>): Partial<SiteContent> {

@@ -19,6 +19,8 @@ export interface SiteContent {
   features?: FeaturesSection;
   quickStart?: QuickStartSection;
   usedOn?: UsedOnSection;
+  /** The pages of prose beside the home page, from content/pages/, in the order of their file names. */
+  pages?: TextPage[];
   footer: Footer;
   /**
    * The analytics the page loads. Set only when the build runs with
@@ -168,6 +170,22 @@ export interface UsedOnSite {
   /** Optional logo. Give a dark variant when the light one disappears on dark backgrounds. */
   logo?: ImageAsset;
 }
+
+/** The schema.org types a text page can have. */
+export const PAGE_TYPES = ["AboutPage", "ContactPage", "WebPage"] as const;
+
+export interface TextPage {
+  /** The name of the file, and the path: "about" is served at /about/. */
+  slug: string;
+  title: string;
+  /** The meta description, and the line under the title. Plain text. */
+  description: string;
+  type: (typeof PAGE_TYPES)[number];
+  blocks: PageBlock[];
+}
+
+/** Headings are plain text; paragraphs and list items are inline Markdown. */
+export type PageBlock = { kind: "heading" | "paragraph"; text: string } | { kind: "list"; items: string[] };
 
 export interface Footer {
   /**

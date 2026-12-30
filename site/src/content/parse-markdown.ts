@@ -1,5 +1,5 @@
 // The small, strict Markdown shapes the section files under
-// content/sections/ use. This is not a general Markdown parser: each
+// content/sections/ and content/pages/ use. This is not a general Markdown parser: each
 // section file is YAML front matter plus one of two body shapes, and
 // anything else is a content error with the file and line in it.
 //
@@ -7,7 +7,9 @@
 //           paragraph (How it works, Features)
 //   steps:  `1. ` list items, each one paragraph plus an optional
 //           fenced code block indented under it (Quick start)
+//   page:   `## ` headings, paragraphs and `- ` lists (content/pages/)
 import { parse as parseYaml } from "yaml";
+import type { PageBlock } from "./types.ts";
 
 export class ContentError extends Error {
   constructor(message: string) {
@@ -158,4 +160,41 @@ export function parseSteps(body: string, file: string, firstLine = 1): Step[] {
     const language = open[1];
     return { text, code: language ? { value, language } : { value } };
   });
+}
+
+/** A page of prose: `## ` headings, paragraphs and `- ` lists. Lines of one paragraph or item are joined. */
+export function parsePage(body: string, file: string, firstLine = 1): PageBlock[] {
+  const blocks: PageBlock[] = [];
+  let open = false; // whether the next line can continue the last block
+  body.split("\n").forEach((line, i) => {
+    const where = `${file}:${firstLine + i}`;
+    const last = blocks.at(-1);
+    if (!line.trim()) {
+      open = false;
+      return;
+    }
+    if (/^#/.test(line)) {
+      const heading = /^## +(.+?) *$/.exec(line);
+      if (!heading) throw new ContentError(`${where}: only ## headings are allowed here`);
+      blocks.push({ kind: "heading", text: heading[1] as string });
+      open = false;
+      return;
+    }
+    if (/^\s*```/.test(line)) throw new ContentError(`${where}: a page takes no code block`);
+    if (/^\s*(?:\d+\.|[*+]) /.test(line)) throw new ContentError(`${where}: write every list item with "- "`);
+    if (line.startsWith("- ")) {
+      const item = line.slice(2).trim();
+      if (open && last?.kind === "list") last.items.push(item);
+      else blocks.push({ kind: "list", items: [item] });
+    } else if (open && last?.kind === "list") {
+      last.items.push(`${last.items.pop()} ${line.trim()}`);
+    } else if (open && last?.kind === "paragraph") {
+      last.text += ` ${line.trim()}`;
+    } else {
+      blocks.push({ kind: "paragraph", text: line.trim() });
+    }
+    open = true;
+  });
+  if (!blocks.some((block) => block.kind !== "heading")) throw new ContentError(`${file}: has no text`);
+  return blocks;
 }

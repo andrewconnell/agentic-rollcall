@@ -5,6 +5,7 @@
 //
 //   dist/index.html   the page, prerendered, with head tags and JSON-LD
 //   dist/index.md     the page as Markdown
+//   dist/<page>/      the same two files for each page in content/pages/
 //   dist/llms.txt     the agent runbook
 //   dist/robots.txt   with the Content-Signal from site.yml
 //   dist/sitemap.xml
@@ -17,7 +18,7 @@ import type { SiteContent } from "../src/content/types.ts";
 import { renderRobots, renderSitemap } from "../src/generate/crawl.ts";
 import { AI_CATALOG_PATH, renderAiCatalog, renderSkill, renderSkillsIndex, skillPath, SKILLS_INDEX_PATH } from "../src/generate/discovery.ts";
 import { LLMS_PATH, MARKDOWN_PATH } from "../src/generate/head.ts";
-import { renderMarkdown } from "../src/generate/markdown.ts";
+import { renderMarkdown, renderTextPage } from "../src/generate/markdown.ts";
 import { renderPage } from "../src/generate/page.ts";
 import { strayDotPaths } from "./dot-paths.mts";
 
@@ -29,10 +30,17 @@ async function main(): Promise<void> {
   const data = loadSite({ root, version: process.env.SITE_VERSION || undefined, analytics: analyticsEnv(process.env) });
   const entry = join(root, ".build", "ssr", "entry-server.js");
   if (!existsSync(entry)) throw new Error(`${entry} is missing; run the SSR build first`);
-  const { render } = (await import(pathToFileURL(entry).href)) as { render: (content: SiteContent) => string };
+  const { render } = (await import(pathToFileURL(entry).href)) as { render: (content: SiteContent, slug?: string) => string };
 
   const indexPath = join(dist, "index.html");
-  writeFileSync(indexPath, renderPage(readFileSync(indexPath, "utf8"), render(data.content), data));
+  const template = readFileSync(indexPath, "utf8");
+  writeFileSync(indexPath, renderPage(template, render(data.content), data));
+  for (const page of data.content.pages ?? []) {
+    const dir = join(dist, page.slug);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "index.html"), renderPage(template, render(data.content, page.slug), data, page));
+    writeFileSync(join(dir, MARKDOWN_PATH), renderTextPage(data, page));
+  }
   writeFileSync(join(dist, MARKDOWN_PATH), renderMarkdown(data));
   writeFileSync(join(dist, LLMS_PATH), data.llms);
   writeFileSync(join(dist, "robots.txt"), renderRobots(data));

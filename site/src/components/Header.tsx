@@ -13,9 +13,11 @@ export interface NavItem {
 interface HeaderProps {
   product: Product;
   nav: NavItem[];
+  /** Where the product name links: the top of the home page, or "/" from another page. */
+  home: string;
 }
 
-export function Header({ product, nav }: HeaderProps) {
+export function Header({ product, nav, home }: HeaderProps) {
   const { theme, toggle } = useTheme();
   const next = theme === "dark" ? "light" : "dark";
 
@@ -29,7 +31,7 @@ export function Header({ product, nav }: HeaderProps) {
         Skip to content
       </a>
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-2 rounded-2xl border border-border-subtle bg-surface/85 pr-2 pl-4 backdrop-blur-md supports-[not(backdrop-filter:blur(1px))]:bg-surface">
-        <a href="#top" className="flex min-w-0 items-center gap-2.5 rounded-lg py-1">
+        <a href={home} className="flex min-w-0 items-center gap-2.5 rounded-lg py-1">
           {product.logo ? (
             <ThemedImage image={product.logo} className="h-6 w-auto" />
           ) : (
