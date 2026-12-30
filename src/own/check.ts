@@ -1,6 +1,6 @@
 // What a check of the own scanner is given and what it answers, and the
 // helpers that checks share for reading HTML.
-import { TextNode, type HTMLElement, type Node } from 'node-html-parser';
+import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import type { Status } from '../types.ts';
 import type { Fetched, Fetcher } from './fetcher.ts';
 
@@ -13,16 +13,48 @@ export type Check =
 
 // elements whose text a reader of the page does not see
 const UNSEEN = new Set(['script', 'style', 'template', 'noscript']);
+// elements that a browser sets apart from the text around them
+const BLOCKS = new Set([
+  'address', 'article', 'aside', 'blockquote', 'body', 'br', 'caption', 'dd', 'details', 'dialog', 'div',
+  'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
+  'head', 'header', 'hr', 'html', 'li', 'main', 'nav', 'ol', 'option', 'p', 'pre', 'section', 'summary',
+  'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'ul',
+]);
 
-/** The text under `root` in document order, entities decoded. */
+/** A page's HTML as a tree. Takes any input, in time that grows with its length. */
+export function parseHtml(body: string): HTMLElement {
+  return parse(body, {
+    // the parser's repair of unclosed tags takes minutes for a few kilobytes of them
+    parseNoneClosedTags: true,
+    // `pre` is left to be parsed, as its content is HTML
+    blockTextElements: { script: true, style: true, noscript: true },
+  });
+}
+
+/** The text under `root` in document order, entities decoded, blocks set apart by a space. */
 export function visibleText(root: HTMLElement): string {
   let text = '';
-  // a list of its own: a hostile page can nest deeper than a call stack
-  const left: Node[] = [root];
+  let apart = false;            // a block began or ended since the last text
+  let spaced = true;            // `text` is empty or ends in white space
+  // a list of its own: a hostile page can nest deeper than a call stack.
+  // null marks the end of a block
+  const left: Array<Node | null> = [root];
   for (let node = left.pop(); node !== undefined; node = left.pop()) {
-    if (node instanceof TextNode) {
-      text += node.text;
-    } else if (!UNSEEN.has((node as HTMLElement).rawTagName?.toLowerCase())) {
+    if (node === null) {
+      apart = true;
+    } else if (node instanceof TextNode) {
+      const next = node.text;
+      if (apart && !spaced && !/^\s/.test(next)) text += ' ';
+      text += next;
+      spaced = /\s$/.test(next);
+      apart = false;
+    } else {
+      const name = (node as HTMLElement).rawTagName?.toLowerCase();
+      if (UNSEEN.has(name)) continue;
+      if (BLOCKS.has(name)) {
+        apart = true;
+        left.push(null);
+      }
       for (let index = node.childNodes.length - 1; index >= 0; index -= 1) left.push(node.childNodes[index]!);
     }
   }

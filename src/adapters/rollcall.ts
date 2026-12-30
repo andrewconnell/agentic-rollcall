@@ -1,7 +1,6 @@
 // The own scanner: chooses the pages and the rules, then runs the check of
 // each rule. Its check ids are the rule ids.
-import { parse } from 'node-html-parser';
-import type { Check, Finding, Page, SiteContext } from '../own/check.ts';
+import { parseHtml, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
 import { createFetcher, type Fetched, type Fetcher } from '../own/fetcher.ts';
 import { selectPages } from '../own/pages.ts';
 import { selectRules } from '../own/select.ts';
@@ -31,6 +30,8 @@ async function attempt(work: () => Promise<Finding>): Promise<Finding> {
 function unjudged(response: Fetched, site: string): Finding | null {
   const { origin } = new URL(response.finalUrl);
   if (origin !== new URL(site).origin) return { status: 'skip', message: `redirects to ${origin}` };
+  // an error page is not the page that was asked for
+  if (response.status >= 400) return { status: 'error', message: `the page answered ${response.status}` };
   const type = response.headers.get('content-type')?.split(';')[0]!.trim().toLowerCase();
   if (type !== 'text/html') {
     return { status: 'skip', message: `not an HTML page (${type ?? 'no content type'})` };
@@ -43,9 +44,7 @@ async function readPage(url: string, site: string, fetcher: Fetcher): Promise<Re
     const response = await fetcher.get(url);
     const finding = unjudged(response, site);
     if (finding !== null) return { url, finding };
-    // `pre` is left to be parsed, as its content is HTML
-    const html = parse(response.body, { blockTextElements: { script: true, style: true, noscript: true } });
-    return { url, page: { url, response, html } };
+    return { url, page: { url, response, html: parseHtml(response.body) } };
   } catch (error) {
     return { url, finding: { status: 'error', message: reasonOf(error) } };
   }
@@ -88,7 +87,8 @@ async function run(
     scopeCount: pages.length,
     headline: null,
     checks: await Promise.all(chosen.map((check) => runCheck(check, read, context))),
-    raw: { pages, selection },
+    // rule ids only: the catalog says the rest, and report.json stays small
+    raw: { pages, selection: { ...selection, run: selection.run.map((rule) => rule.id) } },
   };
 }
 

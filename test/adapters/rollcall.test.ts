@@ -109,7 +109,7 @@ describe('rollcallAdapter', () => {
     expect(JSON.parse(JSON.stringify(run.raw))).toEqual(run.raw);
     expect(run.raw).toMatchObject({
       pages: [at('/a'), at('/b'), at('/c')],
-      selection: { notChecked: [{ rule: 'unbuilt', why: 'no-check' }], leftOut: 0 },
+      selection: { run: ['page-title', 'site-file'], notChecked: [{ rule: 'unbuilt', why: 'no-check' }], leftOut: 0 },
     });
   });
 
@@ -153,6 +153,18 @@ describe('rollcallAdapter', () => {
     const run = vi.fn(titled);
     const result = await scan({ [at('/x')]: answer }, [at('/x')], checks(run));
     expect(result.checks[0]).toMatchObject({ status, message, pages: [{ url: at('/x'), status }] });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [404, 'text/html'],
+    [500, 'text/html'],
+    [400, 'text/plain'],
+  ])('gives error for a page that answered %i (%s)', async (status, type) => {
+    const run = vi.fn(titled);
+    const result = await scan({ [at('/x')]: { status, type, body: '<title>T</title>' } }, [at('/x')], checks(run));
+    const message = `the page answered ${status}`;
+    expect(result.checks[0]).toMatchObject({ status: 'error', message, pages: [{ url: at('/x'), status: 'error' }] });
     expect(run).not.toHaveBeenCalled();
   });
 

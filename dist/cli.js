@@ -7620,9 +7620,9 @@ var require_he = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/nodes/node.js
+// node_modules/node-html-parser/dist/nodes/node.js
 var require_node = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/nodes/node.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/node.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var he_1 = require_he();
@@ -7664,9 +7664,9 @@ var require_node = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/nodes/type.js
+// node_modules/node-html-parser/dist/nodes/type.js
 var require_type = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/nodes/type.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/type.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var NodeType2;
@@ -7679,9 +7679,9 @@ var require_type = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/nodes/comment.js
+// node_modules/node-html-parser/dist/nodes/comment.js
 var require_comment = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/nodes/comment.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/comment.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -7714,9 +7714,9 @@ var require_comment = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domelementtype/lib/index.js
+// node_modules/domelementtype/lib/index.js
 var require_lib = __commonJS({
-  "node_modules/afdocs/node_modules/domelementtype/lib/index.js"(exports) {
+  "node_modules/domelementtype/lib/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Doctype = exports.CDATA = exports.Tag = exports.Style = exports.Script = exports.Comment = exports.Directive = exports.Text = exports.Root = exports.isTag = exports.ElementType = void 0;
@@ -7748,9 +7748,9 @@ var require_lib = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domhandler/lib/node.js
+// node_modules/domhandler/lib/node.js
 var require_node2 = __commonJS({
-  "node_modules/afdocs/node_modules/domhandler/lib/node.js"(exports) {
+  "node_modules/domhandler/lib/node.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -8182,9 +8182,9 @@ var require_node2 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domhandler/lib/index.js
+// node_modules/domhandler/lib/index.js
 var require_lib2 = __commonJS({
-  "node_modules/afdocs/node_modules/domhandler/lib/index.js"(exports) {
+  "node_modules/domhandler/lib/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -8341,9 +8341,9 @@ var require_lib2 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/entities/lib/generated/decode-data-html.js
+// node_modules/entities/lib/generated/decode-data-html.js
 var require_decode_data_html = __commonJS({
-  "node_modules/afdocs/node_modules/entities/lib/generated/decode-data-html.js"(exports) {
+  "node_modules/entities/lib/generated/decode-data-html.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = new Uint16Array(
@@ -8355,9 +8355,9 @@ var require_decode_data_html = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/entities/lib/generated/decode-data-xml.js
+// node_modules/entities/lib/generated/decode-data-xml.js
 var require_decode_data_xml = __commonJS({
-  "node_modules/afdocs/node_modules/entities/lib/generated/decode-data-xml.js"(exports) {
+  "node_modules/entities/lib/generated/decode-data-xml.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = new Uint16Array(
@@ -8369,9 +8369,9 @@ var require_decode_data_xml = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/entities/lib/decode_codepoint.js
+// node_modules/entities/lib/decode_codepoint.js
 var require_decode_codepoint = __commonJS({
-  "node_modules/afdocs/node_modules/entities/lib/decode_codepoint.js"(exports) {
+  "node_modules/entities/lib/decode_codepoint.js"(exports) {
     "use strict";
     var _a;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8433,9 +8433,9 @@ var require_decode_codepoint = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/entities/lib/decode.js
+// node_modules/entities/lib/decode.js
 var require_decode = __commonJS({
-  "node_modules/afdocs/node_modules/entities/lib/decode.js"(exports) {
+  "node_modules/entities/lib/decode.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -8792,9 +8792,9 @@ var require_decode = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/entities/lib/generated/encode-html.js
+// node_modules/entities/lib/generated/encode-html.js
 var require_encode_html = __commonJS({
-  "node_modules/afdocs/node_modules/entities/lib/generated/encode-html.js"(exports) {
+  "node_modules/entities/lib/generated/encode-html.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function restoreDiff(arr) {
@@ -8807,9 +8807,9 @@ var require_encode_html = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/entities/lib/escape.js
+// node_modules/entities/lib/escape.js
 var require_escape = __commonJS({
-  "node_modules/afdocs/node_modules/entities/lib/escape.js"(exports) {
+  "node_modules/entities/lib/escape.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.escapeText = exports.escapeAttribute = exports.escapeUTF8 = exports.escape = exports.encodeXML = exports.getCodePoint = exports.xmlReplacer = void 0;
@@ -8880,9 +8880,9 @@ var require_escape = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/entities/lib/encode.js
+// node_modules/entities/lib/encode.js
 var require_encode = __commonJS({
-  "node_modules/afdocs/node_modules/entities/lib/encode.js"(exports) {
+  "node_modules/entities/lib/encode.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -8935,9 +8935,9 @@ var require_encode = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/entities/lib/index.js
+// node_modules/entities/lib/index.js
 var require_lib3 = __commonJS({
-  "node_modules/afdocs/node_modules/entities/lib/index.js"(exports) {
+  "node_modules/entities/lib/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.decodeXMLStrict = exports.decodeHTML5Strict = exports.decodeHTML4Strict = exports.decodeHTML5 = exports.decodeHTML4 = exports.decodeHTMLAttribute = exports.decodeHTMLStrict = exports.decodeHTML = exports.decodeXML = exports.DecodingMode = exports.EntityDecoder = exports.encodeHTML5 = exports.encodeHTML4 = exports.encodeNonAsciiHTML = exports.encodeHTML = exports.escapeText = exports.escapeAttribute = exports.escapeUTF8 = exports.escape = exports.encodeXML = exports.encode = exports.decodeStrict = exports.decode = exports.EncodingMode = exports.EntityLevel = void 0;
@@ -9065,9 +9065,9 @@ var require_lib3 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/dom-serializer/lib/foreignNames.js
+// node_modules/dom-serializer/lib/foreignNames.js
 var require_foreignNames = __commonJS({
-  "node_modules/afdocs/node_modules/dom-serializer/lib/foreignNames.js"(exports) {
+  "node_modules/dom-serializer/lib/foreignNames.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.attributeNames = exports.elementNames = void 0;
@@ -9178,9 +9178,9 @@ var require_foreignNames = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/dom-serializer/lib/index.js
+// node_modules/dom-serializer/lib/index.js
 var require_lib4 = __commonJS({
-  "node_modules/afdocs/node_modules/dom-serializer/lib/index.js"(exports) {
+  "node_modules/dom-serializer/lib/index.js"(exports) {
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t) {
@@ -9378,9 +9378,9 @@ var require_lib4 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domutils/lib/stringify.js
+// node_modules/domutils/lib/stringify.js
 var require_stringify2 = __commonJS({
-  "node_modules/afdocs/node_modules/domutils/lib/stringify.js"(exports) {
+  "node_modules/domutils/lib/stringify.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -9436,9 +9436,9 @@ var require_stringify2 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domutils/lib/traversal.js
+// node_modules/domutils/lib/traversal.js
 var require_traversal = __commonJS({
-  "node_modules/afdocs/node_modules/domutils/lib/traversal.js"(exports) {
+  "node_modules/domutils/lib/traversal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getChildren = getChildren;
@@ -9500,9 +9500,9 @@ var require_traversal = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domutils/lib/manipulation.js
+// node_modules/domutils/lib/manipulation.js
 var require_manipulation = __commonJS({
-  "node_modules/afdocs/node_modules/domutils/lib/manipulation.js"(exports) {
+  "node_modules/domutils/lib/manipulation.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.removeElement = removeElement;
@@ -9603,9 +9603,9 @@ var require_manipulation = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domutils/lib/querying.js
+// node_modules/domutils/lib/querying.js
 var require_querying = __commonJS({
-  "node_modules/afdocs/node_modules/domutils/lib/querying.js"(exports) {
+  "node_modules/domutils/lib/querying.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.filter = filter;
@@ -9700,9 +9700,9 @@ var require_querying = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domutils/lib/legacy.js
+// node_modules/domutils/lib/legacy.js
 var require_legacy = __commonJS({
-  "node_modules/afdocs/node_modules/domutils/lib/legacy.js"(exports) {
+  "node_modules/domutils/lib/legacy.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.testElement = testElement;
@@ -9818,9 +9818,9 @@ var require_legacy = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domutils/lib/helpers.js
+// node_modules/domutils/lib/helpers.js
 var require_helpers = __commonJS({
-  "node_modules/afdocs/node_modules/domutils/lib/helpers.js"(exports) {
+  "node_modules/domutils/lib/helpers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DocumentPosition = void 0;
@@ -9910,9 +9910,9 @@ var require_helpers = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domutils/lib/feeds.js
+// node_modules/domutils/lib/feeds.js
 var require_feeds = __commonJS({
-  "node_modules/afdocs/node_modules/domutils/lib/feeds.js"(exports) {
+  "node_modules/domutils/lib/feeds.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getFeed = getFeed;
@@ -10050,9 +10050,9 @@ var require_feeds = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/domutils/lib/index.js
+// node_modules/domutils/lib/index.js
 var require_lib5 = __commonJS({
-  "node_modules/afdocs/node_modules/domutils/lib/index.js"(exports) {
+  "node_modules/domutils/lib/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -10101,9 +10101,9 @@ var require_lib5 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/boolbase/index.js
+// node_modules/boolbase/index.js
 var require_boolbase = __commonJS({
-  "node_modules/afdocs/node_modules/boolbase/index.js"(exports, module) {
+  "node_modules/boolbase/index.js"(exports, module) {
     module.exports = {
       trueFunc: function trueFunc() {
         return true;
@@ -10115,9 +10115,9 @@ var require_boolbase = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-what/lib/commonjs/types.js
+// node_modules/css-what/lib/commonjs/types.js
 var require_types = __commonJS({
-  "node_modules/afdocs/node_modules/css-what/lib/commonjs/types.js"(exports) {
+  "node_modules/css-what/lib/commonjs/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AttributeAction = exports.IgnoreCaseMode = exports.SelectorType = void 0;
@@ -10155,9 +10155,9 @@ var require_types = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-what/lib/commonjs/parse.js
+// node_modules/css-what/lib/commonjs/parse.js
 var require_parse = __commonJS({
-  "node_modules/afdocs/node_modules/css-what/lib/commonjs/parse.js"(exports) {
+  "node_modules/css-what/lib/commonjs/parse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.parse = exports.isTraversal = void 0;
@@ -10510,9 +10510,9 @@ var require_parse = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-what/lib/commonjs/stringify.js
+// node_modules/css-what/lib/commonjs/stringify.js
 var require_stringify3 = __commonJS({
-  "node_modules/afdocs/node_modules/css-what/lib/commonjs/stringify.js"(exports) {
+  "node_modules/css-what/lib/commonjs/stringify.js"(exports) {
     "use strict";
     var __spreadArray = exports && exports.__spreadArray || function(to, from, pack) {
       if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
@@ -10634,9 +10634,9 @@ var require_stringify3 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-what/lib/commonjs/index.js
+// node_modules/css-what/lib/commonjs/index.js
 var require_commonjs = __commonJS({
-  "node_modules/afdocs/node_modules/css-what/lib/commonjs/index.js"(exports) {
+  "node_modules/css-what/lib/commonjs/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -10671,9 +10671,9 @@ var require_commonjs = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/sort.js
+// node_modules/css-select/lib/sort.js
 var require_sort = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/sort.js"(exports) {
+  "node_modules/css-select/lib/sort.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isTraversal = void 0;
@@ -10744,9 +10744,9 @@ var require_sort = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/attributes.js
+// node_modules/css-select/lib/attributes.js
 var require_attributes = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/attributes.js"(exports) {
+  "node_modules/css-select/lib/attributes.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -10942,9 +10942,9 @@ var require_attributes = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/nth-check/lib/parse.js
+// node_modules/nth-check/lib/parse.js
 var require_parse2 = __commonJS({
-  "node_modules/afdocs/node_modules/nth-check/lib/parse.js"(exports) {
+  "node_modules/nth-check/lib/parse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.parse = void 0;
@@ -11007,9 +11007,9 @@ var require_parse2 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/nth-check/lib/compile.js
+// node_modules/nth-check/lib/compile.js
 var require_compile = __commonJS({
-  "node_modules/afdocs/node_modules/nth-check/lib/compile.js"(exports) {
+  "node_modules/nth-check/lib/compile.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -11078,9 +11078,9 @@ var require_compile = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/nth-check/lib/index.js
+// node_modules/nth-check/lib/index.js
 var require_lib6 = __commonJS({
-  "node_modules/afdocs/node_modules/nth-check/lib/index.js"(exports) {
+  "node_modules/nth-check/lib/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sequence = exports.generate = exports.compile = exports.parse = void 0;
@@ -11106,9 +11106,9 @@ var require_lib6 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/filters.js
+// node_modules/css-select/lib/pseudo-selectors/filters.js
 var require_filters = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/filters.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/filters.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -11261,9 +11261,9 @@ var require_filters = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/pseudos.js
+// node_modules/css-select/lib/pseudo-selectors/pseudos.js
 var require_pseudos = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/pseudos.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/pseudos.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.verifyPseudoArgs = exports.pseudos = void 0;
@@ -11350,9 +11350,9 @@ var require_pseudos = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/aliases.js
+// node_modules/css-select/lib/pseudo-selectors/aliases.js
 var require_aliases = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/aliases.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/aliases.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.aliases = void 0;
@@ -11386,9 +11386,9 @@ var require_aliases = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/subselects.js
+// node_modules/css-select/lib/pseudo-selectors/subselects.js
 var require_subselects = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/subselects.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/subselects.js"(exports) {
     "use strict";
     var __spreadArray = exports && exports.__spreadArray || function(to, from, pack) {
       if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
@@ -11489,9 +11489,9 @@ var require_subselects = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/index.js
+// node_modules/css-select/lib/pseudo-selectors/index.js
 var require_pseudo_selectors = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/pseudo-selectors/index.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.compilePseudoSelector = exports.aliases = exports.pseudos = exports.filters = void 0;
@@ -11549,9 +11549,9 @@ var require_pseudo_selectors = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/general.js
+// node_modules/css-select/lib/general.js
 var require_general = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/general.js"(exports) {
+  "node_modules/css-select/lib/general.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.compileGeneralSelector = void 0;
@@ -11696,9 +11696,9 @@ var require_general = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/compile.js
+// node_modules/css-select/lib/compile.js
 var require_compile2 = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/compile.js"(exports) {
+  "node_modules/css-select/lib/compile.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -11828,9 +11828,9 @@ var require_compile2 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/css-select/lib/index.js
+// node_modules/css-select/lib/index.js
 var require_lib7 = __commonJS({
-  "node_modules/afdocs/node_modules/css-select/lib/index.js"(exports) {
+  "node_modules/css-select/lib/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -11945,9 +11945,9 @@ var require_lib7 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/back.js
+// node_modules/node-html-parser/dist/back.js
 var require_back = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/back.js"(exports) {
+  "node_modules/node-html-parser/dist/back.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function arr_back(arr) {
@@ -11957,9 +11957,9 @@ var require_back = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/matcher.js
+// node_modules/node-html-parser/dist/matcher.js
 var require_matcher = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/matcher.js"(exports) {
+  "node_modules/node-html-parser/dist/matcher.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -12064,9 +12064,9 @@ var require_matcher = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/void-tag.js
+// node_modules/node-html-parser/dist/void-tag.js
 var require_void_tag = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/void-tag.js"(exports) {
+  "node_modules/node-html-parser/dist/void-tag.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var VoidTag = class {
@@ -12096,9 +12096,9 @@ var require_void_tag = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/nodes/text.js
+// node_modules/node-html-parser/dist/nodes/text.js
 var require_text = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/nodes/text.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/text.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -12195,9 +12195,9 @@ var require_text = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/nodes/html.js
+// node_modules/node-html-parser/dist/nodes/html.js
 var require_html = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/nodes/html.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/html.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -13257,9 +13257,9 @@ var require_html = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/parse.js
+// node_modules/node-html-parser/dist/parse.js
 var require_parse3 = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/parse.js"(exports) {
+  "node_modules/node-html-parser/dist/parse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = void 0;
@@ -13270,9 +13270,9 @@ var require_parse3 = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/valid.js
+// node_modules/node-html-parser/dist/valid.js
 var require_valid = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/valid.js"(exports) {
+  "node_modules/node-html-parser/dist/valid.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var html_1 = require_html();
@@ -13284,9 +13284,9 @@ var require_valid = __commonJS({
   }
 });
 
-// node_modules/afdocs/node_modules/node-html-parser/dist/index.js
+// node_modules/node-html-parser/dist/index.js
 var require_dist2 = __commonJS({
-  "node_modules/afdocs/node_modules/node-html-parser/dist/index.js"(exports) {
+  "node_modules/node-html-parser/dist/index.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
