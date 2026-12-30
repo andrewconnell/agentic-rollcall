@@ -1,46 +1,15 @@
 import type { HTMLElement } from 'node-html-parser';
-import {
-  cut, elements, isAriaHidden, oneLine, pageHtml, tagOf, visibleText, type Check, type Reading,
-} from '../own/check.ts';
+import { cut, elements, isHidden, pageHtml, tagOf, type Check } from '../own/check.ts';
+import { labelReader, textOf, titled } from '../own/labels.ts';
 
 const VAGUE = new Set(['click here', 'here', 'read more', 'more', 'link']);
-const IDS = 10;          // read of one aria-labelledby
-
-// an element with a label is read as it, and an image as its alternative text
-function altOf(element: HTMLElement): string | undefined {
-  const label = element.getAttribute('aria-label');
-  if (label !== undefined && oneLine(label) !== '') return label;
-  return tagOf(element) === 'img' ? element.getAttribute('alt') : undefined;
-}
-
-const textOf = (element: HTMLElement, reading: Reading = {}): string =>
-  oneLine(visibleText(element, { ...reading, standsFor: altOf }));
-
-// The text of the element with an id. A page can name a large one from every
-// link, so each is read once and kept short.
-function labelsOf(all: HTMLElement[]): (id: string) => string {
-  const byId = new Map<string, HTMLElement>();
-  for (const element of all) {
-    const id = element.getAttribute('id');
-    if (id !== undefined && id !== '' && !byId.has(id)) byId.set(id, element);
-  }
-  const read = new Map<string, string>();
-  return (id) => {
-    const element = byId.get(id);
-    if (element === undefined) return '';
-    const text = read.get(id) ?? cut(textOf(element));
-    read.set(id, text);
-    return text;
-  };
-}
 
 // the link's name: what aria-labelledby points at, else its aria-label or what it holds, else title
-function nameOf(link: HTMLElement, labelOf: (id: string) => string): string {
-  const ids = (link.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean).slice(0, IDS);
-  return oneLine(ids.map(labelOf).join(' '))
+function nameOf(link: HTMLElement, labelledBy: (element: HTMLElement) => string): string {
+  return labelledBy(link)
     // a link left open holds the next one, whose text is not its own
-    || textOf(link, { skips: isAriaHidden, ends: (inner) => tagOf(inner) === 'a' })
-    || oneLine(link.getAttribute('title') ?? '');
+    || textOf(link, { skips: isHidden, ends: (inner) => tagOf(inner) === 'a' })
+    || titled(link);
 }
 
 const count = (links: number): string => `${links} link${links === 1 ? '' : 's'}`;
@@ -49,11 +18,11 @@ export const linkText: Check = {
   rule: 'link-text',
   judges: 'page',
   async run(page) {
-    const all = elements(pageHtml(page));
-    const labelOf = labelsOf(all);
-    const links = all
-      .filter((element) => tagOf(element) === 'a' && element.hasAttribute('href') && !isAriaHidden(element))
-      .map((element) => ({ href: cut(element.getAttribute('href')!), name: nameOf(element, labelOf) }));
+    const root = pageHtml(page);
+    const labelledBy = labelReader(elements(root));
+    const links = elements(root, isHidden)
+      .filter((element) => tagOf(element) === 'a' && element.hasAttribute('href'))
+      .map((element) => ({ href: cut(element.getAttribute('href')!), name: nameOf(element, labelledBy) }));
     const unnamed = links.filter(({ name }) => name === '');
     if (unnamed.length > 0) {
       const { href } = unnamed[0]!;

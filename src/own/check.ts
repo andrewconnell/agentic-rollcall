@@ -60,9 +60,21 @@ const BLOCKS = new Set([
   'table', 'tbody', 'td', 'tfoot', 'th', 'thead', 'title', 'tr', 'ul',
 ]);
 
-/** A page's HTML as a tree. Takes any input, in time that grows with its length. */
+// The end of a tag after an unquoted value that ends in a slash, such as
+// `<a href=/posts/>`. The slash is part of the value, but the parser takes
+// `/>` for the end of an element without content, so white space goes
+// between the two. It is a form feed, for `visibleText` to know it again
+// where the pattern met text and not a tag.
+const SLASH_END = /(=[^\s"'<>=]*\/)>/g;
+const SET_APART = '/\f>';
+
+/**
+ * A page's HTML as a tree, near to the one a browser makes but not the same:
+ * the parser repairs less, and takes a `/>` after a quoted value or a space
+ * for the end of the element. Unclosed tags do not stall it.
+ */
 export function parseHtml(body: string): HTMLElement {
-  return parse(body, {
+  return parse(body.replace(SLASH_END, '$1\f>'), {
     // the parser's repair of unclosed tags takes minutes for a few kilobytes of them
     parseNoneClosedTags: true,
     // `pre` is left to be parsed, as its content is HTML
@@ -81,8 +93,9 @@ export const tagOf = (element: HTMLElement): string => element.rawTagName?.toLow
 
 export const isBlock = (element: HTMLElement): boolean => BLOCKS.has(tagOf(element));
 
-export const isAriaHidden = (element: HTMLElement): boolean =>
-  element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
+/** True for an element that is hidden from every reader, with all under it. */
+export const isHidden = (element: HTMLElement): boolean =>
+  element.hasAttribute('hidden') || element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
 
 /** The role that `role` gives an element, which is the first one it lists. */
 export const roleOf = (element: HTMLElement): string =>
@@ -131,7 +144,7 @@ export function visibleText(root: HTMLElement, reading: Reading = {}): string {
     if (node === null) {
       apart = true;
     } else if (typeof node === 'string' || node instanceof TextNode) {
-      const next = typeof node === 'string' ? node : node.text;
+      const next = typeof node === 'string' ? node : node.text.replaceAll(SET_APART, '/>');
       if (apart && !spaced && !/^\s/.test(next)) text += ' ';
       text += next;
       spaced = /\s$/.test(next);

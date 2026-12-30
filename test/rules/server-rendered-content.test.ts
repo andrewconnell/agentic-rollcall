@@ -64,6 +64,10 @@ describe('server-rendered-content', () => {
     await expect(run('')).resolves.toEqual(scriptless(0));
   });
 
+  it('counts the text of a body whose attribute ends in a slash', async () => {
+    await expect(run(`<body data-x=/a/><p>${'a'.repeat(200)}</p>${APP}</body>`)).resolves.toEqual(long(200));
+  });
+
   it('counts the text after a head that is left open', async () => {
     const head = '<head><meta charset="utf-8"><link rel="icon"><base href="/"><title>T</title><script>s</script>';
     await expect(run(`${head}<style>c</style><p>${'a'.repeat(250)}</p>`)).resolves.toEqual(long(250));

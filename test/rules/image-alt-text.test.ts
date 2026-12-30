@@ -12,6 +12,26 @@ describe('image-alt-text', () => {
     await expect(run(html)).resolves.toEqual(passed);
   });
 
+  it.each(['<div aria-hidden="true"><img src=a></div>', '<div hidden><p><img src=a></p></div>', '<img src=a hidden>'])(
+    'does not judge an image that is hidden from everyone: %s', async (html) => {
+      await expect(run(html)).resolves.toEqual(passed);
+    });
+
+  it.each(['<img src=a aria-label="Chart">', '<img src=a title="Chart">',
+    '<p id="n">Chart</p><img src=a aria-labelledby="n">', '<p id="n" hidden>Chart</p><img src=a aria-labelledby="x n">',
+  ])('takes another text alternative: %s', async (html) => {
+    await expect(run(html)).resolves.toEqual(passed);
+  });
+
+  it.each(['<img src=a aria-label=" ">', '<img src=a title="">', '<img src=a aria-labelledby="gone">',
+    '<p id="n"></p><img src=a aria-labelledby="n">',
+    `<p id="n">Chart</p><img src=a aria-labelledby="${'x '.repeat(10)}n">`,
+  ])('fails one that is empty: %s', async (html) => {
+    await expect(run(html)).resolves.toEqual({
+      status: 'fail', message: '1 <img> without alt, the first with src="a"',
+    });
+  });
+
   it('fails images without alt, giving the count and the first src', async () => {
     const html = '<img src="ok" alt=""><img src="/one.png" aria-hidden="false"><p><img src="/two.png" role="img">';
     await expect(run(html)).resolves.toEqual({

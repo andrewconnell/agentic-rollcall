@@ -22,6 +22,23 @@ describe('link-text', () => {
     await expect(run(html)).resolves.toEqual(passed);
   });
 
+  it('reads the links of minified HTML', async () => {
+    const html = '<nav><a href=/posts/>Posts</a><a class=x href=https://e.com/about/>About</a></nav>';
+    await expect(run(html)).resolves.toEqual(passed);
+    await expect(run('<a href=/posts/></a>')).resolves.toEqual(empty(1, '/posts/'));
+  });
+
+  it.each(['<div aria-hidden="true"><a href="/x"><img alt="" src=a></a></div>', '<div hidden><a href="/x"></a></div>',
+    '<a href="/x" hidden></a>', '<div hidden><p><a href="/x">here</a></p></div>'])(
+    'does not judge a link that is hidden from everyone: %s', async (html) => {
+      await expect(run(html)).resolves.toEqual(passed);
+    });
+
+  it('takes no name from hidden content of a link, and one from a hidden element that it points at', async () => {
+    await expect(run('<a href="/x"><b hidden>Pricing</b></a>')).resolves.toEqual(empty(1, '/x'));
+    await expect(run('<div hidden><b id="n">Pricing</b></div><a href="/x" aria-labelledby="n"></a>')).resolves.toEqual(passed);
+  });
+
   it.each(['click here', 'Here', 'READ  MORE', 'more', ' link '])('warns about "%s"', async (text) => {
     await expect(run(`<a href="/a">${text}</a>`)).resolves.toEqual(
       vague(1, text.trim().replace(/\s+/g, ' '), '/a'));

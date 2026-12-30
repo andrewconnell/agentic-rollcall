@@ -55227,8 +55227,10 @@ var BLOCKS = /* @__PURE__ */ new Set([
   "tr",
   "ul"
 ]);
+var SLASH_END = /(=[^\s"'<>=]*\/)>/g;
+var SET_APART = "/\f>";
 function parseHtml(body) {
-  return (0, import_node_html_parser6.parse)(body, {
+  return (0, import_node_html_parser6.parse)(body.replace(SLASH_END, "$1\f>"), {
     // the parser's repair of unclosed tags takes minutes for a few kilobytes of them
     parseNoneClosedTags: true,
     // `pre` is left to be parsed, as its content is HTML
@@ -55241,7 +55243,7 @@ function pageHtml({ url, html }) {
 }
 var tagOf = (element) => element.rawTagName?.toLowerCase() ?? "";
 var isBlock = (element) => BLOCKS.has(tagOf(element));
-var isAriaHidden = (element) => element.getAttribute("aria-hidden")?.toLowerCase() === "true";
+var isHidden = (element) => element.hasAttribute("hidden") || element.getAttribute("aria-hidden")?.toLowerCase() === "true";
 var roleOf = (element) => oneLine(element.getAttribute("role") ?? "").split(" ")[0].toLowerCase();
 var oneLine = (text6) => text6.replace(/\s+/g, " ").trim();
 var cut = (value) => value.length > 200 ? `${value.slice(0, 200)}...` : value;
@@ -55270,7 +55272,7 @@ function visibleText(root, reading = {}) {
     if (node2 === null) {
       apart = true;
     } else if (typeof node2 === "string" || node2 instanceof import_node_html_parser6.TextNode) {
-      const next = typeof node2 === "string" ? node2 : node2.text;
+      const next = typeof node2 === "string" ? node2 : node2.text.replaceAll(SET_APART, "/>");
       if (apart && !spaced && !/^\s/.test(next)) text6 += " ";
       text6 += next;
       spaced = /\s$/.test(next);
@@ -57032,12 +57034,43 @@ var https = {
   }
 };
 
+// src/own/labels.ts
+var IDS = 10;
+function altOf(element) {
+  const label = element.getAttribute("aria-label");
+  if (label !== void 0 && oneLine(label) !== "") return label;
+  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
+}
+var textOf3 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
+var titled = (element) => oneLine(element.getAttribute("title") ?? "");
+function labelReader(all2) {
+  const byId = /* @__PURE__ */ new Map();
+  for (const element of all2) {
+    const id = element.getAttribute("id");
+    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
+  }
+  const read = /* @__PURE__ */ new Map();
+  const labelOf = (id) => {
+    const element = byId.get(id);
+    if (element === void 0) return "";
+    const text6 = read.get(id) ?? cut(textOf3(element));
+    read.set(id, text6);
+    return text6;
+  };
+  return (element) => {
+    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
+    return oneLine(ids.map(labelOf).join(" "));
+  };
+}
+
 // src/rules/image-alt-text.ts
 var imageAltText = {
   rule: "image-alt-text",
   judges: "page",
   async run(page) {
-    const bare = elements(pageHtml(page)).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !isAriaHidden(element) && !["presentation", "none"].includes(roleOf(element)));
+    const root = pageHtml(page);
+    const labelledBy = labelReader(elements(root));
+    const bare = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf3(element) || titled(element)) === "");
     if (bare.length === 0) return { status: "pass", message: "every image that needs alt has it" };
     const src = bare[0].getAttribute("src");
     const first = src === void 0 ? "no src" : `src="${cut(src)}"`;
@@ -57071,40 +57104,17 @@ var indexingAllowed = {
 
 // src/rules/link-text.ts
 var VAGUE = /* @__PURE__ */ new Set(["click here", "here", "read more", "more", "link"]);
-var IDS = 10;
-function altOf(element) {
-  const label = element.getAttribute("aria-label");
-  if (label !== void 0 && oneLine(label) !== "") return label;
-  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
-}
-var textOf3 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
-function labelsOf(all2) {
-  const byId = /* @__PURE__ */ new Map();
-  for (const element of all2) {
-    const id = element.getAttribute("id");
-    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
-  }
-  const read = /* @__PURE__ */ new Map();
-  return (id) => {
-    const element = byId.get(id);
-    if (element === void 0) return "";
-    const text6 = read.get(id) ?? cut(textOf3(element));
-    read.set(id, text6);
-    return text6;
-  };
-}
-function nameOf(link3, labelOf) {
-  const ids = (link3.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
-  return oneLine(ids.map(labelOf).join(" ")) || textOf3(link3, { skips: isAriaHidden, ends: (inner) => tagOf(inner) === "a" }) || oneLine(link3.getAttribute("title") ?? "");
+function nameOf(link3, labelledBy) {
+  return labelledBy(link3) || textOf3(link3, { skips: isHidden, ends: (inner) => tagOf(inner) === "a" }) || titled(link3);
 }
 var count2 = (links3) => `${links3} link${links3 === 1 ? "" : "s"}`;
 var linkText2 = {
   rule: "link-text",
   judges: "page",
   async run(page) {
-    const all2 = elements(pageHtml(page));
-    const labelOf = labelsOf(all2);
-    const links3 = all2.filter((element) => tagOf(element) === "a" && element.hasAttribute("href") && !isAriaHidden(element)).map((element) => ({ href: cut(element.getAttribute("href")), name: nameOf(element, labelOf) }));
+    const root = pageHtml(page);
+    const labelledBy = labelReader(elements(root));
+    const links3 = elements(root, isHidden).filter((element) => tagOf(element) === "a" && element.hasAttribute("href")).map((element) => ({ href: cut(element.getAttribute("href")), name: nameOf(element, labelledBy) }));
     const unnamed = links3.filter(({ name: name2 }) => name2 === "");
     if (unnamed.length > 0) {
       const { href: href2 } = unnamed[0];
