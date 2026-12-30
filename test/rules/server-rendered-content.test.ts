@@ -4,7 +4,10 @@ import { judgePage } from './context.ts';
 const run = (html: string) => judgePage('server-rendered-content', html);
 
 const short = (count: number) => ({
-  status: 'fail', message: `the HTML has ${count} characters of text, fewer than 200`,
+  status: 'fail', message: `the HTML has ${count} characters of text, fewer than 20`,
+});
+const some = (count: number) => ({
+  status: 'warn', message: `the HTML has ${count} characters of text, fewer than 200`,
 });
 const long = (count: number) => ({ status: 'pass', message: `the HTML has ${count} characters of text` });
 const scriptless = (count: number) => ({
@@ -17,8 +20,22 @@ describe('server-rendered-content', () => {
     await expect(run(`<body><p>${'a'.repeat(200)}</p></body>`)).resolves.toEqual(long(200));
   });
 
-  it('fails a body with 199 on a page with a script', async () => {
-    await expect(run(`<body><p>${'a'.repeat(199)}</p>${APP}</body>`)).resolves.toEqual(short(199));
+  it('warns about 20 to 199 characters on a page with a script, and fails fewer', async () => {
+    const page = (count: number) => run(`<body><p>${'a'.repeat(count)}</p>${APP}</body>`);
+    await expect(page(200)).resolves.toEqual(long(200));
+    await expect(page(199)).resolves.toEqual(some(199));
+    await expect(page(20)).resolves.toEqual(some(20));
+    await expect(page(19)).resolves.toEqual(short(19));
+  });
+
+  it('fails an empty shell, and one that says it is loading', async () => {
+    await expect(run(`<body><div id="root"></div>${APP}</body>`)).resolves.toEqual(short(0));
+    await expect(run(`<body><div id="root">Loading…</div>${APP}</body>`)).resolves.toEqual(short(8));
+  });
+
+  it('counts a character of two code units as one', async () => {
+    await expect(run(`<body>${'𠮷'.repeat(19)}${APP}</body>`)).resolves.toEqual(short(19));
+    await expect(run(`<body>${'𠮷'.repeat(199)}${APP}</body>`)).resolves.toEqual(some(199));
   });
 
   it('passes a short page that has no script', async () => {
@@ -31,6 +48,7 @@ describe('server-rendered-content', () => {
     '<script type="">render()</script>',
     '<script type="module">render()</script>',
     '<script type=" Text/JavaScript ">render()</script>',
+    '<script type="text/javascript; charset=utf-8">render()</script>',
     '<script type="application/x-ecmascript">render()</script>',
   ])('fails a short page that runs %s', async (script) => {
     await expect(run(`<head>${script}</head><body><p>Hi</p></body>`)).resolves.toEqual(short(2));

@@ -488,7 +488,7 @@
     {
       "id": "server-rendered-content",
       "title": "Content does not depend on scripts",
-      "description": "The main text of a page is already in the HTML the server sends, so a client that runs no JavaScript can read it.",
+      "description": "The main text of a page is already in the HTML the server sends, so a client that runs no JavaScript can read it. On a page that has a script to run, Rollcall's own check fails fewer than 20 characters of text and warns about fewer than 200.",
       "category": "content",
       "job": "page-weight",
       "severity": "high",

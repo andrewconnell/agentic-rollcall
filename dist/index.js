@@ -34075,7 +34075,7 @@ var rules_default = {
     {
       id: "server-rendered-content",
       title: "Content does not depend on scripts",
-      description: "The main text of a page is already in the HTML the server sends, so a client that runs no JavaScript can read it.",
+      description: "The main text of a page is already in the HTML the server sends, so a client that runs no JavaScript can read it. On a page that has a script to run, Rollcall's own check fails fewer than 20 characters of text and warns about fewer than 200.",
       category: "content",
       job: "page-weight",
       severity: "high",
@@ -57294,9 +57294,10 @@ var semanticLandmarks = {
 
 // src/rules/server-rendered-content.ts
 var ENOUGH = 200;
+var EMPTY = 20;
 var HEAD_ONLY = /* @__PURE__ */ new Set(["title", "script", "style", "meta", "link", "base"]);
 var RUNS = /^(|module|(application|text)\/(x-)?(ecma|java)script|text\/(javascript1\.[0-5]|jscript|livescript))$/;
-var runs = (element) => tagOf(element) === "script" && RUNS.test((element.getAttribute("type") ?? "").trim().toLowerCase());
+var runs = (element) => tagOf(element) === "script" && RUNS.test((element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase());
 var serverRenderedContent = {
   rule: "server-rendered-content",
   judges: "page",
@@ -57304,10 +57305,13 @@ var serverRenderedContent = {
     const root = pageHtml(page);
     const body = elements(root).find((element) => tagOf(element) === "body");
     const text6 = body === void 0 ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) }).replace(/<!doctype[^>]*>/i, "") : visibleText(body);
-    const { length } = oneLine(text6);
+    const { length } = [...oneLine(text6)];
     const found = `the HTML has ${length} characters of text`;
     if (length >= ENOUGH) return { status: "pass", message: found };
-    return elements(root).some(runs) ? { status: "fail", message: `${found}, fewer than ${ENOUGH}` } : { status: "pass", message: `${found}; the page is short and has no script` };
+    if (!elements(root).some(runs)) {
+      return { status: "pass", message: `${found}; the page is short and has no script` };
+    }
+    return length < EMPTY ? { status: "fail", message: `${found}, fewer than ${EMPTY}` } : { status: "warn", message: `${found}, fewer than ${ENOUGH}` };
   }
 };
 
