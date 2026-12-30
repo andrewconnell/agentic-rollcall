@@ -72,6 +72,27 @@ describe('link-text', () => {
     await expect(run(html)).resolves.toEqual(empty(1, '/a'));
   });
 
+  it.each(['<div id="">Hello</div><a href="/a"></a>', '<a href="/a" id="">Pricing</a><a href="/a"></a>'])(
+    'gives an empty id to no link: %s', async (html) => {
+      await expect(run(html)).resolves.toEqual(empty(1, '/a'));
+    });
+
+  it('keeps the content of a link over an element with a bare id', async () => {
+    await expect(run('<div id>read more</div><a href="/a">Pricing</a>')).resolves.toEqual(passed);
+  });
+
+  it('splits aria-labelledby on any white space, and reads at most 10 ids', async () => {
+    const link = (ids: string) => `<p id="n">here</p><a href="/a" aria-labelledby="${ids}"></a>`;
+    await expect(run(link('\n x\tn\n'))).resolves.toEqual(vague(1, 'here', '/a'));
+    await expect(run(link('x '.repeat(9) + 'n'))).resolves.toEqual(vague(1, 'here', '/a'));
+    await expect(run(link('x '.repeat(10) + 'n'))).resolves.toEqual(empty(1, '/a'));
+  });
+
+  it('takes no more time for each link that names a large element', async () => {
+    const html = `<div id="n">${'word '.repeat(100_000)}</div>${'<a href=/a aria-labelledby=n></a>'.repeat(2000)}`;
+    await expect(run(html)).resolves.toEqual(passed);
+  });
+
   it('gives an unclosed link none of the text of the next one', async () => {
     await expect(run('<a href=/1></a><a href=/2><a href=/3>three</a>')).resolves.toEqual(empty(2, '/1'));
     await expect(run('<a href=/1>here<a href=/2>two</a>')).resolves.toEqual(vague(1, 'here', '/1'));

@@ -4,6 +4,7 @@ import {
 } from '../own/check.ts';
 
 const VAGUE = new Set(['click here', 'here', 'read more', 'more', 'link']);
+const IDS = 10;          // read of one aria-labelledby
 
 // an element with a label is read as it, and an image as its alternative text
 function altOf(element: HTMLElement): string | undefined {
@@ -15,18 +16,19 @@ function altOf(element: HTMLElement): string | undefined {
 const textOf = (element: HTMLElement, reading: Reading = {}): string =>
   oneLine(visibleText(element, { ...reading, standsFor: altOf }));
 
-// the text of the element with an id; each is read once, however many links name it
+// The text of the element with an id. A page can name a large one from every
+// link, so each is read once and kept short.
 function labelsOf(all: HTMLElement[]): (id: string) => string {
   const byId = new Map<string, HTMLElement>();
   for (const element of all) {
     const id = element.getAttribute('id');
-    if (id !== undefined && !byId.has(id)) byId.set(id, element);
+    if (id !== undefined && id !== '' && !byId.has(id)) byId.set(id, element);
   }
   const read = new Map<string, string>();
   return (id) => {
     const element = byId.get(id);
     if (element === undefined) return '';
-    const text = read.get(id) ?? textOf(element);
+    const text = read.get(id) ?? cut(textOf(element));
     read.set(id, text);
     return text;
   };
@@ -34,8 +36,8 @@ function labelsOf(all: HTMLElement[]): (id: string) => string {
 
 // the link's name: what aria-labelledby points at, else its aria-label or what it holds, else title
 function nameOf(link: HTMLElement, labelOf: (id: string) => string): string {
-  const ids = new Set(oneLine(link.getAttribute('aria-labelledby') ?? '').split(' '));
-  return oneLine([...ids].map(labelOf).join(' '))
+  const ids = (link.getAttribute('aria-labelledby') ?? '').split(/\s+/).filter(Boolean).slice(0, IDS);
+  return oneLine(ids.map(labelOf).join(' '))
     // a link left open holds the next one, whose text is not its own
     || textOf(link, { skips: isAriaHidden, ends: (inner) => tagOf(inner) === 'a' })
     || oneLine(link.getAttribute('title') ?? '');
