@@ -51,6 +51,11 @@ describe('selectPages', () => {
     expect(await selectPages(options(on('/a'), {}), fetcher)).toEqual(on('/a', '/c', '/d'));
   });
 
+  it('refuses a sitemap that was cut off', async () => {
+    const get = async () => ({ status: 200, body: urlset(...on('/c')), truncated: true });
+    await expect(selectPages(options([], {}), { get })).rejects.toThrow(`the sitemap ${MAP} is larger than 5 MB`);
+  });
+
   it('cuts the pages to maxPages', async () => {
     const fetcher = stub({ [MAP]: urlset(...on('/c', '/d')) });
     expect(await selectPages(options(on('/a', '/b'), {}, 3), fetcher)).toEqual(on('/a', '/b', '/c'));

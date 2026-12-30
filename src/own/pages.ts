@@ -5,7 +5,7 @@ import type { OwnOptions, SitemapSource } from './config.ts';
 import { compilePattern } from './patterns.ts';
 
 // what selectPages needs of the fetch layer
-interface Getter { get(url: string): Promise<{ status: number; body: string }> }
+interface Getter { get(url: string): Promise<{ status: number; body: string; truncated?: boolean }> }
 
 // how many levels of sitemaps are followed below the one the caller names
 const DEPTH = 2;
@@ -43,8 +43,9 @@ async function locations(root: string, fetcher: Getter): Promise<string[]> {
     if (/\.gz$/i.test(new URL(url).pathname)) {
       throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
     }
-    const { status, body } = await fetcher.get(url);
+    const { status, body, truncated } = await fetcher.get(url);
     if (status !== 200) throw new Error(`the sitemap ${url} answered ${status}`);
+    if (truncated) throw new Error(`the sitemap ${url} is larger than 5 MB`);
     const xml = body.replace(COMMENT, '');
     const locs = Array.from(xml.matchAll(LOC), (match) =>
       match[1]?.trim() ?? decodeXml(match[2]!.trim()));

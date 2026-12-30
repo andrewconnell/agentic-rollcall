@@ -39,7 +39,7 @@ function stub(...answers: Array<unknown>) {
 }
 
 function scan(deps: Deps, ...urls: string[]): Promise<ScannerRun> {
-  return isitagentready.run({ urls, afdocsConfig: null }, deps);
+  return isitagentready.run({ urls, afdocsConfig: null, own: null }, deps);
 }
 
 function available(run: ScannerRun): Extract<ScannerRun, { available: true }> {

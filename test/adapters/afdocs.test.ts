@@ -39,7 +39,7 @@ async function scan(
   runner: ReturnType<typeof stub>,
   afdocsConfig: ScanInput['afdocsConfig'] = null,
 ): Promise<ScannerRun> {
-  return createAfdocs(runner).run({ urls: [PRIMARY], afdocsConfig }, deps());
+  return createAfdocs(runner).run({ urls: [PRIMARY], afdocsConfig, own: null }, deps());
 }
 
 function reason(run: ScannerRun): string {

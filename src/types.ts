@@ -1,4 +1,5 @@
 import type { AgentDocsConfig } from 'afdocs';
+import type { OwnOptions } from './own/config.ts';
 
 // `rollcall` is the own scanner; the rest are other projects'
 export type ScannerId = 'isitagentready' | 'isagentready' | 'afdocs' | 'rollcall';
@@ -48,6 +49,7 @@ export type ScannerRun =
 export interface ScanInput {
   urls: string[];                 // validated, deduped, first is primary
   afdocsConfig: Partial<AgentDocsConfig> | null;   // read and checked, see src/inputs.ts
+  own: OwnOptions | null;         // null unless the own scanner runs
 }
 export interface Deps {
   fetch: typeof fetch;

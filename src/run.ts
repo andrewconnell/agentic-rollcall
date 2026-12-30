@@ -182,14 +182,14 @@ function sending(id: ScannerId, host: string, urls: string[]): string {
 }
 
 export async function run(options: Options, env: RunEnv): Promise<RunResult> {
-  const { urls, afdocsConfig } = options;
+  const { urls, afdocsConfig, own } = options;
   const adapters = options.scanners.map((id) => adapterFor(env.adapters, id));
   for (const { id, sendsUrlsTo } of adapters) {
     if (sendsUrlsTo !== null) env.deps.log(sending(id, sendsUrlsTo, urls));
   }
 
   const runs = await Promise.all(
-    adapters.map((adapter) => scan(adapter, { urls, afdocsConfig }, env)),
+    adapters.map((adapter) => scan(adapter, { urls, afdocsConfig, own }, env)),
   );
   const consolidated = consolidate({
     catalog: env.catalog, runs, urls, tool: env.tool, now: env.now,

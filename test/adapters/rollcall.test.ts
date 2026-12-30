@@ -1,0 +1,204 @@
+import { describe, expect, it, vi } from 'vitest';
+import { rollcallAdapter } from '../../src/adapters/rollcall.ts';
+import type { OwnOptions } from '../../src/own/config.ts';
+import { visibleText, type Check, type Finding, type Page, type SiteContext } from '../../src/own/check.ts';
+import type { Catalog, CatalogRule, Deps, ScanInput, ScannerRun, Scope } from '../../src/types.ts';
+
+const SITE = 'https://a.test/';
+const at = (path: string): string => `https://a.test${path}`;
+
+function rule(id: string, judges: Scope): CatalogRule {
+  return {
+    id, title: id, description: id, category: 'c', job: 'job', severity: 'medium', scope: judges,
+    references: [], profiles: ['base'], reach: 'local', judges, checks: {},
+  };
+}
+const CATALOG: Catalog = {
+  version: 2,
+  categories: ['c'],
+  jobs: [{ id: 'job', title: 'Job' }],
+  rules: [rule('page-title', 'page'), rule('site-file', 'site'), rule('unbuilt', 'site')],
+};
+
+interface Answer { body?: string; type?: string | null; status?: number; to?: string }
+
+// answers from `site`; an Error there is a failed request, and any other URL a 404
+function deps(site: Record<string, Answer | Error>) {
+  const asked: string[] = [];
+  const agents = new Set<string | null>();
+  const fetch = (async (url: string, init: RequestInit) => {
+    asked.push(url);
+    agents.add(new Headers(init.headers).get('user-agent'));
+    const answer = site[url] ?? { status: 404, type: 'text/plain' };
+    if (answer instanceof Error) throw answer;
+    if (answer.to !== undefined) return new Response(null, { status: 302, headers: { location: answer.to } });
+    const type = answer.type === undefined ? 'text/html; charset=utf-8' : answer.type;
+    // a stream, so that no content type is added where there is to be none
+    const response = new Response(new Blob([answer.body ?? '']).stream(), { status: answer.status ?? 200 });
+    if (type !== null) response.headers.set('content-type', type);
+    return response;
+  }) as typeof globalThis.fetch;
+  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {} };
+  return { asked, agents, deps: stubbed };
+}
+
+function input(list: string[] = [], over: Partial<OwnOptions> = {}): ScanInput {
+  return {
+    urls: [SITE],
+    afdocsConfig: null,
+    own: {
+      site: SITE, profiles: 'all', dns: [], exclude: [], maxPages: 100, local: false,
+      pages: { list, sitemap: null }, ...over,
+    },
+  };
+}
+
+type PageRun = (page: Page, ctx: SiteContext) => Promise<Finding>;
+const titled: PageRun = async (page) => {
+  const title = page.html!.querySelector('title');
+  if (title === null) return { status: 'fail', message: `no title at ${page.url}` };
+  const text = visibleText(title);
+  return text === 'T' ? { status: 'pass', message: 'titled' } : { status: 'warn', message: `title ${text}` };
+};
+const found: Check & { judges: 'site' } = {
+  rule: 'site-file',
+  judges: 'site',
+  run: async ({ site, fetcher, pages }) => {
+    const { status } = await fetcher.get(`${site}file.txt`);
+    return { status: status === 200 ? 'pass' : 'fail', message: `${status} for ${pages.length}` };
+  },
+};
+const checks = (page: PageRun = titled, site = found.run): Map<string, Check> => new Map<string, Check>([
+  ['page-title', { rule: 'page-title', judges: 'page', run: page }],
+  ['site-file', { ...found, run: site }],
+]);
+
+async function scan(
+  site: Record<string, Answer | Error>, list: string[] = [], map = checks(),
+): Promise<Extract<ScannerRun, { available: true }>> {
+  const run = await rollcallAdapter(map, CATALOG, '1.2.3').run(input(list), deps(site).deps);
+  if (!run.available) throw new Error(run.reason);
+  return run;
+}
+
+describe('rollcallAdapter', () => {
+  const html = (body: string): Answer => ({ body });
+  const titledPage = html('<title>T</title>');
+
+  it('is the local scanner with no detail', () => {
+    const adapter = rollcallAdapter(new Map(), CATALOG, '1.2.3');
+    expect([adapter.id, adapter.sendsUrlsTo, adapter.detail({}, SITE)]).toEqual(['rollcall', null, []]);
+  });
+
+  it('gives one result for each check, a page check the worst of its pages', async () => {
+    const run = await scan(
+      { [at('/a')]: titledPage, [at('/b')]: html('<p>no'), [at('/c')]: html(''), [at('/file.txt')]: {} },
+      [at('/a'), at('/b'), at('/c')],
+    );
+    expect(run).toMatchObject({ scanner: 'rollcall', scope: 'page-list', scopeCount: 3, headline: null });
+    expect(run.checks).toEqual([
+      {
+        scanner: 'rollcall', checkId: 'page-title', status: 'fail', message: `no title at ${at('/b')}`,
+        link: null,
+        pages: [
+          { url: at('/a'), status: 'pass' }, { url: at('/b'), status: 'fail' }, { url: at('/c'), status: 'fail' },
+        ],
+      },
+      { scanner: 'rollcall', checkId: 'site-file', status: 'pass', message: '200 for 3', link: null, pages: [] },
+    ]);
+    expect(JSON.parse(JSON.stringify(run.raw))).toEqual(run.raw);
+    expect(run.raw).toMatchObject({
+      pages: [at('/a'), at('/b'), at('/c')],
+      selection: { notChecked: [{ rule: 'unbuilt', why: 'no-check' }], leftOut: 0 },
+    });
+  });
+
+  it('asks as the tool, and for each page once', async () => {
+    const stub = deps({ [SITE]: titledPage });
+    const twice = checks(titled, async ({ site, fetcher }) => {
+      await fetcher.get(site);
+      return { status: 'pass', message: '' };
+    });
+    await rollcallAdapter(twice, CATALOG, '1.2.3').run(input(), stub.deps);
+    expect(stub.asked).toEqual([SITE]);
+    expect([...stub.agents]).toEqual(['agentic-rollcall/1.2.3 (+https://agentic-rollcall.andrewconnell.com/)']);
+  });
+
+  it('parses each page once for all the page checks', async () => {
+    const seen: Array<Page['html']> = [];
+    const keep: PageRun = async (page) => {
+      seen.push(page.html);
+      return { status: 'pass', message: '' };
+    };
+    const map = checks(keep);
+    map.set('unbuilt', { rule: 'unbuilt', judges: 'page', run: keep });
+    await scan({ [SITE]: titledPage }, [], map);
+    expect(seen).toHaveLength(2);
+    expect(seen[0]).toBe(seen[1]);
+  });
+
+  it('fetches no page when no check judges one', async () => {
+    const stub = deps({});
+    const run = await rollcallAdapter(new Map(), CATALOG, '1.2.3').run(input(), stub.deps);
+    expect(stub.asked).toEqual([]);
+    expect(run).toMatchObject({ checks: [], scopeCount: 1 });
+  });
+
+  it.each([
+    ['a PDF', { type: 'Application/PDF; q=1' }, 'skip', 'not an HTML page (application/pdf)'],
+    ['no content type', { type: null }, 'skip', 'not an HTML page (no content type)'],
+    ['a redirect to another origin', { to: 'https://login.test/in' }, 'skip', 'redirects to https://login.test'],
+    ['a page over 5 MB', { body: 'a'.repeat(5 * 1024 * 1024 + 1) }, 'error', 'the page is larger than 5 MB'],
+  ])('does not judge %s', async (_name, answer: Answer, status, message) => {
+    const run = vi.fn(titled);
+    const result = await scan({ [at('/x')]: answer }, [at('/x')], checks(run));
+    expect(result.checks[0]).toMatchObject({ status, message, pages: [{ url: at('/x'), status }] });
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('judges a page that redirects on its own origin, under the URL asked for', async () => {
+    const run = await scan({ [at('/x')]: { to: '/y' }, [at('/y')]: html('<title>Y</title>') }, [at('/x')]);
+    expect(run.checks[0]).toMatchObject({ message: 'title Y', pages: [{ url: at('/x'), status: 'warn' }] });
+  });
+
+  it.each([
+    [new TypeError('fetch failed', { cause: new Error('no such host') }), 'fetch failed: no such host'],
+    [new Error('reset'), 'reset'],
+  ])('gives error for a page that cannot be fetched: %s', async (thrown, message) => {
+    const run = await scan({ [at('/x')]: thrown, [at('/ok')]: titledPage }, [at('/x'), at('/ok')]);
+    expect(run.checks[0]).toMatchObject({
+      status: 'pass', message: 'titled',
+      pages: [{ url: at('/x'), status: 'error' }, { url: at('/ok'), status: 'pass' }],
+    });
+    const alone = await scan({ [at('/x')]: thrown }, [at('/x')]);
+    expect(alone.checks[0]).toMatchObject({ status: 'error', message });
+  });
+
+  it('records a check that throws, and runs the others', async () => {
+    const run = await scan({ [SITE]: titledPage }, [], checks(
+      async () => { throw new Error('broke'); },
+      async () => { throw 'a string'; },
+    ));
+    expect(run.checks).toMatchObject([
+      { checkId: 'page-title', status: 'error', message: 'broke' },
+      { checkId: 'site-file', status: 'error', message: 'a string' },
+    ]);
+  });
+
+  const fromMap = input([], { pages: { list: [], sitemap: { url: at('/sitemap.xml'), include: [], exclude: [], sample: null } } });
+
+  it.each([
+    [{ status: 500 }, `the sitemap ${at('/sitemap.xml')} answered 500`],
+    [new TypeError('fetch failed', { cause: new Error('refused') }), 'fetch failed: refused'],
+    [{ body: ' '.repeat(5 * 1024 * 1024 + 1) }, `the sitemap ${at('/sitemap.xml')} is larger than 5 MB`],
+  ])('rejects when the pages cannot be chosen (%#)', async (answer, reason) => {
+    const adapter = rollcallAdapter(checks(), CATALOG, '1.2.3');
+    await expect(adapter.run(fromMap, deps({ [at('/sitemap.xml')]: answer }).deps)).rejects.toThrow(reason);
+  });
+
+  it('rejects when it is run without its options', async () => {
+    const adapter = rollcallAdapter(checks(), CATALOG, '1.2.3');
+    await expect(adapter.run({ urls: [SITE], afdocsConfig: null, own: null }, deps({}).deps))
+      .rejects.toThrow('without its options');
+  });
+});

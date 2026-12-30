@@ -61,7 +61,7 @@ function stub(...answers: unknown[]) {
 }
 
 function scan(deps: Deps, ...urls: string[]): Promise<ScannerRun> {
-  return isagentready.run({ urls: urls.length > 0 ? urls : [HOME], afdocsConfig: null }, deps);
+  return isagentready.run({ urls: urls.length > 0 ? urls : [HOME], afdocsConfig: null, own: null }, deps);
 }
 
 function available(run: ScannerRun): Extract<ScannerRun, { available: true }> {

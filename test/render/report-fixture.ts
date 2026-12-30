@@ -41,7 +41,7 @@ export async function recordedRuns(): Promise<{
     { status: 202 },
   );
   const urls = ['https://www.andrewconnell.com/', article.targetUrl];
-  const input = { urls, afdocsConfig: null };
+  const input = { urls, afdocsConfig: null, own: null };
 
   const scans: Array<[Adapter, Deps]> = [
     [isitagentready, deps(home, article)],

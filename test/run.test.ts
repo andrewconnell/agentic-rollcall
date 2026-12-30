@@ -39,7 +39,7 @@ describe('run', () => {
     const started: ScannerId[] = [];
     const finish: Array<() => void> = [];
     const held = (id: ScannerId) => stub(id, (input) => new Promise<ScannerRun>((resolve) => {
-      expect(input).toEqual({ urls: OPTIONS.urls, afdocsConfig: null });
+      expect(input).toEqual({ urls: OPTIONS.urls, afdocsConfig: null, own: null });
       started.push(id);
       finish.push(() => resolve(available(id)));
     }));
@@ -343,7 +343,7 @@ describe('run: accept list', () => {
   it('adds nothing to the report without a file', async () => {
     const { report, written, files, lines } = await accepting(null);
     const runs = await Promise.all((OPTIONS.scanners as ExternalScannerId[]).map(
-      (id) => failing()[id].run({ urls: OPTIONS.urls, afdocsConfig: null }, stubEnv().deps),
+      (id) => failing()[id].run({ urls: OPTIONS.urls, afdocsConfig: null, own: null }, stubEnv().deps),
     ));
     const env = stubEnv();
 

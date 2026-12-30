@@ -76,7 +76,7 @@ describe('the CLI', () => {
       out: '',
       err: 'agentic-rollcall: 1 rule fails, and fail-on is fail. See "Fix first" in the scorecard: agentic-rollcall/scorecard.md\n',
     });
-    expect(seen).toEqual({ urls: ['http://localhost:1/'], afdocsConfig: {
+    expect(seen).toEqual({ urls: ['http://localhost:1/'], own: null, afdocsConfig: {
       url: 'https://example.com', pages: expect.any(Array), options: { requestDelay: 500 },
     } });
   });
