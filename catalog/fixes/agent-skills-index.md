@@ -13,7 +13,10 @@ needs: files
 1. Write the skill as `/.well-known/agent-skills/<name>/SKILL.md`: front matter with `name` and `description`, then the steps. The name has lowercase words joined by hyphens and equals the folder. The description says what the skill does and in which situations to pick it.
 1. Tell the agent in the steps when to ask the person first, and what it must not do without approval.
 1. Write `/.well-known/agent-skills/index.json` with one object per skill. `digest` is the SHA-256 of the skill file, byte for byte, so compute it in the build after the file is written.
-1. Check that the host publishes folders that start with a dot. On GitHub Pages from a workflow, that takes `include-hidden-files: true` on `actions/upload-pages-artifact`; from a branch, an empty `.nojekyll` file.
+1. Check that the host publishes folders that start with a dot. Some leave them out and say nothing:
+   - **GitHub Pages from a workflow:** set `include-hidden-files: true` on `actions/upload-pages-artifact`.
+   - **GitHub Pages from a branch:** if Jekyll builds the site, add `include: [".well-known"]` to `_config.yml`. If it does not, add an empty `.nojekyll` file. Do not add that file to a Jekyll site: it turns Jekyll off.
+1. Serve the index as `application/json` and the skill as `text/markdown` or `text/plain`. Most hosts do this from the file name.
 
 ```json
 {
@@ -33,11 +36,12 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -s https://example.com/.well-known/agent-skills/index.json | jq -r '.skills[] | .url, .digest'
-curl -s https://example.com/.well-known/agent-skills/<name>/SKILL.md | shasum -a 256
+curl -sL https://example.com/.well-known/agent-skills/index.json | jq -r '.skills[] | .url, .digest'
+curl -sL https://example.com/.well-known/agent-skills/<name>/SKILL.md | shasum -a 256
+curl -sIL https://example.com/.well-known/agent-skills/<name>/SKILL.md | grep -i '^content-type'
 ```
 
-The two digests are equal. Then give the address of the skill to an agent and ask for the task: it must finish it.
+The two digests are equal, and the skill is served as text. Then give the address of the skill to an agent and ask for the task: it must finish it.
 
 ## What we did here
 

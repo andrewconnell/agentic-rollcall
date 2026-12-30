@@ -38,7 +38,6 @@ async function main(): Promise<void> {
   writeFileSync(join(dist, "robots.txt"), renderRobots(data));
   writeFileSync(join(dist, "sitemap.xml"), renderSitemap(data));
 
-
   const skill = join(dist, skillPath(data.skill.name));
   mkdirSync(dirname(skill), { recursive: true });
   writeFileSync(skill, renderSkill(data));
@@ -47,7 +46,7 @@ async function main(): Promise<void> {
   writeFileSync(join(dist, AI_CATALOG_PATH), renderAiCatalog(data));
 
   const stray = strayDotPaths(dist);
-  if (stray.length > 0) throw new Error(`the site would publish ${stray.join(", ")}; only .well-known may start with a dot`);
+  if (stray.length > 0) throw new Error(`the site would publish ${stray.join(", ")}; only .well-known may start with a dot. Delete it from public/ (git may ignore it, as it does .DS_Store)`);
   for (const file of ["favicon.svg", data.meta.socialImage.src]) {
     if (!existsSync(join(dist, file))) throw new Error(`dist/${file} is missing; it belongs in public/`);
   }

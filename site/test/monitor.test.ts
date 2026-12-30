@@ -53,6 +53,7 @@ const healthy = () =>
     [`${SITE}sitemap.xml`]: [res(200)],
     [`${SITE}.well-known/ai-catalog.json`]: [res(200)],
     [`${SITE}.well-known/agent-skills/index.json`]: [res(200)],
+    [`${SITE}.well-known/agent-skills/add-agentic-rollcall/SKILL.md`]: [res(200)],
     ["http://agentic-rollcall.andrewconnell.com/"]: [res(301, SITE)],
   });
 
@@ -155,6 +156,7 @@ describe("runChecks", () => {
       `GET ${SITE}sitemap.xml`,
       `GET ${SITE}.well-known/ai-catalog.json`,
       `GET ${SITE}.well-known/agent-skills/index.json`,
+      `GET ${SITE}.well-known/agent-skills/add-agentic-rollcall/SKILL.md`,
       "http://agentic-rollcall.andrewconnell.com/ redirects to https",
       "TLS certificate for agentic-rollcall.andrewconnell.com",
     ]);

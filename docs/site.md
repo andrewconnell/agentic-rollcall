@@ -166,7 +166,7 @@ node dist/cli.js scan https://agentic-rollcall.andrewconnell.com/
 
 GitHub Pages issues and renews the custom domain's TLS certificate itself, and a renewal can fail silently, for example if the CNAME is ever proxied through Cloudflare. `site-monitor.yml` runs `site/tools/monitor.mts` once a day. It checks that:
 
-- `/`, `llms.txt`, `index.md`, `robots.txt`, `sitemap.xml`, `.well-known/ai-catalog.json` and `.well-known/agent-skills/index.json` each answer 200 directly, not through a redirect
+- `/`, `llms.txt`, `index.md`, `robots.txt`, `sitemap.xml`, `.well-known/ai-catalog.json`, `.well-known/agent-skills/index.json` and the skill it lists each answer 200 directly, not through a redirect
 - `http://` answers with a redirect to the same host on `https://`
 - the certificate is trusted and expires more than 14 days out
 

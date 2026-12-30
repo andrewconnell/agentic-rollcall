@@ -19,7 +19,7 @@ needs: files
 1. Add `<link rel="ai-catalog" href="/.well-known/ai-catalog.json">` to the `<head>` of the home page. Where you control the headers, send the same link in a `Link` header.
 1. Check that the host publishes folders that start with a dot. Some leave them out and say nothing:
    - **GitHub Pages from a workflow:** set `include-hidden-files: true` on `actions/upload-pages-artifact`.
-   - **GitHub Pages from a branch:** add an empty `.nojekyll` file.
+   - **GitHub Pages from a branch:** if Jekyll builds the site, add `include: [".well-known"]` to `_config.yml`. If it does not, add an empty `.nojekyll` file. Do not add that file to a Jekyll site: it turns Jekyll off.
 
 ```json
 {
@@ -41,8 +41,8 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -s https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url' | xargs -n 1 curl -s -o /dev/null -w '%{http_code} %{url}\n'
-curl -s https://example.com/ | grep -o '<link rel="ai-catalog"[^>]*>'
+curl -sL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url // empty' | xargs -n 1 curl -s -o /dev/null -w '%{http_code} %{url}\n'
+curl -sL https://example.com/ | grep -o '<link rel="ai-catalog"[^>]*>'
 ```
 
 The first command prints 200 for every resource. The second prints the link.
