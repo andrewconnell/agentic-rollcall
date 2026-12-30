@@ -6,6 +6,7 @@ import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import content from "virtual:site-content";
 import { App } from "./App";
+import { findPage } from "./content/pages";
 import { startAnalytics } from "./lib/analytics";
 import "./index.css";
 
@@ -14,7 +15,7 @@ if (!root) throw new Error("Missing #root element");
 
 const app = (
   <StrictMode>
-    <App content={content} />
+    <App content={content} page={findPage(content, window.location.pathname)} />
   </StrictMode>
 );
 

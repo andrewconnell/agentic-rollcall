@@ -1,5 +1,5 @@
 // The small, strict Markdown shapes the section files under
-// content/sections/ use. This is not a general Markdown parser: each
+// content/sections/ and content/pages/ use. This is not a general Markdown parser: each
 // section file is YAML front matter plus one of two body shapes, and
 // anything else is a content error with the file and line in it.
 //
@@ -7,7 +7,9 @@
 //           paragraph (How it works, Features)
 //   steps:  `1. ` list items, each one paragraph plus an optional
 //           fenced code block indented under it (Quick start)
+//   page:   `## ` headings, paragraphs and `- ` lists (content/pages/)
 import { parse as parseYaml } from "yaml";
+import type { PageBlock } from "./types.ts";
 
 export class ContentError extends Error {
   constructor(message: string) {
@@ -158,4 +160,59 @@ export function parseSteps(body: string, file: string, firstLine = 1): Step[] {
     const language = open[1];
     return { text, code: language ? { value, language } : { value } };
   });
+}
+
+/** What a page cannot render, in a line's inline text: the InlineText subset has only `code`, **bold** and [label](url). */
+function unsupportedInline(text: string): boolean {
+  const TOKEN = /`[^`]+`|\*\*([^*]+)\*\*|\[[^\]]+\]\([^)\s]+\)/g;
+  if ([...text.matchAll(TOKEN)].some((m) => m[1] !== undefined && /`|\]\(/.test(m[1]))) return true;
+  const rest = text.replace(TOKEN, "x");
+  return /<[a-z!/]/i.test(rest) || /\[[^\]]+\]\s?[[(]/.test(rest) || /(?:^|[\s(])([*_])(?=\S)[^*_]*[^\s*_]\1(?![\w*])/.test(rest);
+}
+
+/** A page of prose: `## ` headings, paragraphs and `- ` lists. Lines of one paragraph or item are joined. */
+export function parsePage(body: string, file: string, firstLine = 1): PageBlock[] {
+  const blocks: PageBlock[] = [];
+  const texts: { where: string; text: string }[] = []; // each paragraph and item, with its first line
+  let open = false; // whether the next line can continue the last block
+  body.split("\n").forEach((line, i) => {
+    const where = `${file}:${firstLine + i}`;
+    const last = blocks.at(-1);
+    if (!line.trim()) {
+      open = false;
+      return;
+    }
+    if (/^#/.test(line)) {
+      const heading = /^## +(.+?) *$/.exec(line);
+      if (!heading) throw new ContentError(`${where}: only ## headings are allowed here`);
+      if (/`|\]\(|\*\*/.test(line)) throw new ContentError(`${where}: a heading is plain text`);
+      blocks.push({ kind: "heading", text: heading[1] as string });
+      open = false;
+      return;
+    }
+    if (/^\s*```/.test(line)) throw new ContentError(`${where}: a page takes no code block`);
+    if (/^\s*(?:\d+[.)]|[*+]) /.test(line)) throw new ContentError(`${where}: write every list item with "- "`);
+    if (/^\s+- /.test(line)) throw new ContentError(`${where}: a list cannot be nested`);
+    if (/^\s*(?:[<>|]|(?:---+|\*\*\*+|___+)\s*$)/.test(line)) throw new ContentError(`${where}: comments, HTML, quotes, tables and rules are not supported`);
+    const continues = open && !line.startsWith("- ");
+    if (continues) (texts.at(-1) as { text: string }).text += ` ${line.trim()}`;
+    else texts.push({ where, text: line.trim() });
+    if (line.startsWith("- ")) {
+      const item = line.slice(2).trim();
+      if (open && last?.kind === "list") last.items.push(item);
+      else blocks.push({ kind: "list", items: [item] });
+    } else if (open && last?.kind === "list") {
+      last.items.push(`${last.items.pop()} ${line.trim()}`);
+    } else if (open && last?.kind === "paragraph") {
+      last.text += ` ${line.trim()}`;
+    } else {
+      blocks.push({ kind: "paragraph", text: line.trim() });
+    }
+    open = true;
+  });
+  for (const { where, text } of texts) {
+    if (unsupportedInline(text)) throw new ContentError(`${where}: only \`code\`, **bold** and [label](url) work here; other inline Markdown is not supported`);
+  }
+  if (!blocks.some((block) => block.kind !== "heading")) throw new ContentError(`${file}: has no text`);
+  return blocks;
 }

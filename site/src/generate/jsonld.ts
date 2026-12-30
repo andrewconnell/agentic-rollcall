@@ -1,13 +1,14 @@
 // The page's JSON-LD: one @graph with the WebSite, the WebPage, the
-// SoftwareApplication it is about, and the Person who wrote it. The
+// SoftwareApplication it is about, and the Person who wrote it. A text
+// page has the WebSite, a node of its own type and the Person. The
 // Person's @id is the one andrewconnell.com uses, so crawlers join the
 // two sites' graphs on it.
-import type { SiteData } from "../content/types.ts";
+import type { SiteData, TextPage } from "../content/types.ts";
 import { absolute, plainText } from "./urls.ts";
 
 export type JsonLdNode = Record<string, unknown>;
 
-export function buildJsonLd({ content, meta }: SiteData): { "@context": string; "@graph": JsonLdNode[] } {
+export function buildJsonLd({ content, meta }: SiteData, page?: TextPage): { "@context": string; "@graph": JsonLdNode[] } {
   const { product } = content;
   const ids = {
     website: `${meta.url}#website`,
@@ -28,6 +29,20 @@ export function buildJsonLd({ content, meta }: SiteData): { "@context": string; 
     inLanguage: meta.language,
     publisher: { "@id": ids.person },
   };
+  if (page) {
+    const url = absolute(meta.url, `${page.slug}/`);
+    const node: JsonLdNode = {
+      "@type": page.type,
+      "@id": `${url}#webpage`,
+      url,
+      name: page.title,
+      description: page.description,
+      inLanguage: meta.language,
+      isPartOf: { "@id": ids.website },
+      author: { "@id": ids.person },
+    };
+    return { "@context": "https://schema.org", "@graph": [website, node, person] };
+  }
   const image: JsonLdNode = {
     "@type": "ImageObject",
     "@id": ids.image,
@@ -73,7 +88,7 @@ export function buildJsonLd({ content, meta }: SiteData): { "@context": string; 
 }
 
 /** The JSON-LD as a <script> body. `<` is escaped so no value can close the tag. */
-export function jsonLdScript(data: SiteData): string {
-  const json = JSON.stringify(buildJsonLd(data), null, 2).replace(/</g, "\\u003c");
+export function jsonLdScript(data: SiteData, page?: TextPage): string {
+  const json = JSON.stringify(buildJsonLd(data, page), null, 2).replace(/</g, "\\u003c");
   return `<script type="application/ld+json">\n${json}\n</script>`;
 }

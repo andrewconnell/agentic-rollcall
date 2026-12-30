@@ -4,6 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { analyticsEnv, loadSite } from "./src/content/load.ts";
+import { findPage } from "./src/content/pages.ts";
 import { agentLinks, renderHead } from "./src/generate/head.ts";
 import { MARKERS } from "./src/generate/page.ts";
 import { contentType } from "./tools/serve.mts";
@@ -30,7 +31,6 @@ function siteContent(): Plugin {
     resolveId: (id) => (id === VIRTUAL_ID ? RESOLVED_ID : undefined),
     load(id) {
       if (id !== RESOLVED_ID) return undefined;
-      this.addWatchFile(join(root, "content"));
       const { content } = load();
       return `export default ${JSON.stringify(content)};`;
     },
@@ -56,7 +56,8 @@ function siteContent(): Plugin {
       handler(html, ctx) {
         if (!ctx.server) return html;
         const data = load();
-        return html.replace(MARKERS.head, renderHead(data)).replace(MARKERS.body, agentLinks(data));
+        const page = findPage(data.content, new URL(ctx.originalUrl ?? "/", "http://x").pathname);
+        return html.replace(MARKERS.head, () => renderHead(data, page)).replace(MARKERS.body, () => agentLinks(data, page));
       },
     },
     generateBundle(options) {

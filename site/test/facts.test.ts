@@ -120,11 +120,14 @@ describe("the site agrees with the repository", () => {
     for (const anchor of anchors) expect(headings, anchor).toContain(anchor);
   });
 
-  it("links the same things in the footer as the other project sites", () => {
+  it("links the repo, the runbook and the text pages in the footer", () => {
     expect(content.footer.links).toEqual([
       `${action.name} on [GitHub](${repoUrl})`,
       `[Setup guide](${repoUrl}#quick-start)`,
       "[Agent runbook: llms.txt](llms.txt)",
+      "[About](about/)",
+      "[Contact](contact/)",
+      "[Privacy](privacy/)",
       `[Security policy](${repoUrl}/blob/main/SECURITY.md)`,
       `[License](${repoUrl}/blob/main/LICENSE)`,
     ]);

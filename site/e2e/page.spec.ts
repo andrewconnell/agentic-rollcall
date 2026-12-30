@@ -239,3 +239,41 @@ test.describe("accessibility", () => {
     });
   }
 });
+
+for (const slug of ["about", "contact", "privacy"]) {
+  test.describe(`/${slug}/`, () => {
+    test("hydrates without console errors, and fits the screen", async ({ page }) => {
+      const errors: string[] = [];
+      page.on("console", (m) => {
+        if (m.type() === "error" || m.type() === "warning") errors.push(m.text());
+      });
+      page.on("pageerror", (e) => errors.push(e.message));
+      await openPage(page, "dark", `/${slug}/`);
+      const heading = await page.getByRole("heading", { level: 1 }).textContent();
+      // the theme button works only once React has attached
+      await page.getByRole("button", { name: "Switch to light theme" }).click();
+      await expect(page.locator("html")).not.toHaveClass(/dark/);
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText(heading ?? "");
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
+      expect(errors).toEqual([]);
+    });
+
+    test("is reached from the home page, and links back to a section of it", async ({ page, isMobile }) => {
+      await openPage(page, "light");
+      await page.locator(`footer a[href="/${slug}/"]`).click();
+      await expect(page).toHaveURL(new RegExp(`/${slug}/$`));
+      if (isMobile) return; // the section links are hidden on narrow screens
+      await page.getByRole("navigation", { name: "Sections" }).getByRole("link", { name: "Quick start" }).click();
+      await expect(page).toHaveURL(/\/#quick-start$/);
+      await expect(page.locator("#quick-start")).toBeInViewport();
+    });
+
+    for (const scheme of ["light", "dark"] as const) {
+      test(`has no axe violations, ${scheme}`, async ({ page }) => {
+        await openPage(page, scheme, `/${slug}/`);
+        const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "best-practice"]).analyze();
+        expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+      });
+    }
+  });
+}

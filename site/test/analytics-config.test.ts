@@ -49,7 +49,7 @@ describe("the analytics a build turns on", () => {
       appInsights: { connectionString: ALL.AZURE_APPINSIGHTS_CONNECTION_STRING, cloudRole: "agentic-rollcall-site" },
       privacyNote:
         "Analytics on this site are only for seeing how it's used and what's broken: visits, clicks, errors and session recordings. No ads, and your data is never sold. You can change your choice at any time.\n" +
-        "[Privacy](https://www.andrewconnell.com/pages/privacy-policy/) [Cookie Preferences](https://www.andrewconnell.com/#cookie-preferences)",
+        "[Privacy policy](https://www.andrewconnell.com/pages/privacy-policy/) [Cookie Preferences](https://www.andrewconnell.com/#cookie-preferences)",
     });
   });
 
@@ -122,7 +122,7 @@ function siteWith(analytics: Omit<Analytics, "privacyNote">): SiteData {
   return { ...real, content: { ...real.content, analytics: { ...analytics, privacyNote: "n" } } };
 }
 
-const AHREFS = `<script src="https://analytics.ahrefs.com/analytics.js" data-key="ahrefs-test-key" async></script>`;
+const AHREFS = `<script src="https://analytics.ahrefs.com/analytics.js" data-key="ahrefs-test-key" data-no-link-click async></script>`;
 const CLOUDFLARE = `<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{&quot;token&quot;:&quot;0123456789abcdef0123456789abcdef&quot;}'></script>`;
 const CONSENT = `<script async src="https://www.andrewconnell.com/shared/v1/consent.js"`;
 
@@ -164,7 +164,7 @@ describe("the privacy note in index.md", () => {
   it("is absent with analytics off, and one last line with them on", () => {
     expect(renderMarkdown(realSite())).not.toContain("Cookie Preferences");
     expect(renderMarkdown(site(ALL)).trimEnd().split("\n").at(-1)).toMatch(
-      /^Analytics on this site .* at any time\. \[Privacy\]\(https:\/\/www\.andrewconnell\.com\/pages\/privacy-policy\/\) \[Cookie Preferences\]\(https:\/\/www\.andrewconnell\.com\/#cookie-preferences\)$/,
+      /^Analytics on this site .* at any time\. \[Privacy policy\]\(https:\/\/www\.andrewconnell\.com\/pages\/privacy-policy\/\) \[Cookie Preferences\]\(https:\/\/www\.andrewconnell\.com\/#cookie-preferences\)$/,
     );
   });
 });

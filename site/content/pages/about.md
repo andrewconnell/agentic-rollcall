@@ -1,0 +1,23 @@
+---
+title: About Rollcall
+description: What Rollcall for Agent Readiness is, who maintains it, and how it relates to the scanners it runs.
+type: AboutPage
+---
+
+Rollcall for Agent Readiness is a GitHub Action and a command-line tool. It runs three agent-readiness scanners against a website and writes one report, in which checks that mean the same thing share a row. The code and the npm package are called Agentic Rollcall.
+
+## Who is behind it
+
+[Andrew Connell](https://www.andrewconnell.com/) builds and maintains it as an open source project under the [MIT license]({{repo}}/blob/main/LICENSE). Development happens in the open [on GitHub]({{repo}}), where every change, release and decision record can be read.
+
+## How it relates to the scanners
+
+The three scanners are `isitagentready.com`, `isagentready.com` and `afdocs`. Other people make them. Rollcall is independent of all three: it is not affiliated with them, and none of them endorses it.
+
+- Every verdict in a report comes from a scanner. Rollcall adds no checks of its own and gives no score of its own.
+- When the scanners disagree, the report shows what each one says.
+- The rules that group the checks are written for this project and kept in a [public catalog]({{repo}}/blob/main/docs/catalog.md).
+
+## This site
+
+This site is scanned with Rollcall every week and after each change. A rule that does not fit this site is accepted with a written reason, and the rest stay in the report until they are fixed.

@@ -1,4 +1,4 @@
-import type { SiteContent } from "./content/types";
+import type { SiteContent, TextPage as TextPageContent } from "./content/types";
 import { Features, FEATURES_ID } from "./components/Features";
 import { Footer } from "./components/Footer";
 import { Header, type NavItem } from "./components/Header";
@@ -6,31 +6,39 @@ import { Hero } from "./components/Hero";
 import { HowItWorks, HOW_IT_WORKS_ID } from "./components/HowItWorks";
 import { QuickStart, QUICK_START_ID } from "./components/QuickStart";
 import { ReportTour } from "./components/ReportTour";
+import { TextPage } from "./components/TextPage";
 import { UsedOn } from "./components/UsedOn";
 
-/** Header links: the sections that have content, in page order, then the sponsor page. */
-export function buildNav(content: SiteContent): NavItem[] {
+/** Header links: the sections that have content, in page order, then the sponsor page. `home` is "/" on a page other than the home page. */
+export function buildNav(content: SiteContent, home = ""): NavItem[] {
   const nav: NavItem[] = [];
   const { howItWorks, features, quickStart } = content;
-  if (howItWorks) nav.push({ label: howItWorks.navLabel ?? howItWorks.title, href: `#${HOW_IT_WORKS_ID}` });
-  if (features) nav.push({ label: features.navLabel ?? features.title, href: `#${FEATURES_ID}` });
-  if (quickStart) nav.push({ label: quickStart.navLabel ?? quickStart.title, href: `#${QUICK_START_ID}` });
+  if (howItWorks) nav.push({ label: howItWorks.navLabel ?? howItWorks.title, href: `${home}#${HOW_IT_WORKS_ID}` });
+  if (features) nav.push({ label: features.navLabel ?? features.title, href: `${home}#${FEATURES_ID}` });
+  if (quickStart) nav.push({ label: quickStart.navLabel ?? quickStart.title, href: `${home}#${QUICK_START_ID}` });
   if (content.product.sponsorUrl) nav.push({ label: "Support", href: content.product.sponsorUrl, external: true });
   return nav;
 }
 
-export function App({ content }: { content: SiteContent }) {
+/** The home page, or the text page it is given. */
+export function App({ content, page }: { content: SiteContent; page?: TextPageContent | undefined }) {
   const { product, hero, agent, reportTour, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
   return (
     <div id="top">
-      <Header product={product} nav={buildNav(content)} />
+      <Header product={product} nav={buildNav(content, page ? "/" : "")} home={page ? "/" : "#top"} />
       <main id="main">
-        <Hero product={product} hero={hero} agent={agent} />
-        {reportTour && <ReportTour section={reportTour} />}
-        {howItWorks && <HowItWorks section={howItWorks} />}
-        {features && <Features section={features} />}
-        {quickStart && <QuickStart section={quickStart} agent={agent} />}
-        {usedOn && usedOn.sites.length > 0 && <UsedOn section={usedOn} />}
+        {page ? (
+          <TextPage page={page} />
+        ) : (
+          <>
+            <Hero product={product} hero={hero} agent={agent} />
+            {reportTour && <ReportTour section={reportTour} />}
+            {howItWorks && <HowItWorks section={howItWorks} />}
+            {features && <Features section={features} />}
+            {quickStart && <QuickStart section={quickStart} agent={agent} />}
+            {usedOn && usedOn.sites.length > 0 && <UsedOn section={usedOn} />}
+          </>
+        )}
       </main>
       <Footer product={product} footer={footer} privacyNote={analytics?.privacyNote} />
     </div>

@@ -132,6 +132,9 @@ footer:
     - "Rollcall for Agent Readiness on [GitHub]({{repo}})"
     - "[Setup guide]({{repo}}#quick-start)"
     - "[Agent runbook: llms.txt](llms.txt)"
+    - "[About](about/)"
+    - "[Contact](contact/)"
+    - "[Privacy](privacy/)"
     - "[Security policy]({{repo}}/blob/main/SECURITY.md)"
     - "[License]({{repo}}/blob/main/LICENSE)"
 
@@ -150,5 +153,5 @@ analytics:
     broken: visits, clicks, errors and session recordings. No ads, and
     your data is never sold. You can change your choice at any time.
 
-    [Privacy](https://www.andrewconnell.com/pages/privacy-policy/)
+    [Privacy policy](https://www.andrewconnell.com/pages/privacy-policy/)
     [Cookie Preferences](https://www.andrewconnell.com/#cookie-preferences)

@@ -4,8 +4,8 @@
 // without either.
 
 export const DEFAULT_URL = "https://agentic-rollcall.andrewconnell.com/";
-/** Paths under the site URL that must answer 200: the page and the agent files. */
-export const PATHS = ["", "llms.txt", "index.md", "robots.txt", "sitemap.xml", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json", ".well-known/agent-skills/add-agentic-rollcall/SKILL.md"] as const;
+/** Paths under the site URL that must answer 200: the pages and the agent files. */
+export const PATHS = ["", "llms.txt", "index.md", "robots.txt", "sitemap.xml", "about/", "contact/", "privacy/", ".well-known/ai-catalog.json", ".well-known/agent-skills/index.json", ".well-known/agent-skills/add-agentic-rollcall/SKILL.md"] as const;
 /** Fail when the certificate expires in this many days or fewer. */
 export const MIN_CERT_DAYS = 14;
 export const ISSUE_TITLE = "Project site check failed";
