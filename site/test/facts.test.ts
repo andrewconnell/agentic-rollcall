@@ -13,7 +13,7 @@ const readme = repo("README.md");
 const pkg = JSON.parse(repo("package.json")) as { name: string; version: string; license: string; engines: { node: string } };
 const action = parseYaml(repo("action.yml")) as { name: string; inputs: Record<string, unknown> };
 // analytics on, so the privacy note is checked too
-const { content, llms, meta } = loadSite({ root: SITE_ROOT, analytics: { on: true, ahrefsKey: "test-ahrefs-key" } });
+const { content, llms, meta } = loadSite({ root: SITE_ROOT, analytics: { on: true, ids: { AHREFS_ANALYTICS_ID: "test-ahrefs-key" } } });
 const all = JSON.stringify(content) + JSON.stringify(meta) + llms;
 const repoUrl = content.product.repoUrl;
 
@@ -82,7 +82,7 @@ describe("the site agrees with the repository", () => {
 
   it("names everything the analytics collect in the privacy note", () => {
     const note = content.analytics?.privacyNote ?? "";
-    for (const item of ["the page", "referrer", "country", "browser", "device type", "copy buttons", "theme button", "links to GitHub", "llms.txt"]) expect(note).toContain(item);
+    for (const item of ["visits", "clicks", "errors", "session recordings"]) expect(note).toContain(item);
   });
 
   it("names the Marketplace listing of the action's name, as the README does", () => {
@@ -108,7 +108,6 @@ describe("the site agrees with the repository", () => {
   it("links only files that exist in the repository", () => {
     const base = `${repoUrl}/blob/main/`;
     const files = [...all.matchAll(new RegExp(`${base.replace(/[./]/g, "\\$&")}([\\w./-]+?)(?=[)#"\\s])`, "g"))].map((m) => m[1] as string);
-    expect(files).toContain("docs/site.md");
     expect(files.length).toBeGreaterThan(3);
     for (const file of new Set(files)) expect(() => repo(file), file).not.toThrow();
   });

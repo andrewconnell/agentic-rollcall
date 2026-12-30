@@ -38,8 +38,8 @@ test('test-site.yml runs when the site or a file it quotes changes', () => {
   assert.deepEqual(on.push.paths, on.pull_request.paths);
 });
 
-test('the analytics key is not in the site content', () => {
-  assert.doesNotMatch(read('site/content/site.yml'), /ahrefsKey|data-key/);
+test('no analytics id is in the site content', () => {
+  assert.doesNotMatch(read('site/content/site.yml'), /ahrefsKey|data-key|InstrumentationKey|\bG-[A-Z0-9]{6,}/);
 });
 
 type Step = { id?: string; run?: string; uses?: string; if?: string; env?: Record<string, string>; with?: Record<string, unknown> };
@@ -53,7 +53,15 @@ test('only the build in this repo, not in a fork, carries analytics', () => {
     build.env!.SITE_ANALYTICS,
     "${{ github.repository == 'andrewconnell/agentic-rollcall' && 'on' || 'off' }}",
   );
-  assert.equal(build.env!.AHREFS_ANALYTICS_ID, '${{ vars.AHREFS_ANALYTICS_ID }}');
+  for (const name of [
+    'AHREFS_ANALYTICS_ID',
+    'AZURE_APPINSIGHTS_CONNECTION_STRING',
+    'CLOUDFLARE_WEB_ANALYTICS_TOKEN',
+    'GOOGLE_ANALYTICS_ID',
+    'MICROSOFT_CLARITY_ID',
+  ]) {
+    assert.equal(build.env![name], `\${{ vars.${name} }}`);
+  }
 });
 
 // the upload drops every dot folder without it, and says nothing

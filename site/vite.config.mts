@@ -18,8 +18,8 @@ const RESOLVED_ID = `\0${VIRTUAL_ID}`;
  * content/ by the typed loader, so the browser never parses YAML. Also
  * serves content/images/ at /images/ in dev and copies it into the build.
  * SITE_VERSION overrides the version (the visual tests pin it, so a
- * release does not change every screenshot). SITE_ANALYTICS=on with an
- * AHREFS_ANALYTICS_ID turns analytics on (docs/site.md).
+ * release does not change every screenshot). SITE_ANALYTICS=on with
+ * at least one analytics id turns analytics on (docs/site.md).
  * SITE_DIST builds the client somewhere other than dist/, for the
  * analytics test build.
  */

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { strayDotPaths } from "../tools/dot-paths.mts";
 import { contentType, resolvePath } from "../tools/serve.mts";
-import { analyticsTestEnv, ANALYTICS_TEST_DIST, dockerRunArgs, parseArgs, playwrightImage, playwrightTestArgs, prefixer } from "../tools/test-visual/lib.mts";
+import { analyticsTestEnv, ANALYTICS_TEST_DIST, ANALYTICS_TEST_IDS, dockerRunArgs, parseArgs, playwrightImage, playwrightTestArgs, prefixer } from "../tools/test-visual/lib.mts";
 import { analyticsEnv } from "../src/content/load.ts";
 import { render } from "../src/entry-server";
 import { realSite } from "./helpers";
@@ -113,10 +113,10 @@ describe("entry-server", () => {
 });
 
 describe("analyticsTestEnv", () => {
-  it("turns analytics on, into its own folder", () => {
+  it("turns analytics on with placeholder ids, into its own folder", () => {
     const env = analyticsTestEnv();
     expect(env.SITE_DIST).toBe(ANALYTICS_TEST_DIST);
     expect(env.SITE_VERSION).toBe("v0.0.0");
-    expect(analyticsEnv(env)).toEqual({ on: true, ahrefsKey: "test-ahrefs-key" });
+    expect(analyticsEnv(env)).toEqual({ on: true, ids: ANALYTICS_TEST_IDS });
   });
 });

@@ -17,6 +17,7 @@ Architecture decisions for Agentic Rollcall. Use the [template](0000-adr-templat
 | [0007](0007-a-rule-is-accepted-whole.md) | A rule is accepted whole | Accepted |
 | [0008](0008-every-rule-belongs-to-one-job.md) | Every rule belongs to one job | Accepted |
 | [0009](0009-releases-publish-to-npm-by-trusted-publishing.md) | Releases publish to npm by trusted publishing | Accepted |
+| [0010](0010-the-site-uses-the-shared-consent-script.md) | The product site uses andrewconnell.com's shared consent script | Accepted |
 
 ---
 
