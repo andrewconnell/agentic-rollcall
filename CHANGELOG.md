@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/andrewconnell/agentic-rollcall/compare/v0.4.0...v0.4.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* say when a scanner result is not new (PR [#42](https://github.com/andrewconnell/agentic-rollcall/issues/42)) ([3a1cb32](https://github.com/andrewconnell/agentic-rollcall/commit/3a1cb32143875d6eeb3fcf048b4069082dbe5271)), refs [#38](https://github.com/andrewconnell/agentic-rollcall/issues/38)
+
 ## [0.4.0](https://github.com/andrewconnell/agentic-rollcall/compare/v0.3.0...v0.4.0) (2026-12-29)
 
 

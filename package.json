@@ -1,6 +1,6 @@
 {
   "name": "@andrewconnell/agentic-rollcall",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Rollcall for Agent Readiness: one report from three agent-readiness scanners.",
   "license": "MIT",
   "author": "Andrew Connell",
