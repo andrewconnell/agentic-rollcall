@@ -36,8 +36,8 @@ export function sitemapLocations(text: string): { xml: string; locs: string[] } 
   return { xml, locs };
 }
 
-// the URL of a location, when it is one the scanner may name in a report
-function webUrl(text: string): URL | null {
+/** The URL of a location, when it is one the scanner may name in a report. */
+export function webUrl(text: string): URL | null {
   const url = URL.parse(text);
   if (url === null || !['http:', 'https:'].includes(url.protocol)) return null;
   return url.username === '' && url.password === '' ? url : null;

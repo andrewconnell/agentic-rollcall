@@ -53,6 +53,31 @@ describe('sitemap', () => {
     })).resolves.toMatchObject({ status: 'pass' });
   });
 
+  it.each<[string, typeof HUGE | Error]>([['is rejected', new Error('reset')], ['is over 5 MB', HUGE]])(
+    'passes on a good sitemap after one that %s', async (_, bad) => {
+      await expect(judge('sitemap', {
+        '/robots.txt': named('/bad.xml', '/s.xml'), '/bad.xml': bad, '/s.xml': { body: urlset },
+      })).resolves.toMatchObject({ status: 'pass' });
+    });
+
+  it('gives the first problem when no candidate passes', async () => {
+    await expect(judge('sitemap', {
+      '/robots.txt': named('/a.xml', '/b.xml.gz', '/c.xml'), '/a.xml': new Error('reset'),
+    })).rejects.toThrow('reset');
+  });
+
+  it('does not ask for a sitemap named with a user name or password', async () => {
+    const { ctx, asked } = context({
+      '/robots.txt': named('https://user@a.test/u.xml', 'https://:secret@a.test/p.xml'),
+    });
+    const check = CHECKS.get('sitemap')!;
+    if (check.judges !== 'site') throw new Error('not a site check');
+    await expect(check.run(ctx)).resolves.toEqual({
+      status: 'fail', message: 'no sitemap: https://a.test/sitemap.xml answered 404',
+    });
+    expect(asked).toEqual(['https://a.test/robots.txt', 'https://a.test/sitemap.xml']);
+  });
+
   it('cannot judge a sitemap over 5 MB or a failed request', async () => {
     await expect(judge('sitemap', { '/sitemap.xml': HUGE })).rejects.toThrow('sitemap.xml is larger than 5 MB');
     await expect(judge('sitemap', { '/sitemap.xml': new Error('reset') })).rejects.toThrow('reset');
