@@ -72,6 +72,9 @@ function parseCommand(argv: string[], log: (line: string) => void): Command {
     outputDir: values['output-dir'],
     afdocsConfig: values['afdocs-config'],
     acceptFile: values['accept-file'],
+    // no flags for the own scanner's inputs yet
+    config: '',
+    profile: '',
   }, log);
   return { kind: 'scan', options, quiet: values.quiet };
 }

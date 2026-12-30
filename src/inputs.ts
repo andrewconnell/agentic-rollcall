@@ -6,6 +6,9 @@ import { isObject } from './adapters/shared.ts';
 import { loadCatalog } from './catalog.ts';
 import { sameUrl } from './consolidate.ts';
 import { parseYaml, readText } from './files.ts';
+import {
+  parseOwnConfig, pickProfiles, unknownProfile, type OwnOptions, type RawOwnConfig,
+} from './own/config.ts';
 import { DEFAULT_SCANNERS, SCANNER_IDS, type Deps, type ScanInput, type ScannerId } from './types.ts';
 
 export interface RawInputs {
@@ -15,6 +18,8 @@ export interface RawInputs {
   outputDir: string;
   afdocsConfig: string;
   acceptFile: string;
+  config: string;                 // the own scanner's file
+  profile: string;
 }
 
 export interface Options {
@@ -24,9 +29,12 @@ export interface Options {
   outputDir: string;
   afdocsConfig: ScanInput['afdocsConfig'];
   acceptList: AcceptEntry[] | null;   // null when no file was given
+  own: OwnOptions | null;             // null unless the own scanner runs
 }
 
+// not for the own scanner alone, which the page selection bounds
 const MAX_URLS = 10;
+const DEFAULT_MAX_PAGES = 200;
 const LOCAL_NAME = /^localhost$|\.(localhost|local|internal)$/;
 
 const LOCAL = new BlockList();
@@ -66,7 +74,8 @@ function parseScanners(value: string): ScannerId[] {
   return SCANNER_IDS.filter((id) => names.includes(id));
 }
 
-function parseUrls(value: string, hosted: boolean): string[] {
+// `ownRun` holds every URL to one origin: `site`, or the first URL's.
+function parseUrls(value: string, hosted: boolean, ownRun: boolean, site: string | null): string[] {
   const urls: string[] = [];
   let host = '';
   // With an '@' anywhere, any piece may be part of a password: one that
@@ -88,6 +97,8 @@ function parseUrls(value: string, hosted: boolean): string[] {
         + 'cannot reach; run it with scanners: afdocs',
       );
     }
+    if (site !== null && `${url.origin}/` !== site) throw new Error(`urls: ${name} is not on ${site}`);
+    if (ownRun) site ??= `${url.origin}/`;
     host ||= url.host;
     if (url.host !== host) {
       const first = secretive ? 'the host of the first' : host;
@@ -95,8 +106,6 @@ function parseUrls(value: string, hosted: boolean): string[] {
     }
     if (!urls.some((seen) => sameUrl(seen, url.href))) urls.push(url.href);
   }
-  if (urls.length === 0) throw new Error('urls: give at least one URL');
-  if (urls.length > MAX_URLS) throw new Error(`urls: at most ${MAX_URLS}, not ${urls.length}`);
   return urls;
 }
 
@@ -141,6 +150,35 @@ function readAcceptFile(path: string): AcceptEntry[] {
   return parseAcceptFile(path, readText('accept-file', path), loadCatalog());
 }
 
+function readOwnConfig(path: string): RawOwnConfig {
+  return parseOwnConfig(path, readText('config', path), loadCatalog());
+}
+
+function parseProfileInput(value: string): OwnOptions['profiles'] | null {
+  if (value.trim() === '') return null;
+  const names = list(value, /,/);
+  if (names.length === 0) throw new Error('profile: name at least one');
+  return pickProfiles(names, (name) => new Error(`profile: ${unknownProfile(` '${name}'`)}`));
+}
+
+// The URLs take the place of the file's pages, so that one file serves a
+// whole site and the pages that a change touched.
+function ownOptions(
+  urls: string[], file: RawOwnConfig | null, profiles: OwnOptions['profiles'] | null,
+): OwnOptions {
+  const site = file?.site ?? `${new URL(urls[0]!).origin}/`;
+  const { hostname } = new URL(site);
+  return {
+    site,
+    profiles: profiles ?? file?.profiles ?? 'all',
+    dns: file?.dns ?? [hostname],
+    pages: urls.length > 0 ? { list: urls, sitemap: null } : file?.pages ?? { list: [], sitemap: null },
+    exclude: file?.exclude ?? [],
+    maxPages: file?.maxPages ?? DEFAULT_MAX_PAGES,
+    local: isLocalHost(hostname),
+  };
+}
+
 // An empty value means the default, the same one action.yml declares.
 // Throws on anything wrong, so that a caller's mistake stops the run
 // before any URL is sent; only a scanner's own failure is reported.
@@ -150,15 +188,27 @@ export function parseInputs(raw: RawInputs, log: Deps['log']): Options {
   if (failOn !== 'none' && failOn !== 'fail') {
     throw new Error(`fail-on must be none or fail, not '${failOn}'`);
   }
-  const urls = parseUrls(raw.urls, scanners.some((id) => id !== 'afdocs'));
+  const ownRun = scanners.includes('rollcall');
+  const ownPath = raw.config.trim();
+  if (ownPath !== '' && !ownRun) throw new Error('config: needs scanners to include rollcall');
+  const ownFile = ownPath === '' ? null : readOwnConfig(ownPath);
+  const profiles = ownRun ? parseProfileInput(raw.profile) : null;
+  const hosted = scanners.some((id) => id !== 'afdocs' && id !== 'rollcall');
+  const urls = parseUrls(raw.urls, hosted, ownRun, ownFile?.site ?? null);
+  // alone, the own scanner can take its site and its pages from the file
+  const alone = ownRun && scanners.length === 1;
+  if (urls.length === 0 && !(alone && ownFile?.site)) throw new Error('urls: give at least one URL');
+  if (!alone && urls.length > MAX_URLS) throw new Error(`urls: at most ${MAX_URLS}, not ${urls.length}`);
+  const own = ownRun ? ownOptions(urls, ownFile, profiles) : null;
   const configPath = raw.afdocsConfig.trim();
   const acceptPath = raw.acceptFile.trim();
   return {
-    urls,
+    urls: urls.length > 0 ? urls : [own!.site],
     scanners,
     failOn,
     outputDir: raw.outputDir.trim() || 'agentic-rollcall',
     afdocsConfig: configPath === '' ? null : readAfdocsConfig(configPath, log),
     acceptList: acceptPath === '' ? null : readAcceptFile(acceptPath),
+    own,
   };
 }

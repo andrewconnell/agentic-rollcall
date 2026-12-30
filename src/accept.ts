@@ -22,7 +22,7 @@ export type ProblemMessages = Map<string, Partial<Record<ScannerId, string[]>>>;
 
 const ENTRY_KEYS = ['rule', 'reason', 'pin'];
 
-function isText(value: unknown): value is string {
+export function isText(value: unknown): value is string {
   return typeof value === 'string' && value.trim() !== '';
 }
 
@@ -33,11 +33,11 @@ function collapsed(message: string): string {
 
 // A key or id to put after what was wrong. Anything longer or odder than
 // an id may be the contents of the wrong file, and is left out.
-function quoted(value: string): string {
+export function quoted(value: string): string {
   return /^[A-Za-z0-9_.-]{1,64}$/.test(value) ? ` '${value}'` : '';
 }
 
-function checkKeys(map: Record<string, unknown>, known: string[], where: string): void {
+export function checkKeys(map: Record<string, unknown>, known: string[], where: string): void {
   const unknown = Object.keys(map).find((key) => !known.includes(key));
   if (unknown !== undefined) throw new Error(`${where}: unknown key${quoted(unknown)}`);
 }

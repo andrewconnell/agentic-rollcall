@@ -86,6 +86,9 @@ export async function main({ env, runEnv, stdout, stderr, delimiter }: MainIo): 
       outputDir: input(env, 'output-dir'),
       afdocsConfig: input(env, 'afdocs-config'),
       acceptFile: input(env, 'accept-file'),
+      // action.yml does not declare the own scanner's inputs yet
+      config: '',
+      profile: '',
     }, log);
     const result = await run(options, { ...runEnv(log), runUrl: runUrlOf(env) });
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, result.summary);

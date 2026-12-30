@@ -6,7 +6,7 @@ import { afterAll, afterEach, describe, expect, it, vi } from 'vitest';
 import { loadCatalog } from '../src/catalog.ts';
 import { parseInputs } from '../src/inputs.ts';
 
-const RAW = { urls: 'https://a.test/', scanners: '', failOn: '', outputDir: '', afdocsConfig: '', acceptFile: '' };
+const RAW = { urls: 'https://a.test/', scanners: '', failOn: '', outputDir: '', afdocsConfig: '', acceptFile: '', config: '', profile: '' };
 const parse = (over: Partial<typeof RAW>, log: (line: string) => void = () => {}) =>
   parseInputs({ ...RAW, ...over }, log);
 const urls = (count: number) => Array.from({ length: count }, (_, i) => `https://a.test/${i}`).join('\n');
@@ -27,6 +27,7 @@ describe('parseInputs', () => {
       outputDir: 'agentic-rollcall',
       afdocsConfig: null,
       acceptList: null,
+      own: null,
     });
   });
 
@@ -282,5 +283,140 @@ describe('parseInputs: accept-file', () => {
   it('checks the rule ids against the bundled catalog', () => {
     expect(() => read('accept: [{ rule: no-such-rule, reason: x }]'))
       .toThrow("unknown rule 'no-such-rule'");
+  });
+});
+
+describe('parseInputs: the own scanner', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'inputs-own-'));
+  const path = join(dir, 'rollcall.yml');
+  const file = (content: string): string => {
+    writeFileSync(path, content);
+    return ` ${path} `;
+  };
+  const own = (over: Partial<typeof RAW> = {}) => parse({ scanners: 'rollcall', ...over });
+  const FULL = [
+    'site: https://a.test', 'profiles: [docs]', 'dns: [docs.a.test]',
+    'pages: { list: [/x], sitemap: { url: /sitemap.xml } }', 'max-pages: 7',
+  ].join('\n');
+  afterAll(() => rmSync(dir, { recursive: true }));
+
+  it('takes the site and the defaults from the URLs when there is no file', () => {
+    const options = own({ urls: 'https://a.test/b,https://a.test/c' });
+
+    expect(options.urls).toEqual(['https://a.test/b', 'https://a.test/c']);
+    expect(options.own).toEqual({
+      site: 'https://a.test/',
+      profiles: 'all',
+      dns: ['a.test'],
+      pages: { list: ['https://a.test/b', 'https://a.test/c'], sitemap: null },
+      exclude: [],
+      maxPages: 200,
+      local: false,
+    });
+  });
+
+  it.each(['rollcall', 'afdocs, rollcall'])('accepts a local URL with scanners: %s', (scanners) => {
+    const options = parse({ scanners, urls: 'http://localhost:1313/a' });
+
+    expect(options.own).toMatchObject({ site: 'http://localhost:1313/', dns: ['localhost'], local: true });
+  });
+
+  it('refuses a local URL when a hosted scanner is named too', () => {
+    expect(() => parse({ scanners: 'rollcall,isagentready', urls: 'http://localhost/' })).toThrow(
+      "urls: 'http://localhost/' is a private or local address, which the hosted scanners "
+      + 'cannot reach; run it with scanners: afdocs',
+    );
+  });
+
+  it('refuses a config file without the own scanner', () => {
+    expect(() => parse({ config: file(FULL) })).toThrow('config: needs scanners to include rollcall');
+  });
+
+  it('takes the site and the pages from the file when no URL is given', () => {
+    const options = own({ urls: '', config: file(FULL) });
+
+    expect(options.urls).toEqual(['https://a.test/']);
+    expect(options.own).toEqual({
+      site: 'https://a.test/',
+      profiles: ['docs'],
+      dns: ['docs.a.test'],
+      pages: {
+        list: ['https://a.test/x'],
+        sitemap: { url: 'https://a.test/sitemap.xml', include: [], exclude: [], sample: null },
+      },
+      exclude: [],
+      maxPages: 7,
+      local: false,
+    });
+  });
+
+  it('has no page of its own to add when the file names the site alone', () => {
+    expect(own({ urls: '', config: file('site: https://a.test') }).own!.pages)
+      .toEqual({ list: [], sitemap: null });
+  });
+
+  it("puts the URLs in place of the file's pages", () => {
+    const options = own({ urls: 'https://a.test/changed', config: file(FULL) });
+
+    expect(options.urls).toEqual(['https://a.test/changed']);
+    expect(options.own!.pages).toEqual({ list: ['https://a.test/changed'], sitemap: null });
+  });
+
+  it('takes more than 10 URLs, unless another scanner runs', () => {
+    expect(own({ urls: urls(25) }).urls).toHaveLength(25);
+    expect(() => parse({ scanners: 'rollcall,afdocs', urls: urls(11) })).toThrow('urls: at most 10, not 11');
+  });
+
+  it('wants a URL when another scanner runs, whatever the file says', () => {
+    expect(() => parse({ scanners: 'rollcall,afdocs', urls: '', config: file(FULL) }))
+      .toThrow('urls: give at least one URL');
+  });
+
+  it.each(['https://b.test/', 'http://a.test/'])("refuses %s, which is not on the file's site", (entry) => {
+    expect(() => own({ urls: entry, config: file(FULL) }))
+      .toThrow(`urls: '${entry}' is not on https://a.test/`);
+  });
+
+  it('refuses a second origin when the first URL gives the site', () => {
+    expect(() => own({ urls: 'https://a.test/,http://a.test/b' }))
+      .toThrow("urls: 'http://a.test/b' is not on https://a.test/");
+  });
+
+  it('names a URL off the site by its position when the value holds an @', () => {
+    expect(() => own({ urls: 'https://b.test/@me', config: file(FULL) }))
+      .toThrow('urls: entry 1 is not on https://a.test/');
+  });
+
+  it.each(['', 'site: https://a.test'])('wants a URL or a site (%j)', (content) => {
+    const config = content === '' ? '' : file('dns: [a.test]');
+
+    expect(() => own({ urls: '', config })).toThrow('urls: give at least one URL');
+  });
+
+  it("puts the profile input over the file's profiles", () => {
+    expect(own({ config: file(FULL), profile: ' ecommerce, content ' }).own!.profiles)
+      .toEqual(['content', 'ecommerce']);
+  });
+
+  it.each(['all', 'docs,all'])('reads profile: %s as all', (profile) => {
+    expect(own({ config: file(FULL), profile }).own!.profiles).toBe('all');
+  });
+
+  it('runs all profiles when neither names one', () => {
+    expect(own({ config: file('site: https://a.test') }).own!.profiles).toBe('all');
+  });
+
+  it.each([
+    ['shop', "profile: unknown profile 'shop', use content, docs, ecommerce, app, all"],
+    ['all,shop', "profile: unknown profile 'shop', use content, docs, ecommerce, app, all"],
+    [' , ', 'profile: name at least one'],
+  ])('throws on profile: %j', (profile, message) => {
+    expect(() => own({ profile })).toThrow(new Error(message));
+  });
+
+  it('throws when the file is missing', () => {
+    const given = join(dir, 'missing.yml');
+
+    expect(() => own({ config: given })).toThrow(`config: cannot read ${given}: no such file`);
   });
 });

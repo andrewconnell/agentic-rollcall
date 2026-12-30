@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
 import { parseAcceptFile } from '../src/accept.ts';
 import { loadCatalog } from '../src/catalog.ts';
+import { parseOwnConfig } from '../src/own/config.ts';
 
 // The files in examples/ are what people copy, and the README is what
 // they read first. An example that passes an input the Action does not
@@ -51,8 +52,9 @@ function table(heading: string): string[][] {
   return lines.slice(2).map((line) => line.split('|').slice(1, -1).map((cell) => cell.trim().replaceAll('`', '')));
 }
 
-test('there are the three examples', () => {
-  assert.deepEqual(readdirSync(join(REPO_ROOT, 'examples')).sort(), ['accept.yml', 'afdocs-config.yml', 'weekly-scan.yml']);
+test('there are the four examples', () => {
+  assert.deepEqual(readdirSync(join(REPO_ROOT, 'examples')).sort(),
+    ['accept.yml', 'afdocs-config.yml', 'rollcall.yml', 'weekly-scan.yml']);
 });
 
 test('npm run lint:workflows lints the example workflow', () => {
@@ -153,4 +155,13 @@ test('the accept file in the README parses too, and is the one in examples/', ()
     parseAcceptFile('README.md', blocks[0]!, loadCatalog()),
     parseAcceptFile('examples/accept.yml', read('examples/accept.yml'), loadCatalog()),
   );
+});
+
+// an unknown key, profile or rule id throws; the counts catch a key that was dropped
+test('rollcall.yml parses against the bundled catalog, with every key', () => {
+  const config = parseOwnConfig('examples/rollcall.yml', read('examples/rollcall.yml'), loadCatalog());
+  assert.deepEqual(Object.entries(config).filter(([, value]) => value === null), []);
+  assert.ok(config.pages!.list.length > 0);
+  assert.ok(config.pages!.sitemap!.include.length > 0);
+  assert.ok(config.exclude.length > 0);
 });

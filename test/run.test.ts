@@ -22,6 +22,7 @@ const OPTIONS: Options = {
   outputDir: 'out',
   afdocsConfig: null,
   acceptList: null,
+  own: null,
 };
 
 describe('run', () => {

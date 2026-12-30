@@ -1282,9 +1282,9 @@ ${indent}`) + "'";
         return quotedString(value, ctx);
       }
       const indent = ctx.indent || (ctx.forceBlockIndent || containsDocumentMarker(value) ? "  " : "");
-      const literal = blockQuote2 === "literal" ? true : blockQuote2 === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? false : type === Scalar.Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
+      const literal2 = blockQuote2 === "literal" ? true : blockQuote2 === "folded" || type === Scalar.Scalar.BLOCK_FOLDED ? false : type === Scalar.Scalar.BLOCK_LITERAL ? true : !lineLengthOverLimit(value, lineWidth, indent.length);
       if (!value)
-        return literal ? "|\n" : ">\n";
+        return literal2 ? "|\n" : ">\n";
       let chomp;
       let endStart;
       for (endStart = value.length; endStart > 0; --endStart) {
@@ -1333,7 +1333,7 @@ ${indent}`) + "'";
         if (onComment)
           onComment();
       }
-      if (!literal) {
+      if (!literal2) {
         const foldedValue = value.replace(/\n+/g, "\n$&").replace(/(?:^|\n)([\t ].*)(?:([\n\t ]*)\n(?![\n\t ]))?/g, "$1$2").replace(/\n+/g, `$&${indent}`);
         let literalFallback = false;
         const foldOptions = getFoldOptions(ctx, true);
@@ -32625,9 +32625,9 @@ var require_parse4 = __commonJS({
           safeChars.push(...chars);
           continue;
         }
-        const literal = normalizeSimpleBranch(branch);
-        if (literal && literal.length === 1) {
-          safeChars.push(literal);
+        const literal2 = normalizeSimpleBranch(branch);
+        if (literal2 && literal2.length === 1) {
+          safeChars.push(literal2);
           continue;
         }
         combinable = false;
@@ -32779,15 +32779,15 @@ var require_parse4 = __commonJS({
         extglobs.push(token);
       };
       const extglobClose = (token) => {
-        const literal = input2.slice(token.startIndex, state.index + 1);
+        const literal2 = input2.slice(token.startIndex, state.index + 1);
         const body = input2.slice(token.startIndex + 2, state.index);
         const analysis = analyzeRepeatedExtglob(body, opts);
         if ((token.type === "plus" || token.type === "star") && analysis.risky) {
           const safeOutput = analysis.safeOutput ? (token.output ? "" : ONE_CHAR) + (opts.capture ? `(${analysis.safeOutput})` : analysis.safeOutput) : void 0;
           const open = tokens[token.tokensIndex];
           open.type = "text";
-          open.value = literal;
-          open.output = safeOutput || utils.escapeRegex(literal);
+          open.value = literal2;
+          open.output = safeOutput || utils.escapeRegex(literal2);
           for (let i = token.tokensIndex + 1; i < tokens.length; i++) {
             tokens[i].value = "";
             tokens[i].output = "";
@@ -35802,8 +35802,143 @@ function applyAcceptList(report, entries, messages) {
   };
 }
 
+// src/own/patterns.ts
+var literal = (text6) => text6.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function wildcard(pattern) {
+  const source = pattern.split(/(\*\*|\*)/).map((piece) => {
+    if (piece === "**") return ".*";
+    return piece === "*" ? "[^/]*" : literal(piece);
+  });
+  return new RegExp(`^${source.join("")}$`);
+}
+function compilePattern(pattern) {
+  const isRegExp = pattern.length > 2 && pattern.startsWith("/") && pattern.endsWith("/");
+  const expression = isRegExp ? new RegExp(pattern.slice(1, -1)) : wildcard(pattern);
+  return (path) => expression.test(path);
+}
+
+// src/own/config.ts
+var PROFILE_NAMES = [...PROFILE_IDS, "all"];
+function pickProfiles(names, refuse) {
+  const unknown = names.find((name) => !PROFILE_NAMES.includes(name));
+  if (unknown !== void 0) throw refuse(unknown);
+  return names.includes("all") ? "all" : PROFILE_IDS.filter((id) => names.includes(id));
+}
+var unknownProfile = (shown) => `unknown profile${shown}, use ${PROFILE_NAMES.join(", ")}`;
+function isTextList2(value) {
+  return Array.isArray(value) && value.every(isText2);
+}
+function mapping(value, known, where) {
+  if (!isObject(value)) throw new Error(`${where} must be a mapping`);
+  checkKeys(value, known, where);
+  return value;
+}
+function positiveInteger(value, where) {
+  if (value === void 0) return null;
+  if (!Number.isInteger(value) || value < 1) throw new Error(`${where} must be a positive integer`);
+  return value;
+}
+function parseSite(value, file) {
+  if (value === void 0) return null;
+  const url = isText2(value) ? URL.parse(value) : null;
+  if (url !== null && (url.username !== "" || url.password !== "")) {
+    throw new Error(`${file}: 'site' carries credentials, which a scan would publish; remove them`);
+  }
+  if (url === null || !["http:", "https:"].includes(url.protocol) || url.href !== `${url.origin}/`) {
+    throw new Error(`${file}: 'site' must be an http or https origin, such as https://example.com`);
+  }
+  return url.href;
+}
+function onSite(entry, site, where) {
+  const url = URL.parse(entry, site);
+  if (url !== null && (url.username !== "" || url.password !== "")) {
+    throw new Error(`${where} carries credentials, which a scan would publish; remove them`);
+  }
+  if (url === null || `${url.origin}/` !== site) throw new Error(`${where} is not on the origin of 'site'`);
+  return url.href;
+}
+function parsePatterns(value, key, file) {
+  const name = `'pages.sitemap.${key}'`;
+  if (value === void 0) return [];
+  if (!isTextList2(value)) throw new Error(`${file}: ${name} must be a list of patterns`);
+  for (const [index2, pattern] of value.entries()) {
+    try {
+      compilePattern(pattern);
+    } catch {
+      throw new Error(`${file}: entry ${index2 + 1} of ${name} is not a valid regular expression`);
+    }
+  }
+  return value;
+}
+function parseSitemap(value, site, file) {
+  if (value === void 0) return null;
+  const sitemap = mapping(value, ["url", "include", "exclude", "sample"], `${file}: 'pages.sitemap'`);
+  if (!isText2(sitemap.url)) throw new Error(`${file}: 'pages.sitemap.url' must be a URL or a path`);
+  return {
+    url: onSite(sitemap.url, site, `${file}: 'pages.sitemap.url'`),
+    include: parsePatterns(sitemap.include, "include", file),
+    exclude: parsePatterns(sitemap.exclude, "exclude", file),
+    sample: positiveInteger(sitemap.sample, `${file}: 'pages.sitemap.sample'`)
+  };
+}
+function parsePages(value, site, file) {
+  if (value === void 0) return null;
+  const pages2 = mapping(value, ["list", "sitemap"], `${file}: 'pages'`);
+  if (site === null) throw new Error(`${file}: 'pages' needs 'site'`);
+  const list4 = pages2.list === void 0 ? [] : pages2.list;
+  if (!isTextList2(list4)) throw new Error(`${file}: 'pages.list' must be a list of URLs or paths`);
+  return {
+    list: list4.map((entry, index2) => onSite(entry, site, `${file}: entry ${index2 + 1} of 'pages.list'`)),
+    sitemap: parseSitemap(pages2.sitemap, site, file)
+  };
+}
+function parseProfiles(value, file) {
+  if (value === void 0) return null;
+  if (!isTextList2(value) || value.length === 0) throw new Error(`${file}: 'profiles' must be a list of profiles`);
+  const picked = pickProfiles(value, (name) => new Error(`${file}: ${unknownProfile(quoted(name))}`));
+  return picked === "all" ? null : picked;
+}
+function parseDns(value, file) {
+  if (value === void 0) return null;
+  if (!isTextList2(value) || value.length === 0) throw new Error(`${file}: 'dns' must be a list of host names`);
+  return value;
+}
+function parseExclusions(value, catalog2, file) {
+  if (value === void 0) return [];
+  if (!Array.isArray(value)) throw new Error(`${file}: 'exclude' must be a list of rules with reasons`);
+  const seen = /* @__PURE__ */ new Set();
+  return value.map((entry, index2) => {
+    const at = `${file}: 'exclude' entry ${index2 + 1}`;
+    if (!isObject(entry)) throw new Error(`${at} is not a mapping`);
+    checkKeys(entry, ["rule", "reason"], at);
+    const { rule, reason } = entry;
+    if (!isText2(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
+    if (!catalog2.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule${quoted(rule)}`);
+    if (seen.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
+    seen.add(rule);
+    if (!isText2(reason)) throw new Error(`${at} (${rule}): 'reason' must be text that is not empty`);
+    return { rule, reason };
+  });
+}
+function parseOwnConfig(path, content3, catalog2) {
+  const file = `config: ${path}`;
+  const data = parseYaml("config", path, content3);
+  if (!isObject(data)) throw new Error(`${file} is not a mapping`);
+  checkKeys(data, ["site", "profiles", "dns", "pages", "exclude", "max-pages"], file);
+  const site = parseSite(data.site, file);
+  return {
+    site,
+    profiles: parseProfiles(data.profiles, file),
+    dns: parseDns(data.dns, file),
+    pages: parsePages(data.pages, site, file),
+    exclude: parseExclusions(data.exclude, catalog2, file),
+    maxPages: positiveInteger(data["max-pages"], `${file}: 'max-pages'`)
+  };
+}
+
 // src/inputs.ts
 var MAX_URLS = 10;
+var DEFAULT_MAX_PAGES = 200;
 var LOCAL_NAME = /^localhost$|\.(localhost|local|internal)$/;
 var LOCAL = new BlockList();
 for (const [network, prefix] of [
@@ -35840,7 +35975,7 @@ function parseScanners(value) {
   }
   return SCANNER_IDS.filter((id) => names.includes(id));
 }
-function parseUrls(value, hosted) {
+function parseUrls(value, hosted, ownRun, site) {
   const urls = [];
   let host = "";
   const secretive = value.includes("@");
@@ -35858,6 +35993,8 @@ function parseUrls(value, hosted) {
         `urls: ${name} is a private or local address, which the hosted scanners cannot reach; run it with scanners: afdocs`
       );
     }
+    if (site !== null && `${url.origin}/` !== site) throw new Error(`urls: ${name} is not on ${site}`);
+    if (ownRun) site ??= `${url.origin}/`;
     host ||= url.host;
     if (url.host !== host) {
       const first = secretive ? "the host of the first" : host;
@@ -35865,11 +36002,9 @@ function parseUrls(value, hosted) {
     }
     if (!urls.some((seen) => sameUrl(seen, url.href))) urls.push(url.href);
   }
-  if (urls.length === 0) throw new Error("urls: give at least one URL");
-  if (urls.length > MAX_URLS) throw new Error(`urls: at most ${MAX_URLS}, not ${urls.length}`);
   return urls;
 }
-function isTextList2(value) {
+function isTextList3(value) {
   return Array.isArray(value) && value.every((item2) => typeof item2 === "string");
 }
 function isPage(value) {
@@ -35878,8 +36013,8 @@ function isPage(value) {
 }
 var CONFIG_KEYS = [
   ["url", (value) => typeof value === "string"],
-  ["checks", isTextList2],
-  ["skipChecks", isTextList2],
+  ["checks", isTextList3],
+  ["skipChecks", isTextList3],
   ["options", isObject],
   ["pages", (value) => Array.isArray(value) && value.every(isPage)]
 ];
@@ -35901,22 +36036,55 @@ function readAfdocsConfig(path, log) {
 function readAcceptFile(path) {
   return parseAcceptFile(path, readText("accept-file", path), loadCatalog());
 }
+function readOwnConfig(path) {
+  return parseOwnConfig(path, readText("config", path), loadCatalog());
+}
+function parseProfileInput(value) {
+  if (value.trim() === "") return null;
+  const names = list(value, /,/);
+  if (names.length === 0) throw new Error("profile: name at least one");
+  return pickProfiles(names, (name) => new Error(`profile: ${unknownProfile(` '${name}'`)}`));
+}
+function ownOptions(urls, file, profiles) {
+  const site = file?.site ?? `${new URL(urls[0]).origin}/`;
+  const { hostname } = new URL(site);
+  return {
+    site,
+    profiles: profiles ?? file?.profiles ?? "all",
+    dns: file?.dns ?? [hostname],
+    pages: urls.length > 0 ? { list: urls, sitemap: null } : file?.pages ?? { list: [], sitemap: null },
+    exclude: file?.exclude ?? [],
+    maxPages: file?.maxPages ?? DEFAULT_MAX_PAGES,
+    local: isLocalHost(hostname)
+  };
+}
 function parseInputs(raw, log) {
   const scanners = parseScanners(raw.scanners);
   const failOn = raw.failOn.trim() || "none";
   if (failOn !== "none" && failOn !== "fail") {
     throw new Error(`fail-on must be none or fail, not '${failOn}'`);
   }
-  const urls = parseUrls(raw.urls, scanners.some((id) => id !== "afdocs"));
+  const ownRun = scanners.includes("rollcall");
+  const ownPath = raw.config.trim();
+  if (ownPath !== "" && !ownRun) throw new Error("config: needs scanners to include rollcall");
+  const ownFile = ownPath === "" ? null : readOwnConfig(ownPath);
+  const profiles = ownRun ? parseProfileInput(raw.profile) : null;
+  const hosted = scanners.some((id) => id !== "afdocs" && id !== "rollcall");
+  const urls = parseUrls(raw.urls, hosted, ownRun, ownFile?.site ?? null);
+  const alone = ownRun && scanners.length === 1;
+  if (urls.length === 0 && !(alone && ownFile?.site)) throw new Error("urls: give at least one URL");
+  if (!alone && urls.length > MAX_URLS) throw new Error(`urls: at most ${MAX_URLS}, not ${urls.length}`);
+  const own3 = ownRun ? ownOptions(urls, ownFile, profiles) : null;
   const configPath = raw.afdocsConfig.trim();
   const acceptPath = raw.acceptFile.trim();
   return {
-    urls,
+    urls: urls.length > 0 ? urls : [own3.site],
     scanners,
     failOn,
     outputDir: raw.outputDir.trim() || "agentic-rollcall",
     afdocsConfig: configPath === "" ? null : readAfdocsConfig(configPath, log),
-    acceptList: acceptPath === "" ? null : readAcceptFile(acceptPath)
+    acceptList: acceptPath === "" ? null : readAcceptFile(acceptPath),
+    own: own3
   };
 }
 
@@ -56090,7 +56258,10 @@ async function main({ env, runEnv, stdout, stderr, delimiter }) {
       failOn: input(env, "fail-on"),
       outputDir: input(env, "output-dir"),
       afdocsConfig: input(env, "afdocs-config"),
-      acceptFile: input(env, "accept-file")
+      acceptFile: input(env, "accept-file"),
+      // action.yml does not declare the own scanner's inputs yet
+      config: "",
+      profile: ""
     }, log);
     const result = await run4(options, { ...runEnv(log), runUrl: runUrlOf(env) });
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, result.summary);
