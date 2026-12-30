@@ -1,5 +1,5 @@
 // A SiteContext over canned responses, and a way to run one check on it.
-import type { Finding, SiteContext } from '../../src/own/check.ts';
+import { parseHtml, type Finding, type SiteContext } from '../../src/own/check.ts';
 import { createFetcher } from '../../src/own/fetcher.ts';
 import { CHECKS } from '../../src/rules/index.ts';
 import type { Deps } from '../../src/types.ts';
@@ -36,4 +36,15 @@ export function judge(id: string, files: Record<string, Canned>, site = SITE): P
   const check = CHECKS.get(id);
   if (check?.judges !== 'site') throw new Error(`no site check ${id}`);
   return check.run({ ...context(files).ctx, site });
+}
+
+// runs a page check on `html`, served from SITE with `headers`
+export function judgePage(id: string, html: string, headers: Record<string, string> = {}): Promise<Finding> {
+  const check = CHECKS.get(id);
+  if (check?.judges !== 'page') throw new Error(`no page check ${id}`);
+  const response = {
+    url: SITE, finalUrl: SITE, status: 200, headers: new Headers(headers), body: html, truncated: false,
+    redirects: [],
+  };
+  return check.run({ url: SITE, response, html: parseHtml(html) }, context({}).ctx);
 }

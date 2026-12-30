@@ -1,0 +1,15 @@
+import { cut, elements, isAriaHidden, pageHtml, roleOf, tagOf, type Check } from '../own/check.ts';
+
+export const imageAltText: Check = {
+  rule: 'image-alt-text',
+  judges: 'page',
+  async run(page) {
+    const bare = elements(pageHtml(page)).filter((element) => tagOf(element) === 'img'
+      && !element.hasAttribute('alt') && !isAriaHidden(element)
+      && !['presentation', 'none'].includes(roleOf(element)));
+    if (bare.length === 0) return { status: 'pass', message: 'every image that needs alt has it' };
+    const src = bare[0]!.getAttribute('src');
+    const first = src === undefined ? 'no src' : `src="${cut(src)}"`;
+    return { status: 'fail', message: `${bare.length} <img> without alt, the first with ${first}` };
+  },
+};

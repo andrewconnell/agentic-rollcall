@@ -3,18 +3,28 @@ import type { Check } from '../own/check.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { botHttpAccess } from './bot-http-access.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
+import { documentTitle } from './document-title.ts';
 import { frameProtection } from './frame-protection.ts';
+import { headingOrder } from './heading-order.ts';
 import { hsts } from './hsts.ts';
 import { https } from './https.ts';
+import { imageAltText } from './image-alt-text.ts';
+import { indexingAllowed } from './indexing-allowed.ts';
+import { linkText } from './link-text.ts';
 import { llmsTxtStructure } from './llms-txt-structure.ts';
 import { llmsTxt } from './llms-txt.ts';
 import { missingPagesReturn404 } from './missing-pages-return-404.ts';
 import { nosniff } from './nosniff.ts';
+import { pageLanguage } from './page-language.ts';
 import { referrerPolicy } from './referrer-policy.ts';
 import { robotsTxt } from './robots-txt.ts';
+import { semanticLandmarks } from './semantic-landmarks.ts';
+import { serverRenderedContent } from './server-rendered-content.ts';
 import { sitemap } from './sitemap.ts';
 
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
   robotsTxt, sitemap, llmsTxt, llmsTxtStructure, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
+  indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
+  pageLanguage, imageAltText, linkText,
 ].map((check) => [check.rule, check]));

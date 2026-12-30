@@ -47,7 +47,7 @@ export async function homeHeaders(ctx: SiteContext): Promise<{ url: string; head
 
 /** A header as a message names it, a long value cut short. */
 export function headerAsFound(name: string, value: string): string {
-  return `${name}: ${value.length > 200 ? `${value.slice(0, 200)}...` : value}`;
+  return `${name}: ${cut(value)}`;
 }
 
 // elements whose text a reader of the page does not see
@@ -70,31 +70,83 @@ export function parseHtml(body: string): HTMLElement {
   });
 }
 
+/** A page check's tree. The engine gives page checks only pages that it parsed. */
+export function pageHtml({ url, html }: Page): HTMLElement {
+  if (html === null) throw new Error(`${url} is not HTML`);
+  return html;
+}
+
+/** An element's name in lower case; '' for the root of a tree. */
+export const tagOf = (element: HTMLElement): string => element.rawTagName?.toLowerCase() ?? '';
+
+export const isBlock = (element: HTMLElement): boolean => BLOCKS.has(tagOf(element));
+
+export const isAriaHidden = (element: HTMLElement): boolean =>
+  element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
+
+/** The role that `role` gives an element, which is the first one it lists. */
+export const roleOf = (element: HTMLElement): string =>
+  oneLine(element.getAttribute('role') ?? '').split(' ')[0]!.toLowerCase();
+
+export const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+/** A value as a message names it, a long one cut short. */
+export const cut = (value: string): string => (value.length > 200 ? `${value.slice(0, 200)}...` : value);
+
+// what a browser that runs scripts does not show as part of the page
+const UNJUDGED = new Set(['template', 'noscript']);
+
+/** The elements under `root` in document order, without those that `skips` names and all under them. */
+export function elements(root: HTMLElement, skips: (element: HTMLElement) => boolean = () => false): HTMLElement[] {
+  const found: HTMLElement[] = [];
+  const left: HTMLElement[] = [root];
+  for (let element = left.pop(); element !== undefined; element = left.pop()) {
+    if (element !== root) found.push(element);
+    for (let index = element.childNodes.length - 1; index >= 0; index -= 1) {
+      const child = element.childNodes[index]!;
+      if (child instanceof TextNode) continue;
+      const next = child as HTMLElement;   // comments are not parsed
+      if (!UNJUDGED.has(tagOf(next)) && !skips(next)) left.push(next);
+    }
+  }
+  return found;
+}
+
+export interface Reading {
+  skips?: (element: HTMLElement) => boolean;                 // left out, with all under it
+  ends?: (element: HTMLElement) => boolean;                  // the text stops before it; never asked of `root`
+  standsFor?: (element: HTMLElement) => string | undefined;  // text in place of its content
+}
+
 /** The text under `root` in document order, entities decoded, blocks set apart by a space. */
-export function visibleText(root: HTMLElement): string {
+export function visibleText(root: HTMLElement, reading: Reading = {}): string {
+  const { skips = () => false, ends = () => false, standsFor = () => undefined } = reading;
   let text = '';
   let apart = false;            // a block began or ended since the last text
   let spaced = true;            // `text` is empty or ends in white space
   // a list of its own: a hostile page can nest deeper than a call stack.
   // null marks the end of a block
-  const left: Array<Node | null> = [root];
+  const left: Array<Node | string | null> = [root];
   for (let node = left.pop(); node !== undefined; node = left.pop()) {
     if (node === null) {
       apart = true;
-    } else if (node instanceof TextNode) {
-      const next = node.text;
+    } else if (typeof node === 'string' || node instanceof TextNode) {
+      const next = typeof node === 'string' ? node : node.text;
       if (apart && !spaced && !/^\s/.test(next)) text += ' ';
       text += next;
       spaced = /\s$/.test(next);
       apart = false;
     } else {
-      const name = (node as HTMLElement).rawTagName?.toLowerCase();
-      if (UNSEEN.has(name)) continue;
-      if (BLOCKS.has(name)) {
+      const element = node as HTMLElement;
+      if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
+      if (element !== root && ends(element)) break;
+      if (isBlock(element)) {
         apart = true;
         left.push(null);
       }
-      for (let index = node.childNodes.length - 1; index >= 0; index -= 1) left.push(node.childNodes[index]!);
+      const instead = standsFor(element);
+      if (instead !== undefined) left.push(` ${instead} `);
+      else for (let index = node.childNodes.length - 1; index >= 0; index -= 1) left.push(node.childNodes[index]!);
     }
   }
   return text;
