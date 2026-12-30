@@ -968,6 +968,14 @@ describe('the own scanner', () => {
     expect(withOwn({ leftOut: 1 })).toContain('. 1 rule is outside these profiles and was not run.\n');
   });
 
+  it('says why no page was judged, with the reason escaped and cut', () => {
+    const unjudged = { url: 'https://a.test/[x]', reason: `<b>${'x'.repeat(MESSAGE_CAP)}` };
+    expect(withOwn({ unjudged })).toContain('\nNo page was judged. https://a.test/\\[x\\]: &lt;b&gt;xxx');
+    expect(withOwn({ unjudged })).not.toContain('x'.repeat(MESSAGE_CAP));
+    expect(withOwn({ unjudged: { url: 'https://a.test/', reason: 'reset' }, mixed: true }))
+      .toContain("\nNo page was judged by Rollcall's own scanner. https://a.test/: reset\n");
+  });
+
   it('says how many pages are past max-pages, also in the brief and in a shortened summary', () => {
     const cut = { ...ownReport, own: { ...ownReport.own!, pages: 4, dropped: 3 } };
     const line = '3 pages are past max-pages (4) and were not scanned.';

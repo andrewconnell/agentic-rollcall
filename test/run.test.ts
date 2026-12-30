@@ -283,6 +283,21 @@ describe('run: the own scanner', () => {
     for (const text of [brief, summary, scorecard, written.get(files.html)]) expect(text).toContain(words);
   });
 
+  it('says why no page was judged, in the log and in what a person reads', async () => {
+    const away = (async () => new Response(null, {
+      status: 301, headers: { location: 'https://www.a.test/' },
+    })) as typeof fetch;
+    const moved = (async (url: string, init: RequestInit) => (
+      url.startsWith(SITE) ? away(url, init) : new Response('', { headers: { 'content-type': 'text/html' } })
+    )) as typeof fetch;
+    const { report, lines, brief, summary, scorecard, written, files } = await scanning({}, {}, moved);
+
+    const words = `No page was judged. ${SITE}: redirects to https://www.a.test`;
+    expect(report.own!.unjudged).toEqual({ url: SITE, reason: 'redirects to https://www.a.test' });
+    expect(lines).toEqual([CHECKING, `rollcall: ${words}`]);
+    for (const text of [brief, summary, scorecard, written.get(files.html)]) expect(text).toContain(words);
+  });
+
   it('exits 1 on a failing rule with fail-on fail', async () => {
     const bare = (async () => new Response('not found', { status: 404 })) as typeof fetch;
 

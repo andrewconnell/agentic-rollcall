@@ -35628,7 +35628,7 @@ function tallyOf(rows, { countAccepted = false } = {}) {
   return countAccepted ? { ...tally, accepted: accepted2 } : tally;
 }
 function ownPart(own3, runs2) {
-  const { run: run6, profiles, leftOut, pages: pages2, dropped, excluded, notChecked, unusedExclusions } = own3;
+  const { run: run6, profiles, leftOut, pages: pages2, dropped, unjudged: unjudged2, excluded, notChecked, unusedExclusions } = own3;
   const mixed = runs2.some(({ scanner }) => scanner !== "rollcall");
   return {
     block: {
@@ -35637,6 +35637,7 @@ function ownPart(own3, runs2) {
       leftOut,
       pages: pages2,
       ...dropped !== void 0 && { dropped },
+      ...unjudged2 !== void 0 && { unjudged: unjudged2 },
       excluded,
       notChecked,
       unusedExclusions
@@ -55576,7 +55577,7 @@ async function judgePage(url, checks, context) {
   for (const check24 of checks) {
     findings.set(check24.rule, "page" in read ? await attempt(() => check24.run(read.page, context)) : read.finding);
   }
-  return { url, findings };
+  return { url, findings, unread: "page" in read ? null : read.finding.message };
 }
 async function judgePages(checks, context) {
   const judged = [];
@@ -55628,6 +55629,8 @@ async function run4(checks, catalog2, version2, input2, deps) {
     Promise.all(chosen.filter((check24) => check24.judges === "site").map((check24) => siteResult(check24, context))),
     pageChecks.length === 0 ? [] : judgePages(pageChecks, context)
   ]);
+  const [first] = judged;
+  const unjudged2 = first !== void 0 && judged.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
   const results = new Map(
     [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged))].map((each) => [each.checkId, each])
   );
@@ -55642,6 +55645,7 @@ async function run4(checks, catalog2, version2, input2, deps) {
     raw: {
       pages: pages2,
       dropped,
+      ...unjudged2 !== null && { unjudged: unjudged2 },
       selection: { ...selection, run: selection.run.map((rule) => rule.id) }
     }
   };
@@ -55896,11 +55900,16 @@ function droppedWords({ pages: pages2, dropped = 0 }) {
   const [are, were] = dropped === 1 ? ["is", "was"] : ["are", "were"];
   return `${count(dropped, "page")} ${are} past max-pages (${pages2}) and ${were} not scanned`;
 }
+function unjudgedWords({ unjudged: unjudged2 }, by = "") {
+  return unjudged2 === void 0 ? null : `No page was judged${by}. ${unjudged2.url}: ${unjudged2.reason}`;
+}
 function extentWords(own3) {
   const dropped = droppedWords(own3);
+  const unjudged2 = unjudgedWords(own3, own3.mixed ? BY_OWN : "");
   return [
     profileWords(own3),
-    ...dropped === null ? [] : [`${dropped}${own3.mixed ? BY_OWN : ""}.`]
+    ...dropped === null ? [] : [`${dropped}${own3.mixed ? BY_OWN : ""}.`],
+    ...unjudged2 === null ? [] : [unjudged2]
   ];
 }
 function excludedRules({ excluded }, rules) {
@@ -56295,7 +56304,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     ...report.own?.mixed ? [MIXED_NOTE, ""] : [],
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip} skipped${accepted2 > 0 ? ` \xB7 \u2611\uFE0F ${accepted2} accepted` : ""}`,
     "",
-    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [words2, ""]),
+    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [inline(shorten3(words2)), ""]),
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
@@ -57481,12 +57490,13 @@ async function scan(adapter, input2, env) {
 function ownRun(own3, runs2, catalog2) {
   const found = runs2.find(({ scanner }) => scanner === "rollcall");
   if (found?.available) {
-    const { pages: pages2, dropped, selection: selection2 } = found.raw;
+    const { pages: pages2, dropped, unjudged: unjudged2, selection: selection2 } = found.raw;
     return {
       ...selection2,
       profiles: own3.profiles,
       pages: pages2.length,
-      ...dropped > 0 && { dropped }
+      ...dropped > 0 && { dropped },
+      ...unjudged2 !== void 0 && { unjudged: unjudged2 }
     };
   }
   const selection = selectRules(catalog2, own3, (id) => CHECKS.has(id));
@@ -57544,8 +57554,11 @@ async function run5(options, env) {
     now: env.now,
     ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
-  const dropped = consolidated.own === void 0 ? null : droppedWords(consolidated.own);
-  if (dropped !== null) env.deps.log(`rollcall: ${dropped}`);
+  if (consolidated.own !== void 0) {
+    for (const words2 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
+      if (words2 !== null) env.deps.log(`rollcall: ${words2}`);
+    }
+  }
   const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs2));
   if (options.acceptList !== null) logAccepted(report, env.deps.log);
   const detail4 = Object.fromEntries(runs2.flatMap((found) => found.available ? [[

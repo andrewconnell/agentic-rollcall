@@ -56,12 +56,19 @@ export function droppedWords({ pages, dropped = 0 }: Pick<OwnReport, 'pages' | '
   return `${count(dropped, 'page')} ${are} past max-pages (${pages}) and ${were} not scanned`;
 }
 
+/** Why the pages of the run got no verdict, or null when one did. It quotes the site. Also for the run log. */
+export function unjudgedWords({ unjudged }: Pick<OwnReport, 'unjudged'>, by = ''): string | null {
+  return unjudged === undefined ? null : `No page was judged${by}. ${unjudged.url}: ${unjudged.reason}`;
+}
+
 // what a report says under its heading on how much the own scanner judged
 export function extentWords(own: OwnReport): string[] {
   const dropped = droppedWords(own);
+  const unjudged = unjudgedWords(own, own.mixed ? BY_OWN : '');
   return [
     profileWords(own),
     ...(dropped === null ? [] : [`${dropped}${own.mixed ? BY_OWN : ''}.`]),
+    ...(unjudged === null ? [] : [unjudged]),
   ];
 }
 

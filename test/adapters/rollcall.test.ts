@@ -289,6 +289,18 @@ describe('rollcallAdapter', () => {
     expect(alone.checks[0]).toMatchObject({ status: 'error', message });
   });
 
+  it('says why no page was judged, by the first one', async () => {
+    const away = { to: 'https://www.a.test/' };
+    const none = await scan({ [at('/a')]: away }, [at('/a'), at('/gone')]);
+    expect(none.raw).toMatchObject({ unjudged: { url: at('/a'), reason: 'redirects to https://www.a.test' } });
+    const some = await scan({ [at('/a')]: away, [at('/b')]: titledPage }, [at('/a'), at('/b')]);
+    expect(some.raw).not.toHaveProperty('unjudged');
+    // nor is it said of a page whose checks all broke, or where no check judges a page
+    const broke = await scan({ [SITE]: titledPage }, [], checks(async () => { throw new Error('broke'); }));
+    expect(broke.raw).not.toHaveProperty('unjudged');
+    expect((await scan({ [SITE]: away }, [], new Map())).raw).not.toHaveProperty('unjudged');
+  });
+
   it('records a check that throws, and runs the others', async () => {
     const run = await scan({ [SITE]: titledPage }, [], checks(
       async () => { throw new Error('broke'); },

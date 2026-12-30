@@ -248,6 +248,8 @@ These pages are not judged:
 
 Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
 
+When no page could be judged, the run log and the reports say so, with the reason for the first page.
+
 ### Requests
 
 | Limit | Value |

@@ -452,6 +452,12 @@ describe('renderHtml: the own scanner', () => {
     expect(html).not.toContain(NOTE);
   });
 
+  it('says why no page was judged', () => {
+    const unjudged = { url: 'https://a.test/', reason: 'redirects to <b>' };
+    expect(section(withOwn({ unjudged }), 'summary'))
+      .toContain('<p class="intro">No page was judged. https://a.test/: redirects to &lt;b&gt;</p>');
+  });
+
   it('says how many pages are past max-pages', () => {
     expect(section(withOwn({ pages: 4, dropped: 3 }), 'summary'))
       .toContain('<p class="intro">3 pages are past max-pages (4) and were not scanned.</p>');

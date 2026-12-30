@@ -468,7 +468,7 @@ export function renderBrief(report: Report, { catalog, fullReport }: BriefOption
     ...(report.own?.mixed ? [MIXED_NOTE, ''] : []),
     `🔴 ${fail} fail · 🟡 ${warn} warn · 🟢 ${pass} pass · ⚪ ${skip} skipped${accepted > 0 ? ` · ☑️ ${accepted} accepted` : ''}`,
     '',
-    ...(report.own === undefined ? [] : extentWords(report.own).flatMap((words) => [words, ''])),
+    ...(report.own === undefined ? [] : extentWords(report.own).flatMap((words) => [inline(shorten(words)), ''])),
     fullReport,
     '',
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),

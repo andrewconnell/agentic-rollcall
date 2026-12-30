@@ -18,6 +18,7 @@ const PAGES_AT_ONCE = 4;
 export interface RollcallRaw {
   pages: string[];                                         // the URLs chosen
   dropped: number;                                         // pages past max-pages, not scanned
+  unjudged?: { url: string; reason: string };              // the first page, only when none could be judged
   selection: Omit<Selection, 'run'> & { run: string[] };   // rule ids
 }
 
@@ -25,8 +26,8 @@ type PageCheck = Extract<Check, { judges: 'page' }>;
 type SiteCheck = Extract<Check, { judges: 'site' }>;
 // a page for the page checks to judge, or what each of them answers instead
 type Read = { page: Page } | { finding: Finding };
-// what the page checks found on a page, by rule; its tree is not kept
-interface Judged { url: string; findings: Map<string, Finding> }
+// what the page checks found on a page, by rule, or why there was no page to judge; its tree is not kept
+interface Judged { url: string; findings: Map<string, Finding>; unread: string | null }
 
 async function attempt(work: () => Promise<Finding>): Promise<Finding> {
   try {
@@ -66,7 +67,7 @@ async function judgePage(url: string, checks: PageCheck[], context: SiteContext)
   for (const check of checks) {
     findings.set(check.rule, 'page' in read ? await attempt(() => check.run(read.page, context)) : read.finding);
   }
-  return { url, findings };
+  return { url, findings, unread: 'page' in read ? null : read.finding.message };
 }
 
 // Judges a few pages at a time, and gives what was found in the order of the
@@ -124,6 +125,9 @@ async function run(
     Promise.all(chosen.filter((check) => check.judges === 'site').map((check) => siteResult(check, context))),
     pageChecks.length === 0 ? [] : judgePages(pageChecks, context),
   ]);
+  const [first] = judged;
+  const unjudged = first !== undefined && judged.every(({ unread }) => unread !== null)
+    ? { url: first.url, reason: first.unread! } : null;
   const results = new Map(
     [...siteResults, ...pageChecks.map((check) => pageResult(check, judged))].map((each) => [each.checkId, each]),
   );
@@ -136,7 +140,8 @@ async function run(
     checks: chosen.map((check) => results.get(check.rule)!),
     // rule ids only: the catalog says the rest, and report.json stays small
     raw: {
-      pages, dropped, selection: { ...selection, run: selection.run.map((rule) => rule.id) },
+      pages, dropped, ...(unjudged !== null && { unjudged }),
+      selection: { ...selection, run: selection.run.map((rule) => rule.id) },
     } satisfies RollcallRaw,
   };
 }
