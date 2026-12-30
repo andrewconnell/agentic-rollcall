@@ -1,6 +1,6 @@
 # An own scanner mode: Rollcall judges a site itself — design
 
-- **Issue:** TBD (an epic, with one sub-issue per step under [Steps](#steps))
+- **Issue:** [#44](https://github.com/andrewconnell/agentic-rollcall/issues/44), an epic with one sub-issue per step under [Steps](#steps)
 - **Date:** 2026-12-30
 
 ## Intent
