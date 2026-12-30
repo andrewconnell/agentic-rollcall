@@ -47,7 +47,7 @@ Positive Impacts:
 Trade-Offs:
 
 - Every title, description and fix entry is written by hand.
-- A fix entry can go stale. Its links to the standard are the authority.
+- A fix entry can go stale. The `references` of the rule in `catalog/rules.json` are the authority.
 - A check no rule maps is reported as unmapped until the catalog is edited.
 
 ## References

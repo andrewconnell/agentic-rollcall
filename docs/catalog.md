@@ -128,7 +128,7 @@ needs: headers
 | `applies` | Which sites the rule is for, so that the owner of another site can accept the failure instead. |
 | `needs` | What the fix takes: `content` (add or change pages), `files` (publish a static file), `headers` (control the responses), `server` (run something) or `decision` (the owner must choose first). |
 | `# heading` | The title of the rule. |
-| **Fix** | Steps for an agent that works on somebody else's site. It names no path of this repo. Where hosts differ, it says what to do on each kind. |
+| **Fix** | Steps for an agent that works on somebody else's site. It names no path of this repo. Where hosts differ, it says what to do on each kind. The standard is in the `references` of the rule, which are the authority when the two differ. |
 | **Check it worked** | A command or an action, and the result to expect. |
 | **What we did here** | The outcome on this project's own site, with a link to the issue or pull request. It says so when the steps are not tested. It is last, so that a tool can cut it off. |
 

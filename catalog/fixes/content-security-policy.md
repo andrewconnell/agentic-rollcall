@@ -10,10 +10,10 @@ needs: headers
 ## Fix
 
 1. List what the pages load: scripts, styles, fonts, images, frames and calls to other hosts, analytics included.
-1. Write a policy that allows only those. Start from `default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'` and add one directive per kind of resource.
+1. Write a policy that allows only those. Start from `default-src 'self'; object-src 'none'; base-uri 'self'` and add one directive per kind of resource.
 1. Allow inline scripts by hash or by a nonce that is new for each response. Do not add `'unsafe-inline'` to `script-src`: it removes most of the protection. A static site can use hashes that its build computes.
-1. Send it first as `Content-Security-Policy-Report-Only`, and use every page while the console is open.
-   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
+1. Send it first as `Content-Security-Policy-Report-Only`, and use every page while the console is open. The console does not show what `frame-ancestors` would block on other people's sites, so ask the owner who embeds the pages before you add it.
+   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. Such settings may not cover pages that a function or Worker generates; set the header in that code. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
    - **CDN:** add a rule that sets the header on every response.
    - **Server:** set it once, in the web server or in middleware, and not in each route.
 1. Rename the header to `Content-Security-Policy` when the console stays clean.

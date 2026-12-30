@@ -10,8 +10,8 @@ needs: headers
 ## Fix
 
 1. Ask the owner whether another site embeds these pages on purpose, such as a widget or a partner portal.
-1. Add `frame-ancestors` to the Content-Security-Policy: `'none'` when nobody may embed the pages, `'self'` for the site alone, or a list of the hosts that may.
-   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
+1. Add `frame-ancestors` to your Content-Security-Policy: `'none'` when nobody may embed the pages, `'self'` for the site alone, or a list of the hosts that may.
+   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. Such settings may not cover pages that a function or Worker generates; set the header in that code. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
    - **CDN:** add a rule that sets the header on every response.
    - **Server:** set it once, in the web server or in middleware, and not in each route.
 1. Send `X-Frame-Options: DENY` or `SAMEORIGIN` as well, if old browsers matter. It cannot hold a list of hosts, so leave it out when you allow some.

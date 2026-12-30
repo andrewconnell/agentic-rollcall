@@ -23,7 +23,7 @@ curl -s https://api.example.com/.well-known/oauth-protected-resource | jq .resou
 curl -si https://api.example.com/ | grep -i www-authenticate
 ```
 
-The first command prints the address that clients call. The second prints a header that points to the document.
+The first command prints the address that clients call. The second prints a header with the address of the document.
 
 ## What we did here
 

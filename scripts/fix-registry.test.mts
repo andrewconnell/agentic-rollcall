@@ -46,7 +46,7 @@ test('a heading inside a code block is not a section', () => {
 
 const bad: Array<[name: string, text: string, problem: RegExp]> = [
   ['no front matter', GOOD.slice(4), /front matter/],
-  ['front matter that is not YAML', edit('applies: Every', 'applies: [Every'), /front matter/],
+  ['front matter that is not YAML, and says why', edit('applies: Every', 'applies: Every: x'), /front matter.*mapping/s],
   ['front matter that is not a mapping', GOOD.replace(/^---\n[\s\S]*?\n---/, '---\n- a\n---'), /front matter/],
   ['an unknown rule', edit('rule: trust-pages', 'rule: no-such-rule'), /no-such-rule is not a rule/],
   ['a missing field', edit('applies: Every public site.\n', ''), /applies/],
@@ -54,6 +54,7 @@ const bad: Array<[name: string, text: string, problem: RegExp]> = [
   ['an unknown field', edit('needs: content', 'needs: content\njob: site-pages'), /unknown field job/],
   ['another value for needs', edit('needs: content', 'needs: magic'), /needs/],
   ['a heading that is not the title of the rule', edit('# The site says', '# Our site says'), /heading/],
+  ['a title that is not the first heading', `${GOOD.replace('# The site says who is behind it\n\n', '')}\n# The site says who is behind it\n`, /heading/],
   ['a missing section', edit('## Check it worked\n\nFetch them.\n\n', ''), /sections/],
   ['an extra section', `${GOOD}\n## Notes\n\nMore.\n`, /sections/],
   ['sections in another order', edit('## Fix', '## X').replace('## Check it worked', '## Fix').replace('## X', '## Check it worked'), /sections/],

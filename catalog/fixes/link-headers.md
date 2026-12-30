@@ -11,7 +11,7 @@ needs: headers
 
 1. List the files that exist. Each becomes one link with a registered relation: `alternate` with `type="text/markdown"` for the markdown version of the page, `api-catalog` for the API catalog, `service-doc` for documentation, `describedby` for `llms.txt`.
 1. Send them in the `Link` header of each HTML response, as in the example below.
-   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
+   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. Such settings may not cover pages that a function or Worker generates; set the header in that code. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
    - **CDN:** add a rule that sets the header on every response.
    - **Server:** set it once, in the web server or in middleware, and not in each route.
 1. The markdown link differs per page, so build it from the path of the request. The other links are the same everywhere.

@@ -9,12 +9,14 @@ const FIELDS: readonly string[] = ['rule', 'description', 'applies', 'needs'];
 // "What we did here" is last, so that a tool can cut it off
 const SECTIONS: readonly string[] = ['Fix', 'Check it worked', 'What we did here'];
 
-function frontMatter(yaml: string): Record<string, unknown> | undefined {
+/** The fields, or what is wrong with the YAML. */
+function frontMatter(yaml: string): Record<string, unknown> | string {
   try {
     const data: unknown = yamlLoad(yaml);
-    return typeof data === 'object' && data !== null && !Array.isArray(data) ? (data as Record<string, unknown>) : undefined;
-  } catch {
-    return undefined;
+    if (typeof data === 'object' && data !== null && !Array.isArray(data)) return data as Record<string, unknown>;
+    return 'the front matter must be a YAML mapping';
+  } catch (err) {
+    return `the front matter is not valid YAML: ${(err as Error).message.split('\n')[0]}`;
   }
 }
 
@@ -34,8 +36,9 @@ function headings(body: string): Array<{ level: number; title: string; empty: bo
 /** The problems of one entry, or an empty list. `titles` maps the id of each rule to its title. */
 export function checkEntry(file: string, text: string, titles: ReadonlyMap<string, string>): string[] {
   const parts = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text);
-  const data = parts ? frontMatter(parts[1]!) : undefined;
-  if (!parts || !data) return [`${file}: must start with front matter, a YAML mapping between --- lines`];
+  if (!parts) return [`${file}: must start with front matter between --- lines`];
+  const data = frontMatter(parts[1]!);
+  if (typeof data === 'string') return [`${file}: ${data}`];
 
   const problems: string[] = [];
   const say = (problem: string) => problems.push(`${file}: ${problem}`);
@@ -53,7 +56,7 @@ export function checkEntry(file: string, text: string, titles: ReadonlyMap<strin
     } else {
       if (file !== `${rule}.md`) say(`the file name must be ${rule}.md`);
       const top = all.filter((heading) => heading.level === 1).map((heading) => heading.title);
-      if (top.length !== 1 || top[0] !== title) say(`the one # heading must be the title of the rule, "${title}"`);
+      if (top.length !== 1 || top[0] !== title || all[0]!.level !== 1) say(`the first heading, and the only # heading, must be the title of the rule, "${title}"`);
     }
   }
 

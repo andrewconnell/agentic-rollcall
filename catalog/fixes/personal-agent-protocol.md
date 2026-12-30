@@ -11,10 +11,10 @@ needs: decision
 
 Support for this protocol is a product decision: a personal agent acts for a customer, with that customer's access. Ask the owner first.
 
-1. Settle which tasks an agent may do and which scopes they need.
-1. Have an OAuth server that supports refresh tokens, revocation and one of the sign-in flows that the protocol allows. The file is of no use without it.
-1. Serve `/.well-known/poppy.json` on the main domain. It needs the protocol version, the organization, the scopes with a plain description of each, and the endpoints or APIs that an agent may use.
-1. Serve the OAuth documents that the specification asks for on the same domain, and make the issuer in them the same everywhere.
+1. Settle which tasks an agent may do, and which of them need the customer to sign in.
+1. Only if some tasks need sign-in: have an OAuth server that supports refresh tokens, revocation and one of the sign-in flows that the protocol allows.
+1. Serve `/.well-known/poppy.json` on the main domain. It needs `protocol_version`, `organization` with your domain, and one or more of `agent`, `apis` and `web`. With sign-in, also describe each scope in plain words under `auth`.
+1. With sign-in, serve `/.well-known/oauth-protected-resource` on the same domain, with `resource` set to `https://<your domain>`, and list that address under `protected_resources` in the metadata of the issuer.
 
 Do not publish a file with endpoints that do not work yet.
 
@@ -24,7 +24,7 @@ Do not publish a file with endpoints that do not work yet.
 curl -s https://example.com/.well-known/poppy.json | jq '.protocol_version, .organization.domain'
 ```
 
-It prints the protocol version and your domain. Then complete one sign-in and one task with a test account.
+It prints the protocol version and your domain. Then complete one task as an agent would, with a test account if it needs sign-in.
 
 ## What we did here
 

@@ -11,7 +11,7 @@ needs: headers
 
 1. Check that scripts and stylesheets are served with the correct content type. With this header, a browser refuses a script or stylesheet whose type is wrong.
 1. Send `X-Content-Type-Options: nosniff` on every response, not only on HTML.
-   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
+   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. Such settings may not cover pages that a function or Worker generates; set the header in that code. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
    - **CDN:** add a rule that sets the header on every response.
    - **Server:** set it once, in the web server or in middleware, and not in each route.
 

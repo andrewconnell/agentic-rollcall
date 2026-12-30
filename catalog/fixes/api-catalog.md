@@ -12,8 +12,9 @@ needs: files
 1. List the site's public APIs, with the base address, the OpenAPI file, the documentation and the status page of each.
 1. Write a linkset in JSON with one object per API. `anchor` is the base address, `service-desc` links to the machine-readable description, `service-doc` to the documentation and `status` to the status page. Leave out a relation that has no target.
 1. Serve it at `/.well-known/api-catalog`, with no file extension, and with the content type `application/linkset+json`.
-   - **Static host:** the missing extension usually gives the wrong content type. Set the type in the host's header settings, such as a `_headers` file.
+   - **Static host:** the missing extension usually gives the wrong content type. Set the type in the host's header settings, such as a `_headers` file. GitHub Pages has none.
    - **CDN or server:** add a route that returns the file with that type.
+1. Answer a `HEAD` request to that address with a `Link` header that has `rel="api-catalog"`.
 
 ```json
 {
@@ -31,7 +32,7 @@ needs: files
 
 ```sh
 curl -si https://example.com/.well-known/api-catalog | grep -i content-type
-curl -s https://example.com/.well-known/api-catalog | jq -r '.linkset[]["service-desc"][].href' | xargs -n 1 curl -sfo /dev/null -w '%{http_code}\n'
+curl -s https://example.com/.well-known/api-catalog | jq -r '.linkset[]["service-desc"][]?.href' | xargs -n 1 curl -sfo /dev/null -w '%{http_code}\n'
 ```
 
 The first command prints `application/linkset+json`. The second prints 200 for each API description.
