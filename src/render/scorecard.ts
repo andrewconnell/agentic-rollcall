@@ -317,10 +317,12 @@ function notRun(report: Report, rules: Rules): string[] {
   ]);
   const unused = unusedExclusionNotes(own).map(inline);
   const failed = failedChecks(report).map(({ title, message }) => `- **${inline(title)}**: ${quoted(message)}`);
+  // without an excluded rule there is no section, so the notes stand alone
+  const alone = withUnused([], unused);
   return [
     ...(excluded.length > 0
       ? collapsed('Excluded', excluded.length, withUnused(excluded, unused))
-      : [...unused.map((note) => `- ${note}`), '']),
+      : alone.length === 0 ? [] : [...alone, '']),
     ...collapsed('Not checked', own.notChecked.length, groups),
     ...collapsed('Could not be checked', failed.length, failed),
   ];

@@ -1,13 +1,15 @@
 name: Rollcall for Agent Readiness
-description: One report from three agent-readiness scanners.
+description: One report on agent readiness, from three scanners or from Rollcall's own checks.
 author: Andrew Connell
 
 inputs:
   urls:
     description: >-
-      URLs to scan, newline- or comma-separated, 10 at most. The first is
-      the primary URL.
-    required: true
+      URLs to scan, newline- or comma-separated. The first is the primary
+      URL. At least one and at most 10, unless scanners is rollcall alone,
+      which takes more, or none when the config file names a site.
+    required: false
+    default: ''
   scanners:
     description: Scanners to run, comma-separated.
     required: false
@@ -28,6 +30,16 @@ inputs:
     default: ''
   accept-file:
     description: Path to a YAML file of rules that fail on purpose.
+    required: false
+    default: ''
+  config:
+    description: Path to the config file of the rollcall scanner.
+    required: false
+    default: ''
+  profile:
+    description: >-
+      Kinds of site the rollcall scanner judges, comma-separated: content,
+      docs, ecommerce, app or all. Empty takes the config file's, else all.
     required: false
     default: ''
 
@@ -56,6 +68,10 @@ outputs:
       accepted rules.
   accepted:
     description: Failing or warning rules the accept file took out of the counts.
+  excluded:
+    description: Rules the config file excluded. Empty without the rollcall scanner.
+  not-checked:
+    description: Rules the rollcall scanner had no way to check. Empty without it.
   isitagentready-level:
     description: The level isitagentready.com reports.
   isagentready-score:

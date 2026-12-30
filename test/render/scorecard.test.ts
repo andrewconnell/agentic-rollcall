@@ -980,7 +980,13 @@ describe('the own scanner', () => {
   it('has only the note when no exclusion was needed', () => {
     const markdown = withOwn({ excluded: [] });
     expect(titles(markdown).join()).not.toContain('Excluded');
-    expect(markdown).toContain("\n\n- 'mcp-server-card' is excluded, but the profiles already leave it out\n\n<details>");
+    expect(markdown).toContain(
+      "\n\nNot needed this run:\n- 'mcp-server-card' is excluded, but the profiles already leave it out\n\n<details>",
+    );
+  });
+
+  it('adds nothing when the file excludes no rule', () => {
+    expect(withOwn({ excluded: [], unusedExclusions: [] })).not.toContain('\n\n\n');
   });
 
   it('keeps a hostile reason of an exclusion on its line, as text', () => {

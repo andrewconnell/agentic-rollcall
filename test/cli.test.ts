@@ -31,6 +31,9 @@ describe('the CLI', () => {
     expect(result.out).toContain('agentic-rollcall scan <url...>');
     expect(result.out).toContain('--accept-file <path>');
     expect(result.out).toContain('do not print the summary');
+    for (const text of ['--config <path>', '--profile <a,b>', 'afdocs, rollcall']) {
+      expect(result.out).toContain(text);
+    }
   });
 
   it.each<[string, string[], string]>([
@@ -40,6 +43,10 @@ describe('the CLI', () => {
     ['scan with no URL', ['scan'], 'give at least one URL'],
     ['a flag with no value', ['scan', 'https://a.test/', '--scanners'], '--scanners'],
     ['a bad value', ['scan', 'https://a.test/', '--fail-on', 'warn'], 'fail-on must be none or fail'],
+    ['a bad profile', ['scan', 'https://a.test/', '--scanners', 'rollcall', '--profile', 'shop'],
+      "unknown profile 'shop'"],
+    ['a profile without rollcall', ['scan', 'https://a.test/', '--profile', 'docs'],
+      'profile: needs scanners to include rollcall'],
   ])('exits 2 with usage on stderr for %s', async (_, argv, message) => {
     const result = await invoke(argv);
     expect(result).toMatchObject({ code: 2, out: '', written: [] });
@@ -56,6 +63,19 @@ describe('the CLI', () => {
     expect(result.err).toContain('isitagentready: sending 2 URLs to isitagentready.com\n');
     expect(result.written).toHaveLength(5);
     expect(result.written[0]).toMatch(/^out/);
+  });
+
+  it('runs the own scanner from the site of its config file, with no URL', async () => {
+    const result = await invoke(
+      ['scan', '--scanners', 'rollcall', '--config', 'examples/rollcall.yml', '--profile', 'docs'],
+    );
+
+    expect(result).toMatchObject({ code: 0 });
+    expect(result.err).toContain(
+      'rollcall: checking https://example.com/ from this machine; no URL is sent to a scanning service\n',
+    );
+    expect(result.out).toContain('Profiles: docs');
+    expect(result.written).toHaveLength(5);
   });
 
   it('passes the other flags on, and --quiet prints no summary', async () => {

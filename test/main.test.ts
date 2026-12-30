@@ -75,6 +75,8 @@ describe('the action', () => {
       skip: expect.stringMatching(/^\d+$/),
       applicable: expect.stringMatching(/^[1-9]\d*$/),
       accepted: '0',
+      excluded: '',
+      'not-checked': '',
       'isitagentready-level': '3',
       'isagentready-score': '72',
       'afdocs-score': '91',
@@ -111,6 +113,23 @@ describe('the action', () => {
     expect(code).toBe(1);
     expect(err).toBe('::error::2 rules fail, and fail-on is fail. See "Fix first" in the scorecard: ## [x]/scorecard.md\n');
     expect(await outputs()).toMatchObject({ fail: '2' });
+  });
+
+  it('reads config and profile, and counts what the own scanner left out', async () => {
+    const config = join(folder, 'rollcall.yml');
+    await writeFile(config, 'site: https://a.test\nexclude:\n  - rule: robots-txt\n    reason: None.\n');
+
+    expect(await main(io({
+      env: env({
+        INPUT_URLS: '', INPUT_SCANNERS: 'rollcall', INPUT_CONFIG: config, INPUT_PROFILE: 'docs',
+      }),
+    }))).toBe(0);
+
+    const written = await outputs();
+    expect(written.excluded).toBe('1');
+    expect(written['not-checked']).toMatch(/^[1-9]\d*$/);
+    expect(out).toContain('rollcall: checking https://a.test/ from this machine');
+    expect(await readFile(join(folder, 'summary'), 'utf8')).toContain('Profiles: docs');
   });
 
   it('writes how many rules the accept file accepted', async () => {

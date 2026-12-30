@@ -3,11 +3,17 @@
 import { parseHtml, reasonOf, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
 import { createFetcher, type Fetched, type Fetcher } from '../own/fetcher.ts';
 import { selectPages } from '../own/pages.ts';
-import { selectRules } from '../own/select.ts';
+import { selectRules, type Selection } from '../own/select.ts';
 import type {
   Adapter, Catalog, CheckResult, Deps, PageStatus, ScanInput, ScannerRun,
 } from '../types.ts';
 import { isProblem, RANK } from './shared.ts';
+
+// what a run keeps as `raw`
+export interface RollcallRaw {
+  pages: string[];                                         // the URLs chosen
+  selection: Omit<Selection, 'run'> & { run: string[] };   // rule ids
+}
 
 // a page for the page checks to judge, or what each of them answers instead
 type Read = { url: string } & ({ page: Page } | { finding: Finding });
@@ -89,7 +95,7 @@ async function run(
     headline: null,
     checks: await Promise.all(chosen.map((check) => runCheck(check, read, context))),
     // rule ids only: the catalog says the rest, and report.json stays small
-    raw: { pages, selection: { ...selection, run: selection.run.map((rule) => rule.id) } },
+    raw: { pages, selection: { ...selection, run: selection.run.map((rule) => rule.id) } } satisfies RollcallRaw,
   };
 }
 

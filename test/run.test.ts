@@ -7,6 +7,8 @@ import { isitagentready } from '../src/adapters/isitagentready.ts';
 import { loadCatalog } from '../src/catalog.ts';
 import { consolidate } from '../src/consolidate.ts';
 import type { Options } from '../src/inputs.ts';
+import type { OwnOptions } from '../src/own/config.ts';
+import { MIXED_NOTE } from '../src/render/own.ts';
 import { finish, liveEnv, run, TOOL } from '../src/run.ts';
 import { renderBadge } from '../src/render/badge.ts';
 import { renderJson } from '../src/render/json.ts';
@@ -169,15 +171,131 @@ describe('run', () => {
   });
 });
 
-describe('run: a scanner with no adapter', () => {
-  it('stops before it sends anything', async () => {
-    const { adapters, called } = tracked();
+describe('run: the own scanner', () => {
+  const SITE = 'http://localhost:8787/';
+  const CHECKING = `rollcall: checking ${SITE} from this machine; no URL is sent to a scanning service`;
+  const own: OwnOptions = {
+    site: SITE, profiles: 'all', dns: ['localhost'], exclude: [], maxPages: 200, local: true,
+    pages: { list: [SITE], sitemap: null },
+  };
+  const options: Options = { ...OPTIONS, urls: [SITE], scanners: ['rollcall'], own };
+
+  // test/fixtures/site, as scripts/serve-fixture-site.mts serves it
+  const fixtures = (async (url: string) => {
+    const { pathname } = new URL(url);
+    const name = pathname === '/' ? 'index.html' : pathname.slice(1);
+    const type = { html: 'text/html', txt: 'text/plain', xml: 'application/xml' }[name.split('.').at(-1)!];
+    try {
+      const body = await readFile(new URL(`fixtures/site/${name}`, import.meta.url), 'utf8');
+      return new Response(body, { headers: { 'content-type': type! } });
+    } catch {
+      return new Response('not found', { status: 404, headers: { 'content-type': 'text/plain' } });
+    }
+  }) as typeof fetch;
+
+  async function scanning(
+    over: Partial<Options> = {}, env: Parameters<typeof stubEnv>[0] = {}, fetcher = fixtures,
+  ) {
     const lines: string[] = [];
-    const env = stubEnv({ adapters }, (line) => lines.push(line));
-    await expect(run({ ...OPTIONS, scanners: ['afdocs', 'rollcall'] }, env))
-      .rejects.toThrow("scanner 'rollcall' has no adapter yet");
-    expect(called).toEqual([]);
-    expect(lines).toEqual([]);
+    const written = new Map<string, string>();
+    const stubbed = stubEnv(
+      { writeFile: async (path, data) => { written.set(path, data); }, ...env },
+      (line) => lines.push(line),
+    );
+    stubbed.deps.fetch = fetcher;
+    return { ...await run({ ...options, ...over }, stubbed), lines, written };
+  }
+
+  it('judges the site itself, and writes the five files', async () => {
+    const { report, written, files, lines, exitCode } = await scanning();
+
+    expect([...written.keys()].sort()).toEqual(Object.values(files).sort());
+    expect(written.get(files.json)).toBe(renderJson(report));
+    expect(report.scanners).toMatchObject([{ scanner: 'rollcall', available: true, scopeCount: 1 }]);
+    expect(report.own).toMatchObject({ mixed: false, profiles: 'all', pages: 1, excluded: [] });
+    expect(report.own).not.toHaveProperty('run');
+    expect(report.own!.notChecked.length).toBeGreaterThan(0);
+    expect(report.rows.map((row) => row.ruleId)).toContain('robots-txt');
+    expect(report.rows.find((row) => row.ruleId === 'robots-txt')!.verdict).toBe('pass');
+    expect(lines).toEqual([CHECKING]);
+    expect(exitCode).toBe(0);
+  });
+
+  it('names the site before any request is made', async () => {
+    const seen: string[] = [];
+    const lines: string[] = [];
+    const env = stubEnv({}, (line) => lines.push(line));
+    env.deps.fetch = (async (url: string, init: RequestInit) => {
+      seen.push(lines.join());
+      return fixtures(url, init);
+    }) as typeof fetch;
+    await run(options, env);
+
+    expect(seen.length).toBeGreaterThan(0);
+    expect(new Set(seen)).toEqual(new Set([CHECKING]));
+  });
+
+  it('reports a sitemap that cannot be read as unavailable, and does not fail', async () => {
+    const down = (async () => new Response('', { status: 500 })) as typeof fetch;
+    const sitemap = { url: `${SITE}sitemap.xml`, include: [], exclude: [], sample: null };
+
+    const { report, exitCode, lines } = await scanning(
+      { failOn: 'fail', own: { ...own, pages: { list: [], sitemap } } }, {}, down,
+    );
+
+    expect(report.scanners).toMatchObject([
+      { scanner: 'rollcall', available: false, reason: `the sitemap ${SITE}sitemap.xml answered 500` },
+    ]);
+    expect(report.own).toMatchObject({ mixed: false, pages: 0 });
+    expect(report.own!.notChecked.length).toBeGreaterThan(0);
+    expect(report.rows.length).toBeGreaterThan(0);
+    expect(report.rows.every((row) => row.verdict === 'skip')).toBe(true);
+    expect(lines).toContain(`rollcall: scan failed: the sitemap ${SITE}sitemap.xml answered 500`);
+    expect(exitCode).toBe(0);
+  });
+
+  it('records it as unavailable after 30 minutes', async () => {
+    const started: number[] = [];
+    let expire!: () => void;
+    const adapters = stubs({ rollcall: stub('rollcall', () => new Promise<ScannerRun>(() => expire()), null) });
+
+    const { report } = await scanning({}, {
+      adapters,
+      startTimer: (ms, end) => { started.push(ms); expire = end; return () => {}; },
+    });
+
+    expect(started).toEqual([30 * 60_000]);
+    expect(report.scanners[0]!.reason).toBe('no result within the 30 minute limit');
+    expect(report.own).toMatchObject({ pages: 0 });
+  });
+
+  it('exits 1 on a failing rule with fail-on fail', async () => {
+    const bare = (async () => new Response('not found', { status: 404 })) as typeof fetch;
+
+    const { report, exitCode, failure } = await scanning({ failOn: 'fail' }, {}, bare);
+
+    expect(report.rows.find((row) => row.ruleId === 'robots-txt')!.verdict).toBe('fail');
+    expect(exitCode).toBe(1);
+    expect(failure).toMatch(/fail-on is fail/);
+  });
+
+  it('says that a mixed run is not meant, and keeps a row for every rule', async () => {
+    const { report, lines } = await scanning({ scanners: ['afdocs', 'rollcall'] });
+
+    expect(lines).toEqual([CHECKING, MIXED_NOTE]);
+    expect(report.own).toMatchObject({ mixed: true, pages: 1 });
+    expect(report.rows).toHaveLength(loadCatalog().rules.length);
+  });
+
+  it('says that an accept entry for a rule the run left out was not used', async () => {
+    const acceptList = [{ rule: 'robots-txt', reason: 'x', pin: null }];
+    const exclude = [{ rule: 'robots-txt', reason: 'No crawlers here.' }];
+
+    const { report, lines } = await scanning({ acceptList, own: { ...own, exclude } });
+
+    expect(report.rows.map((row) => row.ruleId)).not.toContain('robots-txt');
+    expect(report.acceptList!.unused).toEqual(['robots-txt']);
+    expect(lines).toContain("accept-file: 'robots-txt' was not judged this run, so its entry was not used");
   });
 });
 
@@ -451,7 +569,10 @@ describe('liveEnv', () => {
     const env = liveEnv((line) => lines.push(line));
 
     expect(Object.entries(env.adapters).map(([key, a]) => [key, a.id]))
-      .toEqual([['isitagentready', 'isitagentready'], ['isagentready', 'isagentready'], ['afdocs', 'afdocs']]);
+      .toEqual([
+        ['isitagentready', 'isitagentready'], ['isagentready', 'isagentready'], ['afdocs', 'afdocs'],
+        ['rollcall', 'rollcall'],
+      ]);
     expect(env.tool).toBe(TOOL);
     expect(Buffer.from(env.font, 'base64').subarray(0, 4).toString()).toBe('wOF2');
     expect(env.runUrl).toBeNull();

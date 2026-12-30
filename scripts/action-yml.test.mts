@@ -36,15 +36,17 @@ test('the Action runs the committed bundle on node24', () => {
 test('action.yml declares the documented inputs and their defaults', () => {
   const defaults = Object.fromEntries(Object.entries(action.inputs).map(([name, i]) => [name, i.default]));
   assert.deepEqual(defaults, {
-    urls: undefined,
+    urls: '',
     scanners: 'isitagentready,isagentready,afdocs',
     'fail-on': 'none',
     'output-dir': 'agentic-rollcall',
     'afdocs-config': '',
     'accept-file': '',
+    config: '',
+    profile: '',
   });
   const required = Object.entries(action.inputs).filter(([, i]) => i.required).map(([name]) => name);
-  assert.deepEqual(required, ['urls']);
+  assert.deepEqual(required, []);
 });
 
 test('action.yml declares the documented outputs', () => {
@@ -60,6 +62,8 @@ test('action.yml declares the documented outputs', () => {
     'skip',
     'applicable',
     'accepted',
+    'excluded',
+    'not-checked',
     'isitagentready-level',
     'isagentready-score',
     'afdocs-score',

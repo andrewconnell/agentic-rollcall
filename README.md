@@ -65,12 +65,14 @@ To keep a scan local, set `scanners: afdocs`. The run log names each host that r
 
 | Input | Default | Meaning |
 | --- | --- | --- |
-| `urls` | required | URLs to scan, separated by newlines or commas. The first is the primary URL. See [URL rules](#url-rules). |
+| `urls` | empty | URLs to scan, separated by newlines or commas. The first is the primary URL. See [URL rules](#url-rules). |
 | `scanners` | `isitagentready,isagentready,afdocs` | Scanners to run, separated by commas |
 | `fail-on` | `none` | `none` only reports. `fail` fails the step when a rule that is not accepted fails. |
 | `output-dir` | `agentic-rollcall` | Folder the report files are written to, relative to the working directory |
 | `afdocs-config` | empty | Path of an [afdocs config file](#choose-the-pages-afdocs-reads). The job must check out or create the file. |
 | `accept-file` | empty | Path of a YAML file of [rules that fail on purpose](#accept-a-failure-you-chose). The job must check out or create the file. |
+| `config` | empty | Path of the config file of the `rollcall` scanner, such as [`examples/rollcall.yml`](examples/rollcall.yml). Needs `rollcall` among the `scanners`. |
+| `profile` | empty | Kinds of site the `rollcall` scanner judges: `content`, `docs`, `ecommerce`, `app` or `all`, separated by commas. Needs `rollcall` among the `scanners`. Empty takes the config file's, else `all`. |
 
 The CLI takes the URLs as arguments, and each other input as an option of the same name, such as `--fail-on`. `--quiet` stops it printing the top of the scorecard.
 
@@ -125,6 +127,8 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 | `skip` | Rules that no scanner gave a verdict |
 | `applicable` | Rules that at least one scanner gave a verdict, without the accepted rules |
 | `accepted` | Failing or warning rules that `accept-file` took out of the other counts. `0` without the file. |
+| `excluded` | Rules that the `config` file excluded, empty without the `rollcall` scanner |
+| `not-checked` | Rules that the `rollcall` scanner had no way to check, empty without it |
 | `isitagentready-level` | The level `isitagentready.com` reports, empty when it gave none |
 | `isagentready-score` | The score `isagentready.com` reports, empty when it gave none |
 | `afdocs-score` | The score afdocs reports, empty when it gave none |

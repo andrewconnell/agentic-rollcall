@@ -147,6 +147,26 @@ jobs:
             console.log(report.tally);
           '
 
+      - name: 📋  Run the action with its own scanner
+        id: own
+        uses: ./
+        with:
+          urls: http://localhost:8787/
+          scanners: rollcall
+          output-dir: agentic-rollcall-own
+
+      - name: ✅  Check the own report
+        env:
+          REPORT: ${{ steps.own.outputs.report-json }}
+        run: |
+          node -e '
+            const report = JSON.parse(require("node:fs").readFileSync(process.env.REPORT, "utf8"));
+            const [own] = report.scanners;
+            if (!own.available) throw new Error(`rollcall: ${own.reason}`);
+            if (!(report.own?.pages >= 1)) throw new Error("rollcall scanned no page");
+            console.log(report.tally);
+          '
+
   # one stable check name for the ruleset, whatever the test jobs are
   # called
   package-tests:

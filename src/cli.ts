@@ -13,14 +13,19 @@ const USAGE = `Usage:
   agentic-rollcall --help
 
 Options:
-  --scanners <a,b>         scanners to run: isitagentready, isagentready, afdocs
+  --scanners <a,b>         scanners to run: isitagentready, isagentready, afdocs, rollcall
   --fail-on <none|fail>    exit 1 on an unaccepted failure (default: none)
   --output-dir <dir>       folder for the report files (default: agentic-rollcall)
   --afdocs-config <path>   afdocs config file, with pages and options
   --accept-file <path>     YAML file of rules that fail on purpose
+  --config <path>          config file of rollcall; alone, with a site in it,
+                           rollcall needs no URL
+  --profile <a,b>          kinds of site for rollcall: content, docs, ecommerce,
+                           app, all
   --quiet                  do not print the summary
 
-A scan sends the URLs to the hosted scanners it runs.
+A scan sends the URLs to the hosted scanners it runs. rollcall, this
+project's own scanner, sends no URL to a scanning service.
 `;
 
 export interface CliIo {
@@ -55,6 +60,8 @@ function parseCommand(argv: string[], log: (line: string) => void): Command {
       'output-dir': { type: 'string', default: '' },
       'afdocs-config': { type: 'string', default: '' },
       'accept-file': { type: 'string', default: '' },
+      config: { type: 'string', default: '' },
+      profile: { type: 'string', default: '' },
       quiet: { type: 'boolean', default: false },
       version: { type: 'boolean', default: false },
       help: { type: 'boolean', default: false },
@@ -72,9 +79,8 @@ function parseCommand(argv: string[], log: (line: string) => void): Command {
     outputDir: values['output-dir'],
     afdocsConfig: values['afdocs-config'],
     acceptFile: values['accept-file'],
-    // no flags for the own scanner's inputs yet
-    config: '',
-    profile: '',
+    config: values.config,
+    profile: values.profile,
   }, log);
   return { kind: 'scan', options, quiet: values.quiet };
 }

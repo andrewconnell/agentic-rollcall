@@ -77,6 +77,7 @@ function parseScanners(value: string): ScannerId[] {
 // `ownRun` holds every URL to one origin: `site`, or the first URL's.
 function parseUrls(value: string, hosted: boolean, ownRun: boolean, site: string | null): string[] {
   const urls: string[] = [];
+  const given = site !== null;
   let host = '';
   // With an '@' anywhere, any piece may be part of a password: one that
   // holds a comma is cut in two here. Errors then give the position only.
@@ -94,10 +95,14 @@ function parseUrls(value: string, hosted: boolean, ownRun: boolean, site: string
     if (hosted && isLocalHost(url.hostname)) {
       throw new Error(
         `urls: ${name} is a private or local address, which the hosted scanners `
-        + 'cannot reach; run it with scanners: afdocs',
+        + 'cannot reach; run it with scanners: afdocs or rollcall',
       );
     }
-    if (site !== null && `${url.origin}/` !== site) throw new Error(`urls: ${name} is not on ${site}`);
+    if (site !== null && `${url.origin}/` !== site) {
+      // an origin taken from the first URL may hold part of a password
+      const on = secretive && !given ? 'the origin of the first' : site;
+      throw new Error(`urls: ${name} is not on ${on}`);
+    }
     if (ownRun) site ??= `${url.origin}/`;
     host ||= url.host;
     if (url.host !== host) {
@@ -191,8 +196,9 @@ export function parseInputs(raw: RawInputs, log: Deps['log']): Options {
   const ownRun = scanners.includes('rollcall');
   const ownPath = raw.config.trim();
   if (ownPath !== '' && !ownRun) throw new Error('config: needs scanners to include rollcall');
+  if (raw.profile.trim() !== '' && !ownRun) throw new Error('profile: needs scanners to include rollcall');
   const ownFile = ownPath === '' ? null : readOwnConfig(ownPath);
-  const profiles = ownRun ? parseProfileInput(raw.profile) : null;
+  const profiles = parseProfileInput(raw.profile);
   const hosted = scanners.some((id) => id !== 'afdocs' && id !== 'rollcall');
   const urls = parseUrls(raw.urls, hosted, ownRun, ownFile?.site ?? null);
   // alone, the own scanner can take its site and its pages from the file

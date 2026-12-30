@@ -50,7 +50,7 @@ function outputs(result: RunResult, delimiter: MainIo['delimiter']): string {
     while (value.includes(mark)) mark = delimiter();
     lines.push(`${name}<<${mark}\n${value}\n${mark}\n`);
   };
-  const { files, report: { tally } } = result;
+  const { files, report: { tally, own } } = result;
   output('report-json', files.json);
   output('scorecard', files.scorecard);
   output('report-html', files.html);
@@ -62,6 +62,8 @@ function outputs(result: RunResult, delimiter: MainIo['delimiter']): string {
   output('skip', String(tally.skip));
   output('applicable', String(tally.applicable));
   output('accepted', String(tally.accepted ?? 0));
+  output('excluded', String(own?.excluded.length ?? ''));
+  output('not-checked', String(own?.notChecked.length ?? ''));
   output('isitagentready-level', headline(result, 'isitagentready'));
   output('isagentready-score', headline(result, 'isagentready'));
   output('afdocs-score', headline(result, 'afdocs'));
@@ -86,9 +88,8 @@ export async function main({ env, runEnv, stdout, stderr, delimiter }: MainIo): 
       outputDir: input(env, 'output-dir'),
       afdocsConfig: input(env, 'afdocs-config'),
       acceptFile: input(env, 'accept-file'),
-      // action.yml does not declare the own scanner's inputs yet
-      config: '',
-      profile: '',
+      config: input(env, 'config'),
+      profile: input(env, 'profile'),
     }, log);
     const result = await run(options, { ...runEnv(log), runUrl: runUrlOf(env) });
     if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, result.summary);

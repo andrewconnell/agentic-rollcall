@@ -324,12 +324,16 @@ describe('parseInputs: the own scanner', () => {
   it('refuses a local URL when a hosted scanner is named too', () => {
     expect(() => parse({ scanners: 'rollcall,isagentready', urls: 'http://localhost/' })).toThrow(
       "urls: 'http://localhost/' is a private or local address, which the hosted scanners "
-      + 'cannot reach; run it with scanners: afdocs',
+      + 'cannot reach; run it with scanners: afdocs or rollcall',
     );
   });
 
   it('refuses a config file without the own scanner', () => {
     expect(() => parse({ config: file(FULL) })).toThrow('config: needs scanners to include rollcall');
+  });
+
+  it('refuses a profile without the own scanner', () => {
+    expect(() => parse({ profile: 'docs' })).toThrow('profile: needs scanners to include rollcall');
   });
 
   it('takes the site and the pages from the file when no URL is given', () => {
@@ -387,8 +391,13 @@ describe('parseInputs: the own scanner', () => {
       .toThrow('urls: entry 1 is not on https://a.test/');
   });
 
-  it.each(['', 'site: https://a.test'])('wants a URL or a site (%j)', (content) => {
-    const config = content === '' ? '' : file('dns: [a.test]');
+  it('does not name the first origin when a URL off it could be part of a password', () => {
+    expect(() => own({ urls: 'https://a.test/,https://b.test/@me' }))
+      .toThrow(new Error('urls: entry 2 is not on the origin of the first'));
+  });
+
+  it.each([null, 'dns: [a.test]'])('wants a URL or a site, with the file %j', (content) => {
+    const config = content === null ? '' : file(content);
 
     expect(() => own({ urls: '', config })).toThrow('urls: give at least one URL');
   });

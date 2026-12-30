@@ -1,8 +1,10 @@
 // Stub adapters and a run environment that touches no network and no disk.
+import { rollcallAdapter } from '../src/adapters/rollcall.ts';
 import { loadCatalog } from '../src/catalog.ts';
+import { CHECKS } from '../src/rules/index.ts';
 import type { RunEnv } from '../src/run.ts';
 import type {
-  Adapter, CheckResult, Deps, ExternalScannerId, PageStatus, ScannerId, ScannerRun, Status,
+  Adapter, CheckResult, Deps, PageStatus, ScannerId, ScannerRun, Status,
 } from '../src/types.ts';
 
 // Builders for hand-made catalogs and runs. Every rule is in this one job.
@@ -56,10 +58,12 @@ export function stub(
   };
 }
 
+// the own scanner is the real one: it asks only what `deps.fetch` answers
 export function stubs(
-  over: Partial<Record<ExternalScannerId, Adapter>> = {},
-): Record<ExternalScannerId, Adapter> {
+  over: Partial<Record<ScannerId, Adapter>> = {},
+): Record<ScannerId, Adapter> {
   return {
+    rollcall: rollcallAdapter(CHECKS, loadCatalog(), '0.0.0'),
     isitagentready: stub('isitagentready'),
     isagentready: stub('isagentready'),
     afdocs: stub('afdocs'),
@@ -68,7 +72,7 @@ export function stubs(
 }
 
 // Stubs that note which of them ran.
-export function tracked(): { adapters: Record<ExternalScannerId, Adapter>; called: ScannerId[] } {
+export function tracked(): { adapters: Record<ScannerId, Adapter>; called: ScannerId[] } {
   const called: ScannerId[] = [];
   const note = (id: ScannerId) => stub(id, async () => {
     called.push(id);
