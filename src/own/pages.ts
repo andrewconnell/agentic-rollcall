@@ -28,6 +28,14 @@ function decodeXml(text: string): string {
   });
 }
 
+/** The locations a sitemap or sitemap index names, comments left out. */
+export function sitemapLocations(text: string): { xml: string; locs: string[] } {
+  const xml = text.replace(COMMENT, '');
+  const locs = Array.from(xml.matchAll(LOC), (match) =>
+    match[1]?.trim() ?? decodeXml(match[2]!.trim()));
+  return { xml, locs };
+}
+
 // the URL of a location, when it is one the scanner may name in a report
 function webUrl(text: string): URL | null {
   const url = URL.parse(text);
@@ -46,9 +54,7 @@ async function locations(root: string, fetcher: Getter): Promise<string[]> {
     const { status, body, truncated } = await fetcher.get(url);
     if (status !== 200) throw new Error(`the sitemap ${url} answered ${status}`);
     if (truncated) throw new Error(`the sitemap ${url} is larger than 5 MB`);
-    const xml = body.replace(COMMENT, '');
-    const locs = Array.from(xml.matchAll(LOC), (match) =>
-      match[1]?.trim() ?? decodeXml(match[2]!.trim()));
+    const { xml, locs } = sitemapLocations(body);
     if (!/<sitemapindex[\s>]/.test(xml)) {
       for (const loc of locs) found.push(loc);
       return;

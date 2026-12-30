@@ -11,6 +11,26 @@ export type Check =
   | { rule: string; judges: 'site'; run(ctx: SiteContext): Promise<Finding> }
   | { rule: string; judges: 'page'; run(page: Page, ctx: SiteContext): Promise<Finding> };
 
+/** True when the response is a web page, by its content type or by how its body starts. */
+export function isHtml({ headers, body }: Fetched): boolean {
+  const type = headers.get('content-type')?.split(';')[0]!.trim().toLowerCase();
+  // trimStart takes a byte order mark with the white space
+  return type === 'text/html' || /^(<!doctype html|<html)/i.test(body.trimStart());
+}
+
+/** A file of the site. Throws when it is served but is too large to have been read whole. */
+export async function readFile(ctx: SiteContext, path: string): Promise<Fetched> {
+  const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
+  if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
+  return response;
+}
+
+/** Why the response is not a text file of the site, or null when it is one. */
+export function notTextFile(response: Fetched): string | null {
+  if (response.status !== 200) return `answered ${response.status}`;
+  return isHtml(response) ? 'is HTML, not a text file' : null;
+}
+
 // elements whose text a reader of the page does not see
 const UNSEEN = new Set(['script', 'style', 'template', 'noscript']);
 // elements that a browser sets apart from the text around them
