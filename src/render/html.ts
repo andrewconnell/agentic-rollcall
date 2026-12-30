@@ -12,11 +12,14 @@ import type {
 import { STYLE } from './html-style.ts';
 import { shorten, webUrl } from './markdown.ts';
 import {
-  badPages, brokenPins, cellsOf, columnsOf, count, DOTS, earlierWords, excludedRules,
-  firstUrlMissing, headingWords, legend, linksOf, marked, MIXED_NOTE, notCheckedRules, OWN_NAME,
-  OWN_PLACE, ownMode, profileWords, SCANNERS, scopeWords, seeAlso, SEVERITY_WORDS, uncheckedWords,
-  unusedEntries, unusedExclusionNotes,
+  columnsOf, excludedRules, failedChecks, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
+  profileWords, seeAlso, uncheckedWords, unusedExclusionNotes,
+} from './own.ts';
+import {
+  badPages, brokenPins, cellsOf, DOTS, earlierWords, firstUrlMissing, headingWords, legend,
+  linksOf, marked, scopeWords, SEVERITY_WORDS, unusedEntries,
 } from './scorecard.ts';
+import { count, SCANNERS } from './words.ts';
 
 export interface HtmlOptions {
   detail: Detail;
@@ -224,19 +227,25 @@ function pageLabel(report: Report, url: string): string {
   return path === '/' ? url : path;
 }
 
+interface PageRow { row: Row; reason?: string | undefined }
+
 // Each bad page once, with every rule that is not green on it.
 function pages(report: Report): string[] {
-  const found = new Map<string, { url: string; fail: Row[]; warn: Row[]; error: Row[] }>();
+  const found = new Map<string, { url: string } & Record<'fail' | 'warn' | 'error', PageRow[]>>();
   for (const row of [...report.rows, ...report.unmapped]) {
-    for (const { url, status } of badPages(row)) {
+    for (const { url, status, reason } of badPages(row)) {
       const page = found.get(pageKey(url)) ?? { url, fail: [], warn: [], error: [] };
       found.set(pageKey(url), page);
-      page[status].push(row);
+      page[status].push({ row, reason });
     }
   }
-  const names = (rows: Row[]): string => list(rows.map(
-    (row) => `${text(row.title)}${row.accepted === undefined ? '' : ` ${ACCEPTED}`}`,
+  const names = (rows: PageRow[]): string => list(rows.map(
+    ({ row }) => `${text(row.title)}${row.accepted === undefined ? '' : ` ${ACCEPTED}`}`,
   ));
+  // one reason, such as a 404, often holds for every rule
+  const byReason = (rows: PageRow[]): string => [...new Set(rows.map(({ reason }) => reason))]
+    .map((why) => `${why === undefined ? '' : text(why)}${names(rows.filter(({ reason }) => reason === why))}`)
+    .join('\n');
   const all = [...found.values()];
   const unchecked = all.some(({ error }) => error.length > 0);
   const toFix = all.filter(({ fail, warn }) => fail.length + warn.length > 0).length;
@@ -244,9 +253,11 @@ function pages(report: Report): string[] {
   const rows = all
     .sort((a, b) => b.fail.length - a.fail.length || b.warn.length - a.warn.length)
     .map(({ url, fail, warn, error }) => [
-      anchor(pageLabel(report, url), url), names(fail), names(warn), ...(unchecked ? [names(error)] : []),
+      anchor(pageLabel(report, url), url), names(fail), names(warn), ...(unchecked ? [byReason(error)] : []),
     ]);
-  const title = `${count(toFix, 'page')} to fix${others === 0 ? '' : `, ${others} could not be checked`}`;
+  const title = toFix === 0
+    ? `${count(others, 'page')} could not be checked`
+    : `${count(toFix, 'page')} to fix${others === 0 ? '' : `, ${others} could not be checked`}`;
   return section('pages', title, rows.length === 0 ? [] : [
     `<p class="intro">Every page that a scanner failed or warned about${unchecked ? ', or could not check' : ''}, once each.</p>`,
     table('Pages to fix', ['Page', 'Fails', 'Warns', ...(unchecked ? ['Could not be checked'] : [])], rows),
@@ -375,11 +386,13 @@ function folded(name: string, about: string, total: number, columns: string[], r
   ].join('\n')];
 }
 
-// What the own scanner did not run although the profiles hold it.
-function notRun({ own }: Report, rules: Catalog['rules']): string[] {
+// What the own scanner gave no verdict on although the profiles hold it.
+function notRun(report: Report, rules: Catalog['rules']): string[] {
+  const { own } = report;
   if (own === undefined) return [];
   const unused = unusedExclusionNotes(own).map(text);
-  return section('not-run', `Not run${own.mixed ? " by Rollcall's own scanner" : ''}`, [
+  const failed = failedChecks(report).map(({ title, message }) => [text(title), quoted(message)]);
+  return section('not-run', `Not judged${own.mixed ? " by Rollcall's own scanner" : ''}`, [
     ...folded(
       'Excluded', 'Left out by the config file', own.excluded.length, ['Rule', 'Reason'],
       excludedRules(own, rules).map(({ title, reason }) => [text(title), quoted(reason)]),
@@ -388,6 +401,7 @@ function notRun({ own }: Report, rules: Catalog['rules']): string[] {
       'Not checked', 'No check could run for these', own.notChecked.length, ['Why', 'Rules'],
       notCheckedRules(own, rules).map(({ why, titles }) => [why, list(titles.map(text))]),
     ),
+    ...folded('Could not be checked', 'The check ended in an error', failed.length, ['Rule', 'Why'], failed),
     ...(unused.length === 0 ? [] : [`<h3>Not needed this run</h3>\n${list(unused)}`]),
   ]);
 }

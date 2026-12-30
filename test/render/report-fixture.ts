@@ -80,7 +80,7 @@ const onPages = (home: Status, about: Status, blog: Status) => [
   { url: `${OWN_SITE}about`, status: about },
   { url: `${OWN_SITE}blog`, status: blog },
   // a page that answered 404, which no page check can judge
-  { url: `${OWN_SITE}gone`, status: 'error' as const },
+  { url: `${OWN_SITE}gone`, status: 'error' as const, reason: 'the page answered 404' },
 ];
 const OWN_SCAN: ScannerRun = {
   scanner: 'rollcall',
@@ -92,11 +92,12 @@ const OWN_SCAN: ScannerRun = {
     checkResult('rollcall', 'document-title', 'pass', onPages('pass', 'pass', 'pass'), 'The title is "Home".'),
     checkResult('rollcall', 'image-alt-text', 'fail', onPages('pass', 'fail', 'fail'), '2 of 5 images have no alt attribute.'),
     checkResult('rollcall', 'llms-txt-structure', 'warn', [], 'llms.txt has no summary under its title.'),
+    checkResult('rollcall', 'robots-txt', 'error', [], 'no answer within 20 seconds'),
   ],
   raw: {},
 };
 export const OWN: OwnRun = {
-  run: ['document-title', 'image-alt-text', 'llms-txt-structure'],
+  run: ['document-title', 'image-alt-text', 'llms-txt-structure', 'robots-txt'],
   profiles: ['content', 'ecommerce'],
   leftOut: 12,
   pages: 4,

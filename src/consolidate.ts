@@ -36,10 +36,11 @@ function worse(a: Status, b: Status): Status {
 // Each page once, under the first URL given.
 function mergePages(checks: CheckResult[]): PageStatus[] {
   const pages = new Map<string, PageStatus>();
-  for (const { url, status } of checks.flatMap((check) => check.pages)) {
-    const key = pageKey(url);
-    const page = pages.get(key) ?? { url, status };
-    pages.set(key, { url: page.url, status: worse(page.status, status) });
+  for (const next of checks.flatMap((check) => check.pages)) {
+    const key = pageKey(next.url);
+    const page = pages.get(key) ?? next;
+    const worst = worse(page.status, next.status) === page.status ? page : next;
+    pages.set(key, { ...worst, url: page.url });
   }
   return [...pages.values()];
 }

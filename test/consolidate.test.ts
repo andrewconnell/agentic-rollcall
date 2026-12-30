@@ -518,6 +518,12 @@ describe('consolidate: the own scanner', () => {
     expect(cells.rollcall!.mixed).toBe(false);
   });
 
+  it('keeps why a page could not be checked', () => {
+    const unread: PageStatus = { url: 'https://x.test/b', status: 'error', reason: 'the page answered 404' };
+    const [, row] = consolidated([available('rollcall', check('rollcall', 'llms-txt', 'pass', [pages[0]!, unread]))]).rows;
+    expect(row!.cells.rollcall!.pages).toEqual([pages[0], unread]);
+  });
+
   it('never drifts from the catalog', () => {
     const runs = [available('rollcall', check('rollcall', 'llms-txt', 'pass'), check('rollcall', 'no-such-rule', 'fail'))];
     expect(catalogDrift(catalog, runs)).toEqual({ unmapped: [], stale: [] });

@@ -977,6 +977,34 @@ describe('the own scanner', () => {
     ]);
   });
 
+  it('has only the note when no exclusion was needed', () => {
+    const markdown = withOwn({ excluded: [] });
+    expect(titles(markdown).join()).not.toContain('Excluded');
+    expect(markdown).toContain("\n\n- 'mcp-server-card' is excluded, but the profiles already leave it out\n\n<details>");
+  });
+
+  it('keeps a hostile reason of an exclusion on its line, as text', () => {
+    const reason = 'a | b `c`\n</details><script>alert(1)</script> [x](javascript:1) & "d"';
+    expect(section(withOwn({ excluded: [{ rule: 'sitemap', reason }] }), 'Excluded')[0]).toBe(
+      `- **${titleOf('sitemap')}**: a \\| b \`c\` &lt;/details&gt;&lt;script&gt;alert(1)&lt;/script&gt; \\[x\\](javascript:1) &amp; "d"`,
+    );
+  });
+
+  it('lists the site checks that ended in an error, with why', () => {
+    expect(titles(scorecard())).toContain('Could not be checked (1)');
+    expect(section(scorecard(), 'Could not be checked')).toEqual([
+      `- **${titleOf('robots-txt')}**: no answer within 20 seconds`,
+    ]);
+    const rows = ownReport.rows.filter(({ ruleId }) => ruleId !== 'robots-txt');
+    expect(titles(scorecard({ rows })).join()).not.toContain('Could not be checked');
+    expect(titles(render({ rows: [row('one', { afdocs: found('error') })] })).join()).not.toContain('Could not be checked');
+  });
+
+  it('titles the pages by what is wrong with them', () => {
+    const rows = ownReport.rows.filter(({ ruleId }) => ruleId === 'document-title');
+    expect(titles(scorecard({ rows }))).toContain('Pages that could not be checked (1)');
+  });
+
   it('groups the rules it did not check by reason', () => {
     const title = (id: string) => `  - ${titleOf(id)}`;
     expect(titles(scorecard())).toContain('Not checked (5)');
@@ -1026,7 +1054,7 @@ describe('the own scanner', () => {
     const items = [
       `- 🔴 [${OWN_SITE}about](${OWN_SITE}about) (rollcall)`,
       `- 🔴 [${OWN_SITE}blog](${OWN_SITE}blog) (rollcall)`,
-      `- ⚫ [${OWN_SITE}gone](${OWN_SITE}gone) (rollcall, could not be checked)`,
+      `- ⚫ [${OWN_SITE}gone](${OWN_SITE}gone) (rollcall, could not be checked: the page answered 404)`,
     ];
     expect(titles(scorecard())).toContain('Pages to fix, or that could not be checked (3)');
     expect(section(scorecard(), 'Pages to fix, or that could not be checked')).toEqual(expect.arrayContaining(items));

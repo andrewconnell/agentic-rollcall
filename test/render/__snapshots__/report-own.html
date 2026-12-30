@@ -111,12 +111,12 @@ details::details-content{content-visibility:visible;block-size:auto}
 <h1>1 rule fails, in 1 job</h1>
 <p class="intro">Profiles: content, ecommerce. 12 rules are outside these profiles and were not run.</p>
 <div class="card tally">
-<div class="bar" aria-hidden="true"><span class="fail" style="flex-grow:1"></span><span class="warn" style="flex-grow:1"></span><span class="pass" style="flex-grow:1"></span></div>
+<div class="bar" aria-hidden="true"><span class="fail" style="flex-grow:1"></span><span class="warn" style="flex-grow:1"></span><span class="pass" style="flex-grow:1"></span><span class="skip" style="flex-grow:1"></span></div>
 <ul>
 <li><span class="dot" role="img" aria-label="fail">🔴</span> <b>1</b> fail</li>
 <li><span class="dot" role="img" aria-label="warn">🟡</span> <b>1</b> warn</li>
 <li><span class="dot" role="img" aria-label="pass">🟢</span> <b>1</b> pass</li>
-<li><span class="dot" role="img" aria-label="skipped">⚪</span> <b>0</b> skipped (does not apply, or no verdict)</li>
+<li><span class="dot" role="img" aria-label="skipped">⚪</span> <b>1</b> skipped (does not apply, or no verdict)</li>
 </ul>
 </div>
 <div class="cards">
@@ -157,7 +157,7 @@ details::details-content{content-visibility:visible;block-size:auto}
 <tr><th scope="row"><a href="http://localhost:4000/blog">/blog</a></th><td><ul>
 <li>Images have a text alternative</li>
 </ul></td><td></td><td></td></tr>
-<tr><th scope="row"><a href="http://localhost:4000/gone">/gone</a></th><td></td><td></td><td><ul>
+<tr><th scope="row"><a href="http://localhost:4000/gone">/gone</a></th><td></td><td></td><td>the page answered 404<ul>
 <li>Pages have a descriptive title</li>
 <li>Images have a text alternative</li>
 </ul></td></tr>
@@ -177,7 +177,7 @@ details::details-content{content-visibility:visible;block-size:auto}
 </div>
 </section>
 <section id="not-run">
-<h2>Not run</h2>
+<h2>Not judged</h2>
 <details class="category">
 <summary><span class="name">Excluded</span>
 <span class="dots">Left out by the config file</span>
@@ -216,23 +216,37 @@ details::details-content{content-visibility:visible;block-size:auto}
 </table>
 </div>
 </details>
+<details class="category">
+<summary><span class="name">Could not be checked</span>
+<span class="dots">The check ended in an error</span>
+<span class="counts">1 rule</span></summary>
+<div class="scroll" role="region" aria-label="Could not be checked" tabindex="0">
+<table>
+<thead><tr><th scope="col">Rule</th><th scope="col">Why</th></tr></thead>
+<tbody>
+<tr><th scope="row">robots.txt is served</th><td>no answer within 20 seconds</td></tr>
+</tbody>
+</table>
+</div>
+</details>
 <h3>Not needed this run</h3>
 <ul>
 <li>&#39;mcp-server-card&#39; is excluded, but the profiles already leave it out</li>
 </ul>
 </section>
 <section id="rules">
-<h2>All 3 rules</h2>
+<h2>All 4 rules</h2>
 <p class="intro">One dot per rule, with its worst verdict. Open a category to see its rules. Each dot is Rollcall&#39;s own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the check could not run). &quot;n of m pages&quot; means that n of the m pages scanned fail.</p>
 <details class="category">
 <summary><span class="name">discovery</span>
-<span class="dots"><span class="dot" role="img" aria-label="warn" title="llms.txt is laid out so a parser can read it">🟡</span></span>
-<span class="counts">0 fail, 1 warn, 0 pass, 0 skipped</span></summary>
+<span class="dots"><span class="dot" role="img" aria-label="skipped" title="robots.txt is served">⚪</span> <span class="dot" role="img" aria-label="warn" title="llms.txt is laid out so a parser can read it">🟡</span></span>
+<span class="counts">0 fail, 1 warn, 0 pass, 1 skipped</span></summary>
 <div class="scroll" role="region" aria-label="Rules: discovery" tabindex="0">
 <table>
 <thead><tr><th scope="col">Rule</th><th scope="col">Result</th></tr></thead>
 <tbody>
 <tr><th scope="row">llms.txt is laid out so a parser can read it</th><td><span class="dot" role="img" aria-label="warn">🟡</span></td></tr>
+<tr><th scope="row">robots.txt is served</th><td><span class="dot" role="img" aria-label="error">⚫</span></td></tr>
 </tbody>
 </table>
 </div>

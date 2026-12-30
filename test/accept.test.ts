@@ -402,8 +402,10 @@ describe('the accept list and the own scanner', () => {
     run: ['rule-a', 'rule-c'], profiles: 'all', leftOut: 0, pages: 1,
     excluded: [{ rule: 'rule-b', reason: 'x' }], notChecked: [], unusedExclusions: [],
   };
-  function scanned(current: string): [Report, ProblemMessages] {
-    const runs = [availableRun('rollcall', checkResult('rollcall', 'rule-c', 'fail', [], current))];
+  function scanned(...messages: string[]): [Report, ProblemMessages] {
+    const pages = messages.map((_, index) => ({ url: `https://x.test/${index}`, status: 'fail' as const }));
+    const check = { ...checkResult('rollcall', 'rule-c', 'fail', pages, messages[0]), messages };
+    const runs = [availableRun('rollcall', check)];
     const report = consolidate({
       catalog: CATALOG, runs, urls: ['https://x.test/'], tool: { name: 't', version: '0' }, now: new Date(0), own,
     });
@@ -430,6 +432,12 @@ describe('the accept list and the own scanner', () => {
     expect(found.acceptList!.unmatchedPins).toEqual([
       { rule: 'rule-c', scanner: 'rollcall', pinned: ['No header.'], current: 'Two headers.' },
     ]);
+  });
+
+  it('counts the rule again when a second page fails with another message', () => {
+    const found = applyAcceptList(...withEntries(scanned('No header.', 'Two headers.')));
+    expect(found.tally).toMatchObject({ fail: 1, accepted: 0 });
+    expect(found.acceptList!.unmatchedPins).toMatchObject([{ rule: 'rule-c', current: 'Two headers.' }]);
   });
 
   it('lists an entry as unused when the run left its rule out', () => {

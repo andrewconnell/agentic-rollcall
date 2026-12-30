@@ -460,16 +460,30 @@ describe('renderHtml: the own scanner', () => {
       `needs a hosted service ${title('webmcp-tools')}`,
       `not checked yet ${title('content-dates')} ${title('agent-checkout')}`,
     ]) expect(notChecked).toContain(line);
-    expect(notChecked).toMatch(/Not needed this run &#39;mcp-server-card&#39; is excluded, but the profiles already leave it out$/);
+    expect(words(section(html, 'not-run'))).toMatch(/Not needed this run &#39;mcp-server-card&#39; is excluded, but the profiles already leave it out$/);
   });
 
-  it('leaves the section out when every rule ran', () => {
-    expect(ids(withOwn({ excluded: [], notChecked: [], unusedExclusions: [] }))).not.toContain('not-run');
+  it('leaves the section out when every rule has a verdict', () => {
+    const own = { ...ownReport.own!, excluded: [], notChecked: [], unusedExclusions: [] };
+    const rows = ownReport.rows.filter(({ ruleId }) => ruleId !== 'robots-txt');
+    expect(ids(renderHtml({ ...ownReport, rows, own }, OPTIONS))).not.toContain('not-run');
     expect(ids(render(report([failing('one')])))).not.toContain('not-run');
   });
 
   it('keeps a hostile reason as text', () => {
-    expect(withOwn({ excluded: [{ rule: 'https', reason: HOSTILE }] })).not.toContain('<script>');
+    const page = withOwn({ excluded: [{ rule: 'https', reason: `a & b ${HOSTILE}` }] });
+    expect(page).not.toContain('<script>');
+    expect(section(page, 'not-run')).toContain(
+      '<td>a &amp; b &lt;/style&gt;&lt;script&gt;alert(1)&lt;/script&gt;&quot;&#39;&gt;&lt;img src=x onerror=alert(1)&gt;</td>',
+    );
+  });
+
+  it('lists the site checks that ended in an error, with why', () => {
+    const last = section(html, 'not-run').split('<details').at(-1)!;
+    expect(words(`<${last}`)).toContain(`Could not be checked The check ended in an error 1 rule Rule Why ${title('robots-txt')} no answer within 20 seconds`);
+    const rows = ownReport.rows.filter(({ ruleId }) => ruleId !== 'robots-txt');
+    expect(section(renderHtml({ ...ownReport, rows }, OPTIONS), 'not-run')).not.toContain('Could not be checked');
+    expect(ids(render(report([row('one', 'skip', { afdocs: found('error') })])))).not.toContain('not-run');
   });
 
   it('names the matching checks of the other scanners under a failure and a warning', () => {
@@ -496,8 +510,21 @@ describe('renderHtml: the own scanner', () => {
     const lines = pages.split('<tr>').slice(1).map(words);
     expect(pages).toContain('<h2>2 pages to fix, 1 could not be checked</h2>');
     expect(lines[0]).toBe('Page Fails Warns Could not be checked');
-    expect(lines.at(-1)).toBe(`/gone ${title('document-title')} ${title('image-alt-text')}`);
+    expect(lines.at(-1)).toBe(`/gone the page answered 404 ${title('document-title')} ${title('image-alt-text')}`);
     expect(pages).toContain(`href="${OWN_SITE}gone"`);
+  });
+
+  it('says only what could not be checked when no page is to fix', () => {
+    const rows = ownReport.rows.filter(({ ruleId }) => ruleId === 'document-title');
+    expect(section(renderHtml({ ...ownReport, rows }, OPTIONS), 'pages')).toContain('<h2>1 page could not be checked</h2>');
+  });
+
+  it('groups the rules of a page by why they could not be checked', () => {
+    const gone = (reason: string) => ({ rollcall: found('error', { pages: [{ ...at('a', 'error'), reason }] }) });
+    const pages = section(render(report([
+      row('one', 'skip', gone('<b>404')), row('two', 'skip', gone('broke')), row('three', 'skip', gone('<b>404')),
+    ])), 'pages');
+    expect(words(pages)).toContain('/a &lt;b&gt;404 one title three title broke two title');
   });
 
   it('adds no words when a page to fix is also one it could not check', () => {
@@ -518,7 +545,7 @@ describe('renderHtml: the own scanner', () => {
   it('is one more column beside another scanner, with a note at the top', () => {
     expect(section(mixed, 'summary')).toContain(NOTE);
     expect(section(mixed, 'summary')).toContain('were not run by Rollcall&#39;s own scanner.');
-    expect(section(mixed, 'not-run')).toContain('<h2>Not run by Rollcall\'s own scanner</h2>');
+    expect(section(mixed, 'not-run')).toContain('<h2>Not judged by Rollcall\'s own scanner</h2>');
     expect(section(mixed, 'rules')).toContain(
       ['Rule', 'IsItAgentReady', 'IsAgentReady', 'afdocs', 'Rollcall'].map((name) => `<th scope="col">${name}</th>`).join(''),
     );

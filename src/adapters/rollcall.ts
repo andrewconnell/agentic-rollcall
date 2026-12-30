@@ -7,7 +7,7 @@ import { selectRules } from '../own/select.ts';
 import type {
   Adapter, Catalog, CheckResult, Deps, PageStatus, ScanInput, ScannerRun,
 } from '../types.ts';
-import { RANK } from './shared.ts';
+import { isProblem, RANK } from './shared.ts';
 
 // a page for the page checks to judge, or what each of them answers instead
 type Read = { url: string } & ({ page: Page } | { finding: Finding });
@@ -56,7 +56,14 @@ async function runCheck(check: Check, read: Read[], context: SiteContext): Promi
   })));
   // the first of the pages with the worst status speaks for the check
   const { status, message } = judged.reduce((worst, next) => (RANK[next.status] > RANK[worst.status] ? next : worst));
-  return result({ status, message }, judged.map((page) => ({ url: page.url, status: page.status })));
+  // each of them, so that a pin on one does not hide another
+  const messages = [...new Set(judged.filter((page) => isProblem(page.status)).map((page) => page.message))];
+  return {
+    ...result({ status, message }, judged.map((page) => ({
+      url: page.url, status: page.status, ...(page.status === 'error' && { reason: page.message }),
+    }))),
+    ...(messages.length > 0 && { messages }),
+  };
 }
 
 async function run(

@@ -1,6 +1,6 @@
 ## 1 rule fails on http://localhost:4000/, in 1 job
 
-🔴 1 fail · 🟡 1 warn · 🟢 1 pass · ⚪ 0 skipped
+🔴 1 fail · 🟡 1 warn · 🟢 1 pass · ⚪ 1 skipped
 
 Profiles: content, ecommerce. 12 rules are outside these profiles and were not run.
 
@@ -58,13 +58,20 @@ Not needed this run:
 
 </details>
 
-<details><summary><b>All rules (3)</b></summary>
+<details><summary><b>Could not be checked (1)</b></summary>
+
+- **robots.txt is served**: no answer within 20 seconds
+
+</details>
+
+<details><summary><b>All rules (4)</b></summary>
 
 Each dot is Rollcall's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the check could not run). (n/m pages) means that n of the m pages scanned fail.
 
 | Category | Rule | Result |
 | --- | --- | --- |
-| discovery | llms.txt is laid out so a parser can read it | 🟡 |
+| discovery | robots.txt is served | ⚫ |
+|  | llms.txt is laid out so a parser can read it | 🟡 |
 | content | Pages have a descriptive title | 🟢 · 1 page could not be checked |
 |  | Images have a text alternative | 🔴 (2/4 pages) · 1 page could not be checked |
 
@@ -74,12 +81,12 @@ Each dot is Rollcall's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (d
 
 #### Pages have a descriptive title
 
-- ⚫ [http://localhost:4000/gone](http://localhost:4000/gone) (rollcall, could not be checked)
+- ⚫ [http://localhost:4000/gone](http://localhost:4000/gone) (rollcall, could not be checked: the page answered 404)
 
 #### Images have a text alternative
 
 - 🔴 [http://localhost:4000/about](http://localhost:4000/about) (rollcall)
 - 🔴 [http://localhost:4000/blog](http://localhost:4000/blog) (rollcall)
-- ⚫ [http://localhost:4000/gone](http://localhost:4000/gone) (rollcall, could not be checked)
+- ⚫ [http://localhost:4000/gone](http://localhost:4000/gone) (rollcall, could not be checked: the page answered 404)
 
 </details>

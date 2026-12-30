@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
+import { applyAcceptList, problemMessages } from '../../src/accept.ts';
 import { rollcallAdapter } from '../../src/adapters/rollcall.ts';
+import { consolidate } from '../../src/consolidate.ts';
 import type { OwnOptions } from '../../src/own/config.ts';
 import { visibleText, type Check, type Finding, type Page, type SiteContext } from '../../src/own/check.ts';
 import type { Catalog, CatalogRule, Deps, ScanInput, ScannerRun, Scope } from '../../src/types.ts';
@@ -103,6 +105,7 @@ describe('rollcallAdapter', () => {
         pages: [
           { url: at('/a'), status: 'pass' }, { url: at('/b'), status: 'fail' }, { url: at('/c'), status: 'fail' },
         ],
+        messages: [`no title at ${at('/b')}`, `no title at ${at('/c')}`],
       },
       { scanner: 'rollcall', checkId: 'site-file', status: 'pass', message: '200 for 3', link: null, pages: [] },
     ]);
@@ -111,6 +114,32 @@ describe('rollcallAdapter', () => {
       pages: [at('/a'), at('/b'), at('/c')],
       selection: { run: ['page-title', 'site-file'], notChecked: [{ rule: 'unbuilt', why: 'no-check' }], leftOut: 0 },
     });
+  });
+
+  it('lists each distinct message of the pages that fail or warn, and no other', async () => {
+    const run = await scan({
+      [at('/a')]: titledPage, [at('/b')]: html('<title>X</title>'), [at('/c')]: html('<title>X</title>'),
+      [at('/d')]: html(''),
+    }, [at('/a'), at('/b'), at('/c'), at('/d'), at('/gone')]);
+    expect(run.checks[0]!.messages).toEqual(['title X', `no title at ${at('/d')}`]);
+    expect(run.checks[1]).not.toHaveProperty('messages');
+  });
+
+  // the first page's failure is accepted, and a second page fails otherwise
+  it('breaks a pin when another page fails for a reason that is not pinned', async () => {
+    const pages = [at('/a'), at('/b')];
+    const accept = async (second: Answer) => {
+      const run = await scan({ [at('/a')]: html(''), [at('/b')]: second }, pages);
+      const report = consolidate({
+        catalog: CATALOG, runs: [run], urls: [SITE], tool: { name: 't', version: '0' }, now: new Date(0),
+      });
+      const pin = { rollcall: [`no title at ${at('/a')}`] };
+      return applyAcceptList(report, [{ rule: 'page-title', reason: 'x', pin }], problemMessages(CATALOG, [run]));
+    };
+    expect((await accept(titledPage)).tally.accepted).toBe(1);
+    const broken = await accept(html('<title>X</title>'));
+    expect(broken.tally.accepted).toBe(0);
+    expect(broken.acceptList!.unmatchedPins).toMatchObject([{ rule: 'page-title', scanner: 'rollcall', current: 'title X' }]);
   });
 
   it('asks as the tool, and for each page once', async () => {
@@ -152,7 +181,9 @@ describe('rollcallAdapter', () => {
   ])('does not judge %s', async (_name, answer: Answer, status, message) => {
     const run = vi.fn(titled);
     const result = await scan({ [at('/x')]: answer }, [at('/x')], checks(run));
-    expect(result.checks[0]).toMatchObject({ status, message, pages: [{ url: at('/x'), status }] });
+    expect(result.checks[0]).toMatchObject({ status, message });
+    expect(result.checks[0]!.pages).toEqual([{ url: at('/x'), status, ...(status === 'error' && { reason: message }) }]);
+    expect(result.checks[0]).not.toHaveProperty('messages');
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -164,7 +195,7 @@ describe('rollcallAdapter', () => {
     const run = vi.fn(titled);
     const result = await scan({ [at('/x')]: { status, type, body: '<title>T</title>' } }, [at('/x')], checks(run));
     const message = `the page answered ${status}`;
-    expect(result.checks[0]).toMatchObject({ status: 'error', message, pages: [{ url: at('/x'), status: 'error' }] });
+    expect(result.checks[0]).toMatchObject({ status: 'error', message, pages: [{ url: at('/x'), status: 'error', reason: message }] });
     expect(run).not.toHaveBeenCalled();
   });
 
@@ -180,7 +211,7 @@ describe('rollcallAdapter', () => {
     const run = await scan({ [at('/x')]: thrown, [at('/ok')]: titledPage }, [at('/x'), at('/ok')]);
     expect(run.checks[0]).toMatchObject({
       status: 'pass', message: 'titled',
-      pages: [{ url: at('/x'), status: 'error' }, { url: at('/ok'), status: 'pass' }],
+      pages: [{ url: at('/x'), status: 'error', reason: message }, { url: at('/ok'), status: 'pass' }],
     });
     const alone = await scan({ [at('/x')]: thrown }, [at('/x')]);
     expect(alone.checks[0]).toMatchObject({ status: 'error', message });
@@ -192,7 +223,7 @@ describe('rollcallAdapter', () => {
       async () => { throw 'a string'; },
     ));
     expect(run.checks).toMatchObject([
-      { checkId: 'page-title', status: 'error', message: 'broke' },
+      { checkId: 'page-title', status: 'error', message: 'broke', pages: [{ url: SITE, status: 'error', reason: 'broke' }] },
       { checkId: 'site-file', status: 'error', message: 'a string' },
     ]);
   });

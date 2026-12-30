@@ -19,7 +19,10 @@ export type Verdict = 'pass' | 'warn' | 'fail' | 'skip';
 export type Scope = 'site' | 'page';
 export type RunScope = 'url-list' | 'site' | 'page-list';
 
-export interface PageStatus { url: string; status: Status }
+export interface PageStatus {
+  url: string; status: Status;
+  reason?: string;         // why the own scanner could not check it, with `error` only
+}
 export interface CheckResult {
   scanner: ScannerId;
   checkId: string;
