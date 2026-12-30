@@ -6,7 +6,9 @@ import type { Deps } from '../../src/types.ts';
 
 export const SITE = 'https://a.test/';
 
-export interface Answer { body?: string; type?: string; status?: number; to?: string }
+export interface Answer {
+  body?: string; type?: string; status?: number; to?: string; headers?: Record<string, string>;
+}
 type Canned = Answer | Error | ((agent: string) => Answer | Error);
 
 export const MB = 1024 * 1024;
@@ -23,15 +25,15 @@ export function context(files: Record<string, Canned>): { ctx: SiteContext; aske
     if (answer instanceof Error) throw answer;
     if (answer.to !== undefined) return new Response(null, { status: 302, headers: { location: answer.to } });
     return new Response(answer.body ?? '', {
-      status: answer.status ?? 200, headers: { 'content-type': answer.type ?? 'text/plain' },
+      status: answer.status ?? 200, headers: { 'content-type': answer.type ?? 'text/plain', ...answer.headers },
     });
   }) as typeof globalThis.fetch;
   const deps: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {} };
   return { asked, ctx: { site: SITE, fetcher: createFetcher(deps, '1.0.0'), pages: [SITE] } };
 }
 
-export function judge(id: string, files: Record<string, Canned>): Promise<Finding> {
+export function judge(id: string, files: Record<string, Canned>, site = SITE): Promise<Finding> {
   const check = CHECKS.get(id);
   if (check?.judges !== 'site') throw new Error(`no site check ${id}`);
-  return check.run(context(files).ctx);
+  return check.run({ ...context(files).ctx, site });
 }

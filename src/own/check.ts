@@ -31,6 +31,19 @@ export function notTextFile(response: Fetched): string | null {
   return isHtml(response) ? 'is HTML, not a text file' : null;
 }
 
+/** The home page's headers after redirects, and where they came from. Throws when it answers with an error. */
+export async function homeHeaders(ctx: SiteContext): Promise<{ url: string; headers: Headers }> {
+  const { status, headers, finalUrl } = await ctx.fetcher.get(ctx.site);
+  // an error page's headers say little about the site
+  if (status >= 400) throw new Error(`the home page answered ${status}`);
+  return { url: finalUrl, headers };
+}
+
+/** A header as a message names it, a long value cut short. */
+export function headerAsFound(name: string, value: string): string {
+  return `${name}: ${value.length > 200 ? `${value.slice(0, 200)}...` : value}`;
+}
+
 // elements whose text a reader of the page does not see
 const UNSEEN = new Set(['script', 'style', 'template', 'noscript']);
 // elements that a browser sets apart from the text around them
