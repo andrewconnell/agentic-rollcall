@@ -2,3 +2,4 @@
 # a release's source archives): nothing here is needed to run the action.
 /site export-ignore
 /docs/images export-ignore
+/catalog/fixes export-ignore

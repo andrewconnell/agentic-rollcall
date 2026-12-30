@@ -1,0 +1,31 @@
+---
+rule: content-security-policy
+description: Use when responses have no Content-Security-Policy header.
+applies: Every site that serves HTML.
+needs: headers
+---
+
+# A Content-Security-Policy is set
+
+## Fix
+
+1. List what the pages load: scripts, styles, fonts, images, frames and calls to other hosts, analytics included.
+1. Write a policy that allows only those. Start from `default-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'` and add one directive per kind of resource.
+1. Allow inline scripts by hash or by a nonce that is new for each response. Do not add `'unsafe-inline'` to `script-src`: it removes most of the protection. A static site can use hashes that its build computes.
+1. Send it first as `Content-Security-Policy-Report-Only`, and use every page while the console is open.
+   - **Static host:** use its header settings, such as a `_headers` file on Cloudflare or Netlify, or `headers` in `vercel.json`. GitHub Pages has no such setting: put a CDN or a Worker in front of it, or move the site.
+   - **CDN:** add a rule that sets the header on every response.
+   - **Server:** set it once, in the web server or in middleware, and not in each route.
+1. Rename the header to `Content-Security-Policy` when the console stays clean.
+
+## Check it worked
+
+```sh
+curl -sI https://example.com/ | grep -i '^content-security-policy:'
+```
+
+It prints the policy. Open each kind of page: the browser console shows no blocked resource, and analytics, fonts and embeds still work.
+
+## What we did here
+
+Not done yet. The site is on GitHub Pages, which does not let a site set its own response headers. The header rules wait for a Worker ([#33](https://github.com/andrewconnell/agentic-rollcall/issues/33)). The steps above are not tested here.

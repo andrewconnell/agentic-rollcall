@@ -49,7 +49,7 @@ The project site has its own commands, run from `site/`: `npm run dev`, `npm run
 src/               the action's and CLI's sources (main.ts and cli.ts are the entry points)
 test/              Vitest tests for src/
 dist/              the bundles and their licence notices (committed; CI fails when stale)
-catalog/           rules.json, the rule catalog
+catalog/           rules.json, the rule catalog, and fixes/, how to fix a rule (docs/catalog.md)
 assets/            the font that report.html embeds, and its licence
 examples/          files callers copy; the README tables and these are checked against action.yml
 action.yml         the action's metadata (node24)

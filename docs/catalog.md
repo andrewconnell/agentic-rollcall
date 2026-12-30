@@ -100,9 +100,43 @@ Callers name rule ids, and scanners under `pin`, in their [accept files](../READ
 
 - **Breaking change:** give the pull request a title with `!`, such as `feat!: rename a catalog rule`, so that release-please notes it in the changelog as breaking. Name the old and the new rule id in the description.
 
+## Fix entries
+
+`catalog/fixes/<rule-id>.md` tells an agent how to fix one rule on any site. The report does not use the entries yet. A rule needs no entry; write one when you fix the rule or decide against it.
+
+```markdown
+---
+rule: hsts
+description: Use when responses have no Strict-Transport-Security header, or one with a short period.
+applies: Every site that is served over HTTPS.
+needs: headers
+---
+
+# HSTS is enabled
+
+## Fix
+
+## Check it worked
+
+## What we did here
+```
+
+| Part | Rule |
+| --- | --- |
+| `rule` | The id of the rule, and the name of the file. |
+| `description` | When to use the entry, in the form that the description of a skill takes. |
+| `applies` | Which sites the rule is for, so that the owner of another site can accept the failure instead. |
+| `needs` | What the fix takes: `content` (add or change pages), `files` (publish a static file), `headers` (control the responses), `server` (run something) or `decision` (the owner must choose first). |
+| `# heading` | The title of the rule. |
+| **Fix** | Steps for an agent that works on somebody else's site. It names no path of this repo. Where hosts differ, it says what to do on each kind. |
+| **Check it worked** | A command or an action, and the result to expect. |
+| **What we did here** | The outcome on this project's own site, with a link to the issue or pull request. It says so when the steps are not tested. It is last, so that a tool can cut it off. |
+
+An entry never tells anyone to publish something that is not true of their site in order to pass a rule. The [licence rule](#licence-rule) applies to entries too. [`scripts/fix-registry.test.mts`](../scripts/fix-registry.test.mts) checks the format.
+
 ## Licence rule
 
-- Write every title and description in your own words. Never paste or closely paraphrase a scanner's text.
+- Write every title, description and fix entry in your own words. Never paste or closely paraphrase a scanner's text.
 - Do not share a run of four or more words with a scanner's text, except a file path, a header name or the proper name of a standard.
-- Never copy fix instructions. Fix guidance is a link: the report adds each scanner's own link for the check, and the rule adds the standard.
+- Never copy fix instructions. In the report, fix guidance is a link: the report adds each scanner's own link for the check, and the rule adds the standard. A [fix entry](#fix-entries) holds guidance in our own words.
 - Never open or copy from the `github.com/isagentready/isagentready` repository. It is AGPL-3.0, and this project is MIT. The `afdocs` and `isagentready` npm packages are MIT and may be read.

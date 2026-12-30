@@ -1,0 +1,28 @@
+---
+rule: mcp-server-card
+description: Use when a scan finds no card for the MCP server of a site.
+applies: Sites that run a remote MCP server. A site without one should accept the rule.
+needs: server
+---
+
+# MCP servers have a published card
+
+## Fix
+
+1. Write a server card in JSON: what the server is called, its version, what it does, and the address and transport of its remote endpoint. The schema is in the server card extension of the Model Context Protocol. Leave the tools out: a client asks the live server for those.
+1. Serve the card at the server's own address followed by `/server-card`, such as `https://example.com/mcp/server-card`. It must be readable without a token, also when the server itself needs one.
+1. Add an entry with the address of the card to `/.well-known/ai-catalog.json`, so that a client that knows only the domain can find it.
+1. Take the name and version in the card from the same source as the server's own answers, so that the two stay equal.
+
+## Check it worked
+
+```sh
+curl -s https://example.com/mcp/server-card | jq '.name, .version'
+curl -s https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url'
+```
+
+The first command prints the name and version that the running server reports. The second lists the address of the card.
+
+## What we did here
+
+Accepted. The project has no MCP server. We listed it in our accept file with that reason ([#32](https://github.com/andrewconnell/agentic-rollcall/issues/32)). The steps above are not tested here.
