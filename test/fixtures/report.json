@@ -53,7 +53,7 @@
     "pass": 49,
     "warn": 10,
     "fail": 16,
-    "skip": 31,
+    "skip": 36,
     "applicable": 75
   },
   "rows": [
@@ -614,6 +614,30 @@
       }
     },
     {
+      "ruleId": "ai-citations",
+      "title": "AI answers cite the pages",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {}
+    },
+    {
+      "ruleId": "ai-citations-kept",
+      "title": "Pages stay a source for AI answers",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {}
+    },
+    {
       "ruleId": "ai-catalog",
       "title": "An AI catalog is published",
       "category": "discovery",
@@ -759,6 +783,20 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "indexnow-submissions",
+      "title": "Page changes are announced through IndexNow",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.indexnow.org/documentation"
+      ],
+      "cells": {}
     },
     {
       "ruleId": "https",
@@ -2525,6 +2563,32 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "modified-date-accurate",
+      "title": "The modification date follows the content",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/dateModified"
+      ],
+      "cells": {}
+    },
+    {
+      "ruleId": "content-distinct",
+      "title": "Each page says something of its own",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {}
     },
     {
       "ruleId": "docs-pages-structured",

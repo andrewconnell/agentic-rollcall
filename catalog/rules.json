@@ -11,6 +11,7 @@
     { "id": "page-templates", "title": "Fix the page templates" },
     { "id": "structured-data", "title": "Correct the structured data" },
     { "id": "site-pages", "title": "Add the pages agents look for" },
+    { "id": "content-upkeep", "title": "Keep the published content current and useful" },
     { "id": "sign-in", "title": "Publish the sign-in metadata" },
     { "id": "discovery-files", "title": "Publish the agent discovery files" },
     { "id": "mcp-server", "title": "Finish the MCP server" },
@@ -259,6 +260,34 @@
       }
     },
     {
+      "id": "ai-citations",
+      "title": "AI answers cite the pages",
+      "description": "Assistants that look things up on the web name the page as a source in what they answer. Only a service that collects such answers can tell.",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
+    },
+    {
+      "id": "ai-citations-kept",
+      "title": "Pages stay a source for AI answers",
+      "description": "A page that assistants used to name as a source is still named as often, so a drop is noticed while its cause can be found. Only a service that stores earlier answers can compare them.",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
+    },
+    {
       "id": "ai-catalog",
       "title": "An AI catalog is published",
       "description": "The site lists its agent resources, such as MCP servers and skills, in /.well-known/ai-catalog.json and links to that file.",
@@ -320,6 +349,20 @@
         "isitagentready": ["dnsAid"],
         "isagentready": ["ia.dns-aid"]
       }
+    },
+    {
+      "id": "indexnow-submissions",
+      "title": "Page changes are announced through IndexNow",
+      "description": "When a page is added, changed or removed, the site sends its address to the search engines that take part in the IndexNow protocol. A visitor cannot see those messages. Only a service that knows both the changes and the messages can compare them.",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://www.indexnow.org/documentation"],
+      "profiles": ["content", "docs", "ecommerce"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
     },
     {
       "id": "https",
@@ -944,6 +987,34 @@
       "checks": {
         "isagentready": ["ia.content-freshness"]
       }
+    },
+    {
+      "id": "modified-date-accurate",
+      "title": "The modification date follows the content",
+      "description": "A page whose content changes gets a new modification date in a form a machine can read, and the date stays as it is while the content does. Judging that takes an earlier copy of the page, which only a service with stored crawls has.",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/dateModified"],
+      "profiles": ["content", "docs"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
+    },
+    {
+      "id": "content-distinct",
+      "title": "Each page says something of its own",
+      "description": "The text of a page is no near copy of another one, also when AI helped to write it. Only a service that has stored the text of many pages and compares them can judge this.",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "profiles": ["content", "ecommerce"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
     },
     {
       "id": "docs-pages-structured",

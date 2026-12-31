@@ -1042,7 +1042,7 @@ describe('the own scanner', () => {
     expect(section(scorecard(), 'Not checked')).toEqual([
       '- needs the public site (1)', title('https'),
       '- needs a browser (1)', title('keyboard-access'),
-      '- needs a hosted service (1)', title('webmcp-tools'),
+      '- needs a hosted service (1)', title('ai-citations'),
       '- not checked yet (2)', title('content-dates'), title('agent-checkout'),
     ]);
   });

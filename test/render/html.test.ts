@@ -469,7 +469,7 @@ describe('renderHtml: the own scanner', () => {
     expect(excluded).toContain(`1 rule Rule Reason ${title('sitemap')} The build adds the sitemap when it deploys.`);
     for (const line of [
       `needs the public site ${title('https')}`, `needs a browser ${title('keyboard-access')}`,
-      `needs a hosted service ${title('webmcp-tools')}`,
+      `needs a hosted service ${title('ai-citations')}`,
       `not checked yet ${title('content-dates')} ${title('agent-checkout')}`,
     ]) expect(notChecked).toContain(line);
     expect(words(section(html, 'not-run'))).toMatch(/Not needed this run &#39;mcp-server-card&#39; is excluded, but the profiles already leave it out$/);

@@ -235,6 +235,36 @@ describe('the bundled catalog', () => {
     expect(found?.description).not.toContain('in the order the');
   });
 
+  it('has these rules, and only these, that a hosted service would judge', () => {
+    const hosted = loadCatalog().rules.filter((entry) => entry.reach === 'hosted').map((entry) => entry.id);
+    expect(hosted.toSorted()).toEqual([
+      'ai-citations', 'ai-citations-kept', 'content-distinct', 'indexnow-submissions', 'modified-date-accurate',
+    ]);
+  });
+
+  it('has no check for a rule that needs a browser or a service', () => {
+    const checked = loadCatalog().rules
+      .filter((entry) => ['hosted', 'browser'].includes(entry.reach) && CHECKS.has(entry.id));
+    expect(checked.map((entry) => entry.id)).toEqual([]);
+  });
+
+  it('maps no scanner check to the rules about keeping content current', () => {
+    const rules = loadCatalog().rules.filter((entry) => entry.job === 'content-upkeep');
+    expect(rules.length).toBeGreaterThan(0);
+    for (const { id, checks } of rules) expect(Object.keys(checks), id).toEqual([]);
+  });
+
+  it('names no audit vendor in a title or a description', () => {
+    for (const { id, title, description } of loadCatalog().rules) {
+      expect(`${title} ${description}`, id).not.toMatch(/ahrefs/i);
+    }
+  });
+
+  // #52 adds the keys and removes this test
+  it('maps no rule to an audit of another vendor yet', () => {
+    for (const { id, checks } of loadCatalog().rules) expect(Object.keys(checks), id).not.toContain('ahrefs');
+  });
+
   it('says how the own check judges only where there is one, and short enough to be shown whole', () => {
     for (const { id, judging, description } of loadCatalog().rules) {
       expect(description, id).not.toMatch(/Rollcall/);
