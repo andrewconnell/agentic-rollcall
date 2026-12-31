@@ -122,6 +122,7 @@ test('the accept list of the site holds only the rules that cannot apply to it',
     'mcp-server-card',
     'oauth-protected-resource',
     'oauth-server-metadata',
+    'personal-agent-protocol',
     'sdk-or-cli',
     'webmcp-tools',
   ]);

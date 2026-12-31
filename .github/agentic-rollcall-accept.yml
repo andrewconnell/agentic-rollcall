@@ -29,3 +29,6 @@ accept:
 
   - rule: webmcp-tools
     reason: The site is for reading. It has no form or task that an agent needs a tool for.
+
+  - rule: personal-agent-protocol
+    reason: The site has no accounts, orders or bookings that a personal agent could handle.
