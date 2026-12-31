@@ -24,13 +24,6 @@ html-text-size
 image-alt-text
 keyboard-access
 link-text
-llms-txt
-llms-txt-coverage
-llms-txt-links-markdown
-llms-txt-links-resolve
-llms-txt-pointer-html
-llms-txt-size
-llms-txt-structure
 markdown-code-fences
 markdown-complete
 markdown-links-portable
