@@ -7,6 +7,7 @@ import { agentSearch } from './agent-search.ts';
 import { agentSkillsIndex } from './agent-skills-index.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
+import { apiCatalog } from './api-catalog.ts';
 import { authorAttribution } from './author-attribution.ts';
 import { ariaHiddenUse } from './aria-hidden-use.ts';
 import { botHttpAccess } from './bot-http-access.ts';
@@ -56,6 +57,8 @@ import { nlwebAsk } from './nlweb-ask.ts';
 import { noBotInterference } from './no-bot-interference.ts';
 import { noLoginWall } from './no-login-wall.ts';
 import { nosniff } from './nosniff.ts';
+import { openapiDetail } from './openapi-detail.ts';
+import { openapiPublished } from './openapi-published.ts';
 import { pageLanguage } from './page-language.ts';
 import { personalAgentProtocol } from './personal-agent-protocol.ts';
 import { pricingPage } from './pricing-page.ts';
@@ -96,4 +99,5 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
   aiCatalogCheck, personalAgentProtocol, a2aAgentCard, dnsAid, pricingPage,
+  apiCatalog, openapiPublished, openapiDetail,
 ].map((check) => [check.rule, check]));

@@ -51,7 +51,7 @@ var require_identity = __commonJS({
     var SEQ = /* @__PURE__ */ Symbol.for("yaml.seq");
     var NODE_TYPE = /* @__PURE__ */ Symbol.for("yaml.node.type");
     var isAlias = (node2) => !!node2 && typeof node2 === "object" && node2[NODE_TYPE] === ALIAS;
-    var isDocument = (node2) => !!node2 && typeof node2 === "object" && node2[NODE_TYPE] === DOC;
+    var isDocument2 = (node2) => !!node2 && typeof node2 === "object" && node2[NODE_TYPE] === DOC;
     var isMap = (node2) => !!node2 && typeof node2 === "object" && node2[NODE_TYPE] === MAP;
     var isPair = (node2) => !!node2 && typeof node2 === "object" && node2[NODE_TYPE] === PAIR;
     var isScalar = (node2) => !!node2 && typeof node2 === "object" && node2[NODE_TYPE] === SCALAR;
@@ -87,7 +87,7 @@ var require_identity = __commonJS({
     exports.hasAnchor = hasAnchor;
     exports.isAlias = isAlias;
     exports.isCollection = isCollection;
-    exports.isDocument = isDocument;
+    exports.isDocument = isDocument2;
     exports.isMap = isMap;
     exports.isNode = isNode;
     exports.isPair = isPair;
@@ -104,7 +104,7 @@ var require_visit = __commonJS({
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
     var REMOVE = /* @__PURE__ */ Symbol("remove node");
-    function visit(node2, visitor) {
+    function visit2(node2, visitor) {
       const visitor_ = initVisitor(visitor);
       if (identity.isDocument(node2)) {
         const cd = visit_(null, node2.contents, visitor_, Object.freeze([node2]));
@@ -113,9 +113,9 @@ var require_visit = __commonJS({
       } else
         visit_(null, node2, visitor_, Object.freeze([]));
     }
-    visit.BREAK = BREAK;
-    visit.SKIP = SKIP;
-    visit.REMOVE = REMOVE;
+    visit2.BREAK = BREAK;
+    visit2.SKIP = SKIP;
+    visit2.REMOVE = REMOVE;
     function visit_(key, node2, visitor, path) {
       const ctrl = callVisitor(key, node2, visitor, path);
       if (identity.isNode(ctrl) || identity.isPair(ctrl)) {
@@ -249,7 +249,7 @@ var require_visit = __commonJS({
         throw new Error(`Cannot replace node with ${pt} parent`);
       }
     }
-    exports.visit = visit;
+    exports.visit = visit2;
     exports.visitAsync = visitAsync;
   }
 });
@@ -259,7 +259,7 @@ var require_directives = __commonJS({
   "node_modules/yaml/dist/doc/directives.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var visit = require_visit();
+    var visit2 = require_visit();
     var escapeChars = {
       "!": "%21",
       ",": "%2C",
@@ -403,7 +403,7 @@ var require_directives = __commonJS({
         let tagNames;
         if (doc && tagEntries.length > 0 && identity.isNode(doc.contents)) {
           const tags = {};
-          visit.visit(doc.contents, (_key, node2) => {
+          visit2.visit(doc.contents, (_key, node2) => {
             if (identity.isNode(node2) && node2.tag)
               tags[node2.tag] = true;
           });
@@ -430,7 +430,7 @@ var require_anchors = __commonJS({
   "node_modules/yaml/dist/doc/anchors.js"(exports) {
     "use strict";
     var identity = require_identity();
-    var visit = require_visit();
+    var visit2 = require_visit();
     function anchorIsValid(anchor2) {
       if (/[\x00-\x19\s,[\]{}]/.test(anchor2)) {
         const sa = JSON.stringify(anchor2);
@@ -441,7 +441,7 @@ var require_anchors = __commonJS({
     }
     function anchorNames(root) {
       const anchors = /* @__PURE__ */ new Set();
-      visit.visit(root, {
+      visit2.visit(root, {
         Value(_key, node2) {
           if (node2.anchor)
             anchors.add(node2.anchor);
@@ -621,7 +621,7 @@ var require_Alias = __commonJS({
   "node_modules/yaml/dist/nodes/Alias.js"(exports) {
     "use strict";
     var anchors = require_anchors();
-    var visit = require_visit();
+    var visit2 = require_visit();
     var identity = require_identity();
     var Node = require_Node();
     var toJS = require_toJS();
@@ -647,7 +647,7 @@ var require_Alias = __commonJS({
           nodes = ctx.aliasResolveCache;
         } else {
           nodes = [];
-          visit.visit(doc, {
+          visit2.visit(doc, {
             Node: (_key, node2) => {
               if (identity.isAlias(node2) || identity.hasAnchor(node2))
                 nodes.push(node2);
@@ -5569,15 +5569,15 @@ var require_cst_visit = __commonJS({
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
     var REMOVE = /* @__PURE__ */ Symbol("remove item");
-    function visit(cst, visitor) {
+    function visit2(cst, visitor) {
       if ("type" in cst && cst.type === "document")
         cst = { start: cst.start, value: cst.value };
       _visit(Object.freeze([]), cst, visitor);
     }
-    visit.BREAK = BREAK;
-    visit.SKIP = SKIP;
-    visit.REMOVE = REMOVE;
-    visit.itemAtPath = (cst, path) => {
+    visit2.BREAK = BREAK;
+    visit2.SKIP = SKIP;
+    visit2.REMOVE = REMOVE;
+    visit2.itemAtPath = (cst, path) => {
       let item2 = cst;
       for (const [field, index2] of path) {
         const tok = item2?.[field];
@@ -5588,8 +5588,8 @@ var require_cst_visit = __commonJS({
       }
       return item2;
     };
-    visit.parentCollection = (cst, path) => {
-      const parent = visit.itemAtPath(cst, path.slice(0, -1));
+    visit2.parentCollection = (cst, path) => {
+      const parent = visit2.itemAtPath(cst, path.slice(0, -1));
       const field = path[path.length - 1][0];
       const coll = parent?.[field];
       if (coll && "items" in coll)
@@ -5620,7 +5620,7 @@ var require_cst_visit = __commonJS({
       }
       return typeof ctrl === "function" ? ctrl(item2, path) : ctrl;
     }
-    exports.visit = visit;
+    exports.visit = visit2;
   }
 });
 
@@ -7250,7 +7250,7 @@ var require_public_api = __commonJS({
         return docs;
       return Object.assign([], { empty: true }, composer$1.streamInfo());
     }
-    function parseDocument(source, options = {}) {
+    function parseDocument2(source, options = {}) {
       const { lineCounter: lineCounter2, prettyErrors } = parseOptions(options);
       const parser$1 = new parser.Parser(lineCounter2?.addNewLine);
       const composer$1 = new composer.Composer(options);
@@ -7276,7 +7276,7 @@ var require_public_api = __commonJS({
       } else if (options === void 0 && reviver && typeof reviver === "object") {
         options = reviver;
       }
-      const doc = parseDocument(src, options);
+      const doc = parseDocument2(src, options);
       if (!doc)
         return null;
       doc.warnings.forEach((warning) => log.warn(doc.options.logLevel, warning));
@@ -7312,7 +7312,7 @@ var require_public_api = __commonJS({
     }
     exports.parse = parse9;
     exports.parseAllDocuments = parseAllDocuments;
-    exports.parseDocument = parseDocument;
+    exports.parseDocument = parseDocument2;
     exports.stringify = stringify;
   }
 });
@@ -7336,7 +7336,7 @@ var require_dist = __commonJS({
     var lineCounter = require_line_counter();
     var parser = require_parser();
     var publicApi = require_public_api();
-    var visit = require_visit();
+    var visit2 = require_visit();
     exports.Composer = composer.Composer;
     exports.Document = Document.Document;
     exports.Schema = Schema.Schema;
@@ -7364,8 +7364,8 @@ var require_dist = __commonJS({
     exports.parseAllDocuments = publicApi.parseAllDocuments;
     exports.parseDocument = publicApi.parseDocument;
     exports.stringify = publicApi.stringify;
-    exports.visit = visit.visit;
-    exports.visitAsync = visit.visitAsync;
+    exports.visit = visit2.visit;
+    exports.visitAsync = visit2.visitAsync;
   }
 });
 
@@ -8099,10 +8099,10 @@ var require_node2 = __commonJS({
       return node2.type === domelementtype_1.ElementType.Directive;
     }
     exports.isDirective = isDirective;
-    function isDocument(node2) {
+    function isDocument2(node2) {
       return node2.type === domelementtype_1.ElementType.Root;
     }
-    exports.isDocument = isDocument;
+    exports.isDocument = isDocument2;
     function hasChildren(node2) {
       return Object.prototype.hasOwnProperty.call(node2, "children");
     }
@@ -8139,7 +8139,7 @@ var require_node2 = __commonJS({
           return child.parent = clone_2;
         });
         result2 = clone_2;
-      } else if (isDocument(node2)) {
+      } else if (isDocument2(node2)) {
         var children = recursive ? cloneChildren(node2.children) : [];
         var clone_3 = new Document(children);
         children.forEach(function(child) {
@@ -22355,10 +22355,10 @@ var require_Document2 = __commonJS({
         node2._tagName = void 0;
       }
     }
-    function visitSubtreeChildren(node2, visit, argument, elementChildrenOnly) {
+    function visitSubtreeChildren(node2, visit2, argument, elementChildrenOnly) {
       var parents = null;
       while (true) {
-        visit(node2, argument);
+        visit2(node2, argument);
         if ((!elementChildrenOnly || node2.nodeType === Node.ELEMENT_NODE) && node2.firstChild !== null) {
           if (parents === null) parents = [];
           parents.push(node2);
@@ -33794,6 +33794,7 @@ var rules_default = {
       id: "api-catalog",
       title: "An API catalog is published",
       description: "A site with APIs lists them in a linkset at /.well-known/api-catalog.",
+      judging: "Rollcall's own check judges a site that shows an API: an OpenAPI document, an API description that the site names, or a link to API documentation on the home page. Such a link alone gives a warning. A catalog with another media type, or with no API in it, gives a warning.",
       category: "discovery",
       job: "discovery-files",
       severity: "medium",
@@ -34565,6 +34566,7 @@ var rules_default = {
       id: "openapi-published",
       title: "An OpenAPI document is published",
       description: "An HTTP API has its operations described in an OpenAPI document at a public address.",
+      judging: "Rollcall's own check looks where the site's API catalog, home page and agent files point, then at common addresses such as /openapi.json, then at links on its pages of API documentation. It reads JSON, and YAML up to 1 MB. A site that shows no sign of an API is skipped, and one that only links to API documentation gets a warning, not a failure.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -34581,6 +34583,7 @@ var rules_default = {
       id: "openapi-detail",
       title: "OpenAPI operations are described in full",
       description: "Each operation has an id and a description, and its parameters and responses have schemas.",
+      judging: "A summary counts as a description. Rollcall's own check looks at the first 500 operations, fails when fewer than half are complete and more than one is not, and warns when only some are.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -37420,14 +37423,14 @@ function createContext(baseUrl, options) {
       throw new Error(`Invalid options: ${messages.join("; ")}`);
     }
   }
-  const merged = { ...DEFAULT_OPTIONS, ...options };
+  const merged2 = { ...DEFAULT_OPTIONS, ...options };
   baseUrl = normalizeUrl(baseUrl);
   const url = new URL(baseUrl);
   const normalizedBaseUrl = baseUrl.replace(/\/$/, "");
   let canonicalOrigin;
-  if (merged.canonicalOrigin) {
-    canonicalOrigin = normalizeCanonical(merged.canonicalOrigin);
-    merged.canonicalOrigin = canonicalOrigin;
+  if (merged2.canonicalOrigin) {
+    canonicalOrigin = normalizeCanonical(merged2.canonicalOrigin);
+    merged2.canonicalOrigin = canonicalOrigin;
   }
   const canonicalHasSubPath = Boolean(canonicalOrigin && new URL(canonicalOrigin).pathname !== "/");
   const blockedPort = getBlockedPort(baseUrl);
@@ -37440,19 +37443,19 @@ function createContext(baseUrl, options) {
     origin: url.origin,
     previousResults: /* @__PURE__ */ new Map(),
     http: createHttpClient({
-      requestDelay: merged.requestDelay,
-      requestTimeout: merged.requestTimeout,
-      maxConcurrency: merged.maxConcurrency,
+      requestDelay: merged2.requestDelay,
+      requestTimeout: merged2.requestTimeout,
+      maxConcurrency: merged2.maxConcurrency,
       canonicalOrigin,
       targetOrigin: canonicalOrigin ? canonicalHasSubPath ? normalizedBaseUrl : url.origin : void 0,
       observer: fetchLedger
     }),
-    options: merged,
+    options: merged2,
     pageCache: /* @__PURE__ */ new Map(),
     htmlCache: /* @__PURE__ */ new Map(),
     _curatedPages: options?.curatedPages,
     fetchLedger,
-    networkContext: merged.networkContext ? { classification: merged.networkContext, source: "option" } : detectNetworkContext()
+    networkContext: merged2.networkContext ? { classification: merged2.networkContext, source: "option" } : detectNetworkContext()
   };
 }
 async function runChecks(baseUrl, options) {
@@ -37731,8 +37734,8 @@ async function checkLlmsTxtExists(ctx) {
       });
       if (response.ok && isText8) {
         const content3 = await response.text();
-        const trimmed = content3.trimStart().toLowerCase();
-        const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
+        const trimmed2 = content3.trimStart().toLowerCase();
+        const looksLikeHtml2 = trimmed2.startsWith("<!") || trimmed2.startsWith("<html");
         if (!looksLikeHtml2 && content3.trim().length > 0) {
           const crossHost = response.redirected && isCrossHostRedirect(url, response.url);
           discovered.push({
@@ -37786,8 +37789,8 @@ async function checkLlmsTxtExists(ctx) {
         });
         if (response.ok && isText8) {
           const content3 = await response.text();
-          const trimmed = content3.trimStart().toLowerCase();
-          const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
+          const trimmed2 = content3.trimStart().toLowerCase();
+          const looksLikeHtml2 = trimmed2.startsWith("<!") || trimmed2.startsWith("<html");
           if (!looksLikeHtml2 && content3.trim().length > 0) {
             discovered.push({
               url: fallbackUrl,
@@ -45592,7 +45595,7 @@ function parseMarkdown(content3, { normalizeVendorFences = true } = {}) {
     if (!normalizeVendorFences)
       return tree;
     const vendorFences = [];
-    const visit = (node2) => {
+    const visit2 = (node2) => {
       const offset = node2.position?.start.offset;
       if (node2.type === "code" && offset !== void 0) {
         const opener = /^(`{3,}|~{3,})[^\r\n]*\|/.exec(source.slice(offset));
@@ -45600,9 +45603,9 @@ function parseMarkdown(content3, { normalizeVendorFences = true } = {}) {
           vendorFences.push({ offset, length: opener[1].length });
       }
       if ("children" in node2)
-        node2.children.forEach(visit);
+        node2.children.forEach(visit2);
     };
-    visit(tree);
+    visit2(tree);
     if (vendorFences.length === 0)
       return tree;
     const characters = source.split("");
@@ -45651,7 +45654,7 @@ function scanRawLinks(content3) {
       node2.children.forEach(collectDefinitions);
   };
   collectDefinitions(tree);
-  const visit = (node2) => {
+  const visit2 = (node2) => {
     const offset = node2.position?.start.offset;
     const end = node2.position?.end.offset;
     if (offset === void 0 || end === void 0)
@@ -45676,9 +45679,9 @@ function scanRawLinks(content3) {
       }
     }
     if ("children" in node2)
-      node2.children.forEach(visit);
+      node2.children.forEach(visit2);
   };
-  visit(tree);
+  visit2(tree);
   return { links: links3, blanked: blanked2.join("") };
 }
 function classifyLink(url) {
@@ -46401,8 +46404,8 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
       if (!contentType.includes("text/"))
         continue;
       const content3 = await response.text();
-      const trimmed = content3.trimStart().toLowerCase();
-      if (trimmed.startsWith("<!") || trimmed.startsWith("<html"))
+      const trimmed2 = content3.trimStart().toLowerCase();
+      if (trimmed2.startsWith("<!") || trimmed2.startsWith("<html"))
         continue;
       if (content3.trim().length === 0)
         continue;
@@ -46449,8 +46452,8 @@ async function fetchLlmsTxtUrls(ctx) {
       if (!contentType.includes("text/"))
         continue;
       const content3 = await response.text();
-      const trimmed = content3.trimStart().toLowerCase();
-      if (trimmed.startsWith("<!") || trimmed.startsWith("<html"))
+      const trimmed2 = content3.trimStart().toLowerCase();
+      if (trimmed2.startsWith("<!") || trimmed2.startsWith("<html"))
         continue;
       if (content3.trim().length === 0)
         continue;
@@ -46892,14 +46895,14 @@ function filterByPathPrefix(urls, baseUrl) {
 }
 function mergeUrlSets(primary, secondary) {
   const seen = new Set(primary);
-  const merged = [...primary];
+  const merged2 = [...primary];
   for (const url of secondary) {
     if (!seen.has(url)) {
-      merged.push(url);
+      merged2.push(url);
       seen.add(url);
     }
   }
-  return merged;
+  return merged2;
 }
 function pathFilterBases(ctx) {
   const original = getPathFilterBase(ctx);
@@ -46966,12 +46969,12 @@ async function getPageUrls(ctx) {
       const refined = refineUrls(mergeUrlSets(scopedLlmsTxtUrls, sitemapUrls2));
       const fromLlmsTxt = new Set(scopedLlmsTxtUrls);
       let sitemapAdditions = 0;
-      const merged = refined.filter((url) => fromLlmsTxt.has(url) || sitemapAdditions++ < MAX_SITEMAP_URLS);
+      const merged2 = refined.filter((url) => fromLlmsTxt.has(url) || sitemapAdditions++ < MAX_SITEMAP_URLS);
       return {
-        urls: merged,
+        urls: merged2,
         warnings: warnings3,
         sources,
-        originalMdUrls: filterOriginalMdUrls(originalMdUrls, merged)
+        originalMdUrls: filterOriginalMdUrls(originalMdUrls, merged2)
       };
     }
     return { urls: llmsTxtUrls, warnings: warnings3, sources, originalMdUrls: filteredOriginals };
@@ -48925,12 +48928,12 @@ function findContentStart(markdown) {
   let charPos = 0;
   for (let idx = 0; idx < lines.length; idx++) {
     const line = lines[idx];
-    const trimmed = line.trim();
-    if (trimmed.length === 0) {
+    const trimmed2 = line.trim();
+    if (trimmed2.length === 0) {
       charPos += line.length + 1;
       continue;
     }
-    if (/^#{1,4}\s+\S/.test(trimmed) && !/^#{5,6}\s/.test(trimmed)) {
+    if (/^#{1,4}\s+\S/.test(trimmed2) && !/^#{5,6}\s/.test(trimmed2)) {
       if (headingFollowedByContent(lines, idx)) {
         return charPos;
       }
@@ -48938,29 +48941,29 @@ function findContentStart(markdown) {
       continue;
     }
     const nextLine = idx + 1 < lines.length ? lines[idx + 1].trim() : "";
-    if (/^[=-]+$/.test(nextLine) && nextLine.length >= 2 && trimmed.length > 0) {
+    if (/^[=-]+$/.test(nextLine) && nextLine.length >= 2 && trimmed2.length > 0) {
       if (headingFollowedByContent(lines, idx)) {
         return charPos;
       }
       charPos += line.length + 1;
       continue;
     }
-    if (isBoilerplateLine(trimmed)) {
+    if (isBoilerplateLine(trimmed2)) {
       charPos += line.length + 1;
       continue;
     }
-    if (linkDensity(trimmed) > 0.5) {
+    if (linkDensity(trimmed2) > 0.5) {
       charPos += line.length + 1;
       continue;
     }
-    if (/^\]\(/.test(trimmed)) {
+    if (/^\]\(/.test(trimmed2)) {
       charPos += line.length + 1;
       continue;
     }
-    if (trimmed.length >= 80 && linkDensity(trimmed) < 0.5) {
+    if (trimmed2.length >= 80 && linkDensity(trimmed2) < 0.5) {
       return charPos;
     }
-    if (/[.!?]$/.test(trimmed) && trimmed.length >= 40 && linkDensity(trimmed) < 0.5) {
+    if (/[.!?]$/.test(trimmed2) && trimmed2.length >= 40 && linkDensity(trimmed2) < 0.5) {
       return charPos;
     }
     charPos += line.length + 1;
@@ -49100,7 +49103,7 @@ function paginationContent(content3) {
   const tree = parseMarkdown(content3);
   const visible = content3.split("");
   const textBlocks = [];
-  const visit = (node2) => {
+  const visit2 = (node2) => {
     const start = node2.position?.start.offset;
     const end = node2.position?.end.offset;
     if (start === void 0 || end === void 0)
@@ -49137,10 +49140,10 @@ function paginationContent(content3) {
     }
     if ("children" in node2) {
       for (const child of node2.children)
-        visit(child);
+        visit2(child);
     }
   };
-  visit(tree);
+  visit2(tree);
   return { textBlocks, visibleContent: visible.join("") };
 }
 function safeDecode(value) {
@@ -50083,7 +50086,7 @@ function extractHeaders(content3) {
     markdownSource = content3.slice(0, start).replace(/[^\r\n]/g, " ") + content3.slice(start, end) + content3.slice(end).replace(/[^\r\n]/g, " ");
   }
   const tree = parseMarkdown(markdownSource, { normalizeVendorFences: false });
-  const visit = (node2) => {
+  const visit2 = (node2) => {
     const offset = node2.position?.start.offset;
     const end2 = node2.position?.end.offset;
     if (offset === void 0 || end2 === void 0)
@@ -50101,9 +50104,9 @@ function extractHeaders(content3) {
       return;
     }
     if ("children" in node2)
-      node2.children.forEach(visit);
+      node2.children.forEach(visit2);
   };
-  visit(tree);
+  visit2(tree);
   const root = (0, import_node_html_parser4.parse)(htmlSource.join(""));
   const htmlHeaders = root.querySelectorAll("h1, h2, h3, h4, h5, h6");
   for (const h of htmlHeaders) {
@@ -50747,19 +50750,19 @@ function splitLines(text6) {
 function isJsonLike(body, lang) {
   if (lang && JSON_LANGS.has(lang.toLowerCase()))
     return true;
-  const trimmed = body.trim();
-  if (trimmed.length === 0)
+  const trimmed2 = body.trim();
+  if (trimmed2.length === 0)
     return false;
-  const first = trimmed[0];
-  const last = trimmed[trimmed.length - 1];
+  const first = trimmed2[0];
+  const last = trimmed2[trimmed2.length - 1];
   if (!(first === "{" && last === "}" || first === "[" && last === "]"))
     return false;
   try {
-    JSON.parse(trimmed);
+    JSON.parse(trimmed2);
     return true;
   } catch {
-    const keys = trimmed.match(/"[^"\n]{1,200}"\s*:/g)?.length ?? 0;
-    return keys >= 10 && keys >= trimmed.length * JSON_KEY_DENSITY;
+    const keys = trimmed2.match(/"[^"\n]{1,200}"\s*:/g)?.length ?? 0;
+    return keys >= 10 && keys >= trimmed2.length * JSON_KEY_DENSITY;
   }
 }
 var DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
@@ -50899,8 +50902,8 @@ function scanBlocks(text6, lines, thresholds) {
       i = lastContent + 1;
       continue;
     }
-    const trimmed = line.text.trim();
-    if ((trimmed.startsWith("{") || trimmed.startsWith("[")) && trimmed.length > 1) {
+    const trimmed2 = line.text.trim();
+    if ((trimmed2.startsWith("{") || trimmed2.startsWith("[")) && trimmed2.length > 1) {
       let j = i;
       while (j + 1 < lines.length && lines[j + 1].text.trim() !== "")
         j++;
@@ -51911,7 +51914,7 @@ function countMarkdownItems(tree) {
   let listItems = 0;
   let uniqueListItems = 0;
   let tableRows = 0;
-  const visit = (node2) => {
+  const visit2 = (node2) => {
     if (node2.type === "list" && node2.children.length > listItems) {
       listItems = node2.children.length;
       uniqueListItems = new Set(node2.children.map((item2) => normalize(extractMarkdownText(item2)))).size;
@@ -51919,9 +51922,9 @@ function countMarkdownItems(tree) {
       tableRows = Math.max(tableRows, node2.children.length - 1);
     }
     if ("children" in node2)
-      node2.children.forEach(visit);
+      node2.children.forEach(visit2);
   };
-  visit(tree);
+  visit2(tree);
   return { listItems, uniqueListItems, tableRows };
 }
 function compareItemCounts(html, md, paginated) {
@@ -57496,6 +57499,10 @@ var poppy = perRun(async (ctx) => {
   }
   return { url: file.url, finalUrl: file.response.finalUrl, value };
 });
+function poppyApis({ apis }) {
+  const entries = Array.isArray(apis) ? apis : isObject(apis) ? Object.values(apis) : [];
+  return entries.flatMap((entry) => isObject(entry) && isText4(entry.type) && isText4(entry.url) ? [{ type: entry.type, url: entry.url }] : []);
+}
 
 // src/rules/a2a-agent-card.ts
 var CARD = "/.well-known/agent-card.json";
@@ -57843,9 +57850,9 @@ function linksOfLine({ line, markup: markup2 }) {
     if (tag.index >= (spans.at(-1)?.[1] ?? 0)) spans.push([tag.index, end]);
   }
   left = blanked(left, spans);
-  for (const bare3 of left.matchAll(BARE)) {
-    const address = bare3[1] ?? trimmedAddress(bare3[0]);
-    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare3.index, form: "bare" });
+  for (const bare4 of left.matchAll(BARE)) {
+    const address = bare4[1] ?? trimmedAddress(bare4[0]);
+    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare4.index, form: "bare" });
   }
   return found.sort((one2, other) => one2.start - other.start);
 }
@@ -58272,12 +58279,12 @@ async function brokenOf(ctx, { finalUrl, skills }) {
   return broken.filter((each) => each !== null);
 }
 async function faultsOf(ctx, index2) {
-  const { skills, bare: bare3, schema } = index2;
-  const faults = bare3 ? ["it is a JSON list, not an object"] : [];
+  const { skills, bare: bare4, schema } = index2;
+  const faults = bare4 ? ["it is a JSON list, not an object"] : [];
   if (skills.length === 0) faults.push("the list is empty");
   const at = skills.findIndex((skill) => faultOf(skill) !== null);
   if (at !== -1) faults.push(`skill ${at + 1} has no valid ${faultOf(skills[at])}`);
-  if (!bare3 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
+  if (!bare4 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
     faults.push("it has no $schema");
   }
   return [...faults, ...await brokenOf(ctx, index2)];
@@ -58354,8 +58361,128 @@ var aiTxt = {
   }
 };
 
-// src/own/article.ts
+// src/own/access.ts
+var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
+  "login",
+  "log-in",
+  "signin",
+  "sign-in",
+  "sign_in",
+  "sso",
+  "wp-login",
+  "register",
+  "signup",
+  "sign-up",
+  "forgot-password",
+  "reset-password"
+]);
+var SIGN_IN_DOMAINS = [
+  "okta.com",
+  "oktapreview.com",
+  "auth0.com",
+  "onelogin.com",
+  "pingone.com",
+  "login.microsoftonline.com",
+  "b2clogin.com",
+  "accounts.google.com",
+  "login.salesforce.com"
+];
+var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
+var ENOUGH = 200;
+var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
+var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
+var sameHostname = (a, b) => bare2(a) === bare2(b);
+var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
+var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
+var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
+var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
+var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
+function textBesideForms(root) {
+  const wrappers = /* @__PURE__ */ new Set();
+  for (const element of elements(root, unseen).reverse()) {
+    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
+  }
+  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
+}
+function gateOf(asked2, response, root) {
+  const from = new URL(asked2);
+  const to = new URL(response.finalUrl);
+  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
+  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
+  if (response.status === 403) {
+    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
+  }
+  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
+  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
+  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
+    return { kind: "gated", why: `${sent}, on a sign-in host` };
+  }
+  const password = root !== null && hasPassword(root);
+  if (redirected2) {
+    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
+    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
+    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
+  }
+  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
+}
+var CHALLENGE_HEADERS = [
+  ["cf-mitigated", /challenge/i],
+  ["x-vercel-mitigated", /challenge/i],
+  ["x-amzn-waf-action", /challenge|captcha/i]
+];
+var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
+var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
+function challengeOf({ status, headers, body }) {
+  for (const [name, value] of CHALLENGE_HEADERS) {
+    const found = headers.get(name);
+    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
+  }
+  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
+  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
+  return mark === void 0 ? null : `${mark} in the body`;
+}
+
+// src/own/developer.ts
 var import_node_html_parser8 = __toESM(require_dist2(), 1);
+
+// src/own/docs-address.ts
+var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
+var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
+  "developer",
+  "developers",
+  "dev-docs",
+  "api-docs",
+  "apidocs",
+  "api-reference",
+  "sdk",
+  "sdks"
+]);
+var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
+var HOSTS = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
+function wordStrength(segment) {
+  if (UNMISTAKABLE.has(segment)) return "unmistakable";
+  return LIKELY.has(segment) ? "likely" : null;
+}
+var namesDeveloperDocs = (word) => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
+var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
+function registrable(hostname) {
+  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
+  const labels = hostname.replace(/\.$/, "").split(".");
+  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
+}
+function subdomainsOf(hostname) {
+  const host = hostname.replace(/\.$/, "");
+  return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
+}
+function docsStrength(segments, hostname) {
+  if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
+  const found = segments.map(wordStrength);
+  return found.find((strength) => strength === "unmistakable") ?? found.find((strength) => strength !== null) ?? null;
+}
+var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
+var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
+var isLanguage = (segment) => LANGUAGES.has(CODE.exec(segment)?.[1] ?? "");
 
 // src/own/json-ld.ts
 var ARTICLE_TYPES = /* @__PURE__ */ new Set([
@@ -58556,7 +58683,548 @@ function nameOf(value, data) {
   return null;
 }
 
+// src/own/developer.ts
+var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
+var STORED = "docs.google.com";
+var NEVER = /* @__PURE__ */ new Set([
+  "tag",
+  "tags",
+  "category",
+  "categories",
+  "topic",
+  "topics",
+  "author",
+  "authors",
+  "archive",
+  "archives",
+  "blog",
+  "news",
+  "posts",
+  "post",
+  "articles"
+]);
+var segmentsOf = ({ pathname }) => pathname.toLowerCase().split("/").filter((each) => each !== "");
+var postAddress = (url) => segmentsOf(url).some((segment) => NEVER.has(segment));
+function docsAddress(url) {
+  if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
+  const segments = segmentsOf(url);
+  const from = isLanguage(segments[0] ?? "") ? 1 : 0;
+  return segments.slice(from, from + 2).some(namesDeveloperDocs) || subdomainsOf(url.hostname).some(namesDeveloperDocs);
+}
+var ownSite = (hostname, site) => registrable(hostname) === registrable(site);
+var PLATFORMS = /^(docusaurus|mkdocs|sphinx|mintlify|gitbook|vitepress|vuepress|starlight|antora|docfx|readme)/i;
+function docsPlatform(root) {
+  for (const element of elements(root)) {
+    if (tagOf(element) !== "meta" || element.getAttribute("name")?.toLowerCase() !== "generator") continue;
+    const generator = (element.getAttribute("content") ?? "").trim();
+    if (PLATFORMS.test(generator)) return generator;
+  }
+  return null;
+}
+var SHORT = 40;
+var WORDS = /* @__PURE__ */ new Set([
+  "docs",
+  "documentation",
+  "developer",
+  "developers",
+  "api",
+  "apis",
+  "dokumentation",
+  "entwickler",
+  "documentaci\xF3n",
+  "desarrolladores",
+  "documenta\xE7\xE3o",
+  "desenvolvedores",
+  "documentazione",
+  "sviluppatori",
+  "documentatie",
+  "ontwikkelaars",
+  "d\xE9veloppeurs",
+  "\u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0438\u044F",
+  "\u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u0447\u0438\u043A\u0430\u043C"
+]);
+var UNSPACED = /ドキュメント|開発者|文档|文檔|开发者|開發者|문서|개발자/;
+function namesDocs(text6) {
+  if (lengthOf(text6) > SHORT) return false;
+  const lower = text6.normalize("NFC").toLowerCase();
+  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS.has(word));
+}
+var linkText2 = (element) => textOf2(element, { ends: (inner) => tagOf(inner) === "a" });
+function docsLinks(root, base) {
+  const shown = new Set(elements(root, isHidden));
+  const here = new URL(base);
+  here.hash = "";
+  return elements(root).flatMap((element) => {
+    const href = tagOf(element) === "a" ? element.getAttribute("href")?.trim() : void 0;
+    const url = href === void 0 ? null : URL.parse(href, base);
+    if (url === null || url.protocol !== "http:" && url.protocol !== "https:" || !ownSite(url.hostname, base.hostname)) return [];
+    url.hash = "";
+    if (url.href === here.href) return [];
+    const text6 = linkText2(element);
+    return docsAddress(url) || namesDocs(text6) ? [{ url, text: text6, hidden: !shown.has(element) }] : [];
+  });
+}
+var LANGUAGE_CLASS = /^(language-|lang-|highlight-|brush:)/i;
+var LANGUAGE_ATTRIBUTES = ["language", "data-language", "data-lang", "data-code-lang"];
+var HIGHLIGHTERS = ["hljs", "sourceCode"];
+var namesLanguage = (element) => wordsOf(element, "class").some((word) => LANGUAGE_CLASS.test(word)) || LANGUAGE_ATTRIBUTES.some((name) => (element.getAttribute(name) ?? "").trim() !== "");
+function highlighted(element) {
+  const classes = wordsOf(element, "class");
+  return classes.length > 1 && HIGHLIGHTERS.some((name) => classes.includes(name));
+}
+function codeBlocks(root, skips = isHidden) {
+  const found = [];
+  const left = [{ element: root, named: false, highlights: false }];
+  for (let next = left.pop(); next !== void 0; next = left.pop()) {
+    for (const node2 of next.element.childNodes) {
+      if (node2 instanceof import_node_html_parser8.TextNode) continue;
+      const child = node2;
+      const tag = tagOf(child);
+      if (tag === "template" || tag === "noscript" || skips(child)) continue;
+      const named3 = next.named || tag !== "html" && tag !== "body" && namesLanguage(child);
+      if (tag !== "pre") {
+        left.push({ element: child, named: named3, highlights: highlighted(child) });
+        continue;
+      }
+      const text6 = visibleText(child, { skips, standsFor: (each) => tagOf(each) === "br" ? "\n" : void 0 }).trim();
+      found.push({
+        text: text6,
+        lines: text6.split("\n").length,
+        named: named3 || highlighted(child) || next.highlights || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
+      });
+    }
+  }
+  return found;
+}
+var TYPES3 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
+var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
+var showsCode = (html) => codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "");
+function docsPage({ response, html }) {
+  const url = new URL(response.finalUrl);
+  if (html === null || postAddress(url)) return null;
+  const address = docsAddress(url);
+  const platform = docsPlatform(html);
+  if (!address && platform === null) return null;
+  const first = address ? "its address" : `its generator ${cut(platform)}`;
+  if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
+  if (showsCode(html)) return `${first} and a code block`;
+  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES3.has(type))) ? `${first} and its structured data` : null;
+}
+var mayBeDocsAddress = (url) => !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf(url), url.hostname) !== null;
+var mayBeDocs = (page) => docsPage(page) !== null || page.html !== null && mayBeDocsAddress(new URL(page.response.finalUrl)) && showsCode(page.html);
+var LISTED = 3;
+async function docsSign(ctx) {
+  const site = new URL(ctx.site);
+  const home = (await homePage(ctx)).response.body;
+  const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED);
+  const usual = ["/docs", "/developers"].map((path) => new URL(path, site).href);
+  let unread = null;
+  for (const url of /* @__PURE__ */ new Set([...listed2, ...usual])) {
+    try {
+      const response = await ctx.fetcher.get(url);
+      requireAnswer(response);
+      if (response.status !== 200) continue;
+      if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
+      if (!isHtml(response) || response.body === home || !sameHostname(new URL(response.finalUrl).hostname, site.hostname)) continue;
+      if (docsPage({ url, response, html: parseHtml(response.body) }) !== null) return response.finalUrl;
+    } catch (error) {
+      unread ??= { reason: error };
+    }
+  }
+  if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
+  return null;
+}
+
+// src/own/openapi.ts
+var import_yaml2 = __toESM(require_dist(), 1);
+var METHODS = ["get", "put", "post", "delete", "patch", "head", "options", "trace", "query"];
+var MOST_OPERATIONS = 500;
+var MOST_LISTED = 100;
+var MOST_YAML = 1024 * 1024;
+var MOST_ALIASES = 100;
+var STEPS = 10;
+var LONGEST_REF = 1e3;
+function segmentOf(segment) {
+  let plain3 = segment;
+  try {
+    plain3 = decodeURIComponent(segment);
+  } catch {
+  }
+  return plain3.replaceAll("~1", "/").replaceAll("~0", "~");
+}
+function pointed(root, pointer) {
+  let value = root;
+  for (const segment of pointer.split("/").map(segmentOf)) {
+    if (typeof value !== "object" || value === null || !Object.hasOwn(value, segment)) return void 0;
+    value = value[segment];
+  }
+  return value;
+}
+function resolveRef(root, value) {
+  let current = value;
+  for (let step = 0; step < STEPS; step += 1) {
+    if (!isObject(current)) return current;
+    const { $ref } = current;
+    if (typeof $ref !== "string" || !$ref.startsWith("#/") || $ref.length > LONGEST_REF) return current;
+    const target2 = pointed(root, $ref.slice(2));
+    if (target2 === void 0) return current;
+    current = target2;
+  }
+  return current;
+}
+function readYaml(text6) {
+  try {
+    const document3 = (0, import_yaml2.parseDocument)(text6, { logLevel: "error", uniqueKeys: false });
+    if (document3.errors.length > 0) return void 0;
+    let aliases = 0;
+    (0, import_yaml2.visit)(document3, { Alias: () => (aliases += 1) > MOST_ALIASES ? import_yaml2.visit.BREAK : void 0 });
+    return aliases > MOST_ALIASES ? void 0 : document3.toJS();
+  } catch {
+    return void 0;
+  }
+}
+function valueOf(url, body) {
+  const text6 = body.replace(/^\uFEFF/, "");
+  try {
+    return JSON.parse(text6);
+  } catch {
+    if (!/^(openapi|swagger):/m.test(text6)) return void 0;
+  }
+  if (text6.length > MOST_YAML) throw new Error(`${url} is YAML larger than 1 MB, which is not read`);
+  return readYaml(text6);
+}
+var isDocument = ({ openapi, swagger, paths, webhooks, components }) => (/^3\./.test(String(openapi)) || swagger === "2.0" || swagger === 2) && [paths, webhooks, components].some(isObject);
+var absolute = (address, base) => {
+  if (address.includes("{")) return [];
+  const url = URL.parse(address, base);
+  return url === null ? [] : [url.href];
+};
+function swaggerServers({ schemes, host, basePath }, url) {
+  if (schemes === void 0 && host === void 0 && basePath === void 0) return [url.origin];
+  const listed2 = Array.isArray(schemes) ? schemes : [];
+  const scheme = listed2.includes("https") ? "https" : typeof listed2[0] === "string" ? listed2[0] : url.protocol.slice(0, -1);
+  const path = typeof basePath === "string" ? basePath.replace(/^(?!\/)/, "/") : "/";
+  return absolute(`${scheme}://${typeof host === "string" ? host : url.host}${path}`, url.href);
+}
+function substituted({ url, variables }) {
+  if (typeof url !== "string") return null;
+  return url.replace(/\{([^{}]*)\}/g, (whole, name) => {
+    const variable = isObject(variables) ? variables[name] : void 0;
+    return isObject(variable) && typeof variable["default"] === "string" ? variable["default"] : whole;
+  });
+}
+function serversOf(root, url) {
+  if (root["swagger"] !== void 0) return swaggerServers(root, url);
+  const listed2 = Array.isArray(root["servers"]) ? root["servers"] : [];
+  if (listed2.length === 0) return [url.origin];
+  return listed2.slice(0, MOST_LISTED).flatMap((server) => {
+    const address = isObject(server) ? substituted(server) : null;
+    return address === null ? [] : absolute(address, url.href);
+  });
+}
+function parametersOf(root, value) {
+  const listed2 = Array.isArray(value) ? value.slice(0, MOST_LISTED) : [];
+  return listed2.map((parameter) => resolveRef(root, parameter)).filter(isObject);
+}
+function merged(shared3, own3) {
+  const keyOf3 = ({ name, in: place }) => JSON.stringify([name, place]);
+  const replaced = new Set(own3.filter(({ name }) => name !== void 0).map(keyOf3));
+  return [...shared3.filter((parameter) => !replaced.has(keyOf3(parameter))), ...own3];
+}
+function responsesOf(root, value) {
+  if (!isObject(value)) return [];
+  return Object.entries(value).filter(([status]) => /^([1-5](\d\d|XX)|default)$/i.test(status)).slice(0, MOST_LISTED).map(([status, response]) => {
+    const found = resolveRef(root, response);
+    return { status, value: isObject(found) ? found : {} };
+  });
+}
+function once(read) {
+  const found = /* @__PURE__ */ new Map();
+  return (value) => {
+    if (!found.has(value)) found.set(value, read(value));
+    return found.get(value);
+  };
+}
+var isOpen = (security) => security === void 0 || Array.isArray(security) && (security.length === 0 || security.some((each) => isObject(each) && Object.keys(each).length === 0));
+function operationsOf(root) {
+  const found = [];
+  const paths = isObject(root["paths"]) ? root["paths"] : {};
+  const responses = once((value) => responsesOf(root, value));
+  const open = once(isOpen);
+  for (const [path, written] of Object.entries(paths)) {
+    const item2 = path.startsWith("/") ? resolveRef(root, written) : null;
+    if (!isObject(item2)) continue;
+    const shared3 = parametersOf(root, item2["parameters"]);
+    for (const method of METHODS) {
+      const value = item2[method];
+      if (!isObject(value)) continue;
+      if (found.length === MOST_OPERATIONS) return found;
+      found.push({
+        method,
+        path,
+        value,
+        id: typeof value["operationId"] === "string" ? value["operationId"] : "",
+        parameters: merged(shared3, parametersOf(root, value["parameters"])),
+        responses: responses(value["responses"]),
+        open: open(value["security"] ?? root["security"])
+      });
+    }
+  }
+  return found;
+}
+function parseOpenApi(url, body) {
+  const root = valueOf(url, body);
+  if (!isObject(root) || !isDocument(root)) return null;
+  return { url, root, servers: serversOf(root, new URL(url)), operations: operationsOf(root) };
+}
+
+// src/own/api.ts
+var CATALOG2 = "/.well-known/api-catalog";
+var GUESSES = [
+  "/openapi.json",
+  "/openapi.yaml",
+  "/.well-known/openapi.json",
+  "/api/openapi.json",
+  "/v1/openapi.json",
+  "/docs/openapi.json",
+  "/swagger.json",
+  "/v3/api-docs"
+];
+var FILE = /(openapi|swagger)\.(json|ya?ml)$/i;
+var LABELS2 = /* @__PURE__ */ new Set(["api", "api docs", "api reference", "api documentation", "rest api", "public api", "developer api"]);
+var NAMED2 = 5;
+var LISTED2 = 200;
+var DOCS = 2;
+var LINKED = 3;
+var BASES = 5;
+var DESCRIBING = ["service-desc", "service-doc", "service-meta", "status"];
+function targets(value, base) {
+  if (value === void 0) return { urls: [], shaped: true };
+  const listed2 = Array.isArray(value) ? value.slice(0, LISTED2) : [value];
+  let shaped = Array.isArray(value);
+  const urls = listed2.flatMap((each) => {
+    const href = isObject(each) ? each["href"] : each;
+    if (!isObject(each) || typeof href !== "string") shaped = false;
+    const url = typeof href === "string" ? URL.parse(href, base) : null;
+    return url === null ? [] : [url.href];
+  });
+  return { urls, shaped };
+}
+async function readCatalog(ctx) {
+  const address = new URL(CATALOG2, ctx.site).href;
+  const found = { catalog: { none: "" }, described: [], documented: [] };
+  let file;
+  try {
+    file = await readJsonObject(ctx, address, "application/linkset+json, application/json;q=0.9");
+  } catch (error) {
+    return { ...found, catalog: { none: `${address} could not be read`, unread: { error } } };
+  }
+  if ("none" in file) return { ...found, catalog: { none: `${address} ${file.none}` } };
+  const { linkset } = file.value;
+  if (!Array.isArray(linkset)) return { ...found, catalog: { none: `${address} has no linkset` } };
+  const { finalUrl } = file.response;
+  const apis = [];
+  let shaped = true;
+  for (const context of linkset.slice(0, LISTED2)) {
+    if (!isObject(context)) {
+      shaped = false;
+      continue;
+    }
+    const read = (relation) => {
+      const { urls, shaped: well } = targets(context[relation], finalUrl);
+      shaped &&= well;
+      return urls;
+    };
+    for (const item2 of read("item")) apis.push({ address: item2, descriptions: [] });
+    const [descriptions = [], documents = []] = DESCRIBING.map(read);
+    found.described.push(...descriptions);
+    found.documented.push(...documents);
+    const { anchor: anchor2 } = context;
+    const url = typeof anchor2 === "string" && DESCRIBING.some((relation) => context[relation] !== void 0) ? URL.parse(anchor2, finalUrl) : null;
+    if (url !== null) apis.push({ address: url.href, descriptions });
+  }
+  return { ...found, catalog: { url: file.url, type: typeOf(file.response), apis, shaped } };
+}
+var bare3 = (hostname) => hostname.replace(/^www\./, "");
+function labelled(ctx, links3) {
+  const site = bare3(new URL(ctx.site).hostname);
+  const link3 = links3.find(({ url, text: text6 }) => LABELS2.has(oneLine(text6)) && (bare3(url.hostname) === site || url.hostname.endsWith(`.${site}`)));
+  return link3?.url.href ?? null;
+}
+async function readHome(ctx) {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireAnswer(response);
+  if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
+  if (response.truncated) throw new Error("the home page is larger than 5 MB");
+  const page = isHtml(response) ? await homePage(ctx) : null;
+  const links3 = page === null ? headerLinks(response.headers.get("link") ?? "", response.finalUrl) : relLinks(page);
+  const pages2 = page === null ? [] : pageLinks(page.root, new URL(page.url)).pages;
+  return {
+    described: links3.filter(({ rels }) => rels.includes("service-desc")).map(({ url }) => url),
+    files: pages2.filter(({ url }) => FILE.test(url.pathname)).map(({ url }) => url.href),
+    label: labelled(ctx, pages2)
+  };
+}
+async function catalogued(ctx) {
+  const catalog2 = await aiCatalog(ctx);
+  return "none" in catalog2 ? [] : catalog2.entries.filter(({ type }) => type.toLowerCase().includes("openapi")).flatMap(({ url }) => url === null ? [] : [url]);
+}
+async function listedByPoppy(ctx) {
+  const file = await poppy(ctx);
+  return "none" in file ? [] : poppyApis(file.value).filter(({ type }) => type.toLowerCase() === "openapi").flatMap(({ url }) => URL.parse(url, file.finalUrl)?.href ?? []);
+}
+async function documentAt(ctx, address) {
+  const response = await readFile(ctx, address);
+  const { status, finalUrl } = response;
+  if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}` };
+  if (status !== 200) return { document: null, other: null };
+  const document3 = parseOpenApi(finalUrl, response.body);
+  return { document: document3, other: document3 !== null || isHtml(response) ? null : `${address} is not an OpenAPI document` };
+}
+async function namedDocument(ctx, named3) {
+  let other = null;
+  let failed = null;
+  for (const address of named3) {
+    if (mayAsk(ctx, address) === null) continue;
+    try {
+      const read = await documentAt(ctx, address);
+      if (read.document !== null) return { document: read.document, other, failed };
+      other ??= read.other;
+    } catch (error) {
+      failed ??= { error };
+    }
+  }
+  return { document: null, other, failed };
+}
+async function guessedDocument(ctx) {
+  let failed = null;
+  let large = null;
+  for (const path of GUESSES) {
+    try {
+      const { document: document3 } = await documentAt(ctx, new URL(path, ctx.site).href);
+      if (document3 !== null) return { document: document3, failed, large };
+    } catch (error) {
+      if (error instanceof Error && error.message.includes("is YAML larger than")) large ??= { error };
+      else failed ??= { error };
+    }
+  }
+  return { document: null, failed, large };
+}
+async function documentedDocument(ctx, pages2) {
+  const own3 = (address) => {
+    const url = mayAsk(ctx, address);
+    return url !== null && ownSite(url.hostname, new URL(ctx.site).hostname) ? url : null;
+  };
+  const files = [];
+  for (const page of [...new Set(pages2)].filter((each) => own3(each) !== null).slice(0, DOCS)) {
+    try {
+      const response = await ctx.fetcher.get(page);
+      if (response.status !== 200 || response.truncated || !isHtml(response)) continue;
+      const links3 = pageLinks(parseHtml(response.body), new URL(response.finalUrl)).pages;
+      files.push(...links3.filter(({ url }) => FILE.test(url.pathname) && own3(url.href) !== null).map(({ url }) => url.href));
+    } catch {
+    }
+  }
+  for (const file of [...new Set(files)].slice(0, LINKED)) {
+    try {
+      const { document: document3 } = await documentAt(ctx, file);
+      if (document3 !== null) return document3;
+    } catch {
+    }
+  }
+  return null;
+}
+function trimmed(url) {
+  const path = url.pathname;
+  let end = path.length;
+  while (path[end - 1] === "/") end -= 1;
+  return `${url.origin}${path.slice(0, end)}`;
+}
+function shared(root) {
+  let common = null;
+  for (const path of isObject(root["paths"]) ? Object.keys(root["paths"]) : []) {
+    if (!path.startsWith("/")) continue;
+    const segments = path.split("/").filter((segment) => segment !== "").slice(0, -1);
+    const before = common ?? segments;
+    let same = 0;
+    while (same < before.length && before[same] === segments[same] && !before[same].includes("{")) same += 1;
+    common = before.slice(0, same);
+  }
+  return (common ?? []).join("/");
+}
+function basesOf(ctx, document3, catalog2) {
+  const addresses = [];
+  if (document3 !== null) {
+    const path = shared(document3.root);
+    for (const server of document3.servers) {
+      const url = mayAsk(ctx, server);
+      if (url !== null) addresses.push(path === "" ? trimmed(url) : `${trimmed(url)}/${path}`);
+    }
+  }
+  if (!("none" in catalog2)) {
+    for (const { address } of catalog2.apis) {
+      const url = mayAsk(ctx, address);
+      if (url !== null) addresses.push(trimmed(url));
+    }
+  }
+  const site = new URL(ctx.site);
+  return [...new Set(addresses)].slice(0, BASES).map((address) => {
+    const url = new URL(address);
+    return { url: address, apart: url.pathname !== "/" || !sameHostname(url.hostname, site.hostname) || url.port !== site.port };
+  });
+}
+var settled = (result2, otherwise) => result2.status === "fulfilled" ? result2.value : otherwise;
+var apiSite = perRun(async (ctx) => {
+  const { catalog: catalog2, described: described3, documented } = await readCatalog(ctx);
+  const [home, entries, listed2] = await Promise.allSettled([readHome(ctx), catalogued(ctx), listedByPoppy(ctx)]);
+  const page = settled(home, { described: [], files: [], label: null });
+  const named3 = [.../* @__PURE__ */ new Set([
+    ...described3,
+    ...page.described,
+    ...settled(entries, []),
+    ...settled(listed2, []),
+    ...page.files
+  ])].slice(0, NAMED2);
+  let failed = "none" in catalog2 ? catalog2.unread ?? null : null;
+  for (const result2 of [home, entries, listed2]) {
+    if (result2.status === "rejected") failed ??= { error: result2.reason };
+  }
+  const read = await namedDocument(ctx, named3);
+  failed ??= read.failed;
+  const guessed = read.document === null ? await guessedDocument(ctx) : null;
+  const pages2 = [...documented, ...page.label === null ? [] : [page.label]];
+  const document3 = read.document ?? guessed.document ?? await documentedDocument(ctx, pages2);
+  const why = (text6) => ({ strong: true, why: text6 });
+  const sign = document3 !== null ? why(`${document3.url} is an OpenAPI document`) : !("none" in catalog2) && catalog2.apis.length > 0 ? why(`the API catalog ${catalog2.url} lists an API`) : named3.length > 0 ? why(`${named3[0]} is named as a description of the API`) : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
+  failed ??= guessed?.large ?? null;
+  if (sign !== null) failed ??= guessed?.failed ?? null;
+  return { document: document3, other: read.other, bases: basesOf(ctx, document3, catalog2), sign, catalog: catalog2, failed };
+});
+
+// src/rules/api-catalog.ts
+var TYPE2 = "application/linkset+json";
+function present({ url, type, apis, shaped }) {
+  const faults = [];
+  if (type !== TYPE2) faults.push(`it is served as ${type === "" ? "no media type" : type}, not ${TYPE2}`);
+  if (!shaped) faults.push("a relation is not a list of objects with href");
+  if (apis.length === 0) faults.push("it lists no API");
+  if (faults.length > 0) return { status: "warn", message: `${url}: ${faults.join("; ")}` };
+  return { status: "pass", message: `${url} lists ${apis.length} ${apis.length === 1 ? "API" : "APIs"}` };
+}
+var apiCatalog = {
+  rule: "api-catalog",
+  judges: "site",
+  async run(ctx) {
+    const { catalog: catalog2, sign, failed } = await apiSite(ctx);
+    if (!("none" in catalog2)) return present(catalog2);
+    if (failed !== null) throw failed.error;
+    if (sign === null) return { status: "skip", message: `no sign of an API, and no API catalog: ${catalog2.none}` };
+    return { status: sign.strong ? "fail" : "warn", message: `no API catalog: ${catalog2.none}; ${sign.why}` };
+  }
+};
+
 // src/own/article.ts
+var import_node_html_parser9 = __toESM(require_dist2(), 1);
 var COMMENTS = /^(?:comments?(?:[-_](?:list|body|area|section|thread|content|meta|author|wrap|wrapper|container))?|commentlist|disqus.*)$/i;
 var COMMENT_TYPES = /* @__PURE__ */ new Set(["Comment", "UserComments", "Review", "Answer"]);
 var PAGE_WIDE = /* @__PURE__ */ new Set(["html", "body", "main", "article"]);
@@ -58579,7 +59247,7 @@ function ownElements(root) {
     }
     for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
       const child = element.childNodes[index2];
-      if (!(child instanceof import_node_html_parser8.TextNode)) left.push({ element: child, inArticle, inItem });
+      if (!(child instanceof import_node_html_parser9.TextNode)) left.push({ element: child, inArticle, inItem });
     }
   }
   return found;
@@ -58598,7 +59266,7 @@ function joined(element, read) {
   if (isBlock(element)) add(" ");
   if (tag === "img") add(` ${oneLine(element.getAttribute("alt") ?? "")} `);
   for (const node2 of element.childNodes) {
-    if (node2 instanceof import_node_html_parser8.TextNode) {
+    if (node2 instanceof import_node_html_parser9.TextNode) {
       if (node2.rawText.length > MOST_RAW) return null;
       add(node2.text.replace(/\s+/g, " "));
       line.nodes += 1;
@@ -58620,7 +59288,7 @@ function lineReader2() {
       const before = left.length;
       if (!read.has(element) && element.childNodes.length <= MOST_NODES2) {
         for (const node2 of element.childNodes) {
-          if (!(node2 instanceof import_node_html_parser8.TextNode) && !read.has(node2)) left.push(node2);
+          if (!(node2 instanceof import_node_html_parser9.TextNode) && !read.has(node2)) left.push(node2);
         }
       }
       if (left.length > before) continue;
@@ -58692,7 +59360,7 @@ function bylineOf(found) {
 }
 
 // src/own/page-kind.ts
-var import_node_html_parser9 = __toESM(require_dist2(), 1);
+var import_node_html_parser10 = __toESM(require_dist2(), 1);
 var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
 var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
 var BEFORE = 2;
@@ -58707,7 +59375,7 @@ function oneArticle(found) {
   return outermost2.length === 1 ? outermost2[0] : null;
 }
 function around(article) {
-  const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser9.TextNode));
+  const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser10.TextNode));
   const at = siblings.indexOf(article);
   return [...siblings.slice(Math.max(0, at - BEFORE), at), article].filter((element) => !isHidden(element)).flatMap((element) => [element, ...ownElements(element)]);
 }
@@ -58830,10 +59498,10 @@ var authorAttribution = {
 
 // src/rules/aria-hidden-use.ts
 var FIELDS = /* @__PURE__ */ new Set(["button", "select", "textarea", "input"]);
-var UNSHOWN2 = /^(display:none|visibility:hidden)(!important)?$/;
+var UNSHOWN3 = /^(display:none|visibility:hidden)(!important)?$/;
 var ariaHidden = (element) => element.getAttribute("aria-hidden")?.toLowerCase() === "true";
 var closedDialog = (element) => ariaHidden(element) && (["dialog", "alertdialog"].includes(roleOf(element)) || element.hasAttribute("aria-modal"));
-var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || closedDialog(element) || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN2.test(declaration));
+var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || closedDialog(element) || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN3.test(declaration));
 function takesFocus(element, disabled) {
   const tag = tagOf(element);
   if (FIELDS.has(tag) && (disabled || element.hasAttribute("disabled"))) return false;
@@ -58902,7 +59570,7 @@ var botHttpAccess = {
 };
 
 // src/rules/bulk-data-kept-out.ts
-var import_node_html_parser10 = __toESM(require_dist2(), 1);
+var import_node_html_parser11 = __toESM(require_dist2(), 1);
 var FITS = 5e4;
 var TOO_MANY = 1e5;
 var ROWS = 50;
@@ -58942,7 +59610,7 @@ function candidates(root) {
     }
     for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
       const child = element.childNodes[index2];
-      if (child instanceof import_node_html_parser10.TextNode || UNREAD.has(tagOf(child))) continue;
+      if (child instanceof import_node_html_parser11.TextNode || UNREAD.has(tagOf(child))) continue;
       left.push({ element: child, outer, table: table3, row });
     }
   }
@@ -59060,12 +59728,12 @@ function naming(root) {
     }
   };
 }
-function fieldOf(element, { labelledBy, labelled: labelled2 }) {
+function fieldOf(element, { labelledBy, labelled: labelled3 }) {
   return {
     element,
     type: typeOfControl(element),
     name: element.getAttribute("name") ?? "",
-    label: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled2(element) || titled(element),
+    label: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || titled(element),
     placeholder: oneLine(element.getAttribute("placeholder") ?? ""),
     unsure: isUnsure(element)
   };
@@ -59075,12 +59743,12 @@ function ownText(button) {
     skips: (element) => isUnshown(element) || element !== button && (tagOf(element) === "button" || tagOf(button) !== "button" && roleOf(element) === "button")
   });
 }
-function buttonOf(element, { labelledBy, labelled: labelled2 }) {
+function buttonOf(element, { labelledBy, labelled: labelled3 }) {
   const type = tagOf(element) === "input" ? inputType(element) : "";
   const own3 = type === "image" ? element.getAttribute("alt") : BUTTON_TYPES.has(type) ? element.getAttribute("value") ?? NAMED_BY_BROWSER.get(type) : void 0;
   return {
     element,
-    name: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled2(element) || ownText(element) || oneLine(own3 ?? "") || titled(element),
+    name: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || ownText(element) || oneLine(own3 ?? "") || titled(element),
     unsure: isUnsure(element)
   };
 }
@@ -59192,13 +59860,13 @@ function judged({ finalUrl, headers }) {
   const message = `${finalUrl} sends ${sent.length === 0 ? "no caching headers" : sent.join("; ")}${validator ? ", with" : ", without"} an ETag or Last-Modified header`;
   const revalidated = found.has("no-cache") || found.has("no-store");
   if (!revalidated) {
-    if (lifetime === null) return { status: validator ? shared(found) : "warn", message };
+    if (lifetime === null) return { status: validator ? shared2(found) : "warn", message };
     if (lifetime > DAY) return { status: validator ? "warn" : "fail", message };
     if (lifetime > SOON) return { status: "warn", message };
   }
-  return { status: shared(found), message };
+  return { status: shared2(found), message };
 }
-var shared = (found) => !["no-cache", "no-store", "private"].some((name) => found.has(name)) && seconds(found.get("s-maxage") ?? "") > DAY ? "warn" : "pass";
+var shared2 = (found) => !["no-cache", "no-store", "private"].some((name) => found.has(name)) && seconds(found.get("s-maxage") ?? "") > DAY ? "warn" : "pass";
 async function onLlmsTxt(ctx) {
   try {
     const { why } = await readLlmsTxt(ctx);
@@ -59438,24 +60106,24 @@ var contentUsage = {
 };
 
 // src/rules/dns-aid.ts
-var HOSTS = 5;
-var LABELS2 = ["_index._agents", "_agents", "_mcp._agents", "_a2a._agents"];
-var TYPES3 = ["SVCB", "TXT"];
+var HOSTS2 = 5;
+var LABELS3 = ["_index._agents", "_agents", "_mcp._agents", "_a2a._agents"];
+var TYPES4 = ["SVCB", "TXT"];
 var CONTROL = "cloudflare.com";
 var NO_SUCH_HOST = "_rollcall-none";
 var KEY2 = /^(proto|path|well-known|alpn|port|desc-ref)=./i;
 var counts = (record2) => record2.type !== "TXT" || record2.text.split(/[\s;]+/).some((part) => KEY2.test(part));
-var valueOf = (record2) => record2.type === "TXT" ? record2.text : `${record2.priority} ${record2.target}`;
+var valueOf2 = (record2) => record2.type === "TXT" ? record2.text : `${record2.priority} ${record2.target}`;
 async function recordsOf(ctx, host) {
-  const bare3 = host.replace(/^www\./, "");
-  for (const domain of bare3 === host ? [host] : [host, bare3]) {
-    for (const label of LABELS2) {
-      for (const type of TYPES3) {
+  const bare4 = host.replace(/^www\./, "");
+  for (const domain of bare4 === host ? [host] : [host, bare4]) {
+    for (const label of LABELS3) {
+      for (const type of TYPES4) {
         const name = `${label}.${domain}`;
         const answered = (await ctx.lookup(name, type)).filter(counts);
         if (answered.length === 0) continue;
-        const wildcard2 = new Set((await ctx.lookup(`${NO_SUCH_HOST}.${domain}`, type)).map(valueOf));
-        const records = answered.filter((record2) => !wildcard2.has(valueOf(record2)));
+        const wildcard2 = new Set((await ctx.lookup(`${NO_SUCH_HOST}.${domain}`, type)).map(valueOf2));
+        const records = answered.filter((record2) => !wildcard2.has(valueOf2(record2)));
         if (records.length > 0) return { name, type, records };
       }
     }
@@ -59474,7 +60142,7 @@ var dnsAid = {
   rule: "dns-aid",
   judges: "site",
   async run(ctx) {
-    const hosts = [...new Set(ctx.dns)].slice(0, HOSTS);
+    const hosts = [...new Set(ctx.dns)].slice(0, HOSTS2);
     const results = await Promise.all(hosts.map(async (host) => ({ host, found: await recordsOf(ctx, host) })));
     const found = results.flatMap((result2) => result2.found === null ? [] : [{ host: result2.host, ...result2.found }]);
     const missing2 = results.filter((result2) => result2.found === null).map(({ host }) => host);
@@ -59485,7 +60153,7 @@ var dnsAid = {
       }
       return found.length === 0 ? {
         status: "fail",
-        message: `no record under _agents for ${missing2.join(", ")} (asked for SVCB and TXT records at ${LABELS2.slice(0, -1).join(", ")} and ${LABELS2.at(-1)})`
+        message: `no record under _agents for ${missing2.join(", ")} (asked for SVCB and TXT records at ${LABELS3.slice(0, -1).join(", ")} and ${LABELS3.at(-1)})`
       } : { status: "warn", message: `${has}; no record under _agents for ${missing2.join(", ")}` };
     }
     const bad = found.filter(uncertified);
@@ -59496,281 +60164,6 @@ var dnsAid = {
     };
   }
 };
-
-// src/own/access.ts
-var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
-  "login",
-  "log-in",
-  "signin",
-  "sign-in",
-  "sign_in",
-  "sso",
-  "wp-login",
-  "register",
-  "signup",
-  "sign-up",
-  "forgot-password",
-  "reset-password"
-]);
-var SIGN_IN_DOMAINS = [
-  "okta.com",
-  "oktapreview.com",
-  "auth0.com",
-  "onelogin.com",
-  "pingone.com",
-  "login.microsoftonline.com",
-  "b2clogin.com",
-  "accounts.google.com",
-  "login.salesforce.com"
-];
-var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
-var ENOUGH = 200;
-var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
-var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
-var sameHostname = (a, b) => bare2(a) === bare2(b);
-var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
-var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
-var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
-var UNSHOWN3 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
-var unseen = (element) => isHidden(element) || UNSHOWN3.test(element.getAttribute("style") ?? "");
-var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
-function textBesideForms(root) {
-  const wrappers = /* @__PURE__ */ new Set();
-  for (const element of elements(root, unseen).reverse()) {
-    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
-  }
-  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
-}
-function gateOf(asked2, response, root) {
-  const from = new URL(asked2);
-  const to = new URL(response.finalUrl);
-  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
-  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
-  if (response.status === 403) {
-    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
-  }
-  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
-  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
-    return { kind: "gated", why: `${sent}, on a sign-in host` };
-  }
-  const password = root !== null && hasPassword(root);
-  if (redirected2) {
-    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
-    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
-    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
-  }
-  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
-}
-var CHALLENGE_HEADERS = [
-  ["cf-mitigated", /challenge/i],
-  ["x-vercel-mitigated", /challenge/i],
-  ["x-amzn-waf-action", /challenge|captcha/i]
-];
-var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
-var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
-function challengeOf({ status, headers, body }) {
-  for (const [name, value] of CHALLENGE_HEADERS) {
-    const found = headers.get(name);
-    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
-  }
-  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
-  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
-  return mark === void 0 ? null : `${mark} in the body`;
-}
-
-// src/own/developer.ts
-var import_node_html_parser11 = __toESM(require_dist2(), 1);
-
-// src/own/docs-address.ts
-var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
-var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
-  "developer",
-  "developers",
-  "dev-docs",
-  "api-docs",
-  "apidocs",
-  "api-reference",
-  "sdk",
-  "sdks"
-]);
-var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
-var HOSTS2 = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
-function wordStrength(segment) {
-  if (UNMISTAKABLE.has(segment)) return "unmistakable";
-  return LIKELY.has(segment) ? "likely" : null;
-}
-var namesDeveloperDocs = (word) => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
-var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
-function registrable(hostname) {
-  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
-  const labels = hostname.replace(/\.$/, "").split(".");
-  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
-}
-function subdomainsOf(hostname) {
-  const host = hostname.replace(/\.$/, "");
-  return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
-}
-function docsStrength(segments, hostname) {
-  if (HOSTS2.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
-  const found = segments.map(wordStrength);
-  return found.find((strength) => strength === "unmistakable") ?? found.find((strength) => strength !== null) ?? null;
-}
-var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
-var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
-var isLanguage = (segment) => LANGUAGES.has(CODE.exec(segment)?.[1] ?? "");
-
-// src/own/developer.ts
-var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
-var STORED = "docs.google.com";
-var NEVER = /* @__PURE__ */ new Set([
-  "tag",
-  "tags",
-  "category",
-  "categories",
-  "topic",
-  "topics",
-  "author",
-  "authors",
-  "archive",
-  "archives",
-  "blog",
-  "news",
-  "posts",
-  "post",
-  "articles"
-]);
-var segmentsOf = ({ pathname }) => pathname.toLowerCase().split("/").filter((each) => each !== "");
-var postAddress = (url) => segmentsOf(url).some((segment) => NEVER.has(segment));
-function docsAddress(url) {
-  if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
-  const segments = segmentsOf(url);
-  const from = isLanguage(segments[0] ?? "") ? 1 : 0;
-  return segments.slice(from, from + 2).some(namesDeveloperDocs) || subdomainsOf(url.hostname).some(namesDeveloperDocs);
-}
-var ownSite = (hostname, site) => registrable(hostname) === registrable(site);
-var PLATFORMS = /^(docusaurus|mkdocs|sphinx|mintlify|gitbook|vitepress|vuepress|starlight|antora|docfx|readme)/i;
-function docsPlatform(root) {
-  for (const element of elements(root)) {
-    if (tagOf(element) !== "meta" || element.getAttribute("name")?.toLowerCase() !== "generator") continue;
-    const generator = (element.getAttribute("content") ?? "").trim();
-    if (PLATFORMS.test(generator)) return generator;
-  }
-  return null;
-}
-var SHORT = 40;
-var WORDS = /* @__PURE__ */ new Set([
-  "docs",
-  "documentation",
-  "developer",
-  "developers",
-  "api",
-  "apis",
-  "dokumentation",
-  "entwickler",
-  "documentaci\xF3n",
-  "desarrolladores",
-  "documenta\xE7\xE3o",
-  "desenvolvedores",
-  "documentazione",
-  "sviluppatori",
-  "documentatie",
-  "ontwikkelaars",
-  "d\xE9veloppeurs",
-  "\u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0438\u044F",
-  "\u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u0447\u0438\u043A\u0430\u043C"
-]);
-var UNSPACED = /ドキュメント|開発者|文档|文檔|开发者|開發者|문서|개발자/;
-function namesDocs(text6) {
-  if (lengthOf(text6) > SHORT) return false;
-  const lower = text6.normalize("NFC").toLowerCase();
-  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS.has(word));
-}
-var linkText2 = (element) => textOf2(element, { ends: (inner) => tagOf(inner) === "a" });
-function docsLinks(root, base) {
-  const shown = new Set(elements(root, isHidden));
-  const here = new URL(base);
-  here.hash = "";
-  return elements(root).flatMap((element) => {
-    const href = tagOf(element) === "a" ? element.getAttribute("href")?.trim() : void 0;
-    const url = href === void 0 ? null : URL.parse(href, base);
-    if (url === null || url.protocol !== "http:" && url.protocol !== "https:" || !ownSite(url.hostname, base.hostname)) return [];
-    url.hash = "";
-    if (url.href === here.href) return [];
-    const text6 = linkText2(element);
-    return docsAddress(url) || namesDocs(text6) ? [{ url, text: text6, hidden: !shown.has(element) }] : [];
-  });
-}
-var LANGUAGE_CLASS = /^(language-|lang-|highlight-|brush:)/i;
-var LANGUAGE_ATTRIBUTES = ["language", "data-language", "data-lang", "data-code-lang"];
-var HIGHLIGHTERS = ["hljs", "sourceCode"];
-var namesLanguage = (element) => wordsOf(element, "class").some((word) => LANGUAGE_CLASS.test(word)) || LANGUAGE_ATTRIBUTES.some((name) => (element.getAttribute(name) ?? "").trim() !== "");
-function highlighted(element) {
-  const classes = wordsOf(element, "class");
-  return classes.length > 1 && HIGHLIGHTERS.some((name) => classes.includes(name));
-}
-function codeBlocks(root, skips = isHidden) {
-  const found = [];
-  const left = [{ element: root, named: false, highlights: false }];
-  for (let next = left.pop(); next !== void 0; next = left.pop()) {
-    for (const node2 of next.element.childNodes) {
-      if (node2 instanceof import_node_html_parser11.TextNode) continue;
-      const child = node2;
-      const tag = tagOf(child);
-      if (tag === "template" || tag === "noscript" || skips(child)) continue;
-      const named3 = next.named || tag !== "html" && tag !== "body" && namesLanguage(child);
-      if (tag !== "pre") {
-        left.push({ element: child, named: named3, highlights: highlighted(child) });
-        continue;
-      }
-      const text6 = visibleText(child, { skips, standsFor: (each) => tagOf(each) === "br" ? "\n" : void 0 }).trim();
-      found.push({
-        text: text6,
-        lines: text6.split("\n").length,
-        named: named3 || highlighted(child) || next.highlights || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
-      });
-    }
-  }
-  return found;
-}
-var TYPES4 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
-var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
-var showsCode = (html) => codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "");
-function docsPage({ response, html }) {
-  const url = new URL(response.finalUrl);
-  if (html === null || postAddress(url)) return null;
-  const address = docsAddress(url);
-  const platform = docsPlatform(html);
-  if (!address && platform === null) return null;
-  const first = address ? "its address" : `its generator ${cut(platform)}`;
-  if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
-  if (showsCode(html)) return `${first} and a code block`;
-  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES4.has(type))) ? `${first} and its structured data` : null;
-}
-var mayBeDocsAddress = (url) => !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf(url), url.hostname) !== null;
-var mayBeDocs = (page) => docsPage(page) !== null || page.html !== null && mayBeDocsAddress(new URL(page.response.finalUrl)) && showsCode(page.html);
-var LISTED = 3;
-async function docsSign(ctx) {
-  const site = new URL(ctx.site);
-  const home = (await homePage(ctx)).response.body;
-  const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED);
-  const usual = ["/docs", "/developers"].map((path) => new URL(path, site).href);
-  let unread = null;
-  for (const url of /* @__PURE__ */ new Set([...listed2, ...usual])) {
-    try {
-      const response = await ctx.fetcher.get(url);
-      requireAnswer(response);
-      if (response.status !== 200) continue;
-      if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
-      if (!isHtml(response) || response.body === home || !sameHostname(new URL(response.finalUrl).hostname, site.hostname)) continue;
-      if (docsPage({ url, response, html: parseHtml(response.body) }) !== null) return response.finalUrl;
-    } catch (error) {
-      unread ??= { reason: error };
-    }
-  }
-  if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
-  return null;
-}
 
 // src/rules/developer-docs-linked.ts
 var ASKED = 3;
@@ -60271,9 +60664,9 @@ var formLabels = {
     if (fields.length === 0) return { status: "skip", message: "the page has no form field" };
     const unlabelled = fields.filter(({ label }) => label === "");
     if (unlabelled.length === 0) return { status: "pass", message: "every form field has a label" };
-    const bare3 = unlabelled.filter(({ placeholder, unsure }) => placeholder === "" && !unsure);
-    if (bare3.length > 0) {
-      return { status: "fail", message: `${count3(bare3.length)} without a label, the first ${described(bare3[0])}` };
+    const bare4 = unlabelled.filter(({ placeholder, unsure }) => placeholder === "" && !unsure);
+    if (bare4.length > 0) {
+      return { status: "fail", message: `${count3(bare4.length)} without a label, the first ${described(bare4[0])}` };
     }
     return {
       status: "warn",
@@ -60454,11 +60847,11 @@ var imageAltText = {
   async run(page) {
     const root = pageHtml(page);
     const labelledBy = labelReader(elements(root));
-    const bare3 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
-    if (bare3.length === 0) return { status: "pass", message: "every image that needs alt has it" };
-    const src = bare3[0].getAttribute("src");
+    const bare4 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
+    if (bare4.length === 0) return { status: "pass", message: "every image that needs alt has it" };
+    const src = bare4[0].getAttribute("src");
     const first = src === void 0 ? "no src" : `src="${cut(src)}"`;
-    return { status: "fail", message: `${bare3.length} <img> without alt, the first with ${first}` };
+    return { status: "fail", message: `${bare4.length} <img> without alt, the first with ${first}` };
   }
 };
 
@@ -60574,10 +60967,10 @@ var linkText3 = {
 };
 
 // src/own/sitemaps.ts
-var NAMED2 = 50;
+var NAMED3 = 50;
 async function namedByRobots(ctx) {
   const robots = await readFile(ctx, "/robots.txt");
-  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED2);
+  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED3);
 }
 function listsUrls(body) {
   const { xml, locs } = sitemapLocations(body);
@@ -60776,9 +61169,9 @@ var llmsTxtCoverage = {
 // src/rules/llms-txt-links-markdown.ts
 var TESTED2 = 50;
 var PAGES_TRIED = 10;
-var FILE = /\.(md|mdx|txt)$/i;
+var FILE2 = /\.(md|mdx|txt)$/i;
 async function givenBy(ctx, link3) {
-  const plain3 = FILE.test(new URL(link3).pathname);
+  const plain3 = FILE2.test(new URL(link3).pathname);
   if (plain3) {
     const head = await ctx.fetcher.get(link3, { body: false });
     requireAnswer(head);
@@ -61614,6 +62007,93 @@ var nosniff = {
   }
 };
 
+// src/rules/openapi-detail.ts
+var MOST2 = 500;
+var TYPES5 = 100;
+var BODILESS = /* @__PURE__ */ new Set(["204", "205"]);
+var STRUCTURED = /^(application|text)\/([\w.-]+\+)?(json|xml)\s*(;|$)|\+(json|xml)\s*(;|$)/i;
+var hasText = (value) => typeof value === "string" && value.trim() !== "";
+var described2 = (value) => isObject(value) && ["schema", "content", "$ref"].some((member) => value[member] !== void 0);
+function contentDescribed(content3, seen) {
+  let found = seen.get(content3);
+  if (found === void 0) {
+    const types = Object.entries(content3);
+    found = types.length > 0 && types.every(([type, media]) => !STRUCTURED.test(type) || isObject(media) && (media["schema"] !== void 0 || media["$ref"] !== void 0));
+    seen.set(content3, found);
+  }
+  return found;
+}
+function answerDescribed(response, swagger, produces, seen) {
+  if (response["$ref"] !== void 0) return true;
+  if (swagger) {
+    const types = Array.isArray(produces) ? produces.slice(0, TYPES5) : [];
+    return response["schema"] !== void 0 || types.length > 0 && !types.some((type) => typeof type === "string" && STRUCTURED.test(type));
+  }
+  const { content: content3 } = response;
+  return isObject(content3) && contentDescribed(content3, seen);
+}
+function gapOf({ id, value, parameters, responses }, { root }, seen) {
+  if (id.trim() === "") return "has no operationId";
+  if (!hasText(value["description"]) && !hasText(value["summary"])) return "has no description or summary";
+  const swagger = root["swagger"] !== void 0;
+  const bare4 = parameters.find((parameter) => !described2(parameter) && !(swagger && parameter["type"] !== void 0));
+  if (bare4 !== void 0) {
+    const name = typeof bare4["name"] === "string" ? ` ${cut(bare4["name"])}` : "";
+    return `has a parameter${name} without a schema`;
+  }
+  if (!responses.some(({ status }) => /^(2|default$)/i.test(status))) return "has no success or default response";
+  const produces = value["produces"] ?? root["produces"];
+  const unshaped = responses.find(({ status, value: response }) => status.startsWith("2") && !BODILESS.has(status) && !answerDescribed(response, swagger, produces, seen));
+  return unshaped === void 0 ? null : `has a ${unshaped.status} response without a schema`;
+}
+var openapiDetail = {
+  rule: "openapi-detail",
+  judges: "site",
+  async run(ctx) {
+    const { document: document3, other, failed } = await apiSite(ctx);
+    if (document3 === null) {
+      if (failed !== null) throw failed.error;
+      const why = other === null ? "no OpenAPI document" : `no OpenAPI document was read: ${cut(other)}`;
+      return { status: "skip", message: why };
+    }
+    const { operations } = document3;
+    const url = cut(document3.url);
+    const total = operations.length;
+    if (total === 0) return { status: "skip", message: `${url} has no operation` };
+    const seen = /* @__PURE__ */ new Map();
+    const gaps = operations.flatMap((operation) => {
+      const gap = gapOf(operation, document3, seen);
+      return gap === null ? [] : [`${operation.method.toUpperCase()} ${cut(operation.path)} ${gap}`];
+    });
+    const complete = total - gaps.length;
+    const counted = `${total === MOST2 ? "first " : ""}${total} ${total === 1 ? "operation" : "operations"}`;
+    if (gaps.length === 0) {
+      const all2 = total === 1 ? `the ${counted} is` : `all ${counted} are`;
+      return { status: "pass", message: `${url}: ${all2} described in full` };
+    }
+    const message = `${url}: ${complete} of ${counted} ${complete === 1 ? "is" : "are"} described in full; ${gaps[0]}`;
+    return { status: complete * 2 < total && gaps.length > 1 ? "fail" : "warn", message };
+  }
+};
+
+// src/rules/openapi-published.ts
+var openapiPublished = {
+  rule: "openapi-published",
+  judges: "site",
+  async run(ctx) {
+    const { document: document3, other, sign, failed } = await apiSite(ctx);
+    if (document3 !== null) {
+      const { openapi } = document3.root;
+      const version2 = openapi === void 0 ? "Swagger 2.0" : `OpenAPI ${cut(String(openapi))}`;
+      return { status: "pass", message: `${cut(document3.url)} is ${version2}` };
+    }
+    if (failed !== null) throw failed.error;
+    if (other !== null) return { status: "warn", message: `no OpenAPI document was read: ${cut(other)}` };
+    if (sign === null) return { status: "skip", message: "no sign of an API" };
+    return { status: sign.strong ? "fail" : "warn", message: `no OpenAPI document was found, and ${cut(sign.why)}` };
+  }
+};
+
 // src/rules/page-language.ts
 var CODE2 = /^([a-z]{2,3}(-[a-z0-9]{1,8})*|[xi](-[a-z0-9]{1,8})+)$/i;
 var pageLanguage = {
@@ -61629,7 +62109,7 @@ var pageLanguage = {
 };
 
 // src/rules/personal-agent-protocol.ts
-var NAMED3 = 3;
+var NAMED4 = 3;
 var WALKED = 1e3;
 var PATH3 = "/.well-known/poppy.json";
 var ADDRESS2 = /(^|_)(endpoint|url)$/;
@@ -61672,8 +62152,8 @@ var personalAgentProtocol = {
     if ("none" in file) return { status: "fail", message: `no discovery file: ${file.none}` };
     const faults = faultsOf2(file.value, file.finalUrl, isPrivateHost(new URL(ctx.site).hostname));
     if (faults.length === 0) return { status: "pass", message: `${file.url} is a complete discovery file` };
-    const more = faults.length > NAMED3 ? `; ${faults.length - NAMED3} more` : "";
-    return { status: "warn", message: `${file.url}: ${faults.slice(0, NAMED3).join("; ")}${more}` };
+    const more = faults.length > NAMED4 ? `; ${faults.length - NAMED4} more` : "";
+    return { status: "warn", message: `${file.url}: ${faults.slice(0, NAMED4).join("; ")}${more}` };
   }
 };
 
@@ -61891,8 +62371,8 @@ var robotsTxt = {
 
 // src/rules/sdk-or-cli.ts
 var import_node_html_parser12 = __toESM(require_dist2(), 1);
-var LINKED = 5;
-var LISTED2 = 20;
+var LINKED2 = 5;
+var LISTED3 = 20;
 var NAMED_PAGES = 5;
 var NEAR2 = 200;
 var BUILT = 400;
@@ -61951,10 +62431,10 @@ var PACKAGE = new RegExp("^(?:www\\.)?(?:" + [
   "hub\\.docker\\.com/r/",
   "formulae\\.brew\\.sh/"
 ].join("|") + ").|^(?:www\\.)?(?:github\\.com/[^/]+/[^/]+|gitlab\\.com/.+/-)/releases(?:/|$)");
-var NAMED4 = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
+var NAMED5 = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
 var HEADING2 = /^h[1-6]$/;
 var INSTALLS = new RegExp("(?<![\\p{Script=Latin}\\p{N}])(?:getting[\\s_-]*started|quick[\\s_-]?start|install|installation|setup|sdks?|libraries|cli|download)(?![\\p{Script=Latin}\\p{N}])", "iu");
-var FILE2 = /\.(pdf|docx?|zip|gz|tgz|dmg|exe|msi|pkg|deb|rpm|apk|png|jpe?g|svg|mp4)$/i;
+var FILE3 = /\.(pdf|docx?|zip|gz|tgz|dmg|exe|msi|pkg|deb|rpm|apk|png|jpe?g|svg|mp4)$/i;
 var UNREAD2 = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
 function codeText2(root) {
   let text6 = "";
@@ -62016,7 +62496,7 @@ function evidenceOf({ url, text: text6, links: links3 }) {
   return null;
 }
 var lastSegment2 = ({ pathname }) => pathname.split("/").filter(Boolean).at(-1) ?? "";
-var showsInstall = (url, text6) => !postAddress(url) && !FILE2.test(url.pathname) && (INSTALLS.test(text6) || INSTALLS.test(lastSegment2(url)));
+var showsInstall = (url, text6) => !postAddress(url) && !FILE3.test(url.pathname) && (INSTALLS.test(text6) || INSTALLS.test(lastSegment2(url)));
 var isWeb = (url) => /^https?:$/.test(url.protocol);
 function linkedPages({ links: links3 }, base, docs) {
   const named3 = links3.flatMap(({ address, text: text6 }) => {
@@ -62025,7 +62505,7 @@ function linkedPages({ links: links3 }, base, docs) {
     url.hash = "";
     return [url];
   });
-  const onSite4 = (url) => isWeb(url) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
+  const onSite4 = (url) => isWeb(url) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE3.test(url.pathname);
   return [...new Set([...named3, ...docs.map((link3) => link3.url)].filter(onSite4).map((url) => url.href))];
 }
 var Coverage = class {
@@ -62061,7 +62541,7 @@ var Coverage = class {
     for (const link3 of source.links) {
       const url = URL.parse(link3.address, source.url);
       if (url === null || !isWeb(url)) continue;
-      const isNamed = docsAddress(url) && !FILE2.test(url.pathname);
+      const isNamed = docsAddress(url) && !FILE3.test(url.pathname);
       if (sameHostname(url.hostname, this.base.hostname)) {
         if (isNamed || showsInstall(url, link3.text)) this.linked.add(plainAddress(url.href));
       } else if (isNamed && ownSite(url.hostname, this.base.hostname)) {
@@ -62099,7 +62579,7 @@ var sdkOrCli = {
     const coverage = new Coverage(base);
     const look = (address, source, isDocs) => {
       coverage.page(address, source, isDocs);
-      const name = [...source.links.map((link4) => link4.text), ...source.headings].find((each) => NAMED4.test(each));
+      const name = [...source.links.map((link4) => link4.text), ...source.headings].find((each) => NAMED5.test(each));
       if (name !== void 0) named3 ??= `${cut(source.url)} names "${cut(name.trim())}"`;
       return evidenceOf(source);
     };
@@ -62112,12 +62592,12 @@ var sdkOrCli = {
     const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page)));
     const rest = /* @__PURE__ */ new Set([
       new URL("/llms.txt", site).href,
-      ...linked.slice(0, LINKED),
-      ...listed2.slice(0, LISTED2),
+      ...linked.slice(0, LINKED2),
+      ...listed2.slice(0, LISTED3),
       ...["/docs", "/developers"].map((path) => new URL(path, site).href)
     ]);
     rest.delete(url);
-    coverage.limit([...linked.slice(LINKED), ...listed2.slice(LISTED2)].find((address) => !rest.has(address)));
+    coverage.limit([...linked.slice(LINKED2), ...listed2.slice(LISTED3)].find((address) => !rest.has(address)));
     const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed2]);
     let found = look(url, first, false);
     for (const address of rest) {
@@ -62343,7 +62823,7 @@ var FITS3 = {
   ]),
   product: PRODUCT_TYPES
 };
-var NAMED5 = { article: "an article", product: "a product page" };
+var NAMED6 = { article: "an article", product: "a product page" };
 var structuredDataPageType = {
   rule: "structured-data-page-type",
   judges: "page",
@@ -62359,7 +62839,7 @@ var structuredDataPageType = {
     const fitting = types.find((type) => kind === null ? ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type) : FITS3[kind.kind].has(type));
     if (fitting !== void 0) return { status: "pass", message: `the structured data has the type ${fitting}` };
     if (kind === null) return { status: "skip", message: "no sign that the page is an article or a product page" };
-    const is = `the page is ${NAMED5[kind.kind]} (${kind.why})`;
+    const is = `the page is ${NAMED6[kind.kind]} (${kind.why})`;
     if (types.length > 0) {
       return { status: "warn", message: `${is}, and its structured data has only ${cut(types.join(", "))}` };
     }
@@ -62383,8 +62863,8 @@ var NEEDS = new Map([
 ]);
 var given = (value) => value !== void 0 && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
 function asked({ id, top, properties }) {
-  const described2 = Object.keys(properties).length > 0;
-  return id === null ? top : described2;
+  const described3 = Object.keys(properties).length > 0;
+  return id === null ? top : described3;
 }
 var missing = (entity) => entity.types.flatMap((type) => (NEEDS.get(type) ?? []).filter((names2) => !names2.some((name) => given(entity.properties[name]))).map((names2) => `the ${type} entity has no ${names2.join(" or ")}`));
 var structuredDataValid = {
@@ -62398,8 +62878,8 @@ var structuredDataValid = {
       const more = data.broken.length === 1 ? "" : ` (${data.broken.length} blocks are broken)`;
       return { status: "fail", message: `JSON-LD block ${broken.block} ${broken.reason}${more}` };
     }
-    const [bare3] = data.bare;
-    if (bare3 !== void 0) return { status: "warn", message: `JSON-LD block ${bare3} has no @context or no @type` };
+    const [bare4] = data.bare;
+    if (bare4 !== void 0) return { status: "warn", message: `JSON-LD block ${bare4} has no @context or no @type` };
     const lacking = data.entities.filter(asked).flatMap(missing);
     if (lacking.length > 0) {
       const more = lacking.length === 1 ? "" : ` (${lacking.length} properties are missing)`;
@@ -62480,7 +62960,7 @@ function walkPage(root) {
   }
   return walk;
 }
-function once(make) {
+function once2(make) {
   const made = /* @__PURE__ */ new Map();
   return (element) => {
     const value = made.has(element) ? made.get(element) : make(element);
@@ -62489,11 +62969,11 @@ function once(make) {
   };
 }
 function besideReader() {
-  const rowIn = once((holder) => {
+  const rowIn = once2((holder) => {
     const row = childElements(holder).find((each) => hasClass(each, "tabbed-labels"));
     return row === void 0 ? [] : childElements(row);
   });
-  const labelsIn = once((parent) => {
+  const labelsIn = once2((parent) => {
     const found = /* @__PURE__ */ new Map();
     let label;
     for (const child of childElements(parent)) {
@@ -62514,10 +62994,10 @@ function besideReader() {
   };
 }
 var labelReader2 = () => {
-  const read = once((element) => cut(textOf2(element, { ends: (inner) => roleOf(inner) === "tab" })));
+  const read = once2((element) => cut(textOf2(element, { ends: (inner) => roleOf(inner) === "tab" })));
   return (element) => element === void 0 ? "" : read(element);
 };
-function labelled(walk, { kind, elements: elements2, list: list4 }, textFor, besideOf) {
+function labelled2(walk, { kind, elements: elements2, list: list4 }, textFor, besideOf) {
   if (kind === "accordion") {
     return elements2.map((element) => ({ element, label: textFor(childElements(element).find((each) => tagOf(each) === "summary")) }));
   }
@@ -62532,7 +63012,7 @@ function panelGroups(root) {
   const walk = walkPage(root);
   const textFor = labelReader2();
   const besideOf = besideReader();
-  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group, textFor, besideOf) }));
+  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled2(walk, group, textFor, besideOf) }));
 }
 
 // src/rules/tabbed-content-headings.ts
@@ -62845,7 +63325,7 @@ var trustPages = {
 };
 
 // src/rules/web-bot-auth.ts
-var TYPE2 = "application/http-message-signatures-directory+json";
+var TYPE3 = "application/http-message-signatures-directory+json";
 var webBotAuth = {
   rule: "web-bot-auth",
   judges: "site",
@@ -62863,7 +63343,7 @@ var webBotAuth = {
       return { status: "fail", message: `${url} has no key with a string kty` };
     }
     const type = typeOf(response);
-    return type === TYPE2 ? { status: "pass", message: `${url} publishes keys` } : { status: "warn", message: `${url} publishes keys as ${cut(type) || "no media type"}, not as ${TYPE2}` };
+    return type === TYPE3 ? { status: "pass", message: `${url} publishes keys` } : { status: "warn", message: `${url} publishes keys as ${cut(type) || "no media type"}, not as ${TYPE3}` };
   }
 };
 
@@ -62871,13 +63351,13 @@ var webBotAuth = {
 var VALID = /^[A-Za-z0-9_.-]{1,128}$/;
 var SAYS_NOTHING = /* @__PURE__ */ new Set(["form", "tool", "submit", "action", "test", "mytool", "untitled"]);
 var says = (element, attribute2) => oneLine(element.getAttribute(attribute2) ?? "") !== "";
-function parametersOf({ fields }) {
+function parametersOf2({ fields }) {
   const parameters = /* @__PURE__ */ new Map();
   for (const { element, type, name, label } of fields) {
     if (name === "") continue;
     const key = type === "radio" ? `radio ${name}` : `${parameters.size} ${name}`;
-    const described2 = label !== "" || says(element, "toolparamdescription") || says(element, "aria-description");
-    parameters.set(key, described2 || parameters.get(key) === true);
+    const described3 = label !== "" || says(element, "toolparamdescription") || says(element, "aria-description");
+    parameters.set(key, described3 || parameters.get(key) === true);
   }
   return parameters;
 }
@@ -62887,20 +63367,20 @@ function judge2(form) {
   if (tool === "" || description === "") {
     return { status: "fail", message: `${named3} lacks toolname or tooldescription, so it is offered as no tool` };
   }
-  const parameters = [...parametersOf(form)];
-  const bare3 = parameters.filter(([, described2]) => !described2);
-  if (parameters.length > 0 && bare3.length === parameters.length) {
+  const parameters = [...parametersOf2(form)];
+  const bare4 = parameters.filter(([, described3]) => !described3);
+  if (parameters.length > 0 && bare4.length === parameters.length) {
     const what = parameters.length === 1 ? "parameter and it is not" : "parameters and none is";
     return { status: "fail", message: `${named3} has ${parameters.length} ${what} described` };
   }
   if (!VALID.test(tool) || SAYS_NOTHING.has(tool.toLowerCase().replace(/\d/g, ""))) {
     return { status: "warn", message: `the toolname "${cut(tool)}" is not valid or does not say what the form does` };
   }
-  if (bare3.length === 0) return null;
-  const first = bare3[0][0].slice(bare3[0][0].indexOf(" ") + 1);
+  if (bare4.length === 0) return null;
+  const first = bare4[0][0].slice(bare4[0][0].indexOf(" ") + 1);
   return {
     status: "warn",
-    message: `${named3} does not describe ${bare3.length} of ${parameters.length} parameters, the first "${cut(first)}"`
+    message: `${named3} does not describe ${bare4.length} of ${parameters.length} parameters, the first "${cut(first)}"`
   };
 }
 var webmcpFormDescriptions = {
@@ -63028,7 +63508,10 @@ var CHECKS = new Map([
   personalAgentProtocol,
   a2aAgentCard,
   dnsAid,
-  pricingPage
+  pricingPage,
+  apiCatalog,
+  openapiPublished,
+  openapiDetail
 ].map((check24) => [check24.rule, check24]));
 
 // src/run.ts

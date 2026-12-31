@@ -2,7 +2,6 @@ acp
 agent-checkout
 agent-task-access
 ap2
-api-catalog
 api-errors
 api-rate-limits
 auth-md
@@ -14,8 +13,6 @@ mpp
 oauth-chain-complete
 oauth-protected-resource
 oauth-server-metadata
-openapi-detail
-openapi-published
 openapi-works
 ucp
 x402
