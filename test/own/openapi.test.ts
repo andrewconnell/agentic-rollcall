@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseOpenApi, resolveRef } from '../../src/own/openapi.ts';
+import { parseOpenApi, resolveRef, serverReader } from '../../src/own/openapi.ts';
 
 const AT = 'https://a.test/docs/openapi.json';
 const read = (value: unknown) => parseOpenApi(AT, typeof value === 'string' ? value : JSON.stringify(value));
@@ -126,5 +126,41 @@ describe('resolveRef', () => {
     for (const $ref of ['b.json#/a', '#/missing', '#/a/b/0/x/y', '#/__proto__', '#/a/%', `#/${'a'.repeat(1001)}`]) {
       expect(resolveRef(root, { $ref })).toEqual({ $ref });
     }
+  });
+});
+
+describe('serverReader', () => {
+  const AT = 'https://a.test/docs/openapi.json';
+  const read = (root: object) => {
+    const document = parseOpenApi(AT, JSON.stringify(root))!;
+    return document.operations.map(serverReader(document));
+  };
+  const servers = (...urls: unknown[]) => urls.map((url) => ({ url }));
+
+  it('takes the servers of the operation, then of its path, then of the document', () => {
+    expect(read({
+      openapi: '3.1.0', servers: servers('/v1'), paths: {
+        '/a': { get: {} },
+        '/b': { servers: servers('https://b.test'), get: {}, post: { servers: servers('../c', 'https://d.test') } },
+        '/e': { $ref: '#/components/pathItems/E' },
+        '/f': { servers: [], get: { servers: [] } },
+      },
+      components: { pathItems: { E: { servers: servers('/e'), get: {} } } },
+    })).toEqual([
+      ['https://a.test/v1'], ['https://b.test/'], ['https://a.test/c', 'https://d.test/'], ['https://a.test/e'], ['https://a.test/v1'],
+    ]);
+  });
+
+  it('gives null for a server that cannot be read', () => {
+    expect(read({
+      openapi: '3.1.0', servers: [...servers('https://{host}/', 1, 'https://[/'), 'x'],
+      paths: { '/a': { get: {} }, '/b': { get: { servers: 'https://a.test' } } },
+    })).toEqual([[null, null, null, null], [null]]);
+  });
+
+  it('falls back to the origin of the document, and reads Swagger 2.0', () => {
+    expect(read({ openapi: '3.1.0', paths: { '/a': { get: {} } } })).toEqual([['https://a.test']]);
+    expect(read({ swagger: '2.0', basePath: '/v2', paths: { '/a': { get: { servers: servers('/x') } } } }))
+      .toEqual([['https://a.test/v2']]);
   });
 });

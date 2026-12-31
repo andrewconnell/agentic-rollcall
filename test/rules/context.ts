@@ -11,6 +11,8 @@ export interface Answer {
   body?: string; type?: string; status?: number; to?: string; headers?: Record<string, string>;
 }
 export interface Asked { method: string; body: string }
+// one request as it was sent; `body` is null for none
+export interface Sent { url: string; method: string; headers: Record<string, string>; body: unknown }
 export type Canned = Answer | Error | ((agent: string, headers: Headers, request: Asked) => Answer | Error);
 // `dns` is keyed by type and name, such as 'SVCB _agents.a.test'; any other lookup finds nothing
 export interface World { dns?: Record<string, DnsRecord[] | Error>; hosts?: string[]; site?: string }
@@ -21,13 +23,15 @@ export const HUGE: Answer = { body: 'x'.repeat(5 * MB + 1), type: 'text/plain' }
 // `files` is keyed by path or by whole URL; any other URL answers 404
 export function context(
   files: Record<string, Canned>, pages: string[] = [SITE], { dns = {}, hosts = ['a.test'], site = SITE }: World = {},
-): { ctx: SiteContext; asked: string[] } {
+): { ctx: SiteContext; asked: string[]; sent: Sent[] } {
   const asked: string[] = [];
+  const sent: Sent[] = [];
   const answers = new Map(Object.entries(files).map(([key, value]) => [new URL(key, SITE).href, value]));
   const fetch = (async (url: string, init: RequestInit) => {
     asked.push(url);
     const canned = answers.get(url) ?? { status: 404 };
     const headers = new Headers(init.headers);
+    sent.push({ url, method: init.method ?? 'GET', headers: Object.fromEntries(headers), body: init.body ?? null });
     const answer = typeof canned === 'function' ? canned(headers.get('user-agent')!, headers, {
       method: init.method ?? 'GET', body: String(init.body ?? ''),
     }) : canned;
@@ -47,7 +51,7 @@ export function context(
   // as the adapter makes it: a public site is guarded, a local one is not
   const { host, hostname } = new URL(site);
   const fetcher = createFetcher(deps, version, { local: isPrivateHost(hostname), trusted: [host] });
-  return { asked, ctx: { site, fetcher, pages, dns: hosts, lookup, version } };
+  return { asked, sent, ctx: { site, fetcher, pages, dns: hosts, lookup, version } };
 }
 
 export function judge(

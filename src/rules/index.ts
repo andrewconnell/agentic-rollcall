@@ -8,6 +8,8 @@ import { agentSkillsIndex } from './agent-skills-index.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
 import { apiCatalog } from './api-catalog.ts';
+import { apiErrors } from './api-errors.ts';
+import { apiRateLimits } from './api-rate-limits.ts';
 import { authorAttribution } from './author-attribution.ts';
 import { ariaHiddenUse } from './aria-hidden-use.ts';
 import { botHttpAccess } from './bot-http-access.ts';
@@ -19,6 +21,7 @@ import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
 import { contentStartsEarly } from './content-starts-early.ts';
 import { contentUsage } from './content-usage.ts';
+import { corsPolicy } from './cors-policy.ts';
 import { dnsAid } from './dns-aid.ts';
 import { developerDocsLinked } from './developer-docs-linked.ts';
 import { docsPagesStructured } from './docs-pages-structured.ts';
@@ -59,6 +62,7 @@ import { noLoginWall } from './no-login-wall.ts';
 import { nosniff } from './nosniff.ts';
 import { openapiDetail } from './openapi-detail.ts';
 import { openapiPublished } from './openapi-published.ts';
+import { openapiWorks } from './openapi-works.ts';
 import { pageLanguage } from './page-language.ts';
 import { personalAgentProtocol } from './personal-agent-protocol.ts';
 import { pricingPage } from './pricing-page.ts';
@@ -99,5 +103,5 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
   aiCatalogCheck, personalAgentProtocol, a2aAgentCard, dnsAid, pricingPage,
-  apiCatalog, openapiPublished, openapiDetail,
+  apiCatalog, openapiPublished, openapiDetail, openapiWorks, apiErrors, apiRateLimits, corsPolicy,
 ].map((check) => [check.rule, check]));

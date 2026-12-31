@@ -2,10 +2,7 @@ acp
 agent-checkout
 agent-task-access
 ap2
-api-errors
-api-rate-limits
 auth-md
-cors-policy
 mcp-server-card
 mcp-server-card-complete
 mcp-server-responds
@@ -13,6 +10,5 @@ mpp
 oauth-chain-complete
 oauth-protected-resource
 oauth-server-metadata
-openapi-works
 ucp
 x402

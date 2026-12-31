@@ -63,7 +63,7 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It follows redirects. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It asks a few operations of the API that your OpenAPI document describes, on the origin of your site only: see [Requests to your API](#requests-to-your-api). It follows redirects, except those of your API. |
 
 To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index or a redirect names.
 
@@ -318,6 +318,30 @@ A run of 200 pages can therefore make up to 1,200 requests for its pages with th
 | `agent-search` | One search on `/.well-known/search`, for a word from the title of the home page |
 | `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |
 | `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |
+| `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy` | Your live API: up to 5 `GET` requests in a run for the four checks together. See [Requests to your API](#requests-to-your-api). |
+
+### Requests to your API
+
+Four checks of the `app` and `all` profiles send requests to the API that your OpenAPI document or your API catalog names. They send `GET` only, without a body, a cookie or an `Authorization` header, and they follow no redirect. In one run they send at most:
+
+| Requests | To | Used by |
+| --- | --- | --- |
+| 3 | The first operations of the OpenAPI document that are safe to ask, in the order of the document | `openapi-works`, `api-rate-limits` |
+| 1 | An address that does not exist: `/rollcall-missing-page-check-7f3a9c` below the address of the API | `api-errors`, `api-rate-limits`, and `cors-policy` when no operation worked |
+| 1 | The first operation that answered with success, or else the address that does not exist, once more with the header `Origin: https://rollcall.example`. No `OPTIONS` preflight is sent. | `cors-policy` |
+
+An operation is never asked when one of these is true:
+
+- Its method is not `GET`, or it takes a request body.
+- One of its servers is not the exact origin of your site: the same scheme, host and port. An API on `api.example.com` is not asked in a scan of `www.example.com`.
+- Its path has a template such as `{id}`, a query or a fragment, or it has a required parameter.
+- The document says that it needs a sign-in, or marks it as deprecated, or documents no success response for it.
+- Its address or its `operationId` holds a word of buying, paying, ordering, subscribing, signing in or changing something, such as `cart`, `checkout`, `login`, `delete` or `export`. Encoded addresses are decoded first, and one that cannot be read in full is not asked. The words are looked for inside longer words too, so a harmless `/address` is also left out.
+
+The address that does not exist follows the same rules for the origin and the words. When nothing is left to ask, the check is skipped, and the report says why.
+
+> [!WARNING]
+> The scanner believes the document. An operation that changes something on a `GET`, and whose address and id do not show it, can be asked. Exclude the four rules when your API has one.
 
 ### Own mode beside other scanners
 

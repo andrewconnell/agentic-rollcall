@@ -379,6 +379,16 @@ describe('createFetcher', () => {
     expect(asked.map(({ headers }) => headers.get('origin'))).toEqual([null, 'https://b.test']);
   });
 
+  it('gives a redirect as the answer for `follow: false`, apart from the answer it leads to', async () => {
+    const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('/logout', 302) : new Response('ok')));
+    const still = await fetcher.get(URL_A, { follow: false });
+    expect(still).toMatchObject({ status: 302, finalUrl: URL_A, body: 'moved', redirects: [] });
+    expect(asked.map(({ url }) => url)).toEqual([URL_A]);
+    expect((await fetcher.get(URL_A)).finalUrl).toBe(`${URL_A}logout`);
+    await expect(fetcher.get(URL_A, { follow: false })).resolves.toBe(still);
+    expect(asked).toHaveLength(3);
+  });
+
   describe('post', () => {
     it('sends JSON under its own name, with the headers given', async () => {
       const { fetcher, asked } = stub(() => new Response('{}', { status: 202 }));

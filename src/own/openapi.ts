@@ -107,14 +107,34 @@ function substituted({ url, variables }: Record<string, unknown>): string | null
   });
 }
 
+// null stands for a server that cannot be read
+const listedServers = (listed: unknown[], url: URL): Array<string | null> => listed.map((server) => {
+  const address = isObject(server) ? substituted(server) : null;
+  return address === null ? null : absolute(address, url.href)[0] ?? null;
+});
+
 function serversOf(root: Record<string, unknown>, url: URL): string[] {
   if (root['swagger'] !== undefined) return swaggerServers(root, url);
   const listed: unknown[] = Array.isArray(root['servers']) ? root['servers'] : [];
   if (listed.length === 0) return [url.origin];
-  return listed.slice(0, MOST_LISTED).flatMap((server) => {
-    const address = isObject(server) ? substituted(server) : null;
-    return address === null ? [] : absolute(address, url.href);
-  });
+  return listedServers(listed.slice(0, MOST_LISTED), url).filter((server) => server !== null);
+}
+
+/**
+ * Says where an operation of the document answers: at its own `servers`, else at those of its path,
+ * else at the document's. Every one is listed, and null stands for one that cannot be read.
+ */
+export function serverReader({ root, url, servers }: OpenApi): (operation: Operation) => Array<string | null> {
+  const base = new URL(url);
+  const read = once((value) => (Array.isArray(value) ? listedServers(value, base) : [null]));
+  const given = (value: unknown): boolean => value !== undefined && !(Array.isArray(value) && value.length === 0);
+  return ({ path, value }) => {
+    if (root['swagger'] !== undefined) return servers;
+    // the operation was read from this item
+    const item = resolveRef(root, (root['paths'] as Record<string, unknown>)[path]) as Record<string, unknown>;
+    const listed = [value['servers'], item['servers'], root['servers']].find(given);
+    return listed === undefined ? [base.origin] : read(listed);
+  };
 }
 
 function parametersOf(root: Record<string, unknown>, value: unknown): Array<Record<string, unknown>> {

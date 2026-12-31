@@ -21,6 +21,7 @@ export interface FetchVariant {
   // `false`: only the status and headers are wanted, and the body is not downloaded.
   // 'markdown': a file is wanted and not a web page, of which only the first 64 KB are kept
   body?: false | 'markdown';
+  follow?: false;                   // a redirect is the answer, and where it leads is not asked
 }
 export interface Fetched {
   url: string;
@@ -218,15 +219,15 @@ export function createFetcher(deps: Deps, version: string, { local, trusted }: A
   };
 
   return {
-    get(url, { accept, userAgent, again, body, origin } = {}) {
-      const key = JSON.stringify([url, accept, userAgent, again, body, origin]);
+    get(url, { accept, userAgent, again, body, origin, follow } = {}) {
+      const key = JSON.stringify([url, accept, userAgent, again, body, origin, follow]);
       let answer = kept.get(key);
       if (answer === undefined) {
         const headers = new Headers({ 'user-agent': userAgent ?? USER_AGENT(version) });
         if (accept !== undefined) headers.set('accept', accept);
         if (origin !== undefined) headers.set('origin', origin);
         const read: Ask['read'] = body === false ? dropBody : body === 'markdown' ? readMarkdown : (response) => readBody(response);
-        answer = queued(url, { init: { headers }, read, redirect: anyRedirect });
+        answer = queued(url, { init: { headers }, read, redirect: follow === false ? () => null : anyRedirect });
         kept.set(key, answer);
       }
       return answer;
