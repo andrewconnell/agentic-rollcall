@@ -10,8 +10,8 @@ needs: decision
 ## Fix
 
 1. Ask the owner whether the store sells, or wants to sell, through agents by ACP, and with which payment provider. If not, publish no file. The owner accepts or excludes the rule. If a file is there with no checkout behind it, propose to remove it.
-1. Look for a working ACP checkout: in the store's platform, at the payment provider, or in the code. The file only announces it. Without one, stop here. Building it is a project of its own, for the owner to approve and to test in the provider's test mode.
-1. Read the current specification. ACP still changes. This entry follows version 2026-04-17, the first release with this file in its schema.
+1. Look for a working ACP checkout: in the store's platform, at the payment provider, or in the code. The file only announces it. If a platform or provider runs it and can publish the file, use that and write no second one. Without a checkout, stop here. Building it is a project of its own, for the owner to approve and to test in the provider's test mode.
+1. Read the current specification. ACP still changes. This entry follows version 2026-04-17, the first release with this file in its schema. The RFC for the file is still a proposal, and the ACP site says that discovery is still being worked on. Tell the owner that few agents may read it yet.
 1. Write the file from what the checkout really does. All these members are required:
    - `protocol`: `name` is `acp`, `version` is the newest version that the checkout supports, and `supported_versions` lists all of them, oldest first.
    - `api_base_url`: the address before `/checkout_sessions`.
@@ -43,9 +43,11 @@ This reads the file and creates no checkout:
 
 ```sh
 curl -sSfL https://example.com/.well-known/acp.json | python3 -c '
-import json,sys
+import json,re,sys
 d=json.load(sys.stdin); p=d["protocol"]
 assert p["name"]=="acp" and p["version"]==p["supported_versions"][-1], "check protocol"
+assert re.fullmatch(r"\d{4}-\d\d-\d\d", p["version"]), "version is not a date"
+assert d["api_base_url"].startswith("https://"), "api_base_url is not an https address"
 assert "rest" in d["transports"] and d["capabilities"]["services"], "check transports and services"
 print(p["version"], d["api_base_url"], d["capabilities"]["services"])'
 ```

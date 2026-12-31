@@ -27,17 +27,23 @@ For the agent card, this prints its AP2 entries and starts no purchase:
 
 ```sh
 curl -sSfL https://example.com/.well-known/agent-card.json | python3 -c '
-import json,sys
+import json,re,sys
 e=json.load(sys.stdin).get("capabilities",{}).get("extensions",[])
-e=[x for x in e if "ap2" in x["uri"].lower()]
+e=[x for x in e if re.match(r"https?://(www\.)?(ap2-protocol\.org|github\.com/google-agentic-commerce/ap2)(/|$)",x["uri"],re.I)]
 if not e: sys.exit("no AP2 entry")
-for x in e: print(x["uri"], x.get("params",{}).get("roles","no roles given"))'
+for x in e:
+    r=(x.get("params") or {}).get("roles","no roles given")
+    print(x["uri"], r)
+    if r!="no roles given" and not (isinstance(r,list) and r): sys.exit("roles is not a list with a role")'
 ```
 
-It prints the address, and the roles or `no roles given`. An empty list `[]` is wrong. For the UCP profile:
+It prints the address, and the roles or `no roles given`, with no error. For the UCP profile:
 
 ```sh
-curl -sSfL https://example.com/.well-known/ucp | grep -o '"[a-z0-9._]*ap2_mandate"'
+curl -sSfL --max-redirs 0 https://example.com/.well-known/ucp | python3 -c '
+import json,sys
+c=json.load(sys.stdin)["ucp"].get("capabilities",{})
+print([n for n in c if n.endswith(".ap2_mandate")] or sys.exit("no AP2 capability"))'
 ```
 
 It prints the name of the capability. The owner confirms that a purchase with a mandate works in test mode. Never test with a real payment.

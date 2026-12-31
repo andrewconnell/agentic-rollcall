@@ -9,8 +9,8 @@ needs: decision
 
 ## Fix
 
-1. Ask the owner whether the site charges for API calls by MPP. If not, add no terms. The owner accepts or excludes the rule.
-1. Look for an OpenAPI document at `/openapi.json`. The terms stand in it, so it comes first. If there is none, describe the real API in one, with `openapi`, `info.title`, `info.version` and `paths`.
+1. Ask the owner whether the site charges for API calls by MPP. If not, add no terms, and propose to remove any that are there. The owner accepts or excludes the rule.
+1. Look for an OpenAPI document at `/openapi.json`. The terms stand in it, so it comes first. If there is none, describe the operations that are meant for the public, and no internal ones, in one, with `openapi`, `info.title`, `info.version` and `paths`.
 1. Read the current specification. MPP still changes. This entry follows `draft-payment-discovery-01` of 29 December 2026, which expires on 2 July 2027.
 1. Take the terms from the running payment configuration, or ask the owner. Never set a price, a currency or a payment method yourself.
 1. On each operation that costs money, and on no other, write `x-payment-info` with a list of `offers`, and a `402` under `responses`. An offer needs:
@@ -34,7 +34,7 @@ needs: decision
 }
 ```
 
-1. If the server uses an MPP library that writes this document from the routes, use it. The terms then change together with the prices. Clients follow the 402 answer when the two differ.
+1. If the server uses an MPP library that writes this document from the routes, use it. The terms then change together with the prices. Clients follow the 402 answer when the two differ. Compare the two in the provider's test mode first.
 1. Serve the document over HTTPS as `application/json`, free and without a login. It holds no key and no secret.
 
 See https://mpp.dev/extensions/discovery and https://paymentauth.org/draft-payment-discovery-01.
@@ -45,15 +45,17 @@ This reads the document and calls no paid operation:
 
 ```sh
 curl -sSfL https://example.com/openapi.json | python3 -c '
-import json,sys
+import json,re,sys
 n=0
 for path,item in json.load(sys.stdin)["paths"].items():
     for verb,op in item.items():
         if not isinstance(op,dict) or "x-payment-info" not in op: continue
-        i=op["x-payment-info"]; n+=1
+        i=op["x-payment-info"]
         for o in i.get("offers",[i]):
-            print(verb,path,o["intent"],o["method"],o["amount"],o.get("currency"),"402" in op["responses"])
-if not n: sys.exit("no paid operation")'
+            a=o["amount"]; n+=1
+            ok=(a is None or re.fullmatch("0|[1-9][0-9]*",str(a)) and isinstance(a,str)) and "402" in op.get("responses",{})
+            print(verb,path,o["intent"],o["method"],a,o.get("currency"),bool(ok))
+if not n: sys.exit("no offer")'
 ```
 
 It prints one line for each offer, and each ends in `True`. The owner compares the prices with those in the running configuration. Do not send a payment to check this.

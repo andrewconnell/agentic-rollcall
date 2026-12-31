@@ -16,7 +16,7 @@ needs: decision
    - `version`: the UCP version that the service implements.
    - `services`: one key for each service, with a list of its transports.
    - `payment_handlers`: the handlers that the owner has configured, or `{}`.
-1. Under `capabilities`, list only what an agent can use now. Leave out planned ones. An extension such as a discount names its parent in `extends`.
+1. Under `capabilities`, list only what an agent can use now. Leave out planned ones. The example is for a REST service of version 2026-08-25 with checkout only. Change every version, transport and capability to what runs:
 
 ```json
 {
@@ -44,7 +44,7 @@ needs: decision
 ```
 
 1. If the profile has `keys`, they are public keys only. A private key, such as the `d` member of a JWK, never goes in the profile or the repository.
-1. Serve it over HTTPS at exactly `/.well-known/ucp`, with no redirect and `Cache-Control: public, max-age=60` or longer. The path has no file extension, so set `application/json` in the code of the route, or in the host's header settings.
+1. Serve it over HTTPS at exactly `/.well-known/ucp`, as `application/json`, with `Cache-Control: public, max-age=60` or longer. Set these in the route or the host's header settings. This path must answer with no redirect, not even to `www.`. Leave the redirects of other paths alone.
 
 See https://ucp.dev/latest/specification/overview/.
 
@@ -54,13 +54,16 @@ This reads the profile, and stops at a redirect:
 
 ```sh
 curl -sSfL --max-redirs 0 https://example.com/.well-known/ucp | python3 -c '
-import json,sys
+import json,re,sys
 u=json.load(sys.stdin)["ucp"]
+assert re.fullmatch(r"\d{4}-\d\d-\d\d", u["version"]), "version is not a date"
 assert u["services"] and "payment_handlers" in u, "a required member is missing"
-print(u["version"], list(u["services"]), list(u.get("capabilities",{})))'
+for n,l in u["services"].items():
+    for s in l: print(n, s["version"], s["transport"], s.get("endpoint"))
+print(u["version"], list(u.get("capabilities",{})))'
 ```
 
-It prints the version as a date, the services and the capabilities, with no error. The owner confirms that each one works in test mode.
+It prints each service with its address, then the version and the capabilities, with no error. The owner confirms that each one works in test mode.
 
 ## What we did here
 
