@@ -40,7 +40,7 @@
 | `profiles` | The kinds of site the rule is for: `["base"]` for a rule that every site needs, otherwise one or more of `content`, `docs`, `ecommerce` and `app`. A `base` rule is in every profile. |
 | `reach` | Where the check of Rollcall's own scanner can run: `local` (any address the runner can fetch), `public` (only the deployed site, such as for headers, certificates and DNS records), `browser` (only with a rendered page) or `hosted` (only a service with stored data or a verified identity). |
 | `judges` | What that check judges: `page` (one answer per page) when the requirement is about what a page holds, such as its headings or image text, otherwise `site` (one answer for the site). It can differ from `scope`, which records how the other scanners answer. |
-| `checks` | The check ids of the other scanners. A check id belongs to one rule only. A rule may map one scanner only, or none: `{}` is a rule that only Rollcall's own scanner checks. In aggregate mode, such a rule is a skipped row with empty cells. The field never names `rollcall`, whose check ids are the rule ids. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
+| `checks` | The check ids of the other scanners, and of an add-on. An add-on's ids are the names that the source gives its issues, in lower case with single spaces. A check id belongs to one rule only. A rule may map one source only, or none. A rule without a scanner here is one that only Rollcall's own scanner checks. In aggregate mode, such a rule is a skipped row with empty cells. The field never names `rollcall`, whose check ids are the rule ids. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
 
 ## What a hosted service would check
 
@@ -205,5 +205,6 @@ An entry never tells anyone to publish something that is not true of their site 
 
 - Write every title, description and fix entry in your own words. Never paste or closely paraphrase a scanner's text.
 - Do not share a run of four or more words with a scanner's text, except a file path, a header name or the proper name of a standard.
+- The name of an add-on's issue may be in `checks`, as an id, and nowhere else in the catalog.
 - Never copy fix instructions. In the report, fix guidance is a link: the report adds each scanner's own link for the check, and the rule adds the standard. A [fix entry](#fix-entries) holds guidance in our own words.
 - Never open or copy from the `github.com/isagentready/isagentready` repository. It is AGPL-3.0, and this project is MIT. The `afdocs` and `isagentready` npm packages are MIT and may be read.

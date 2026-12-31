@@ -33862,7 +33862,9 @@ var rules_default = {
       profiles: ["content", "docs", "ecommerce", "app"],
       reach: "hosted",
       judges: "page",
-      checks: {}
+      checks: {
+        ahrefs: ["page not cited in ai answers"]
+      }
     },
     {
       id: "ai-citations-kept",
@@ -33876,7 +33878,9 @@ var rules_default = {
       profiles: ["content", "docs", "ecommerce", "app"],
       reach: "hosted",
       judges: "page",
-      checks: {}
+      checks: {
+        ahrefs: ["page lost ai citations"]
+      }
     },
     {
       id: "ai-catalog",
@@ -33953,7 +33957,9 @@ var rules_default = {
       profiles: ["content", "docs", "ecommerce"],
       reach: "hosted",
       judges: "page",
-      checks: {}
+      checks: {
+        ahrefs: ["changed pages not submitted to indexnow"]
+      }
     },
     {
       id: "https",
@@ -34016,7 +34022,9 @@ var rules_default = {
       profiles: ["content", "docs", "ecommerce", "app"],
       reach: "local",
       judges: "page",
-      checks: {}
+      checks: {
+        ahrefs: ["indexable page blocked from all ai search bots"]
+      }
     },
     {
       id: "no-login-wall",
@@ -34149,7 +34157,9 @@ var rules_default = {
       profiles: ["content", "docs", "ecommerce", "app"],
       reach: "public",
       judges: "site",
-      checks: {}
+      checks: {
+        ahrefs: ["slow server response for ai crawlers"]
+      }
     },
     {
       id: "ai-crawler-rules",
@@ -34183,7 +34193,8 @@ var rules_default = {
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
         isagentready: ["ia.server-rendered-content"],
-        afdocs: ["rendering-strategy"]
+        afdocs: ["rendering-strategy"],
+        ahrefs: ["main content requires javascript rendering"]
       }
     },
     {
@@ -34303,7 +34314,8 @@ var rules_default = {
       judges: "page",
       references: ["https://agentdocsspec.com/spec/web/"],
       checks: {
-        afdocs: ["page-size-transfer"]
+        afdocs: ["page-size-transfer"],
+        ahrefs: ["page size exceeds 2 mb crawl limit"]
       }
     },
     {
@@ -34555,7 +34567,8 @@ var rules_default = {
       judges: "page",
       references: ["https://schema.org/"],
       checks: {
-        isagentready: ["ia.high-value-schema"]
+        isagentready: ["ia.high-value-schema"],
+        ahrefs: ["article page missing article schema", "product page missing product schema"]
       }
     },
     {
@@ -34589,7 +34602,8 @@ var rules_default = {
       judges: "page",
       references: ["https://schema.org/FAQPage"],
       checks: {
-        isagentready: ["ia.faq-schema"]
+        isagentready: ["ia.faq-schema"],
+        ahrefs: ["faq page missing faqpage schema"]
       }
     },
     {
@@ -34605,7 +34619,9 @@ var rules_default = {
       profiles: ["content", "ecommerce"],
       reach: "local",
       judges: "page",
-      checks: {}
+      checks: {
+        ahrefs: ["category page missing itemlist schema"]
+      }
     },
     {
       id: "content-dates",
@@ -34621,7 +34637,8 @@ var rules_default = {
       judges: "page",
       references: ["https://schema.org/dateModified"],
       checks: {
-        isagentready: ["ia.content-freshness"]
+        isagentready: ["ia.content-freshness"],
+        ahrefs: ["article page missing machine-readable dates"]
       }
     },
     {
@@ -34637,7 +34654,9 @@ var rules_default = {
       profiles: ["content", "docs"],
       reach: "local",
       judges: "page",
-      checks: {}
+      checks: {
+        ahrefs: ["cited content not refreshed in 12+ months", "content not refreshed in 12+ months"]
+      }
     },
     {
       id: "modified-date-accurate",
@@ -34651,7 +34670,9 @@ var rules_default = {
       profiles: ["content", "docs"],
       reach: "hosted",
       judges: "page",
-      checks: {}
+      checks: {
+        ahrefs: ["date modified missing or not updated after content change"]
+      }
     },
     {
       id: "content-distinct",
@@ -34665,7 +34686,9 @@ var rules_default = {
       profiles: ["content", "ecommerce"],
       reach: "hosted",
       judges: "page",
-      checks: {}
+      checks: {
+        ahrefs: ["similar ai-generated content"]
+      }
     },
     {
       id: "docs-pages-structured",
@@ -35404,7 +35427,8 @@ var rules_default = {
       judges: "site",
       references: ["https://schema.org/WebSite", "https://schema.org/Organization"],
       checks: {
-        isagentready: ["ia.site-identity-schema"]
+        isagentready: ["ia.site-identity-schema"],
+        ahrefs: ["organization schema missing or incomplete"]
       }
     },
     {
@@ -35471,7 +35495,9 @@ var rules_default = {
       profiles: ["content", "docs", "ecommerce", "app"],
       reach: "local",
       judges: "site",
-      checks: {}
+      checks: {
+        ahrefs: ["inconsistent ai training bot policy"]
+      }
     },
     {
       id: "content-signals",

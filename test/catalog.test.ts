@@ -309,18 +309,14 @@ describe('the bundled catalog', () => {
   it('maps no scanner check to the rules about keeping content current', () => {
     const rules = loadCatalog().rules.filter((entry) => entry.job === 'content-upkeep');
     expect(rules.length).toBeGreaterThan(0);
-    for (const { id, checks } of rules) expect(Object.keys(checks), id).toEqual([]);
+    // an add-on is no scanner
+    for (const { id, checks } of rules) expect(Object.keys(checks).filter((source) => source !== 'ahrefs'), id).toEqual([]);
   });
 
   it('names no audit vendor in a title or a description', () => {
     for (const { id, title, description } of loadCatalog().rules) {
       expect(`${title} ${description}`, id).not.toMatch(/ahrefs/i);
     }
-  });
-
-  // #52 adds the keys and removes this test
-  it('maps no rule to an audit of another vendor yet', () => {
-    for (const { id, checks } of loadCatalog().rules) expect(Object.keys(checks), id).not.toContain('ahrefs');
   });
 
   it('says how the own check judges only where there is one, and short enough to be shown whole', () => {
