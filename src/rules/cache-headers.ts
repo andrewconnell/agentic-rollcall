@@ -47,9 +47,11 @@ function judged({ finalUrl, headers }: Pick<Fetched, 'finalUrl' | 'headers'>): F
   return { status: shared(found), message };
 }
 
-// a shared cache can keep the old copy for longer than a browser does
+// a shared cache can keep the old copy for longer than a browser does, unless
+// it has to ask before each use or must keep none (RFC 9111)
 const shared = (found: Map<string, string>): 'pass' | 'warn' =>
-  (seconds(found.get('s-maxage') ?? '') > DAY ? 'warn' : 'pass');
+  (!['no-cache', 'no-store', 'private'].some((name) => found.has(name))
+    && seconds(found.get('s-maxage') ?? '') > DAY ? 'warn' : 'pass');
 
 // the finding on llms.txt, or null when there is none to read
 async function onLlmsTxt(ctx: SiteContext): Promise<Finding | null> {

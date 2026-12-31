@@ -47,7 +47,7 @@ describe('redirects-are-simple', () => {
 
   it.each([
     'location.href = base + "/x"', 'location.href = "/x" + id', 'location = "/x"\n  + id', 'if (location.href == "/x") go()',
-    'data.location = "/x"', 'const a = { location: "/x" }', 'location.reload()',
+    'data.location = "/x"', 'window.location.replace("#/home")', "location.href = '#top';", 'location = `#/x`', 'const a = { location: "/x" }', 'location.reload()',
   ])('takes %s for no redirect', async (source) => {
     expect(await status(script(source))).toBe('pass');
   });

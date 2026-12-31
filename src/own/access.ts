@@ -17,7 +17,7 @@ const SIGN_IN_DOMAINS = [
 const SIGN_IN_LABELS = new Set(['login', 'signin', 'sso', 'idp', 'auth']);
 const ENOUGH = 200;        // characters of text that make a page more than its sign-in form
 // what a sign-in form does not hold: a form around one of them is around the page
-const PAGE_PARTS = new Set(['main', 'nav', 'article']);
+const PAGE_PARTS = new Set(['main', 'nav', 'article', 'header', 'footer', 'h1']);
 
 const bare = (hostname: string): string => hostname.toLowerCase().replace(/^www\./, '');
 
@@ -35,7 +35,13 @@ const signInHost = ({ hostname }: URL): boolean =>
 const samePage = (a: URL, b: URL): boolean => sameHostname(a.hostname, b.hostname)
   && a.pathname.replace(/\/$/, '') === b.pathname.replace(/\/$/, '') && a.search === b.search;
 
-const hasPassword = (root: HTMLElement): boolean => elements(root, isHidden).some((element) =>
+// an inline style that shows nothing of the element, such as that of a closed dialog
+const UNSHOWN = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+
+const unseen = (element: HTMLElement): boolean =>
+  isHidden(element) || UNSHOWN.test(element.getAttribute('style') ?? '');
+
+const hasPassword = (root: HTMLElement): boolean => elements(root, unseen).some((element) =>
   tagOf(element) === 'input' && element.getAttribute('type')?.trim().toLowerCase() === 'password');
 
 // The characters of text outside forms. Some sites put the whole page in one
@@ -43,11 +49,11 @@ const hasPassword = (root: HTMLElement): boolean => elements(root, isHidden).som
 function textBesideForms(root: HTMLElement): number {
   const wrappers = new Set<HTMLElement>();
   // children before their parents, so that each element is looked at once
-  for (const element of elements(root, isHidden).reverse()) {
+  for (const element of elements(root, unseen).reverse()) {
     if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
   }
   return lengthOf(pageText(root, (element) =>
-    isHidden(element) || (tagOf(element) === 'form' && !wrappers.has(element))));
+    unseen(element) || (tagOf(element) === 'form' && !wrappers.has(element))));
 }
 
 /**

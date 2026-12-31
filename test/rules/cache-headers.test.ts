@@ -50,7 +50,10 @@ describe('cache-headers', () => {
     expect(await cache('max-age=60, s-maxage=86400')).toBe('pass');
     expect(await cache('max-age=60, s-maxage=86401')).toBe('warn');
     expect(await cache('s-maxage=31536000', ETAG)).toBe('warn');
-    expect(await cache('no-cache, s-maxage=86401')).toBe('warn');
+  });
+
+  it.each(['no-cache', 'no-store', 'private, max-age=60'])('leaves s-maxage out beside %s', async (value) => {
+    expect(await cache(`${value}, s-maxage=86401`, ETAG)).toBe('pass');
   });
 
   describe('llms.txt', () => {

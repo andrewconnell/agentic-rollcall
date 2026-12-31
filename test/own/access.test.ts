@@ -79,6 +79,23 @@ describe('gateOf', () => {
     expect(direct(URL_A, `<body><form><div><main>${TEXT}</main></div>${PASSWORD}</form></body>`)).toBeNull();
   });
 
+  it.each(['header', 'footer', 'h1'])('counts the text of a page whose one form holds a %s', (part) => {
+    const layout = `<form><${part}><div>${PASSWORD}</div></${part}><div>${TEXT}</div></form>`;
+    expect(direct(URL_A, `<body>${layout}</body>`)).toBeNull();
+    expect(gate(URL_A, moved('https://a.test/en/'), `<body>${layout}</body>`)).toBeNull();
+  });
+
+  it.each(['display:none', 'color: red; Display : None !important', 'visibility: hidden'])(
+    'does not judge a sign-in dialog hidden by style="%s"', (style) => {
+      const dialog = `<div style="${style}"><form>${PASSWORD}</form></div>`;
+      expect(direct(URL_A, `<p>short</p>${dialog}`)).toBeNull();
+      expect(gate(URL_A, moved('https://a.test/start'), `<p>short</p>${dialog}`)).toBeNull();
+    });
+
+  it('judges a field whose style hides nothing', () => {
+    expect(direct(URL_A, `<div style="display:block; --display:none">${PASSWORD}</div>`)).toBe('maybe');
+  });
+
   it.each([`<template>${PASSWORD}</template>`, `<noscript>${PASSWORD}</noscript>`, `<div hidden>${PASSWORD}</div>`])(
     'does not judge the field in %s', (html) => {
       expect(direct(URL_A, html)).toBeNull();

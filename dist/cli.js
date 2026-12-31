@@ -33946,7 +33946,7 @@ var rules_default = {
     {
       id: "no-login-wall",
       title: "Pages open without signing in",
-      description: "Public content can be read without an account or a login step. Rollcall's own check fails a page that answers 401 or that redirects to a sign-in page, and warns when a login is only likely. It does not judge the sign-in pages themselves.",
+      description: "Public content can be read without an account or a login step. Rollcall's own check fails a page that answers 401 or that redirects to a sign-in page, and warns when a login is only likely. It does not judge the sign-in pages themselves. A page that asks for a password and has fewer than 200 characters of text outside its forms counts as little but a sign-in form.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -34027,7 +34027,7 @@ var rules_default = {
     {
       id: "redirects-are-simple",
       title: "A moved page answers with a simple redirect",
-      description: "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run. A redirect to another hostname, except between a name and its www form, gives a warning. A page that only sends its reader on with a script or a meta refresh fails.",
+      description: "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run. A redirect to another hostname, except between a name and its www form, gives a warning. A page that only sends its reader on with a script or a meta refresh fails. Such a page has fewer than 200 characters of text, and a meta refresh counts with a delay of up to 5 seconds. On a page with more text, that refresh gives a warning.",
       category: "access",
       job: "server-responses",
       severity: "medium",
@@ -34043,7 +34043,7 @@ var rules_default = {
     {
       id: "cache-headers",
       title: "Cache headers let updates through",
-      description: "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published. A lifetime of up to one hour passes, and more than 24 hours without an ETag or Last-Modified header fails.",
+      description: "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published. A lifetime of up to one hour passes, and more than 24 hours without an ETag or Last-Modified header fails. An s-maxage above 24 hours gives a warning, unless the response is private, no-cache or no-store.",
       category: "access",
       job: "server-responses",
       severity: "medium",
@@ -57183,7 +57183,7 @@ function judged({ finalUrl, headers }) {
   }
   return { status: shared(found), message };
 }
-var shared = (found) => seconds(found.get("s-maxage") ?? "") > DAY ? "warn" : "pass";
+var shared = (found) => !["no-cache", "no-store", "private"].some((name) => found.has(name)) && seconds(found.get("s-maxage") ?? "") > DAY ? "warn" : "pass";
 async function onLlmsTxt(ctx) {
   try {
     const { why } = await readLlmsTxt(ctx);
@@ -57832,19 +57832,21 @@ var SIGN_IN_DOMAINS = [
 ];
 var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
 var ENOUGH = 200;
-var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article"]);
+var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
 var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
 var sameHostname = (a, b) => bare(a) === bare(b);
 var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
 var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
 var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
-var hasPassword = (root) => elements(root, isHidden).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
+var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
+var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
 function textBesideForms(root) {
   const wrappers = /* @__PURE__ */ new Set();
-  for (const element of elements(root, isHidden).reverse()) {
+  for (const element of elements(root, unseen).reverse()) {
     if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
   }
-  return lengthOf(pageText(root, (element) => isHidden(element) || tagOf(element) === "form" && !wrappers.has(element)));
+  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
 }
 function gateOf(asked, response, root) {
   const from = new URL(asked);
@@ -58134,9 +58136,10 @@ var pageLanguage = {
 var ENOUGH3 = 200;
 var SOON2 = 5;
 var LITERAL = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\x60[^\x60$\\]*\x60)`;
+var ELSEWHERE2 = String.raw`(?!["'\x60]#)`;
 var LOCATION = String.raw`(?:(?:window|document|self|top)\.)?location`;
 var END = String.raw`[ \t]*(?=;|\}|\r?\n(?!\s*[+.?\[(])|$)`;
-var STATEMENT = `${LOCATION}(?:(?:\\.href)?\\s*=\\s*${LITERAL}${END}|\\.(?:replace|assign)\\(\\s*${LITERAL}\\s*\\))`;
+var STATEMENT = `${LOCATION}(?:(?:\\.href)?\\s*=\\s*${ELSEWHERE2}${LITERAL}${END}|\\.(?:replace|assign)\\(\\s*${ELSEWHERE2}${LITERAL}\\s*\\))`;
 var PROLOGUE = /^\s*(?:(?:"use strict"|'use strict');?\s*)?/;
 var AT_START = new RegExp(`^${STATEMENT}`);
 var ANYWHERE = new RegExp(`(?<![\\w$.])${STATEMENT}`);

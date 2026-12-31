@@ -12,11 +12,13 @@ const SOON = 5;            // seconds up to which a refresh is a redirect
 
 // one string literal; the alternatives of each repeat start apart, so none backtracks far
 const LITERAL = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\x60[^\x60$\\]*\x60)`;
+// an address that is only a fragment leaves the reader on the page
+const ELSEWHERE = String.raw`(?!["'\x60]#)`;
 const LOCATION = String.raw`(?:(?:window|document|self|top)\.)?location`;
 // nothing that would make the literal only a part of the value
 const END = String.raw`[ \t]*(?=;|\}|\r?\n(?!\s*[+.?\[(])|$)`;
-const STATEMENT = `${LOCATION}(?:(?:\\.href)?\\s*=\\s*${LITERAL}${END}`
-  + `|\\.(?:replace|assign)\\(\\s*${LITERAL}\\s*\\))`;
+const STATEMENT = `${LOCATION}(?:(?:\\.href)?\\s*=\\s*${ELSEWHERE}${LITERAL}${END}`
+  + `|\\.(?:replace|assign)\\(\\s*${ELSEWHERE}${LITERAL}\\s*\\))`;
 const PROLOGUE = /^\s*(?:(?:"use strict"|'use strict');?\s*)?/;
 const AT_START = new RegExp(`^${STATEMENT}`);
 const ANYWHERE = new RegExp(`(?<![\\w$.])${STATEMENT}`);

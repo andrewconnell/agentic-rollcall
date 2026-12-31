@@ -359,7 +359,7 @@
     {
       "id": "no-login-wall",
       "title": "Pages open without signing in",
-      "description": "Public content can be read without an account or a login step. Rollcall's own check fails a page that answers 401 or that redirects to a sign-in page, and warns when a login is only likely. It does not judge the sign-in pages themselves.",
+      "description": "Public content can be read without an account or a login step. Rollcall's own check fails a page that answers 401 or that redirects to a sign-in page, and warns when a login is only likely. It does not judge the sign-in pages themselves. A page that asks for a password and has fewer than 200 characters of text outside its forms counts as little but a sign-in form.",
       "category": "access",
       "job": "crawler-access",
       "severity": "high",
@@ -440,7 +440,7 @@
     {
       "id": "redirects-are-simple",
       "title": "A moved page answers with a simple redirect",
-      "description": "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run. A redirect to another hostname, except between a name and its www form, gives a warning. A page that only sends its reader on with a script or a meta refresh fails.",
+      "description": "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run. A redirect to another hostname, except between a name and its www form, gives a warning. A page that only sends its reader on with a script or a meta refresh fails. Such a page has fewer than 200 characters of text, and a meta refresh counts with a delay of up to 5 seconds. On a page with more text, that refresh gives a warning.",
       "category": "access",
       "job": "server-responses",
       "severity": "medium",
@@ -456,7 +456,7 @@
     {
       "id": "cache-headers",
       "title": "Cache headers let updates through",
-      "description": "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published. A lifetime of up to one hour passes, and more than 24 hours without an ETag or Last-Modified header fails.",
+      "description": "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published. A lifetime of up to one hour passes, and more than 24 hours without an ETag or Last-Modified header fails. An s-maxage above 24 hours gives a warning, unless the response is private, no-cache or no-store.",
       "category": "access",
       "job": "server-responses",
       "severity": "medium",
