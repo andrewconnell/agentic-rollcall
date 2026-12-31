@@ -34023,7 +34023,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       checks: {
-        ahrefs: ["indexable page blocked from all ai search bots"]
+        ahrefs: ["indexable page blocked from all ai search bots", "indexable page blocked from some ai search bots"]
       }
     },
     {
@@ -37377,7 +37377,8 @@ var PAGING = /next|page|paging|pagination|cursor|offset|limit|total|(?<!ac)count
 var HINTS = {
   401: "check the key",
   // not its variable, whose name a key can begin with
-  403: "the key, its plan or the project does not allow this",
+  // also the answer for a project that does not exist
+  403: "the key, its plan or the project does not allow this; check the project id in the config file",
   404: "check the project id in the config file; if it is right, the API may have changed",
   429: "too many requests, or no API units left"
 };

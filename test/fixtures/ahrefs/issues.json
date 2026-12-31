@@ -89,6 +89,14 @@
       "crawled": 10
     },
     {
+      "issue_id": "00000000-0000-4000-8000-000000000023",
+      "name": "Indexable page blocked from some AI search bots",
+      "category": "AI Discoverability",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 19
+    },
+    {
       "issue_id": "00000000-0000-4000-8000-000000000012",
       "name": "Main content requires JavaScript rendering",
       "category": "AI Discoverability",

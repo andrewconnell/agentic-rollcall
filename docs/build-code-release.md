@@ -99,7 +99,15 @@ The canary also runs the own scanner (`rollcall`). The job summary lists each ru
 
 ### Check the Ahrefs add-on with a real key
 
-No test calls Ahrefs, so some facts about its API are known only from a run with a real key. Run this once before the first release that has the add-on, and again after a change to [`src/addons/ahrefs.ts`](../src/addons/ahrefs.ts). Each request can spend API units of your plan. Commit neither the key nor the number of the project.
+No test calls Ahrefs, so some facts about its API are known only from a run with a real key. Run this once before the first release that has the add-on, and again after a change to [`src/addons/ahrefs.ts`](../src/addons/ahrefs.ts). Each request can spend API units of your plan: one run spent 50 when this was checked, as Ahrefs reports it in the `X-Api-Units-Cost-Total` header, and Ahrefs can change that. Commit neither the key nor the number of the project.
+
+A run with a real key on 2026-12-31 confirmed:
+
+- `crawled` is the number of URLs that have the issue. An issue with 0 is not a finding.
+- The answer has the field `issues` alone and is not paged: the whole list is in one answer.
+- The name of the category and the three levels are as the code expects.
+- A project that does not exist answers 403, not 404.
+- One run costs 50 API units.
 
 1. Write `/tmp/rollcall-ahrefs/rollcall.yml` with your public site and the number of its Site Audit project:
 
@@ -144,7 +152,7 @@ No test calls Ahrefs, so some facts about its API are known only from a run with
    | `ahrefs:` lines in the log | One that says `calling api.ahrefs.com`, none that says `unavailable`, and no `note:` | See the note or the reason in the [README](../README.md#when-an-add-on-is-unavailable) |
    | "Unmapped findings of Ahrefs" | Only names in `UNMAPPED` of `test/addons/ahrefs-mapping.test.ts` | [Map the new name](catalog.md#map-an-add-ons-finding) |
    | The key is used | The reason is not `is shorter than 20 characters or holds common words` | Real keys share 8 characters in a row with the catalog. Change the rule in `readKey`. Look also whether your key begins with a fixed word, such as the name of the service, and say so in the issue without the rest of the key. |
-   | The API units, on the usage page of your Ahrefs account | Note how many one run spends | |
+   | `X-Api-Units-Cost-Total` in `headers.txt` | 50 | Correct the number here and in the [README](../README.md#ahrefs) |
 
 1. Run the scan again without the `addons` key, into `$OUT/without`. The two tallies are equal, unless the site changed between the runs:
 
@@ -157,7 +165,7 @@ No test calls Ahrefs, so some facts about its API are known only from a run with
 1. Repeat the request with `curl` for each case below, and compare its status with `HINTS` in [`src/addons/ahrefs.ts`](../src/addons/ahrefs.ts). Correct a hint that misleads.
 
    - A wrong key, such as `Zq7Lw2Vb9Rt4Xc6Np8Ys`. Expected: 401.
-   - The number of a project that does not exist. Expected: 404.
+   - The number of a project that does not exist. Expected: 403.
    - A project without a finished crawl, if you have one. An empty list gives the note `the answer held no issue at all`. An answer that lists issues with 0 URLs reads as a clean site.
 
 1. Remove the key and the files: `unset AHREFS_API_KEY; rm -r /tmp/rollcall-ahrefs`.

@@ -364,7 +364,7 @@ A finding is information, not a result. It changes no verdict, row, count, badge
 The add-on shows the issues of the category "AI Discoverability" from the latest crawl of one Ahrefs Site Audit project.
 
 > [!IMPORTANT]
-> The add-on needs an Ahrefs plan with access to its API, and spends API units of that plan on each run. It shows the state of Ahrefs' last crawl, not of this scan: a problem that you fixed stays listed until Ahrefs crawls the site again.
+> The add-on needs an Ahrefs plan with access to its API, and spends API units of that plan on each run. One run spent 50 units when this was checked, as Ahrefs reports it in the `X-Api-Units-Cost-Total` header. Ahrefs can change that. The add-on shows the state of Ahrefs' last crawl, not of this scan: a problem that you fixed stays listed until Ahrefs crawls the site again.
 
 Name the add-on and the number of your Site Audit project in the config file. `project` is its only key, and is required:
 
@@ -411,7 +411,7 @@ The run log, `report.json`, the scorecard and `report.html` say `unavailable` wi
 | `AHREFS_API_KEY is not set` | The variable is missing or empty |
 | `AHREFS_API_KEY holds a character that a key cannot have` | A character such as white space inside the key, or one outside ASCII |
 | `AHREFS_API_KEY is shorter than 20 characters or holds common words, so it is not used` | Rollcall removes text that holds a piece of the key. With such a key, it would remove ordinary findings. |
-| `api.ahrefs.com answered 401`, or another status | Ahrefs refused the request. For some statuses, the reason says what to check. |
+| `api.ahrefs.com answered 401`, or another status | Ahrefs refused the request. For some statuses, the reason says what to check. A 403 can also mean that the project does not exist: check its id in the config file. |
 | `the key was refused (401)`<br>`the key, its plan or the project does not allow this (403)`<br>`what was asked for was not found (404)`<br>`too many requests, or nothing left of the quota (429)`<br>`the service refused the request`, with another status | The same, when the answer of Ahrefs named the error with a word that holds a piece of your key. That word is left out. |
 | `the reason held the key and is left out` | The reason itself held a piece of your key |
 | `api.ahrefs.com could not be reached`, `no answer from api.ahrefs.com within 30 seconds`, `no result within the 60 second limit` | A network error or a time limit |

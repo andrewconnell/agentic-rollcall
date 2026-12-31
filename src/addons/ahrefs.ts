@@ -17,7 +17,8 @@ const LEVELS = ['Error', 'Warning', 'Notice'];
 const PAGING = /next|page|paging|pagination|cursor|offset|limit|total|(?<!ac)count|more|truncated/i;
 const HINTS = {
   401: 'check the key',        // not its variable, whose name a key can begin with
-  403: 'the key, its plan or the project does not allow this',
+  // also the answer for a project that does not exist
+  403: 'the key, its plan or the project does not allow this; check the project id in the config file',
   404: 'check the project id in the config file; if it is right, the API may have changed',
   429: 'too many requests, or no API units left',
 };

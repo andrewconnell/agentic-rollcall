@@ -22,6 +22,7 @@ const MAPPED: Record<string, string> = {
   'Inconsistent AI training bot policy': 'training-policy-consistent',
   // not ai-crawlers-allowed, which is about the whole site
   'Indexable page blocked from all AI search bots': 'pages-open-to-ai-search',
+  'Indexable page blocked from some AI search bots': 'pages-open-to-ai-search',
   'Main content requires JavaScript rendering': 'server-rendered-content',
   'Organization schema missing or incomplete': 'site-identity',
   'Page lost AI citations': 'ai-citations-kept',

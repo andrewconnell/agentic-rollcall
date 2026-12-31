@@ -439,7 +439,7 @@
       "reach": "local",
       "judges": "page",
       "checks": {
-        "ahrefs": ["indexable page blocked from all ai search bots"]
+        "ahrefs": ["indexable page blocked from all ai search bots", "indexable page blocked from some ai search bots"]
       }
     },
     {

@@ -10,6 +10,7 @@ export const AHREFS_ISSUES: readonly string[] = [
   'FAQ page missing FAQPage schema',
   'Inconsistent AI training bot policy',
   'Indexable page blocked from all AI search bots',
+  'Indexable page blocked from some AI search bots',
   'Main content requires JavaScript rendering',
   'Organization schema missing or incomplete',
   'Page lost AI citations',

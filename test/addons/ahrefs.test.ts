@@ -79,7 +79,7 @@ describe('ahrefs: the options', () => {
 
 describe('ahrefs: a refusal', () => {
   it.each([
-    [400, ''], [401, ': check the key'], [403, ': the key, its plan or the project does not allow this'],
+    [400, ''], [401, ': check the key'], [403, ': the key, its plan or the project does not allow this; check the project id in the config file'],
     [404, ': check the project id in the config file; if it is right, the API may have changed'], [429, ': too many requests, or no API units left'], [503, ''],
     [302, ''],
   ])('says what to do about a %i', async (status, hint) => {
