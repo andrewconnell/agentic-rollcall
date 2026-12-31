@@ -1,6 +1,6 @@
 import { cut, isHtml, parseHtml, requireAnswer, typeOf, type Check, type SiteContext } from '../own/check.ts';
 import type { Fetched } from '../own/fetcher.ts';
-import { readAddress } from '../own/files.ts';
+import { readAddress, unreadWords } from '../own/files.ts';
 import { evenly, webAddresses } from '../own/links.ts';
 import {
   announcedMarkdown, markdownAt, markdownFrom, markdownKind, markdownLinks,
@@ -81,7 +81,7 @@ export const llmsTxtLinksMarkdown: Check = {
     const markdown = given.filter((each) => each.kind === 'markdown').length;
     let message = `${url}: ${markdown} of ${given.length} links on the site give markdown`;
     if (tested.length < links.length) message += `; tested ${tested.length} of ${links.length}`;
-    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    message += unreadWords(unread);
     // 90% or more, and 50% or more, in whole numbers
     if (markdown * 10 >= given.length * 9) return { status: 'pass', message };
     if (markdown * 2 >= given.length) return { status: 'warn', message };

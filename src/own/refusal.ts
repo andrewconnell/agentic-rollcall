@@ -130,10 +130,10 @@ const DEEDS = new Set([
 ]);
 
 /**
- * Why a web page that a link or a redirect leads to is not asked, or null. The words of `refusalOf` are those of
+ * As `refusalOfHop`, by the acts that are refused as the whole of a segment or of a part of the query. The words of `refusalOf` are those of
  * many pages that only tell of a thing, such as `/docs/getting-started`, so here a word counts only on its own.
  */
-export function refusalOfPage({ pathname, search }: URL): string | null {
+function refusalOfPage({ pathname, search }: URL): string | null {
   if (pathname.length + search.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
   const [path, query] = [decoded(pathname), decoded(search)];
   if (path === null || query === null) return 'its address cannot be decoded';
@@ -170,7 +170,7 @@ export function isSignIn(url: URL): boolean {
   return hasParameter(url, STARTS_SIGN_IN) || words.some((word) => SIGN_IN.has(word) || word === 'account' || word === 'accounts');
 }
 
-/** Why a redirect of a web page is not followed, and whether for a sign-in. Null when it may be. */
+/** Why the address of a web page that a link or a redirect leads to is not asked, and whether for a sign-in. Null when it may be. */
 export interface Unfollowed { why: string; signIn: boolean }
 export function refusalOfHop(url: URL): Unfollowed | null {
   const words = wordsOfPath(decoded(url.pathname) ?? '');

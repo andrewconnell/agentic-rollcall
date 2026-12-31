@@ -5,7 +5,8 @@ import { cut, elements, isHidden, lengthOf, pageText, tagOf } from './check.ts';
 import type { Fetched } from './fetcher.ts';
 import { startsSignIn } from './refusal.ts';
 
-export type Gate = { kind: 'gated' | 'maybe' | 'sign-in-page'; why: string };
+// `sent`: only likely, as the page leads to an address that is surely a sign-in but was not asked
+export type Gate = { kind: 'gated' | 'maybe' | 'sign-in-page'; why: string; sent?: true };
 
 const SIGN_IN_PATHS = new Set([
   'login', 'log-in', 'signin', 'sign-in', 'sign_in', 'sso', 'wp-login', 'register', 'signup', 'sign-up',
@@ -75,7 +76,7 @@ export function gateOf(asked: string, response: Fetched, root: HTMLElement | nul
     const next = new URL(unfollowed.to);
     if (!unfollowed.signIn) return null;
     const surely = signInPath(next) || signInHost(next) || startsSignIn(next);
-    return { kind: surely ? 'gated' : 'maybe', why: `${asked} redirects to ${cut(unfollowed.to)}, a sign-in address` };
+    return { kind: 'maybe', why: `${asked} redirects to ${cut(unfollowed.to)}, a sign-in address`, ...(surely && { sent: true }) };
   }
   const redirected = response.redirects.length > 0 && !samePage(from, to);
   const sent = `${asked} redirects to ${cut(response.finalUrl)}`;

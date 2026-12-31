@@ -199,12 +199,12 @@ One config file can therefore serve two scans: a scheduled scan of the whole sit
 
 `sample` takes pages from each first path segment in turn, such as `/blog` and `/docs`, so that a large section does not crowd out a small one. It takes the same pages on every run while the sitemap does not change.
 
-A sitemap index is followed to a depth of 2 and to 50 sitemaps. Entries on another origin than `site` are ignored. In these cases the scanner is unavailable, with the reason in the report, and nothing is judged:
+A sitemap index is followed to a depth of 2 and to 50 sitemaps. Entries on another origin than `site` are ignored. An entry whose address is that of a sign-in or an act, such as `/login` or `/delete-account`, is not asked, and the report says how many and why. To scan such a page, name it in `pages.list`. In these cases the scanner is unavailable, with the reason in the report, and nothing is judged:
 
 - A sitemap does not answer `200`, or its address ends in `.gz`.
 - A sitemap is larger than 5 MB, or lists no page.
 - An index passes the limits above.
-- There is no `pages.list`, and the sitemap has no page on `site` or no page that matches the patterns.
+- There is no `pages.list`, and the sitemap has no page on `site`, no page that matches the patterns or only pages that are not asked.
 
 ### Patterns
 
@@ -315,14 +315,14 @@ These are never sent:
 
 The scanner does not obey `robots.txt`, because you scan your own site.
 
-**The word test.** An operation, a server or a file is not asked when its address holds a word of buying, paying, signing in or changing something, such as `cart`, `order` or `add`. A usual file name such as `openapi.json` is exempt, but not the folders before it. A page that a link leads to is held back for fewer words, such as `/logout` and `/cart/add`.
+**The word test.** An operation, a server or a file is not asked when its address holds a word of buying, paying, signing in or changing something, such as `cart`, `order` or `add`. A usual file name such as `openapi.json` is exempt, but not the folders before it. A page that a link, `llms.txt` or your sitemap leads to is held back for fewer words, such as `login`, `logout`, `delete` and `cart`, or for a parameter of a sign-in, such as `client_id`. It is left out with the reason, and never fails a rule. The pages that you list yourself are asked.
 
-**Redirects.** The same guards hold for every address that a redirect leads to. A page redirect into a sign-in is not followed: `no-login-wall` judges the page, and the other page rules skip it. A usual address, such as `/robots.txt`, is not followed to another domain. When it leads to a sign-in, or where every unknown address leads, the file counts as absent and the rule can fail. Any other file that is not asked is not judged, and never fails.
+**Redirects.** The same guards hold for every address that a redirect leads to. A page redirect into a sign-in is not followed: `no-login-wall` warns, and the other page rules skip the page. A usual address, such as `/robots.txt`, is not followed to another domain. When it leads to a sign-in, or where every unknown address leads, the file counts as absent and the rule can fail. Any other file that is not asked is not judged, and never fails.
 
 Known limits:
 
 - The word test is a precaution and not a guarantee. If a `GET` of your API changes something or costs money, exclude the rules that ask your API.
-- A link is asked as you wrote it. The scanner cannot know what `/delete-account` in your `llms.txt` does.
+- The same words hold back pages that only tell of such a thing, such as `/docs/authorization` in your sitemap. Name a page like that in `pages.list` to have it judged.
 - A name can lead to another address when the request is sent than when the scanner looked, so this is no defense against a hostile DNS server. When the machine that runs the scan can reach private services, scan only sites that you trust.
 - On a machine that cannot resolve names, only your own site is asked.
 

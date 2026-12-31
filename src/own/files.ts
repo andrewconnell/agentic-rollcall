@@ -9,7 +9,7 @@ import { cut, MISSING_PATH, NotReadError, reasonOf, requireAnswer, type Finding,
 import { registrable } from './docs-address.ts';
 import { NotAskedError, type Fetched, type Fetcher, type FetchVariant } from './fetcher.ts';
 import { mayAsk } from './local.ts';
-import { isSignIn, refusalOfFile, refusalOfHop, refusalOfPage, startsSignIn } from './refusal.ts';
+import { isSignIn, refusalOfFile, refusalOfHop, startsSignIn } from './refusal.ts';
 
 export { NotReadError };
 
@@ -83,8 +83,7 @@ function judge(start: URL, { guessed, page, known }: Address): (url: URL, hop: n
     }
     if (hop > 0 && startsSignIn(url)) return 'it is a sign-in';
     if (!page) return refusalOfFile(url, isKnown);
-    if (hop === 0) return refusalOfPage(url);
-    return samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
+    return hop > 0 && samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
   };
 }
 
@@ -142,6 +141,16 @@ const SITEMAP = /^(?:(?:wp|page|post|product|category|tag|author|news|image|vide
 /** A sitemap that robots.txt or another sitemap names. Throws as `readWhole` does. */
 export const readSitemap = (ctx: Asker, url: string, trusted?: string): Promise<Fetched> =>
   readWhole(ctx, url, { known: SITEMAP, trusted });
+
+/**
+ * How many addresses gave nothing to judge, for the end of a message, with the reason of the first
+ * that was not asked. '' for none.
+ */
+export function unreadWords(unread: unknown[]): string {
+  const held = unread.filter((error) => error instanceof NotReadError);
+  const failed = unread.length - held.length;
+  return (held.length > 0 ? `; ${held.length} not judged: ${held[0]!.message}` : '') + (failed > 0 ? `; ${failed} could not be read` : '');
+}
 
 // what was not read can be the cause of another error
 const isNotRead = (error: unknown): boolean =>

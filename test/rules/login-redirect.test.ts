@@ -84,7 +84,7 @@ describe('a site whose home page leads to a sign-in', () => {
     const { asked, of } = await scan({ '/': { to } }, () => ({ status: 404 }));
     expect(asked).not.toContain(new URL(to, SITE).href);
     expect(of).toMatchObject({
-      'no-login-wall': 'fail', 'document-title': 'skip', 'heading-order': 'skip', hsts: 'skip', 'site-identity': 'skip', 'pricing-page': 'skip', 'auth-md': 'skip',
+      'no-login-wall': 'warn', 'document-title': 'skip', 'heading-order': 'skip', hsts: 'skip', 'site-identity': 'skip', 'pricing-page': 'skip', 'auth-md': 'skip',
       'redirects-are-simple': to.startsWith('/') ? 'skip' : 'warn', https: 'pass', 'robots-txt': 'fail', 'ai-catalog': 'fail', 'agent-task-access': 'skip',
     });
   });

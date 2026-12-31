@@ -33674,7 +33674,7 @@ var rules_default = {
       id: "llms-txt-links-resolve",
       title: "Links in llms.txt work",
       description: "Every link in llms.txt leads to a page that exists.",
-      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does.",
+      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does. A link to a sign-in, or whose address has a word such as delete or logout, is not asked and not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33708,7 +33708,7 @@ var rules_default = {
       id: "llms-txt-links-markdown",
       title: "llms.txt leads to markdown, not HTML",
       description: "An agent that opens an entry in llms.txt gets the markdown version of that page.",
-      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either, at a usual address or at one that the page announces. A link to any other kind of file, or to an error status, is not counted.",
+      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either, at a usual address or at one that the page announces. A link to any other kind of file, to an error status or to an address that is not asked, such as a sign-in, is not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33957,7 +33957,7 @@ var rules_default = {
       id: "no-login-wall",
       title: "Pages open without signing in",
       description: "Public content can be read without an account or a login step.",
-      judging: "A page fails when it answers 401, or when it redirects to a sign-in, which is told by the address alone, as it is not asked: a sign-in host, a path such as /login or /sso, or a parameter such as client_id. A login that is only likely gives a warning: status 403, a redirect to an address with a word or parameter that a sign-in shares with others, or a page with a password field and fewer than 200 characters of text outside its forms. The sign-in pages themselves are not judged.",
+      judging: "A page fails when it answers 401, when it redirects to another host for sign-in, or when it redirects to a sign-in address that was read and has a password field. A login that is only likely gives a warning: status 403, a redirect to an address with a word such as login or sso or a parameter such as client_id, which is not followed and so is known by its address alone, or a page with a password field and fewer than 200 characters of text outside its forms. The sign-in pages themselves are not judged.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -33974,7 +33974,7 @@ var rules_default = {
       id: "login-wall-alternative",
       title: "Gated content has another way in",
       description: "When pages need a login, agents have a public route to the same content, such as markdown files.",
-      judging: "Looks for a markdown version of up to 10 pages that need a login. It warns when only some have one or when there is only an llms.txt, and fails when there is neither.",
+      judging: "Looks for a markdown version of up to 10 pages that need a login. It warns when only some have one or when there is only an llms.txt, and fails when there is neither. It only warns when each of these pages redirects to a sign-in that was not followed, as the login is then known by an address alone.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -35707,7 +35707,7 @@ function tallyOf(rows, { countAccepted = false } = {}) {
   return countAccepted ? { ...tally2, accepted: accepted2 } : tally2;
 }
 function ownPart(own3, runs2) {
-  const { run: run6, profiles, leftOut, pages: pages2, dropped, unjudged: unjudged3, excluded, notChecked, unusedExclusions } = own3;
+  const { run: run6, profiles, leftOut, pages: pages2, dropped, held: held3, unjudged: unjudged3, excluded, notChecked, unusedExclusions } = own3;
   const mixed = runs2.some(({ scanner }) => scanner !== "rollcall");
   return {
     block: {
@@ -35716,6 +35716,7 @@ function ownPart(own3, runs2) {
       leftOut,
       pages: pages2,
       ...dropped !== void 0 && { dropped },
+      ...held3 !== void 0 && { held: held3 },
       ...unjudged3 !== void 0 && { unjudged: unjudged3 },
       excluded,
       notChecked,
@@ -56230,7 +56231,7 @@ function gateOf(asked2, response, root) {
     const next = new URL(unfollowed.to);
     if (!unfollowed.signIn) return null;
     const surely = signInPath(next) || signInHost(next) || startsSignIn(next);
-    return { kind: surely ? "gated" : "maybe", why: `${asked2} redirects to ${cut(unfollowed.to)}, a sign-in address` };
+    return { kind: "maybe", why: `${asked2} redirects to ${cut(unfollowed.to)}, a sign-in address`, ...surely && { sent: true } };
   }
   const redirected2 = response.redirects.length > 0 && !samePage(from, to);
   const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
@@ -56536,8 +56537,7 @@ function judge(start, { guessed, page, known }) {
     }
     if (hop > 0 && startsSignIn(url)) return "it is a sign-in";
     if (!page) return refusalOfFile(url, isKnown);
-    if (hop === 0) return refusalOfPage(url);
-    return samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
+    return hop > 0 && samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
   };
 }
 var placeOf = (location, base) => {
@@ -56575,6 +56575,11 @@ async function readWhole(ctx, address, how) {
 var readFile = (ctx, path, accept) => readWhole(ctx, path, { guessed: true, accept });
 var SITEMAP = /^(?:(?:wp|page|post|product|category|tag|author|news|image|video)s?[-_])?sitemap(?:[-_]?[a-z0-9][\w-]*)?\.xml$/i;
 var readSitemap = (ctx, url, trusted) => readWhole(ctx, url, { known: SITEMAP, trusted });
+function unreadWords(unread) {
+  const held3 = unread.filter((error) => error instanceof NotReadError);
+  const failed = unread.length - held3.length;
+  return (held3.length > 0 ? `; ${held3.length} not judged: ${held3[0].message}` : "") + (failed > 0 ? `; ${failed} could not be read` : "");
+}
 var isNotRead = (error) => error instanceof NotReadError || error instanceof Error && isNotRead(error.cause);
 async function findingFrom(work) {
   try {
@@ -56669,22 +56674,35 @@ function spread(urls, size) {
   }
   return picked;
 }
-async function fromSitemap(source, site, fetcher, alone) {
+async function fromSitemap(source, site, fetcher, list4) {
+  const alone = list4.length === 0;
   const { host } = new URL(source.url);
   const get = (url) => url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host);
   const entries = (await sitemapPages([source.url], { get })).map(webUrl2).filter((url) => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
   if (alone && kept.length === 0) throw new Error(`no page of the sitemap ${source.url} matches the filters`);
-  return source.sample === null ? kept : spread(kept, source.sample);
+  const listed2 = new Set(list4.map(pageKey));
+  const refused = kept.flatMap((url) => {
+    const why = listed2.has(pageKey(url)) ? null : refusalOfHop(new URL(url))?.why ?? null;
+    return why === null ? [] : [{ url, why }];
+  });
+  const [first] = refused;
+  const left = new Set(refused.map(({ url }) => url));
+  const asked2 = kept.filter((url) => !left.has(url));
+  if (alone && asked2.length === 0) throw new Error(`no page of the sitemap ${source.url} is asked, such as ${cut(first.url)}: ${first.why}`);
+  return {
+    matches: source.sample === null ? asked2 : spread(asked2, source.sample),
+    ...first !== void 0 && { held: { count: refused.length, url: cut(first.url), why: first.why } }
+  };
 }
 async function selectPages(own3, fetcher) {
   const { list: list4, sitemap: sitemap2 } = own3.pages;
   if (list4.length === 0 && sitemap2 === null) return { pages: [own3.site], dropped: 0 };
-  const matches2 = sitemap2 === null ? [] : await fromSitemap(sitemap2, own3.site, fetcher, list4.length === 0);
+  const { matches: matches2, held: held3 } = sitemap2 === null ? { matches: [], held: void 0 } : await fromSitemap(sitemap2, own3.site, fetcher, list4);
   const found2 = unique([...list4, ...matches2]);
   const pages2 = found2.slice(0, own3.maxPages);
-  return { pages: pages2, dropped: found2.length - pages2.length };
+  return { pages: pages2, dropped: found2.length - pages2.length, ...held3 !== void 0 && { held: held3 } };
 }
 
 // src/own/select.ts
@@ -56804,7 +56822,7 @@ async function run4(checks, catalog2, version2, input, deps) {
   const { own: own3 } = input;
   if (own3 === null) throw new Error("the own scanner was run without its options");
   const fetcher = createFetcher(deps, version2, allowedFor(own3));
-  const { pages: pages2, dropped } = await selectPages(own3, fetcher).catch((error) => {
+  const { pages: pages2, dropped, held: held3 } = await selectPages(own3, fetcher).catch((error) => {
     throw new Error(reasonOf(error), { cause: error });
   });
   const selection = selectRules(catalog2, own3, (id) => checks.has(id));
@@ -56839,6 +56857,7 @@ async function run4(checks, catalog2, version2, input, deps) {
     raw: {
       pages: pages2,
       dropped,
+      ...held3 !== void 0 && { held: held3 },
       ...unjudged3 !== null && { unjudged: unjudged3 },
       selection: { ...selection, run: selection.run.map((rule) => rule.id) }
     }
@@ -57071,15 +57090,22 @@ function droppedWords({ pages: pages2, dropped = 0 }) {
   const [are, were] = dropped === 1 ? ["is", "was"] : ["are", "were"];
   return `${count(dropped, "page")} ${are} past max-pages (${pages2}) and ${were} not scanned`;
 }
+function heldWords({ held: held3 }, by = "") {
+  if (held3 === void 0) return null;
+  const { count: pages2, url, why } = held3;
+  return `${count(pages2, "page")} of the sitemap ${pages2 === 1 ? "was" : "were"} not asked${by}, such as ${url}: ${why}`;
+}
 function unjudgedWords({ unjudged: unjudged3 }, by = "") {
   return unjudged3 === void 0 ? null : `No page was judged${by}. ${unjudged3.url}: ${unjudged3.reason}`;
 }
 function extentWords(own3) {
   const dropped = droppedWords(own3);
+  const held3 = heldWords(own3, own3.mixed ? BY_OWN : "");
   const unjudged3 = unjudgedWords(own3, own3.mixed ? BY_OWN : "");
   return [
     profileWords(own3),
     ...dropped === null ? [] : [`${dropped}${own3.mixed ? BY_OWN : ""}.`],
+    ...held3 === null ? [] : [`${held3}.`],
     ...unjudged3 === null ? [] : [unjudged3]
   ];
 }
@@ -63896,7 +63922,7 @@ var llmsTxtLinksMarkdown = {
     const markdown = given3.filter((each) => each.kind === "markdown").length;
     let message = `${url}: ${markdown} of ${given3.length} links on the site give markdown`;
     if (tested.length < links3.length) message += `; tested ${tested.length} of ${links3.length}`;
-    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    message += unreadWords(unread);
     if (markdown * 10 >= given3.length * 9) return { status: "pass", message };
     if (markdown * 2 >= given3.length) return { status: "warn", message };
     const pages2 = given3.flatMap((each) => each.kind === "html" ? [each.response] : []);
@@ -63946,7 +63972,7 @@ var llmsTxtLinksResolve = {
     if (ownTested.length < own3.length || otherTested.length < other.length) {
       message += `; tested ${ownTested.length} of ${own3.length} on the site and ${otherTested.length} of ${other.length} elsewhere`;
     }
-    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    message += unreadWords(unread);
     if (site.broken.length > 0 && site.broken.length * 10 >= site.judged) return { status: "fail", message };
     return { status: broken.length > 0 ? "warn" : "pass", message };
   }
@@ -64143,7 +64169,8 @@ async function gatedPages(ctx) {
       const response = await ctx.fetcher.get(url);
       requireAnswer(response);
       const root = response.redirects.length > 0 && /password/i.test(response.body) ? parseHtml(response.body) : null;
-      if (gateOf(url, response, root)?.kind === "gated") gated.push(url);
+      const gate = gateOf(url, response, root);
+      if (gate?.kind === "gated" || gate?.sent) gated.push({ url, sure: gate.kind === "gated" });
     } catch (error) {
       unread.push(error);
     }
@@ -64161,7 +64188,7 @@ var loginWallAlternative = {
     const tested = gated.slice(0, TESTED3);
     let found2 = 0;
     const unread = [];
-    for (const url of tested) {
+    for (const { url } of tested) {
       try {
         if (await hasMarkdown(ctx, url)) found2 += 1;
       } catch (error) {
@@ -64169,13 +64196,13 @@ var loginWallAlternative = {
       }
     }
     if (unread.length === tested.length) throw unread[0];
-    const message = `${found2} of ${tested.length} pages behind a login have a markdown version, such as of ${tested[0]}`;
+    const message = `${found2} of ${tested.length} pages behind a login have a markdown version, such as of ${tested[0].url}`;
     if (found2 === tested.length) return { status: "pass", message };
     if (found2 > 0) return { status: "warn", message };
     const llms = await readLlmsTxt(ctx);
     if (llms.why === null) return { status: "warn", message: `${message}; ${llms.url} is served` };
     if (unread.length > 0) throw unread[0];
-    return { status: "fail", message: `${message}; ${llms.url} ${llms.why}` };
+    return { status: tested.some(({ sure }) => sure) ? "fail" : "warn", message: `${message}; ${llms.url} ${llms.why}` };
   }
 };
 
@@ -64326,7 +64353,7 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
   if (pages2.length > 0) {
     message += `; ${pages2.length} markdown addresses lead to a web page, such as ${cut(pages2[0].link)}`;
   }
-  if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
+  message += unreadWords(answers.flatMap((answer2) => answer2.status === "rejected" ? [answer2.reason] : []));
   if (path.length >= 2 && path.length * 10 >= judged9.length || broken.length >= 2 && broken.length * 2 >= read.length) {
     return { status: "fail", message };
   }
@@ -66419,12 +66446,13 @@ async function scan(adapter, input, env) {
 function ownRun(own3, runs2, catalog2) {
   const found2 = runs2.find(({ scanner }) => scanner === "rollcall");
   if (found2?.available) {
-    const { pages: pages2, dropped, unjudged: unjudged3, selection: selection2 } = found2.raw;
+    const { pages: pages2, dropped, held: held3, unjudged: unjudged3, selection: selection2 } = found2.raw;
     return {
       ...selection2,
       profiles: own3.profiles,
       pages: pages2.length,
       ...dropped > 0 && { dropped },
+      ...held3 !== void 0 && { held: held3 },
       ...unjudged3 !== void 0 && { unjudged: unjudged3 }
     };
   }
@@ -66484,7 +66512,7 @@ async function run5(options, env) {
     ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
   if (consolidated.own !== void 0) {
-    for (const words2 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
+    for (const words2 of [droppedWords(consolidated.own), heldWords(consolidated.own), unjudgedWords(consolidated.own)]) {
       if (words2 !== null) env.deps.log(`rollcall: ${words2}`);
     }
   }

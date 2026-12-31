@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfHop, refusalOfPage, wordOfChange } from '../../src/own/refusal.ts';
+import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfHop, wordOfChange } from '../../src/own/refusal.ts';
 
 const refusal = (address: string) => refusalOf(new URL(`https://a.test${address}`));
 
@@ -203,26 +203,6 @@ describe('refusalOfFile, for the names of known files', () => {
   });
 });
 
-describe('refusalOfPage', () => {
-  const pageAt = (address: string) => refusalOfPage(new URL(address, 'https://b.test'));
-
-  it.each(['/', '/docs/getting-started', '/plans', '/docs/orders', '/login?next=/docs', '/how-to-order', '/pricing?ref=newsletter', '/docs/add-ons', '/über'])(
-    'allows %s', (address) => expect(pageAt(address)).toBeNull());
-
-  it.each([
-    ['/logout?now=1', 'logout'], ['/account/log-out', 'logout'], ['/logout.php', 'logout'], ['/transfer?amount=5', 'transfer'],
-    ['/cart/add?id=1', 'cart'], ['/oauth/authorize?client_id=1', 'authorize'], ['/?action=delete', 'delete'], ['/shoes?add-to-cart=5', 'addtocart'],
-    ['/l%256Fgout', 'logout'], ['/x?a=%2Funsubscribe', 'unsubscribe'],
-  ])('refuses %s', (address, word) => {
-    expect(pageAt(address)).toBe(`its address holds "${word}", and asking it could change something`);
-  });
-
-  it('refuses what it cannot read', () => {
-    for (const address of ['/%zz', '/a?b=%zz']) expect(pageAt(address)).toBe('its address cannot be decoded');
-    expect(pageAt(`/${'a'.repeat(2_000)}`)).toBe('its address is longer than 2000 characters');
-  });
-});
-
 describe('refusalOfHop', () => {
   const hop = (address: string) => refusalOfHop(new URL(address, 'https://b.test'));
 
@@ -232,7 +212,19 @@ describe('refusalOfHop', () => {
   it.each(['/delete-account', '/activate', '/verify;x=1', '/payment.do', '/cart', '/log-out', '/x?action=logout', '/%zz'])(
     'refuses an act: %s', (address) => expect(hop(address)).toMatchObject({ signIn: false }));
 
-  it.each(['/docs/getting-started', '/en/', '/authors/ann', '/x?page=2'])('allows %s', (address) => expect(hop(address)).toBeNull());
+  it.each([
+    ['/account/log-out', 'logout'], ['/transfer?amount=5', 'transfer'], ['/?action=delete', 'delete'], ['/shoes?add-to-cart=5', 'addtocart'],
+    ['/l%256Fgout', 'logout'], ['/x?a=%2Funsubscribe', 'unsubscribe'],
+  ])('says which act: %s', (address, word) => {
+    expect(hop(address)!.why).toBe(`its address holds "${word}", and asking it could change something`);
+  });
+
+  it('refuses what it cannot read', () => {
+    for (const address of ['/%zz', '/a?b=%zz']) expect(hop(address)!.why).toBe('its address cannot be decoded');
+    expect(hop(`/${'a'.repeat(2_000)}`)!.why).toBe('its address is longer than 2000 characters');
+  });
+
+  it.each(['/', '/docs/getting-started', '/en/', '/authors/ann', '/x?page=2', '/plans', '/docs/orders', '/pricing?ref=newsletter', '/über'])('allows %s', (address) => expect(hop(address)).toBeNull());
 });
 
 describe('plainPath', () => {

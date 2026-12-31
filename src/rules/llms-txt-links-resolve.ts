@@ -1,7 +1,7 @@
 // Only 404 and 410 make a link broken: a host that refuses or limits an
 // automated client says nothing about whether the page exists.
 import { cut, requireAnswer, type Check, type SiteContext } from '../own/check.ts';
-import { readAddress } from '../own/files.ts';
+import { readAddress, unreadWords } from '../own/files.ts';
 import { evenly, webAddresses } from '../own/links.ts';
 import { markdownLinks } from '../own/markdown.ts';
 import { readLlmsTxt } from './llms-txt.ts';
@@ -52,7 +52,7 @@ export const llmsTxtLinksResolve: Check = {
       message += `; tested ${ownTested.length} of ${own.length} on the site `
         + `and ${otherTested.length} of ${other.length} elsewhere`;
     }
-    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    message += unreadWords(unread);
 
     // 10% or more, in whole numbers
     if (site.broken.length > 0 && site.broken.length * 10 >= site.judged) return { status: 'fail', message };

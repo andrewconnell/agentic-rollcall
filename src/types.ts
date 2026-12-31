@@ -130,6 +130,8 @@ export interface Tally {
   pass: number; warn: number; fail: number; skip: number; applicable: number;
   accepted?: number;       // rows with `accepted`, which are in no other count
 }
+// pages that were not asked, as their address is that of a sign-in or an act: how many, and the first with the reason
+export interface HeldPages { count: number; url: string; why: string }
 // what the own scanner was asked to judge, and what it left out
 export interface OwnReport {
   mixed: boolean;          // another scanner ran in the same run
@@ -137,6 +139,7 @@ export interface OwnReport {
   leftOut: number;         // rules outside the profiles
   pages: number;
   dropped?: number;        // pages past max-pages, not scanned; none without it
+  held?: HeldPages;        // pages of the sitemap that were not asked; none without it
   unjudged?: { url: string; reason: string };   // the first page, only when none could be judged
   excluded: Exclusion[];
   notChecked: Array<{ rule: string; why: NotCheckedReason }>;

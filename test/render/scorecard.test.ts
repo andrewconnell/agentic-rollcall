@@ -976,6 +976,13 @@ describe('the own scanner', () => {
       .toContain("\nNo page was judged by Rollcall's own scanner. https://a.test/: reset\n");
   });
 
+  it('says how many pages of the sitemap were not asked', () => {
+    const held = { count: 2, url: 'https://a.test/login', why: 'it is a sign-in' };
+    expect(withOwn({ held })).toContain('\n2 pages of the sitemap were not asked, such as https://a.test/login: it is a sign-in.\n');
+    expect(withOwn({ held: { ...held, count: 1 }, mixed: true }))
+      .toContain("\n1 page of the sitemap was not asked by Rollcall's own scanner, such as https://a.test/login: it is a sign-in.\n");
+  });
+
   it('says how many pages are past max-pages, also in the brief and in a shortened summary', () => {
     const cut = { ...ownReport, own: { ...ownReport.own!, pages: 4, dropped: 3 } };
     const line = '3 pages are past max-pages (4) and were not scanned.';

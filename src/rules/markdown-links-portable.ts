@@ -2,7 +2,7 @@
 // answers for no file, make a link broken. A link that could not be read is left out: the form of the links is
 // judged without it.
 import { cut, isHtml, requireAnswer, type SiteContext } from '../own/check.ts';
-import { readAddress } from '../own/files.ts';
+import { readAddress, unreadWords } from '../own/files.ts';
 import { evenly, webAddresses } from '../own/links.ts';
 import { linksOf } from '../own/markdown.ts';
 import { copyCheck, missingBody } from '../own/markdown-copy.ts';
@@ -69,7 +69,7 @@ export const markdownLinksPortable = copyCheck('markdown-links-portable', async 
   if (pages.length > 0) {
     message += `; ${pages.length} markdown addresses lead to a web page, such as ${cut(pages[0]!.link)}`;
   }
-  if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
+  message += unreadWords(answers.flatMap((answer) => (answer.status === 'rejected' ? [answer.reason as unknown] : [])));
 
   // at least 2 and 10% or more, or at least 2 and half or more, in whole numbers
   if ((path.length >= 2 && path.length * 10 >= judged.length) || (broken.length >= 2 && broken.length * 2 >= read.length)) {

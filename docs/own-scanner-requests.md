@@ -59,7 +59,7 @@ A redirect of any page is not followed into a sign-in or an act:
 - Its query has a parameter that a sign-in uses, such as `client_id`, `state`, `code` or `token`.
 - A redirect that changes only the scheme, `www.` or a closing slash is followed all the same.
 
-`no-login-wall` judges a page of the run that redirects to a sign-in. The other page rules do not judge it, but `redirects-are-simple` still warns when the redirect leads to another host name.
+`no-login-wall` warns of a page of the run that redirects to a sign-in, as the address alone shows the login. The other page rules do not judge it, but `redirects-are-simple` still warns when the redirect leads to another host name.
 
 For a file, and for a page that is not one of the run, these hold as well:
 
@@ -103,10 +103,10 @@ For an operation, an MCP server or a file, an address is not asked when it holds
 | MCP servers | The address |
 | Files that your site names: AI catalog, MCP server cards, agent cards, API descriptions, skills, sitemaps and linked `llms` files | The address with its query, which is allowed. The name of the file is not read when it is a usual one of its kind, such as `openapi.json`, `sitemap-orders.xml` or `SKILL.md`. The folders before it are, so `/cart/add/openapi.json` is held back. |
 | Files at usual addresses, and the question and the search | The same, for the address of a redirect. The first address is the scanner's own. |
-| Pages that a link leads to | Each part of the address, for fewer words and only on their own: `/logout` and `/cart/add` are held back, `/docs/add-a-user` is not. A [redirect](#redirects) has a stricter test. |
+| Pages that a link, `llms.txt` or your sitemap leads to | Each word of the address, for fewer words, and the names of its parameters, as for a [redirect](#redirects): `/logout`, `/delete-account` and `?client_id=1` are held back, `/docs/getting-started` is not |
 | The text file that `agent_auth.skill` names in OAuth metadata | The folder of the address |
 
-The addresses of the pages of the run are not put to this test, as you chose them. Sign-in metadata has a [stricter rule](#sign-in-metadata).
+A page that is held back is left out and counted with its reason. It never fails a rule. The pages of `urls` and `pages.list` are not put to this test, as you chose them. Nor are the usual addresses, such as `/docs` and `/about`, which are the scanner's own. Sign-in metadata has a [stricter rule](#sign-in-metadata).
 
 > [!IMPORTANT]
 > The word test is a precaution and not a guarantee. If a `GET` of your API changes something or costs money, [exclude the rules](../README.md#stop-a-kind-of-request) that ask your API.

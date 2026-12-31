@@ -16,17 +16,16 @@ describe('no-login-wall', () => {
     await expect(run(FORM)).resolves.toMatchObject({ status: 'warn' });
   });
 
-  it('fails a redirect to a sign-in page, and says where it went', async () => {
+  it('fails a redirect to a sign-in page that was read, and says where it went', async () => {
     await expect(run(FORM, to(`${SITE}login`))).resolves.toEqual({
       status: 'fail', message: `${URL_OF} redirects to ${SITE}login, a sign-in page`,
     });
   });
 
   it.each<[string, boolean, string | null]>([
-    [`${SITE}login`, true, 'fail'], ['https://sso.b.test/', true, 'fail'], ['https://b.test/x?client_id=1', true, 'fail'],
-    // a word or a parameter that another page can have too
+    [`${SITE}login`, true, 'warn'], ['https://sso.b.test/', true, 'warn'], ['https://b.test/x?client_id=1', true, 'warn'],
     [`${SITE}docs/auth/overview`, true, 'warn'], [`${SITE}?state=ca`, true, 'warn'], [`${SITE}cart`, false, null],
-  ])('judges a redirect that was not followed: %s', async (next, signIn, status) => {
+  ])('never fails for an address alone: %s', async (next, signIn, status) => {
     const found = await judgeUnread('no-login-wall', { url: URL_OF, status: 302, unfollowed: { to: next, signIn, why: '' } });
     expect(found).toEqual(status === null ? null : { status, message: `${URL_OF} redirects to ${next}, a sign-in address` });
   });
