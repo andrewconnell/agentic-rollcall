@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainPath, refusalByName, refusalOf, refusalOfFile, wordOfChange } from '../../src/own/refusal.ts';
+import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfHop, refusalOfLink, wordOfChange } from '../../src/own/refusal.ts';
 
 const refusal = (address: string) => refusalOf(new URL(`https://a.test${address}`));
 
@@ -191,6 +191,57 @@ describe('refusalOfFile', () => {
     ['/spec?a=%zz', 'its query cannot be decoded'],
     [`/spec?${'a'.repeat(2_000)}`, 'its address is longer than 2000 characters'],
   ])('refuses %s', (address, why) => expect(file(address)).toBe(why));
+});
+
+describe('refusalOfFile, for the names of known files', () => {
+  const file = (address: string) => refusalOfFile(new URL(address, 'https://b.test'), (name) => name.endsWith('openapi.json'));
+
+  it.each(['/docs/openapi.json', '/v1/openapi.json?v=3', '/docs/cancel-openapi.json'])('allows %s', (address) => expect(file(address)).toBeNull());
+
+  it.each(['/openapi.json?action=logout', '/openapi.json/logout', '/logout%2fopenapi.json', '/cart/spec.json', '/cart/add/openapi.json', '/cart/add;v=openapi.json/x'])('refuses %s', (address) => {
+    expect(file(address)).toContain('and asking it could change something');
+  });
+});
+
+describe('refusalOfHop', () => {
+  const hop = (address: string) => refusalOfHop(new URL(address, 'https://b.test'));
+
+  it.each(['/sign-in', '/en/log_in', '/auth/start', '/saml2/sso', '/openid-connect/x', '/x?SAMLRequest=1', '/x?nonce=1', '/users/sign_up'])(
+    'refuses a sign-in: %s', (address) => expect(hop(address)).toEqual({ why: 'it is a sign-in', signIn: true }));
+
+  it.each(['/delete-account', '/activate', '/verify;x=1', '/payment.do', '/cart', '/log-out', '/x?action=logout', '/%zz'])(
+    'refuses an act: %s', (address) => expect(hop(address)).toMatchObject({ signIn: false }));
+
+  it.each([
+    ['/account/log-out', 'logout'], ['/transfer?amount=5', 'transfer'], ['/?action=delete', 'delete'], ['/shoes?add-to-cart=5', 'addtocart'],
+    ['/l%256Fgout', 'logout'], ['/x?a=%2Funsubscribe', 'unsubscribe'],
+  ])('says which act: %s', (address, word) => {
+    expect(hop(address)!.why).toBe(`its address holds "${word}", and asking it could change something`);
+  });
+
+  it('refuses what it cannot read', () => {
+    for (const address of ['/%zz', '/a?b=%zz']) expect(hop(address)!.why).toBe('its address cannot be decoded');
+    expect(hop(`/${'a'.repeat(2_000)}`)!.why).toBe('its address is longer than 2000 characters');
+  });
+
+  it.each(['/', '/docs/getting-started', '/en/', '/authors/ann', '/x?page=2', '/plans', '/docs/orders', '/pricing?ref=newsletter', '/über'])('allows %s', (address) => expect(hop(address)).toBeNull());
+});
+
+describe('refusalOfLink', () => {
+  const link = (address: string) => refusalOfLink(new URL(address, 'https://b.test'));
+
+  it.each([
+    ['/logout', 'logout'], ['/delete-account', 'delete'], ['/verify-email', 'verify'], ['/account/delete', 'delete'], ['/log-out/', 'logout'], ['/logout.action', 'logout'],
+    ['/sign_out', 'signout'], ['/deleteaccount', 'deleteaccount'], ['/logout;x=1', 'logout'], ['/remove.user', 'remove'], ['/confirm-email-now', 'confirm'],
+    ['/%6Cogout', 'logout'],
+  ])('refuses %s', (address, word) => expect(link(address)).toBe(`its address holds "${word}", and asking it could change something`));
+
+  it('refuses the parameters of a sign-in', () => {
+    for (const query of ['client_id=1', 'SAMLRequest=x', 'token=1']) expect(link(`/x?${query}`)).toBe('it is a sign-in');
+  });
+
+  it.each(['/', '/docs/authorization', '/docs/delete-a-record', '/blog/how-to-verify-email', '/docs/auth', '/login', '/delete/x', '/verify-emails', '/removed',
+    '/x?page=2', '/%zz', '/activate-windows'])('allows %s', (address) => expect(link(address)).toBeNull());
 });
 
 describe('plainPath', () => {

@@ -1,7 +1,8 @@
 // A catalog is asked of a site with APIs. A link to API documentation is a weak
 // sign of one, so it can only warn.
-import { apiSite, type ApiCatalog } from '../own/api.ts';
+import { apiSite, notRead, type ApiCatalog } from '../own/api.ts';
 import type { Check, Finding } from '../own/check.ts';
+import { NotReadError } from '../own/files.ts';
 
 const TYPE = 'application/linkset+json';
 
@@ -21,7 +22,9 @@ export const apiCatalog: Check = {
     const { catalog, sign, failed } = await apiSite(ctx);
     if (!('none' in catalog)) return present(catalog);
     // what follows says that the site lacks something
-    if (failed !== null) throw failed.error;
+    if (catalog.unread !== undefined) throw catalog.unread.error;
+    // a file that was not asked for could only add a sign
+    if (failed !== null && !(sign?.strong && failed.error instanceof NotReadError)) throw notRead(failed);
     if (sign === null) return { status: 'skip', message: `no sign of an API, and no API catalog: ${catalog.none}` };
     return { status: sign.strong ? 'fail' : 'warn', message: `no API catalog: ${catalog.none}; ${sign.why}` };
   },

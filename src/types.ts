@@ -69,6 +69,8 @@ export interface Deps {
   idle: () => number;
   // [] when the name or the type does not exist; rejects when there was no answer
   lookup: (name: string, type: DnsType) => Promise<DnsRecord[]>;
+  // the IP addresses that a connection to the host would use; rejects when it has none
+  resolve: (host: string) => Promise<string[]>;
 }
 export interface Adapter {
   id: ScannerId;

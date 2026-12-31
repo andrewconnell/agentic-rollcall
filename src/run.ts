@@ -1,5 +1,6 @@
 // One scan from checked options to the report files, shared by the action
 // and the CLI. Every side effect comes in through RunEnv.
+import { lookup as resolveHost } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -94,6 +95,7 @@ export function liveEnv(log: (line: string) => void): RunEnv {
       startTimer,
       idle: () => performance.eventLoopUtilization().idle,
       lookup: createLookup(liveTransport, startTimer),
+      resolve: async (host) => (await resolveHost(host, { all: true })).map(({ address }) => address),
     },
     catalog,
     tool: TOOL,

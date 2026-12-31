@@ -1,5 +1,6 @@
 // robots.txt as RFC 9309 reads it.
-import { notTextFile, readFile, type SiteContext } from './check.ts';
+import { notTextFile, type SiteContext } from './check.ts';
+import { readFile } from './files.ts';
 
 export interface RobotsGroup { agents: string[]; allow: string[]; disallow: string[] }
 export interface Robots { groups: RobotsGroup[]; sitemaps: string[] }

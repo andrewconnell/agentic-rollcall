@@ -109,6 +109,6 @@ describe('openapi-detail', () => {
 
   it('gives no verdict when the document could not be read', async () => {
     await expect(run({ '/': { ...HOME, headers: { link: '</d>; rel=service-desc' } }, '/d': { status: 500 } }))
-      .rejects.toThrow('answered 500');
+      .resolves.toEqual({ status: 'skip', message: `no description of an API was read: ${SITE}d answered 500` });
   });
 });

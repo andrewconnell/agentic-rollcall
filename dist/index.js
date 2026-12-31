@@ -8715,7 +8715,7 @@ var require_decode = __commonJS({
     exports.EntityDecoder = EntityDecoder;
     function getDecoder(decodeTree) {
       var ret = "";
-      var decoder = new EntityDecoder(decodeTree, function(str) {
+      var decoder2 = new EntityDecoder(decodeTree, function(str) {
         return ret += (0, decode_codepoint_js_1.fromCodePoint)(str);
       });
       return function decodeWithTrie(str, decodeMode) {
@@ -8723,14 +8723,14 @@ var require_decode = __commonJS({
         var offset = 0;
         while ((offset = str.indexOf("&", offset)) >= 0) {
           ret += str.slice(lastIndex, offset);
-          decoder.startEntity(decodeMode);
-          var len = decoder.write(
+          decoder2.startEntity(decodeMode);
+          var len = decoder2.write(
             str,
             // Skip the "&"
             offset + 1
           );
           if (len < 0) {
-            lastIndex = offset + decoder.end();
+            lastIndex = offset + decoder2.end();
             break;
           }
           lastIndex = offset + len;
@@ -16013,7 +16013,7 @@ var require_Element = __commonJS({
         var attr = this._attrsByLName[ns + "|" + lname];
         return attr ? attr : null;
       } },
-      hasAttribute: { value: function hasAttribute(qname) {
+      hasAttribute: { value: function hasAttribute2(qname) {
         qname = String(qname);
         if (/[A-Z]/.test(qname) && this.isHTML)
           qname = utils.toASCIILowerCase(qname);
@@ -33675,7 +33675,7 @@ var rules_default = {
       id: "llms-txt-links-resolve",
       title: "Links in llms.txt work",
       description: "Every link in llms.txt leads to a page that exists.",
-      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does.",
+      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does. A link with a parameter of a sign-in, or whose address ends in an act such as logout or delete-account, is not asked and not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33709,7 +33709,7 @@ var rules_default = {
       id: "llms-txt-links-markdown",
       title: "llms.txt leads to markdown, not HTML",
       description: "An agent that opens an entry in llms.txt gets the markdown version of that page.",
-      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either, at a usual address or at one that the page announces. A link to any other kind of file, or to an error status, is not counted.",
+      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either, at a usual address or at one that the page announces. A link to any other kind of file, to an error status or to an address that is not asked, such as /logout, is not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33795,7 +33795,7 @@ var rules_default = {
       id: "api-catalog",
       title: "An API catalog is published",
       description: "A site with APIs lists them in a linkset at /.well-known/api-catalog.",
-      judging: "Rollcall's own check judges a site that shows an API: an OpenAPI document, an API description that the site names, or a link to API documentation on the home page. Such a link alone gives a warning. A catalog with another media type, or with no API in it, gives a warning.",
+      judging: "Rollcall's own check judges a site that shows an API: an OpenAPI document, an API description that the site names, or a link to API documentation on the home page. Without a catalog such a site fails, but one whose only sign is such a link gets a warning. A catalog with another media type, with no API in it, or with a relation that is not a list of objects with href gives a warning.",
       category: "discovery",
       job: "discovery-files",
       severity: "medium",
@@ -33875,7 +33875,7 @@ var rules_default = {
       id: "ai-catalog",
       title: "An AI catalog is published",
       description: "The site lists its agent resources, such as MCP servers and skills, in /.well-known/ai-catalog.json and links to that file.",
-      judging: "Rollcall's own check warns when nothing on the home page or in llms.txt leads to the file, or when the file is only at another address. It also warns when the catalog has no entry, or lacks specVersion or a member of an entry, and fails when there is no catalog at either address.",
+      judging: "Rollcall's own check warns when nothing on the home page or in llms.txt leads to the file, or when the file is only at another address. It also warns when the catalog has no entry, or lacks specVersion or a member of an entry, and fails when there is no catalog at either address. A file that it does not ask for, because it redirects to another domain or because its address has a word of buying or changing something, may be a catalog, so the rule is then skipped. A redirect to a sign-in, or to where an address that does not exist leads, shows that there is none. It is an error when the home page, which can link the file, does not answer.",
       category: "discovery",
       job: "discovery-files",
       severity: "low",
@@ -33896,7 +33896,7 @@ var rules_default = {
       id: "agent-skills-index",
       title: "Agent Skills are listed in an index",
       description: "The site lists the skills it offers to agents in /.well-known/agent-skills/index.json.",
-      judging: "Rollcall's own check warns when an entry lacks a part that the draft asks for, when the list is empty or is a bare JSON list, when entries have a url and the index has no $schema, and when the index is only at the older address /.well-known/skills/index.json or the current address cannot be read. It asks for up to 3 skills that have a url, and warns when one answers 404 or 410. Any other answer does not count against a skill.",
+      judging: "Rollcall's own check warns when an entry lacks a part that the draft asks for, when the list is empty or is a bare JSON list, when entries have a url and the index has no $schema, and when the index is only at the older address /.well-known/skills/index.json or the current address cannot be read. It asks for up to 3 skills that have a url, and warns when one answers 404 or 410. Any other answer does not count against a skill. One whose address has a word of buying or changing something is not asked.",
       category: "discovery",
       job: "discovery-files",
       severity: "low",
@@ -33917,7 +33917,7 @@ var rules_default = {
       id: "dns-aid",
       title: "DNS records announce agent endpoints",
       description: "The domain has records under _agents that tell a DNS client where its agent services are.",
-      judging: "Rollcall's own check looks for SVCB records, or TXT records in their place, at _index._agents, _agents, _mcp._agents and _a2a._agents of each host in the config file. It asks the resolver of the machine that runs the scan, and gives an error when that resolver passes on no SVCB or HTTPS records. A TXT record counts only when it holds a key=value pair whose key is proto, path, well-known, alpn, port or desc-ref. A record that a wildcard answers does not count. Before it reports a host without a record, it asks for the HTTPS record of a well-known name, to see that the resolver passes on such records. It fails when no host has a record, and warns when only some have, or when the target of the index record has a label that starts with _.",
+      judging: "Rollcall's own check looks for SVCB records, or TXT records in their place, at _index._agents, _agents, _mcp._agents and _a2a._agents of the first 5 hosts in the config file, or of the host of the site. It asks the resolver of the machine that runs the scan, and gives an error when that resolver passes on no SVCB or HTTPS records. A TXT record counts only when it holds a key=value pair whose key is proto, path, well-known, alpn, port or desc-ref. A record that a wildcard answers does not count. Before it reports a host without a record, it asks for the HTTPS record of a well-known name, to see that the resolver passes on such records. It fails when no host has a record, and warns when only some have, or when the target of the index record has a label that starts with _.",
       category: "discovery",
       job: "discovery-files",
       severity: "low",
@@ -34015,7 +34015,7 @@ var rules_default = {
       id: "no-login-wall",
       title: "Pages open without signing in",
       description: "Public content can be read without an account or a login step.",
-      judging: "A page fails when it answers 401, when it redirects to another host for sign-in, or when it redirects to a sign-in address with a password field. A login that is only likely gives a warning: status 403, a sign-in address without such a field, or a page with a password field and fewer than 200 characters of text outside its forms. The sign-in pages themselves are not judged.",
+      judging: "A page fails when it answers 401, when it redirects to another host for sign-in, or when it redirects to a sign-in address that was read and has a password field. A login that is only likely gives a warning: status 403, a redirect to an address with a word such as login or sso or a parameter such as client_id, which is not followed and so is known by its address alone, or a page with a password field and fewer than 200 characters of text outside its forms. The sign-in pages themselves are not judged.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -34032,7 +34032,7 @@ var rules_default = {
       id: "login-wall-alternative",
       title: "Gated content has another way in",
       description: "When pages need a login, agents have a public route to the same content, such as markdown files.",
-      judging: "Looks for a markdown version of up to 10 pages that need a login. It warns when only some have one or when there is only an llms.txt, and fails when there is neither.",
+      judging: "Looks for a markdown version of up to 10 pages that need a login. It warns when only some have one or when there is only an llms.txt, and fails when there is neither. It only warns when each of these pages redirects to a sign-in that was not followed, as the login is then known by an address alone.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -34681,7 +34681,7 @@ var rules_default = {
       id: "agent-task-access",
       title: "Agents can do tasks through an interface",
       description: "A site that expects agents to act lets them do its main tasks through MCP or a command-line tool.",
-      judging: "Rollcall's own check passes a site that advertises an MCP server, without a test of whether it answers, or that shows a command-line tool on its home page or in llms.txt: a command that runs or installs one, or a link that says CLI or command line. It never fails. It warns when the site has neither, but has an API, an auth.md file, a poppy.json file or an MCP server whose card or address cannot be read. A site with none of these is skipped. To find an MCP server by a link, it can send the POST requests that the judging of mcp-server-responds describes. Without that rule in the run it sends none, and a site whose one sign is such a link is skipped.",
+      judging: "Rollcall's own check passes a site that advertises an MCP server, without a test of whether it answers, or that shows a command-line tool on its home page or in llms.txt: a command that runs or installs one, or a link that says CLI or command line. It never fails. It warns when the site has neither, but has an API, an auth.md file, a poppy.json file or an MCP server whose card or address cannot be read. A link to API documentation alone is no sign of an API here. A site with none of these is skipped, and so is one whose home page is not a web page. To find an MCP server by a link, it can send the POST requests that the judging of mcp-server-responds describes. Without that rule in the run it sends none, and a site whose one sign is such a link is skipped.",
       category: "interfaces",
       job: "mcp-server",
       severity: "medium",
@@ -34698,7 +34698,7 @@ var rules_default = {
       id: "openapi-published",
       title: "An OpenAPI document is published",
       description: "An HTTP API has its operations described in an OpenAPI document at a public address.",
-      judging: "Rollcall's own check looks where the site's API catalog, home page and agent files point, then at common addresses such as /openapi.json, then at links on its pages of API documentation. The site can name an address on another host. One with a word of buying or changing something is not asked, and gives a warning. It reads JSON, and YAML up to 1 MB. A site that shows no sign of an API is skipped, and one that only links to API documentation gets a warning, not a failure.",
+      judging: "Rollcall's own check looks where the site's API catalog, home page and agent files point, then at common addresses such as /openapi.json, then at links on its pages of API documentation. The site can name an address on another host. One with a word of buying or changing something is not asked, and gives a warning. So does one that asks for a sign-in or holds something else, when no document is found. So does YAML larger than 200 KB. It reads JSON, and at most 3 files in YAML. An address that is not asked is never a failure. A site that shows no sign of an API is skipped, and one that only links to API documentation gets a warning, not a failure.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -34732,7 +34732,7 @@ var rules_default = {
       id: "openapi-works",
       title: "The API behaves as its OpenAPI document says",
       description: "A safe read operation from the OpenAPI document returns what the document promises.",
-      judging: "Rollcall's own check sends a GET without a body or a credential to at most 3 operations, and follows no redirect. It asks an operation only when it is on the exact origin of the site, and needs no parameter and no sign-in. As a precaution, not a guarantee, it leaves out one whose address, id or summary has a word of buying or changing something in English or several other European languages. Excluding openapi-works, api-rate-limits and cors-policy stops these requests. It compares the status and the media type with the document, not the body with its schema. It fails when every operation asked is broken: a 404, 405 or 410 that is not documented, or a web page in place of a documented media type. Any other difference warns, and so does a 401 or 403. Without an operation that is safe to ask, the rule is skipped.",
+      judging: "Rollcall's own check sends a GET without a body or a credential to at most 3 operations, and follows no redirect. It asks an operation only when it is on the exact origin of the site, and needs no parameter, no sign-in and no payment by it or by /openapi.json. As a precaution, not a guarantee, it leaves out one whose address, id or summary has a word of buying or changing something in English or several other European languages. Excluding openapi-works, api-rate-limits and cors-policy stops these requests. It compares the status and the media type with the document, not the body with its schema. It fails when every operation asked is broken: a 404, 405 or 410 that is not documented, or a web page in place of a documented media type. This only warns when the document names no server, as the API may be elsewhere. Any other difference warns, and so does a 401 or 403. Without an operation that is safe to ask, the rule is skipped.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -34749,7 +34749,7 @@ var rules_default = {
       id: "api-errors",
       title: "API errors are structured",
       description: "The API reports a failure as JSON problem details, not as an HTML page.",
-      judging: "Rollcall's own check asks the API for one address that does not exist, on the exact origin of the site, and follows no redirect. Excluding api-errors, api-rate-limits and cors-policy stops this request. JSON that has two of type, title, status and detail counts as problem details under any media type. Other JSON, plain text or no body warns. An HTML page fails when the API has a path of its own, and warns when the page can be that of the website or of a gate before the API.",
+      judging: "Rollcall's own check asks the API for one address that does not exist, on the exact origin of the site, and follows no redirect. Excluding api-errors, api-rate-limits and cors-policy stops this request. JSON that has two of type, title, status and detail counts as problem details under any media type. Other JSON, plain text, no body or a status below 400 warns. An HTML page fails when the site states a path for the API, and warns when the page can be that of the website or of a gate before the API, or when only the paths of a document without a server show where the API is.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -34766,7 +34766,7 @@ var rules_default = {
       id: "oauth-server-metadata",
       title: "OAuth server metadata is published",
       description: "A site with its own OAuth or OpenID Connect server publishes that server's metadata at a well-known address.",
-      judging: "Rollcall's own check asks the well-known addresses of RFC 8414 and OpenID Connect at the site, and at the servers on its host or a subdomain that its resource document or OpenAPI document names. It sends only GETs for such documents, never to an endpoint in them. The four sign-in rules share at most 24 documents, 40 requests and 3 other hosts in a run. It warns when a member that the grant types need is missing, the issuer is not the address it was asked for, or an address is not https. It fails when such a server has no metadata and no other has, and warns when only an endpoint in the OpenAPI document shows the server. A server that answers 401 or 403, was not asked, or redirects to another kind of address is not judged. The same answer for every address is no metadata. A site without such a server is skipped. To learn which servers there are, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
+      judging: "Rollcall's own check asks the well-known addresses of RFC 8414 and OpenID Connect at the site, and at the servers on its host or a subdomain that its resource document or OpenAPI document names. It sends only GETs, never to an endpoint in them. The four sign-in rules share at most 24 documents, 40 requests and 3 other hosts in a run. It warns when a member that the grant types need is missing, the issuer is not the address it was asked for, or an address is not https. It fails when such a server has no metadata and no other has, and warns when another has, or when only an endpoint in the OpenAPI document shows the server. A server that answers 401 or 403, was not asked, or redirects to another kind of address is not judged. The same answer for every address is no metadata. A site without such a server is skipped. To learn which servers there are, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "medium",
@@ -34786,7 +34786,7 @@ var rules_default = {
       id: "oauth-protected-resource",
       title: "The protected-resource document names the right resource",
       description: "A site with protected resources serves /.well-known/oauth-protected-resource, and the resource value in it matches the address that agents call.",
-      judging: "Rollcall's own check asks for the document of the site, and of up to 3 MCP servers and 1 API on its host or a subdomain that ask for a token: at the well-known address on the site that the WWW-Authenticate challenge names, then behind the path of the resource, then at the root. The limits of oauth-server-metadata hold. It fails when a document names another origin or no resource, or a resource needs a token and has no document. It warns when a document names another address on the origin, or only some resources have one. A document at the root may name any API or MCP address there. A document that was not asked, answers 403 or redirects to another kind of address is not judged. A sign-in form is no sign of a resource, and a site without one is skipped. To learn whether an MCP server asks for a token, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
+      judging: "Rollcall's own check asks for the document of the site, and of up to 3 MCP servers and 1 API on its host or a subdomain that ask for a token: at the well-known address on the site that the WWW-Authenticate challenge names, then behind the path of the resource, then at the root. The limits of oauth-server-metadata hold. A home page that asks for a bearer token counts too. It fails when a document names another origin (www. aside) or no resource, or a needed document is missing. It warns when a document names another address on the origin, or only some resources have one. A document at the root may name any API or MCP address there. A document that was not asked, answers 403 or redirects to another kind of address is not judged. A sign-in form is no sign of a resource, and a site without one is skipped. To learn whether an MCP server asks for a token, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "medium",
@@ -34824,7 +34824,7 @@ var rules_default = {
       id: "mcp-server-responds",
       title: "The MCP server answers",
       description: "The advertised MCP endpoint completes the opening exchange and lists its tools.",
-      judging: "Rollcall's own check judges the first 3 servers that the AI catalog, a card under /.well-known/, poppy.json, or a link of the home page or llms.txt to an /mcp address or an mcp. host of the site names. A link that answers a GET like a web page is no server. Each endpoint gets at most 4 POST messages, one more for a followed redirect, and one GET, so a run sends at most 15 POSTs: server/discover, then tools/list, or initialize, notifications/initialized and tools/list of the older revisions. No tool is called, no credential is sent, and no DELETE ends a session. Excluding this rule stops every POST of a run. An address that is private, or has a query or a word of buying or changing something, is not asked. The rule fails when an endpoint answers initialize with 404, 405, 410 or a web page. It warns when the answer is unclear, no tool is listed, a 401 has no WWW-Authenticate header, or the transport is the retired SSE. A server that asks for sign-in with that header is not judged.",
+      judging: "Rollcall's own check judges the first 3 servers that the AI catalog, a card under /.well-known/, poppy.json, or a link of the home page or llms.txt to an /mcp address or an mcp. host of the site names. A link that answers a GET like a web page is no server. Each endpoint gets at most 4 POST messages, one more for a followed redirect, and one GET, so a run sends at most 15 POSTs: server/discover, then tools/list, or initialize, notifications/initialized and tools/list of the older revisions. No tool is called and no credential is sent. Excluding this rule stops every POST of a run. An address that is private, or has a query or a word of buying or changing something, is not asked. The rule fails when an endpoint answers initialize with a web page, or with 404, 405 or 410 and no protocol error. It warns when the answer is unclear, no tool is listed, a 401 has no WWW-Authenticate header, or the transport is the retired SSE. A server that asks for sign-in with that header is not judged.",
       category: "interfaces",
       job: "mcp-server",
       severity: "medium",
@@ -34849,7 +34849,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
-      judging: "Rollcall's own check warns when a placeholder is all that names a field, or when a style sheet may hide the field.",
+      judging: "The title of a label counts as its text. Rollcall's own check does not judge a field that an attribute or a usual class such as hidden, sr-only or honeypot hides, on the field or on an element around it in the form, but not on the whole page. It warns when a placeholder is all that names a field, when a script sets the name, or when a style sheet may hide the field: by another such class, or because it is a checkbox or a radio button whose label has only an icon.",
       checks: {
         isagentready: ["ia.form-labels"]
       }
@@ -34866,7 +34866,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
-      judging: "Rollcall's own check fails a page with at least 3 such fields when none has the attribute, and warns when only some lack it or fewer are there. It knows the fields by their type, their name or id, or a whole label in English, German, French, Spanish, Portuguese, Italian or Dutch: an email address, a phone number, a person's name, a street or postal code, a payment card, a user name, a password or a one-time code.",
+      judging: `Rollcall's own check fails a page with at least 3 such fields when none has the attribute, and warns when only some lack it, fewer are there, or a form has autocomplete="off". A field that a class hides or may hide is not judged. It knows the fields by their type, their name or id, or a whole label in English, German, French, Spanish, Portuguese, Italian or Dutch: an email address, a phone number, a person's name, a street or postal code, a payment card, a user name, a password or a one-time code.`,
       checks: {
         isagentready: ["ia.form-autocomplete"]
       }
@@ -34883,7 +34883,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
-      judging: "A button that a style sheet may hide gives a warning only.",
+      judging: "Rollcall's own check does not judge a button that an attribute or a usual class such as hidden or sr-only hides, on the button or on an element around it. It warns when a style sheet may hide the button, or when a script sets its name, as :aria-label, x-text or data-bind do, because the name cannot be read then.",
       checks: {
         isagentready: ["ia.button-names"]
       }
@@ -34941,7 +34941,7 @@ var rules_default = {
       id: "mcp-server-card",
       title: "MCP servers have a published card",
       description: "Each MCP server of the site has a card at a location that clients know to check.",
-      judging: "Rollcall's own check looks for cards in the AI catalog, at /.well-known/mcp/server-card.json, /.well-known/mcp/server-card and /.well-known/mcp.json, and at /server-card below an endpoint that no card names. It judges the first 3 servers. It fails when none has a card, and warns when only some have one. A file that the site also serves at an address that does not exist is no card. To find servers by a link, it can send the POST requests that the judging of mcp-server-responds describes. Without that rule in the run it sends none, and such a link counts only when a GET shows a sign-in.",
+      judging: "Rollcall's own check looks for cards in the AI catalog, at /.well-known/mcp/server-card.json, /.well-known/mcp/server-card and /.well-known/mcp.json, and at /server-card below an endpoint that no card names. It judges the first 3 servers. It fails when none has a card, and warns when only some have one. When the address of a card was not asked, it warns if another server has none, and else skips the rule. A file that the site also serves at an address that does not exist is no card. To find servers by a link, it can send the POST requests that the judging of mcp-server-responds describes. Without that rule in the run it sends none, and such a link counts only when a GET shows a sign-in.",
       category: "interfaces",
       job: "mcp-server",
       severity: "low",
@@ -34996,7 +34996,7 @@ var rules_default = {
       id: "api-rate-limits",
       title: "API responses state their rate limits",
       description: "Responses from the API carry headers with the quota and what remains of it.",
-      judging: "The headers of the IETF draft count, and so do the older forms with X-RateLimit. Rollcall's own check reads the answers to the requests that openapi-works and api-errors describe. It fails only when an operation answered with success, every request was answered and no response states a limit. It warns when a response states only one of the quota and what remains.",
+      judging: "The headers of the IETF draft count, and so do the older forms with X-RateLimit. Rollcall's own check reads the answers to the requests that openapi-works and api-errors describe. A web page is not an answer of the API and is not judged. It fails only when an operation answered with success, every request was answered and no response states a limit. It warns when a response states only one of the quota and what remains, or when none states a limit and no operation answered with success.",
       category: "interfaces",
       job: "api",
       severity: "low",
@@ -35013,7 +35013,7 @@ var rules_default = {
       id: "a2a-agent-card",
       title: "A2A clients can find the agent card",
       description: "A site that runs an agent describes it in /.well-known/agent-card.json.",
-      judging: "Rollcall's own check judges a site that has a card, or that names an A2A agent in its AI catalog or in poppy.json. It warns when a card lacks name, description, version, skills or an address, or is only at another address, and fails when a named agent has no card that can be read.",
+      judging: "Rollcall's own check judges a site that has a card, or that names an A2A agent in its AI catalog or in poppy.json. A file is a card when it has a name, and skills or an address. It warns when a card lacks description, version, skills or an address, or is only at another address, and fails when a named agent has no card. A card that it does not ask for, because it redirects to another domain or because its address has a word of buying or changing something, may be there, so the rule is then skipped.",
       category: "interfaces",
       job: "discovery-files",
       severity: "low",
@@ -35031,7 +35031,7 @@ var rules_default = {
       id: "auth-md",
       title: "auth.md explains agent registration",
       description: "The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.",
-      judging: "Rollcall's own check reads /auth.md, or else the file on the site that agent_auth.skill in the site's OAuth metadata names. It follows a redirect only to a file of the same name, and does not judge a file behind another one. It warns when the text has no word of registering, such as register, sign up, API key, access token or claim. Without the file, it fails when callers sign in: an MCP server asks for it, the OpenAPI document has a security scheme, or the site serves OAuth metadata. It only warns when a link of the home page to a login or sign-up page is the one sign of accounts, and skips a site without any sign. It registers nothing and asks no endpoint. The limits of oauth-server-metadata hold. Without the file, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
+      judging: "Rollcall's own check reads /auth.md, or else the file on the site that agent_auth.skill in the site's OAuth metadata names. It follows a redirect only to a file of the same name, and does not judge a file behind another one. It warns when the text has no word of registering, such as register, sign up, API key, access token or claim. Without the file, it fails when callers sign in: an MCP server asks for it, the OpenAPI document has a security scheme, or the site serves OAuth metadata. It only warns when a link of the home page to a login or sign-up page is the one sign of accounts, and skips a site without any sign or whose home page is not a web page. It registers nothing and asks no endpoint. The limits of oauth-server-metadata hold. Without the file, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "low",
@@ -35048,6 +35048,7 @@ var rules_default = {
       id: "agent-search",
       title: "Agents can search the site",
       description: "One request to /.well-known/search returns results from the whole site.",
+      judging: 'Sends one search, with one GET, for the longest word of 4 or more letters in the title of the home page, or for "about" without one. An answer that names no page gives a warning, and so does status 400, 401, 403 or 405. A web page or any other status fails.',
       category: "interfaces",
       job: "discovery-files",
       severity: "low",
@@ -35064,7 +35065,7 @@ var rules_default = {
       id: "nlweb-ask",
       title: "An NLWeb ask endpoint is offered",
       description: "The site answers plain-language questions at /ask and through an MCP tool of the same name.",
-      judging: "Asks /ask one question and does not look for the MCP tool.",
+      judging: "Asks /ask one question, with one GET, and does not look for the MCP tool. JSON without results or a query_id gives a warning, and so does an answer 400, 401, 403 or 405 that is not a web page. Any other answer that is not one of NLWeb fails.",
       category: "interfaces",
       job: "discovery-files",
       severity: "low",
@@ -35081,7 +35082,7 @@ var rules_default = {
       id: "personal-agent-protocol",
       title: "Personal agents get a discovery file",
       description: "The site tells personal agents how to deal with it in /.well-known/poppy.json, as the Personal Agent Protocol defines.",
-      judging: "Rollcall's own check warns when a required member is missing or the domain in the file is not the one that serves it. It also warns of an address in the file that is not https, and fails when there is no file.",
+      judging: "Rollcall's own check warns when a required member is missing or the domain in the file is not the one that serves it. It also warns of an address in the file that is not https, and fails when there is no file. A file that redirects to another domain is not followed, and the rule is then skipped. A redirect to a sign-in, or to where an address that does not exist leads, shows that there is no file.",
       category: "interfaces",
       job: "discovery-files",
       severity: "low",
@@ -35139,7 +35140,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://webmachinelearning.github.io/webmcp/"],
-      judging: "Rollcall's own check reads the form attributes in the HTML as served. A field's label, its `aria-label` and its `title` count as a description. It also warns on a tool name that is not valid or that says nothing: form, tool, submit, action, test, mytool or untitled, with or without digits.",
+      judging: "Rollcall's own check reads the form attributes in the HTML as served. A form without a name or a description, or with no parameter described, fails, and one with only some described gives a warning. A field's label, its `aria-label` and its `title` count as a description. It also warns on a tool name that is not valid or that says nothing: form, tool, submit, action, test, mytool or untitled, with or without digits.",
       checks: {
         isagentready: ["ia.webmcp-form-quality"]
       }
@@ -35216,7 +35217,7 @@ var rules_default = {
       id: "ucp",
       title: "A UCP profile is published",
       description: "A store that supports the Universal Commerce Protocol publishes its profile at /.well-known/ucp.",
-      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. Without the file, a store gets a warning, as it need not support the protocol, and another site is skipped. A store fails only for a file that is broken JSON, unless an address that does not exist gives such a text too. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
+      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. A redirect to another domain is not followed, and the rule is then skipped, unless an address that does not exist leads there too. Without the file, a store gets a warning, as it need not support the protocol, and another site is skipped. A store fails only for a file that is broken JSON, unless an address that does not exist gives such a text too. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35369,7 +35370,7 @@ var rules_default = {
       id: "cors-policy",
       title: "The API states which origins may call it",
       description: "A public API answers browsers with CORS headers chosen on purpose, and never pairs a wildcard origin with credentials.",
-      judging: "Rollcall's own check sends one GET from the origin https://rollcall.example, without credentials and without a preflight, to an operation that worked, as openapi-works describes, or else to the address that api-errors asks. Repeating that origin together with credentials counts as a wildcard. No header, or a value that is neither a wildcard nor one origin, warns.",
+      judging: "Rollcall's own check sends one GET from the origin https://rollcall.example, without credentials and without a preflight, to an operation that worked, as openapi-works describes, or else to the address that api-errors asks. A web page is not an answer of the API, so the rule is then skipped. Repeating that origin together with credentials counts as a wildcard. No header, or a value that is neither a wildcard nor one origin, warns.",
       category: "trust",
       job: "api",
       severity: "medium",
@@ -36427,7 +36428,7 @@ function isLocalHost(hostname) {
   if (family === 0) return LOCAL_NAME.test(host);
   return LOCAL.check(host, family === 4 ? "ipv4" : "ipv6");
 }
-var PRIVATE_NAME = /\.(lan|localdomain|corp|home|intranet)$|(^|\.)home\.arpa$/;
+var PRIVATE_NAME = /\.(lan|localdomain|corp|home|intranet|svc|consul|docker|private)$|(^|\.)home\.arpa$/;
 var PRIVATE = new BlockList();
 for (const [network, prefix] of [
   ["0.0.0.0", 8],
@@ -36474,7 +36475,8 @@ function allowedFor({ site, local, pages: pages2 }) {
   const named4 = [site, ...pages2.list, ...pages2.sitemap === null ? [] : [pages2.sitemap.url]];
   return {
     local: local || isPrivateHost(new URL(site).hostname),
-    trusted: [...new Set(named4.map((url) => new URL(url).host))]
+    trusted: [...new Set(named4.map((url) => new URL(url).host))],
+    site: new URL(site).hostname
   };
 }
 function mayAsk(ctx, url) {
@@ -36503,7 +36505,7 @@ function parseScanners(value) {
 }
 function parseUrls(value, hosted, ownRun2, site) {
   const urls = [];
-  const given2 = site !== null;
+  const given3 = site !== null;
   let host = "";
   const secretive = value.includes("@");
   for (const [index2, entry] of list(value, /[\n,]/).entries()) {
@@ -36521,7 +36523,7 @@ function parseUrls(value, hosted, ownRun2, site) {
       );
     }
     if (site !== null && `${url.origin}/` !== site) {
-      const on = secretive && !given2 ? "the origin of the first" : site;
+      const on = secretive && !given3 ? "the origin of the first" : site;
       throw new Error(`urls: ${name} is not on ${on}`);
     }
     if (ownRun2) site ??= `${url.origin}/`;
@@ -36628,6 +36630,7 @@ function logLine(text6) {
 }
 
 // src/run.ts
+import { lookup as resolveHost } from "node:dns/promises";
 import { readFileSync as readFileSync2 } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname as dirname2, join as join2 } from "node:path";
@@ -37128,16 +37131,16 @@ function isBlockedStatus(status, retryAfter) {
 }
 function decodeBody(chunks, contentType) {
   const charset = /charset=["']?([^;"'\s]+)/i.exec(contentType)?.[1];
-  let decoder;
+  let decoder2;
   try {
-    decoder = new TextDecoder2(charset ?? "utf-8");
+    decoder2 = new TextDecoder2(charset ?? "utf-8");
   } catch {
-    decoder = new TextDecoder2();
+    decoder2 = new TextDecoder2();
   }
   let out = "";
   for (const chunk of chunks)
-    out += decoder.decode(chunk, { stream: true });
-  return out + decoder.decode();
+    out += decoder2.decode(chunk, { stream: true });
+  return out + decoder2.decode();
 }
 var BodyReadTimeoutError = class extends Error {
   constructor(message, options) {
@@ -55653,11 +55656,13 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 
 // src/own/check.ts
 var import_node_html_parser6 = __toESM(require_dist2(), 1);
+var NotReadError = class extends Error {
+};
 var MISSING_PATH = "/rollcall-missing-page-check-7f3a9c";
 var isEarly = (before, all2) => before <= 5e3 || before <= all2 * 0.1;
 function reasonOf(error) {
   if (!(error instanceof Error)) return String(error);
-  return error.cause instanceof Error && !error.message.startsWith(error.cause.message) ? `${error.message}: ${error.cause.message}` : error.message;
+  return error.cause instanceof Error && !error.message.includes(error.cause.message) ? `${error.message}: ${error.cause.message}` : error.message;
 }
 function requireAnswer({ finalUrl, status }, client) {
   if (status !== 429 && status < 500) return;
@@ -55674,14 +55679,6 @@ function readJson2({ body }) {
 function isHtml(response) {
   return (typeOf(response) === "text/html" ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(response.body.trimStart());
 }
-async function fileAt(ctx, path, variant) {
-  const response = await ctx.fetcher.get(new URL(path, ctx.site).href, variant);
-  requireAnswer(response);
-  if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
-  return response;
-}
-var readFile = (ctx, path, accept) => fileAt(ctx, path, { accept });
-var readGuess = (ctx, path, accept) => fileAt(ctx, path, { accept, redirects: "same-site" });
 function notTextFile(response) {
   if (response.status !== 200) return `answered ${response.status}`;
   return isHtml(response) ? "is HTML, not a text file" : null;
@@ -55693,7 +55690,6 @@ function jsonObjectOf(response) {
   if (json === null) return { none: "is not JSON" };
   return isObject(json.value) ? { url: response.url, response, value: json.value } : { none: "is not a JSON object" };
 }
-var readJsonObject = async (ctx, url, accept) => jsonObjectOf(await readFile(ctx, url, accept));
 function perRun(work) {
   const runs2 = /* @__PURE__ */ new WeakMap();
   return (ctx, key = "") => {
@@ -55711,14 +55707,26 @@ async function worstOf(verdicts) {
   if (worst !== void 0 && "error" in worst) throw worst.error;
   return worst;
 }
+function unfollowedOf({ url, unfollowed }) {
+  if (unfollowed === void 0) return null;
+  const { to, signIn: signIn2, why } = unfollowed;
+  return signIn2 ? `${url} redirects to a sign-in, ${cut(to)}, which was not followed` : `${url} redirects to ${cut(to)}, which was not followed: ${why}`;
+}
+function requireFollowed(response) {
+  const why = unfollowedOf(response);
+  if (why !== null) throw new NotReadError(why);
+}
 async function homeHeaders(ctx) {
-  const { status, headers, finalUrl } = await ctx.fetcher.get(ctx.site);
+  const response = await ctx.fetcher.get(ctx.site);
+  requireFollowed(response);
+  const { status, headers, finalUrl } = response;
   if (status >= 400) throw new Error(`the home page answered ${status}`);
   return { url: finalUrl, headers };
 }
 var homes = /* @__PURE__ */ new WeakMap();
 async function homePage(ctx) {
   const response = await ctx.fetcher.get(ctx.site);
+  requireFollowed(response);
   requireAnswer(response);
   if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
   if (response.truncated) throw new Error("the home page is larger than 5 MB");
@@ -55727,6 +55735,12 @@ async function homePage(ctx) {
   homes.set(response, root);
   return { url: response.finalUrl, response, root };
 }
+async function homeIfPage(ctx) {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireAnswer(response);
+  return response.status < 400 && !response.truncated && !isHtml(response) ? null : homePage(ctx);
+}
+var noHome = async (ctx) => unfollowedOf(await ctx.fetcher.get(ctx.site)) ?? `${ctx.site} is not a web page`;
 function headerAsFound(name, value) {
   return `${name}: ${cut(value)}`;
 }
@@ -55893,43 +55907,494 @@ function visibleText(root, reading = {}) {
   return text6;
 }
 
-// src/own/docs-address.ts
-var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
-var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
-  "developer",
-  "developers",
-  "dev-docs",
-  "api-docs",
-  "apidocs",
-  "api-reference",
-  "sdk",
-  "sdks"
+// src/own/fetcher.ts
+import { isIP as isIP4 } from "node:net";
+
+// src/own/refusal.ts
+var MOST_LENGTH = 2e3;
+var MOST_DECODED = 3;
+var STEMS = [
+  // a cart and a checkout
+  "cart",
+  "basket",
+  "trolley",
+  "shoppingbag",
+  "warenkorb",
+  "panier",
+  "carrito",
+  "carro",
+  "cesta",
+  "carrello",
+  "winkelwagen",
+  "winkelmand",
+  "carrinho",
+  "sacola",
+  "koszyk",
+  "varukorg",
+  "kundvagn",
+  "kurv",
+  "sepet",
+  "checkout",
+  "kasse",
+  "caisse",
+  "cassa",
+  "caixa",
+  "kassa",
+  "kosik",
+  "ostoskor",
+  // an order, a purchase, a payment and a subscription
+  "order",
+  "bestel",
+  "commande",
+  "pedido",
+  "ordine",
+  "encomend",
+  "buy",
+  "kauf",
+  "achat",
+  "achet",
+  "compra",
+  "acquist",
+  "kopen",
+  "koop",
+  "purchase",
+  "acquire",
+  "pay",
+  "zahl",
+  "betal",
+  "paiement",
+  "pago",
+  "paga",
+  "afreken",
+  "regler",
+  "zamow",
+  "tramitar",
+  "finalizar",
+  "abschliess",
+  "charge",
+  "subscri",
+  "suscri",
+  "iscri",
+  "inscri",
+  "assin",
+  "abonn",
+  "donat",
+  "spend",
+  "book",
+  "buch",
+  "prenot",
+  "reserv",
+  "hire",
+  "refund",
+  "transfer",
+  "topup",
+  "withdraw",
+  "deposit",
+  "redeem",
+  "claim",
+  "fund",
+  "debit",
+  "wire",
+  "remit",
+  "settle",
+  "capture",
+  "void",
+  "mint",
+  "swap",
+  "stake",
+  "invoice",
+  "billing",
+  "renew",
+  "upgrade",
+  "downgrade",
+  "trial",
+  // another change
+  "cancel",
+  "delete",
+  "remove",
+  "destroy",
+  "purge",
+  "clear",
+  "empty",
+  "terminate",
+  "revoke",
+  "supprim",
+  "elimin",
+  "loesch",
+  "losch",
+  "kuendig",
+  "kundig",
+  "create",
+  "update",
+  "modify",
+  "change",
+  "reset",
+  "save",
+  "add",
+  "toevoeg",
+  "ajout",
+  "aggiung",
+  "adicion",
+  "anadir",
+  "hinzufueg",
+  "hinzufug",
+  "submit",
+  "send",
+  "publish",
+  "confirm",
+  "approve",
+  "activat",
+  "enable",
+  "disable",
+  "execute",
+  "trigger",
+  "vote",
+  "start",
+  "stop",
+  "verify",
+  "callback",
+  "sync",
+  "export",
+  "download",
+  "flush",
+  "erase",
+  "shutdown",
+  "install",
+  "borrar",
+  "apagar",
+  "excluir",
+  "verwijder",
+  "entfern",
+  "rimuov",
+  "reboot",
+  "rollback",
+  "reindex",
+  "toggle",
+  // an account
+  "register",
+  "signup",
+  "signin",
+  "signon",
+  "signout",
+  "login",
+  "logout",
+  "logoff",
+  "auth",
+  "join",
+  "enroll",
+  "anmeld",
+  "connexion"
+];
+var ANY_STEM = new RegExp(STEMS.join("|"));
+var STARTS = new RegExp("(?<!\\p{L})(?:rent|set(?!tings?(?!\\p{L}))|tip|bid|edit)", "u");
+var SPLIT = new RegExp("(?<!\\p{L})(?:check|sign|log|top)\\P{L}+(?:out|up|in)(?!\\p{L})", "u");
+var THINGS = [
+  "bag",
+  "new",
+  "gift",
+  "sale",
+  "ship",
+  "credit",
+  "ticket",
+  "issue",
+  "plan",
+  "now",
+  "membership",
+  "wishlist",
+  "newsletter",
+  "off",
+  "opt",
+  "optin",
+  "optout",
+  "password"
+];
+var ACTS = [
+  "accept",
+  "apply",
+  "archive",
+  "close",
+  "deploy",
+  "drop",
+  "end",
+  "follow",
+  "generate",
+  "import",
+  "increment",
+  "insert",
+  "invite",
+  "kill",
+  "leave",
+  "like",
+  "lock",
+  "message",
+  "notify",
+  "pause",
+  "process",
+  "refresh",
+  "reject",
+  "replace",
+  "restore",
+  "rotate",
+  "run",
+  "suspend",
+  "unlock",
+  "upload",
+  "wipe",
+  "write"
+];
+var WHOLE = new RegExp(`(?<!\\p{L})(?:${[...THINGS, ...ACTS].join("|")})(?!\\p{L})`, "u");
+var THIRD_PERSON = new RegExp(`^\\P{L}*(${ACTS.join("|")})e?s(?!\\p{L})`, "u");
+function decoded(path) {
+  let plain4 = path;
+  try {
+    for (let time = 0; time < MOST_DECODED && plain4.includes("%"); time += 1) plain4 = decodeURIComponent(plain4);
+  } catch {
+    return null;
+  }
+  return plain4.includes("%") ? null : plain4.replace(/[;\\]/g, "/");
+}
+var stripped = (text6) => text6.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
+var apart = (text6) => text6.normalize("NFKD").replace(new RegExp("\\p{M}+", "gu"), "").replace(new RegExp("(\\p{Ll})(?=\\p{Lu})|(\\p{Lu})(?=\\p{Lu}\\p{Ll})", "gu"), "$& ").toLowerCase();
+var held = (what, word) => `${what} holds "${word}", and asking it could change something`;
+function wordOfChange(text6) {
+  const words2 = apart(text6);
+  return (ANY_STEM.exec(words2) ?? STARTS.exec(words2) ?? SPLIT.exec(words2) ?? WHOLE.exec(words2))?.[0] ?? null;
+}
+function wordInPath(path) {
+  return ANY_STEM.exec(stripped(path))?.[0] ?? wordOfChange(path)?.replace(new RegExp("\\P{L}", "gu"), "") ?? null;
+}
+function plainPath(path) {
+  const plain4 = decoded(path);
+  return plain4 === null ? null : stripped(plain4);
+}
+function refusalOf({ href, pathname }) {
+  if (href.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const path = decoded(pathname);
+  if (path === null) return "its address cannot be decoded";
+  if (/[?#]/.test(href) || /[?#]/.test(path)) return "its address holds a query or a fragment";
+  if (/[{}<>[\]]|\/:/.test(path)) return "its address holds a path template";
+  if (/[^\x00-\x7f]/.test(path)) return "its address holds a character outside ASCII";
+  const word = wordInPath(path);
+  return word === null ? null : held("its address", word);
+}
+function refusalOfFile({ origin, pathname, search: search2 }, isKnown) {
+  if (pathname.length + search2.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const query = decoded(search2);
+  if (query === null) return "its query cannot be decoded";
+  const word = wordInPath(query.replace(/[?&=+]/g, "/"));
+  if (word !== null) return held("its query", word);
+  const name = pathname.slice(pathname.lastIndexOf("/") + 1);
+  const waived = isKnown?.(name) === true && !name.includes("%");
+  return refusalOf(new URL(origin + (waived ? pathname.slice(0, -name.length) : pathname)));
+}
+var DEEDS = /* @__PURE__ */ new Set([
+  "add",
+  "addtobag",
+  "addtobasket",
+  "addtocart",
+  "authorise",
+  "authorize",
+  "basket",
+  "buy",
+  "buynow",
+  "cancel",
+  "cart",
+  "checkout",
+  "confirm",
+  "create",
+  "delete",
+  "destroy",
+  "disable",
+  "donate",
+  "erase",
+  "execute",
+  "logoff",
+  "logout",
+  "optout",
+  "order",
+  "pay",
+  "purchase",
+  "purge",
+  "redeem",
+  "refund",
+  "remove",
+  "reset",
+  "revoke",
+  "shutdown",
+  "signoff",
+  "signout",
+  "submit",
+  "subscribe",
+  "terminate",
+  "transfer",
+  "trigger",
+  "unsubscribe",
+  "update",
+  "vote",
+  "withdraw"
 ]);
-var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
-var HOSTS = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
-function wordStrength(segment) {
-  if (UNMISTAKABLE.has(segment)) return "unmistakable";
-  return LIKELY.has(segment) ? "likely" : null;
+function refusalOfPage({ pathname, search: search2 }) {
+  if (pathname.length + search2.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const [path, query] = [decoded(pathname), decoded(search2)];
+  if (path === null || query === null) return "its address cannot be decoded";
+  const parts = [...path.replace(/\.[a-z]{2,10}(?=\/|$)/gi, "").split("/"), ...query.split(/[?&=+/]/)];
+  const word = parts.map((part) => stripped(part).slice(1)).find((part) => DEEDS.has(part));
+  return word === void 0 ? null : held("its address", word);
 }
-var namesDeveloperDocs = (word) => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
-var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
-function registrable(hostname) {
-  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
-  const labels = hostname.replace(/\.$/, "").split(".");
-  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
+var SIGN_IN = /* @__PURE__ */ new Set([
+  "login",
+  "logon",
+  "signin",
+  "signup",
+  "sso",
+  "saml",
+  "oauth",
+  "oauth2",
+  "auth",
+  "authorize",
+  "authorise",
+  "authorization",
+  "openid"
+]);
+var HOP_DEEDS = /* @__PURE__ */ new Set([
+  ...DEEDS,
+  "activate",
+  "deactivate",
+  "verify",
+  "payment"
+]);
+var STARTS_SIGN_IN = /* @__PURE__ */ new Set(["client_id", "redirect_uri", "response_type", "samlrequest"]);
+var SIGN_IN_PARAMETERS = /* @__PURE__ */ new Set([...STARTS_SIGN_IN, "code", "token", "state", "id_token", "access_token", "nonce", "scope"]);
+var hasParameter = ({ searchParams }, names2) => [...searchParams.keys()].some((name) => names2.has(name.toLowerCase()));
+var startsSignIn = (url) => hasParameter(url, STARTS_SIGN_IN);
+var wordsOfPath = (path) => path.toLowerCase().split("/").flatMap((segment) => {
+  const words2 = segment.split(/[^\p{L}\p{N}]+/u).filter((word) => word !== "");
+  return [words2.join(""), ...words2, ...words2.slice(1).map((word, index2) => words2[index2] + word)];
+});
+function isSignIn(url) {
+  const words2 = wordsOfPath(decoded(url.pathname) ?? "");
+  return hasParameter(url, STARTS_SIGN_IN) || words2.some((word) => SIGN_IN.has(word) || word === "account" || word === "accounts");
 }
-function subdomainsOf(hostname) {
-  const host = hostname.replace(/\.$/, "");
-  return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
+function refusalOfHop(url) {
+  const words2 = wordsOfPath(decoded(url.pathname) ?? "");
+  if (words2.some((word) => SIGN_IN.has(word)) || hasParameter(url, SIGN_IN_PARAMETERS)) return { why: "it is a sign-in", signIn: true };
+  const deed = words2.find((word) => HOP_DEEDS.has(word));
+  const why = deed === void 0 ? refusalOfPage(url) : held("its address", deed);
+  return why === null ? null : { why, signIn: false };
 }
-function docsStrength(segments, hostname) {
-  if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
-  const found2 = segments.map(wordStrength);
-  return found2.find((strength) => strength === "unmistakable") ?? found2.find((strength) => strength !== null) ?? null;
+var ENDS = /* @__PURE__ */ new Set(["logout", "signout", "delete", "remove", "unsubscribe", "deactivate", "activate", "confirm", "verify"]);
+var OF_ACCOUNT = /* @__PURE__ */ new Set(["account", "email", "user", "me", "subscription"]);
+var ACCOUNT_ACTS = new Set([...ENDS].flatMap((act) => [act, ...[...OF_ACCOUNT].map((thing) => act + thing)]));
+function refusalOfLink(url) {
+  if (hasParameter(url, SIGN_IN_PARAMETERS)) return "it is a sign-in";
+  const segments = url.pathname.split("/").filter((segment) => segment !== "");
+  const last = segments.at(-1)?.replace(/(?:;|%3b).*$/i, "").replace(/\.[a-z]{2,10}$/i, "") ?? "";
+  const words2 = (decoded(last) ?? last).toLowerCase().split(/[-_./ ]+/).filter((word) => word !== "");
+  const act = [1, 2].map((count6) => ({ name: words2.slice(0, count6).join(""), next: words2[count6] })).find(({ name, next }) => ACCOUNT_ACTS.has(name) && (next === void 0 || OF_ACCOUNT.has(next) || !ENDS.has(name)));
+  return act === void 0 ? null : held("its address", act.name);
 }
-var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
-var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
-var isLanguage = (segment) => LANGUAGES.has(CODE.exec(segment)?.[1] ?? "");
+var FOREIGN = /[^\P{L}a-zA-Z]/u;
+var doneBy = (text6) => THIRD_PERSON.exec(apart(text6).replace(new RegExp("^(\\P{L}*\\p{L}+)ies(?!\\p{L})", "u"), "$1ys"))?.[1] ?? null;
+function refusalByName(operation) {
+  for (const key of ["operationId", "summary"]) {
+    const text6 = operation[key];
+    if (typeof text6 !== "string") continue;
+    if (text6.length > MOST_LENGTH) return `its ${key} is longer than ${MOST_LENGTH} characters`;
+    if (key === "operationId" && FOREIGN.test(apart(text6))) return `its ${key} holds letters that are not Latin`;
+    const word = wordOfChange(text6) ?? (key === "summary" ? doneBy(text6) : null);
+    if (word !== null) return held(`its ${key}`, word);
+  }
+  return null;
+}
+
+// src/own/access.ts
+var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
+  "login",
+  "log-in",
+  "signin",
+  "sign-in",
+  "sign_in",
+  "sso",
+  "wp-login",
+  "register",
+  "signup",
+  "sign-up",
+  "forgot-password",
+  "reset-password"
+]);
+var SIGN_IN_DOMAINS = [
+  "okta.com",
+  "oktapreview.com",
+  "auth0.com",
+  "onelogin.com",
+  "pingone.com",
+  "login.microsoftonline.com",
+  "b2clogin.com",
+  "accounts.google.com",
+  "login.salesforce.com"
+];
+var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
+var ENOUGH = 200;
+var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
+var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
+var sameHostname = (a2, b) => bare2(a2) === bare2(b);
+var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
+var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
+var samePage = (a2, b) => sameHostname(a2.hostname, b.hostname) && a2.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a2.search === b.search;
+var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
+var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
+function textBesideForms(root) {
+  const wrappers = /* @__PURE__ */ new Set();
+  for (const element of elements(root, unseen).reverse()) {
+    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
+  }
+  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
+}
+function gateOf(asked2, response, root) {
+  const from = new URL(asked2);
+  const to = new URL(response.finalUrl);
+  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
+  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
+  if (response.status === 403) {
+    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
+  }
+  const { unfollowed } = response;
+  if (unfollowed !== void 0) {
+    const next = new URL(unfollowed.to);
+    if (!unfollowed.signIn) return null;
+    const surely = signInPath(next) || signInHost(next) || startsSignIn(next);
+    return { kind: "maybe", why: `${asked2} redirects to ${cut(unfollowed.to)}, a sign-in address`, ...surely && { sent: true } };
+  }
+  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
+  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
+  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
+    return { kind: "gated", why: `${sent}, on a sign-in host` };
+  }
+  const password = root !== null && hasPassword(root);
+  if (redirected2) {
+    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
+    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
+    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
+  }
+  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
+}
+var CHALLENGE_HEADERS = [
+  ["cf-mitigated", /challenge/i],
+  ["x-vercel-mitigated", /challenge/i],
+  ["x-amzn-waf-action", /challenge|captcha/i]
+];
+var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
+var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
+function challengeOf({ status, headers, body }) {
+  for (const [name, value] of CHALLENGE_HEADERS) {
+    const found2 = headers.get(name);
+    if (found2 !== null && value.test(found2)) return `the header ${name}: ${found2}`;
+  }
+  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
+  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
+  return mark === void 0 ? null : `${mark} in the body`;
+}
 
 // src/own/fetcher.ts
 var AT_ONCE = 4;
@@ -55939,6 +56404,8 @@ var MAX_BYTES = 5 * 1024 * 1024;
 var START_BYTES = 64 * 1024;
 var MAX_REDIRECTS = 10;
 var REDIRECTS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
+var NotAskedError = class extends Error {
+};
 var USER_AGENT2 = (version2) => `agentic-rollcall/${version2} (+https://agentic-rollcall.andrewconnell.com/)`;
 function target(location, from) {
   const url = URL.parse(location, from);
@@ -55952,15 +56419,16 @@ async function dropBody(response) {
   await response.body?.cancel();
   return { body: "", bytes: 0, truncated: false };
 }
-var decode2 = (bytes) => new TextDecoder().decode(bytes);
+var decoder = new TextDecoder();
+var decode2 = (bytes) => bytes.length === 0 ? "" : decoder.decode(bytes);
 var LINE_FEED = 10;
 function lineReader(ends) {
   let pieces = [];
   return (chunk) => {
     let start = 0;
     for (let end = chunk.indexOf(LINE_FEED); end !== -1; end = chunk.indexOf(LINE_FEED, start)) {
-      pieces.push(chunk.subarray(start, end));
-      const line = decode2(Buffer.concat(pieces)).replace(/\r$/, "");
+      const rest = chunk.subarray(start, end);
+      const line = decode2(pieces.length === 0 ? rest : Buffer.concat([...pieces, rest])).replace(/\r$/, "");
       pieces = [];
       start = end + 1;
       if (ends(line)) return true;
@@ -55999,27 +56467,38 @@ async function readBody(response, unwanted = () => false, complete = () => false
 }
 var readMarkdown = (response) => readBody(response, (body) => isHtml({ headers: response.headers, body }));
 var anyRedirect = ({ status, headers }) => REDIRECTS.has(status) ? headers.get("location") : null;
-var isSameSite2 = (url, from) => registrable(new URL(url).hostname) === registrable(new URL(from).hostname);
-var withinSite = (start) => (response, from) => {
-  const location = anyRedirect(response);
-  const to = location === null ? null : URL.parse(location, from);
-  return to !== null && isSameSite2(to.href, start) ? location : null;
-};
 var noRedirect = () => null;
-function createFetcher(deps, version2, { local, trusted }) {
+var SERVES = [
+  { body: void 0, by: [void 0] },
+  { body: "markdown", by: ["markdown", void 0] },
+  { body: false, by: [false, void 0, "markdown"] }
+];
+function createFetcher(deps, version2, { local, trusted, site }) {
   const kept = /* @__PURE__ */ new Map();
-  const shared3 = async (other, within2, send2) => {
-    const answer2 = within2 ? await other.catch(() => null) : await other;
-    const same = answer2 !== null && (within2 ? answer2.redirects.every(({ to }) => isSameSite2(to, answer2.url)) : anyRedirect(answer2) === null);
-    return same ? answer2 : send2();
-  };
+  const answers = /* @__PURE__ */ new Map();
+  const resolved2 = /* @__PURE__ */ new Map();
   const turns = /* @__PURE__ */ new Map();
   const waiting = [];
   let active = 0;
-  const guard = (url) => {
+  const resolve = async (hostname) => {
+    let addresses = [];
+    try {
+      addresses = await deps.resolve(hostname);
+    } catch {
+    }
+    if (addresses.length === 0) return sameHostname(hostname, site) ? null : `the name ${hostname} could not be resolved, so it is not asked`;
+    return addresses.some((address) => isPrivateHost(address.replace(/%.*$/, ""))) ? `${hostname} resolves to a private or local address, which is not asked` : null;
+  };
+  const guard = async (url) => {
     const { host, hostname } = new URL(url);
-    if (local || trusted.includes(host) || !isPrivateHost(hostname)) return;
-    throw new Error("a private or local address is not asked");
+    if (local) return;
+    if (trusted.includes(host) && !sameHostname(hostname, site)) return;
+    if (isPrivateHost(hostname)) throw new NotAskedError("a private or local address is not asked");
+    if (isIP4(hostname.replace(/^\[|\]$/g, "")) !== 0) return;
+    const why = resolved2.get(hostname) ?? resolve(hostname);
+    resolved2.set(hostname, why);
+    const reason = await why;
+    if (reason !== null) throw new NotAskedError(reason);
   };
   const pace = (url) => {
     const { host } = new URL(url);
@@ -56027,24 +56506,28 @@ function createFetcher(deps, version2, { local, trusted }) {
     turns.set(host, turn);
     return turn;
   };
-  const follow3 = async (url, { init, read, redirect }, signal) => {
+  const send2 = async (url, { init, read, redirect }, signal) => {
+    await pace(url);
+    const sent = deps.idle();
+    const response = await deps.fetch(url, { ...init, redirect: "manual", signal });
+    const waited = deps.idle() - sent;
+    const { status, headers } = response;
+    const body = redirect(response, url) === null ? await read(response) : await dropBody(response);
+    return { url, finalUrl: url, status, headers, ...body, redirects: [], waited };
+  };
+  const follow3 = async (url, ask3, signal) => {
     const redirects = [];
     let current = url;
     for (; ; ) {
-      guard(current);
-      await pace(current);
-      const sent = deps.idle();
-      const response = await deps.fetch(current, { ...init, redirect: "manual", signal });
-      const waited = deps.idle() - sent;
-      const location = redirect(response, current);
-      if (location === null) {
-        const { status, headers } = response;
-        return { url, finalUrl: current, status, headers, ...await read(response), redirects, waited };
-      }
-      await response.body?.cancel();
+      await guard(current);
+      const answer2 = await (ask3.share?.(current, () => send2(current, ask3, signal)) ?? send2(current, ask3, signal));
+      const location = ask3.redirect(answer2, current);
+      if (location === null) return redirects.length === 0 ? answer2 : { ...answer2, url, redirects };
       if (redirects.length === MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
       const next = target(location, current);
-      redirects.push({ from: current, to: next, status: response.status });
+      const refused = samePage(new URL(current), new URL(next)) ? null : refusalOfHop(new URL(next));
+      if (refused !== null) return { ...answer2, url, redirects, unfollowed: { ...refused, to: next } };
+      redirects.push({ from: current, to: next, status: answer2.status });
       current = next;
     }
   };
@@ -56053,8 +56536,9 @@ function createFetcher(deps, version2, { local, trusted }) {
     let cancel;
     const expired = new Promise((_, reject) => {
       cancel = deps.startTimer(LIMIT_SECONDS2 * 1e3, () => {
-        reject(new Error(`no answer within ${LIMIT_SECONDS2} seconds`));
-        controller.abort();
+        const late = new Error(`no answer within ${LIMIT_SECONDS2} seconds`);
+        reject(late);
+        controller.abort(late);
       });
     });
     try {
@@ -56066,7 +56550,7 @@ function createFetcher(deps, version2, { local, trusted }) {
   };
   const queued = async (url, ask3) => {
     if (active < AT_ONCE) active += 1;
-    else await new Promise((resolve) => waiting.push(resolve));
+    else await new Promise((resolve2) => waiting.push(resolve2));
     try {
       return await limited(url, ask3);
     } finally {
@@ -56077,24 +56561,27 @@ function createFetcher(deps, version2, { local, trusted }) {
   };
   return {
     get(url, { accept, userAgent, again, body, origin, redirects } = {}) {
-      const keyWith = (followed) => JSON.stringify([url, accept, userAgent, again, body, origin, followed]);
-      const key = keyWith(redirects);
+      const key = JSON.stringify([url, accept, userAgent, again, body, origin, redirects]);
       let answer2 = kept.get(key);
       if (answer2 === void 0) {
         const headers = new Headers({ "user-agent": userAgent ?? USER_AGENT2(version2) });
         if (accept !== void 0) headers.set("accept", accept);
         if (origin !== void 0) headers.set("origin", origin);
         const read = body === false ? dropBody : body === "markdown" ? readMarkdown : (response) => readBody(response);
-        const redirect = redirects === false ? noRedirect : redirects === void 0 ? anyRedirect : withinSite(url);
-        const send2 = () => queued(url, { init: { headers }, read, redirect });
-        const other = redirects === false ? void 0 : kept.get(keyWith(redirects === void 0 ? "same-site" : void 0));
-        answer2 = other === void 0 ? send2() : shared3(other, redirects === "same-site", send2);
+        const share = (at, ask3) => {
+          const keyOf3 = (holds3) => JSON.stringify([at, accept, userAgent, again, origin, holds3]);
+          const { by } = SERVES.find((each) => each.body === body);
+          const found2 = by.map((holds3) => answers.get(keyOf3(holds3))).find((each) => each !== void 0) ?? ask3();
+          if (!answers.has(keyOf3(body))) answers.set(keyOf3(body), found2);
+          return body === false ? found2.then((whole) => ({ ...whole, body: "", bytes: 0, truncated: false })) : found2;
+        };
+        answer2 = queued(url, { init: { headers }, read, redirect: redirects === false ? noRedirect : anyRedirect, share });
         kept.set(key, answer2);
       }
       return answer2;
     },
-    post(url, json, { headers: given2, ends } = {}) {
-      const headers = new Headers(given2);
+    post(url, json, { headers: given3, ends } = {}) {
+      const headers = new Headers(given3);
       headers.set("content-type", "application/json");
       headers.set("user-agent", USER_AGENT2(version2));
       return queued(url, {
@@ -56104,6 +56591,139 @@ function createFetcher(deps, version2, { local, trusted }) {
       });
     }
   };
+}
+
+// src/own/docs-address.ts
+var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
+var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
+  "developer",
+  "developers",
+  "dev-docs",
+  "api-docs",
+  "apidocs",
+  "api-reference",
+  "sdk",
+  "sdks"
+]);
+var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
+var HOSTS = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
+function wordStrength(segment) {
+  if (UNMISTAKABLE.has(segment)) return "unmistakable";
+  return LIKELY.has(segment) ? "likely" : null;
+}
+var namesDeveloperDocs = (word) => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
+var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
+function registrable(hostname) {
+  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
+  const labels = hostname.replace(/\.$/, "").split(".");
+  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
+}
+function subdomainsOf(hostname) {
+  const host = hostname.replace(/\.$/, "");
+  return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
+}
+function docsStrength(segments, hostname) {
+  if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
+  const found2 = segments.map(wordStrength);
+  return found2.find((strength) => strength === "unmistakable") ?? found2.find((strength) => strength !== null) ?? null;
+}
+var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
+var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
+var isLanguage = (segment) => LANGUAGES.has(CODE.exec(segment)?.[1] ?? "");
+
+// src/own/files.ts
+var HOPS = 5;
+async function readHops(ctx, start, variant, refusal2) {
+  const redirects = [];
+  let at = start;
+  let next = null;
+  let last = null;
+  for (let hop = 0; ; hop += 1) {
+    const url = next === null ? start : next.url;
+    const why = url === null ? "it is not a public http(s) address" : hop > HOPS ? `there are more than ${HOPS} redirects` : refusal2(url, hop);
+    if (why !== null) return { why, at, next, last };
+    let response;
+    try {
+      response = await ctx.fetcher.get(url.href, { ...variant, redirects: false });
+    } catch (error) {
+      if (error instanceof NotAskedError) return { why: error.message, at, next, last };
+      throw error;
+    }
+    const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+    if (location === null) return hop === 0 ? response : { ...response, url: start.href, redirects };
+    at = url;
+    last = { ...response, url: start.href, redirects: [...redirects] };
+    next = { location, url: mayAsk(ctx, URL.parse(location, at) ?? "") };
+    redirects.push({ from: at.href, to: next.url?.href ?? location, status: response.status });
+  }
+}
+function judge(start, { guessed, page, known }) {
+  const { pathname, search: search2 } = start;
+  const name = pathname.slice(pathname.lastIndexOf("/") + 1);
+  const isKnown = (each) => guessed === true && pathname.includes(".") && each === name || known?.test(each) === true;
+  let before = start;
+  return (url, hop) => {
+    const from = before;
+    before = url;
+    if (guessed) {
+      if (hop === 0) return null;
+      if (registrable(url.hostname) !== registrable(start.hostname)) return "it is on another site";
+      if (url.search === search2) url = new URL(url.origin + url.pathname);
+    }
+    if (hop > 0 && startsSignIn(url)) return "it is a sign-in";
+    if (!page) return refusalOfFile(url, isKnown);
+    if (hop === 0) return refusalOfLink(url);
+    return samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
+  };
+}
+var placeOf = (location, base) => {
+  const url = URL.parse(location, base);
+  return url === null ? null : url.host + url.pathname;
+};
+async function isAbsent(ctx, start, { next, last }) {
+  if (next?.url && isSignIn(next.url)) return true;
+  const first = last?.redirects[0]?.to ?? next.location;
+  try {
+    const { headers } = await ctx.fetcher.get(new URL(MISSING_PATH, start).href, { redirects: false });
+    const usual = placeOf(headers.get("location") ?? "", start);
+    return headers.has("location") && usual !== null && usual === placeOf(first, start);
+  } catch {
+    return false;
+  }
+}
+async function readAddress(ctx, address, how = {}) {
+  const url = URL.parse(address, ctx.site);
+  const start = url !== null && url.host === how.trusted ? url : mayAsk(ctx, url ?? "");
+  const { accept, body } = how;
+  const at = cut(url?.href ?? address);
+  if (start === null) throw new NotReadError(`${at} was not asked: it is not a public http(s) address`);
+  const read = await readHops(ctx, start, { accept, body }, judge(start, how));
+  if (!("why" in read)) return read;
+  if (how.guessed && read.last !== null && await isAbsent(ctx, start, read)) return read.last;
+  throw new NotReadError(read.next === null ? `${at} was not asked: ${read.why}` : `${at} redirects to ${cut(read.next.url?.href ?? read.next.location)}, which was not followed: ${read.why}`);
+}
+async function readWhole(ctx, address, how) {
+  const response = await readAddress(ctx, address, how);
+  requireAnswer(response);
+  if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
+  return response;
+}
+var readFile = (ctx, path, accept) => readWhole(ctx, path, { guessed: true, accept });
+var SITEMAP = /^(?:(?:wp|page|post|product|category|tag|author|news|image|video)s?[-_])?sitemap(?:[-_]?[a-z0-9][\w-]*)?\.xml$/i;
+var readSitemap = (ctx, url, trusted) => readWhole(ctx, url, { known: SITEMAP, trusted });
+function unreadWords(unread) {
+  const held3 = unread.filter((error) => error instanceof NotReadError);
+  const failed = unread.length - held3.length;
+  return (held3.length > 0 ? `; ${held3.length} not judged: ${held3[0].message}` : "") + (failed > 0 ? `; ${failed} could not be read` : "");
+}
+var isNotRead = (error) => error instanceof NotReadError || error instanceof Error && isNotRead(error.cause);
+async function findingFrom(work) {
+  try {
+    return await work();
+  } catch (error) {
+    if (isNotRead(error)) return { status: "skip", message: reasonOf(error) };
+    throw error;
+  }
 }
 
 // src/own/pages.ts
@@ -56191,7 +56811,9 @@ function spread(urls, size) {
   return picked;
 }
 async function fromSitemap(source, site, fetcher, alone) {
-  const entries = (await sitemapPages([source.url], fetcher)).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
+  const { host } = new URL(source.url);
+  const get = (url) => url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host);
+  const entries = (await sitemapPages([source.url], { get })).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
   if (alone && kept.length === 0) throw new Error(`no page of the sitemap ${source.url} matches the filters`);
@@ -56241,12 +56863,14 @@ function selectRules(catalog2, own3, hasCheck) {
 var PAGES_AT_ONCE = 4;
 async function attempt(work) {
   try {
-    return await work();
+    return await findingFrom(work);
   } catch (error) {
     return { status: "error", message: reasonOf(error) };
   }
 }
 function unjudged(response, site) {
+  const unfollowed = unfollowedOf(response);
+  if (unfollowed !== null) return { status: "skip", message: unfollowed };
   const { origin } = new URL(response.finalUrl);
   if (origin !== new URL(site).origin) return { status: "skip", message: `redirects to ${origin}` };
   if (response.status >= 400) return { status: "error", message: `the page answered ${response.status}` };
@@ -56261,8 +56885,8 @@ async function readPage(url, site, fetcher) {
     const response = await fetcher.get(url);
     const finding = unjudged(response, site);
     if (finding !== null) {
-      const answered2 = response.status !== 429 && response.status < 500;
-      return { finding, ...answered2 && { response } };
+      const answered3 = response.status !== 429 && response.status < 500;
+      return { finding, ...answered3 && { response } };
     }
     return { page: { url, response, html: parseHtml(response.body) } };
   } catch (error) {
@@ -56715,8 +57339,8 @@ function cellsOf(row) {
 function scopeWords(report, { scanner, scope, scopeCount, headline: headline4 }) {
   if (scope === "url-list") {
     const total = report.target.urls.length;
-    const answered2 = scopeCount ?? total;
-    const urls = `${answered2 < total ? `${answered2} of ` : ""}${count(total, "URL")}`;
+    const answered3 = scopeCount ?? total;
+    const urls = `${answered3 < total ? `${answered3} of ` : ""}${count(total, "URL")}`;
     return headline4 !== null && total > 1 ? `first URL; ${urls} scanned` : urls;
   }
   if (scope !== "page-list") return "site";
@@ -57547,18 +58171,18 @@ function readLinkHeader(value) {
     const parameters = /* @__PURE__ */ new Map();
     while (at < value.length && value[at] !== ",") {
       const name = take(/[^=;,"]*/y).trim().toLowerCase();
-      let given2 = "";
+      let given3 = "";
       if (value[at] === "=") {
         at += 1;
         take(/\s*/y);
       }
       if (value[at] === '"') {
-        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
+        given3 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
         take(/[^;,]*/y);
       } else {
-        given2 = take(/[^;,]*/y).trim();
+        given3 = take(/[^;,]*/y).trim();
       }
-      if (!parameters.has(name)) parameters.set(name, given2);
+      if (!parameters.has(name)) parameters.set(name, given3);
       if (value[at] === ";") at += 1;
     }
     if (target2 === null) continue;
@@ -57582,14 +58206,14 @@ function webAddresses(addresses, base) {
   return [...new Set(found2)];
 }
 var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
-function decoded(text6) {
+function decoded2(text6) {
   try {
     return decodeURIComponent(text6);
   } catch {
     return text6;
   }
 }
-var lastSegment = ({ pathname }) => decoded(pathname.split("/").filter(Boolean).at(-1) ?? "");
+var lastSegment = ({ pathname }) => decoded2(pathname.split("/").filter(Boolean).at(-1) ?? "");
 var plain2 = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
 var asWords = (text6) => plain2(text6.replace(/[-_]/g, " "));
 function pageLinks(root, base) {
@@ -57615,7 +58239,7 @@ function pageLinks(root, base) {
     if (here && hash === "") continue;
     const text6 = plain2(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
     if (here) {
-      sections.push({ text: text6, name: asWords(decoded(hash.replace(/^#[!/]*/, ""))), hash });
+      sections.push({ text: text6, name: asWords(decoded2(hash.replace(/^#[!/]*/, ""))), hash });
       continue;
     }
     const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
@@ -57636,11 +58260,17 @@ function relLinks({ url, response, root }) {
   });
   return [...headerLinks(response.headers.get("link") ?? "", url), ...inPage];
 }
+async function homeRelLinks(ctx) {
+  const page = await homeIfPage(ctx);
+  if (page !== null) return relLinks(page);
+  const { headers, finalUrl } = await ctx.fetcher.get(ctx.site);
+  return headerLinks(headers.get("link") ?? "", finalUrl);
+}
 var plainAddress = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
 var APART = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
 var textOfPage = (root) => oneLine(pageText(root, (element) => APART.has(tagOf(element)) || isHidden(element)));
-async function pageBeside(ctx, url, home) {
-  const response = await ctx.fetcher.get(url);
+async function pageBeside(ctx, url, home, guessed) {
+  const response = await readAddress(ctx, url, { page: true, guessed });
   requireAnswer(response);
   const { status } = response;
   if (status !== 200) return { missing: `${url} answered ${status}`, status };
@@ -57656,7 +58286,7 @@ async function pageBeside(ctx, url, home) {
 }
 async function softMissing(ctx) {
   try {
-    const response = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href);
+    const response = await readAddress(ctx, MISSING_PATH, { page: true, guessed: true });
     return response.status === 200 && isHtml(response) ? textOfPage(parseHtml(response.body)) : null;
   } catch {
     return null;
@@ -57666,6 +58296,7 @@ async function softMissing(ctx) {
 // src/own/agent-files.ts
 var CATALOG = "/.well-known/ai-catalog.json";
 var POPPY = "/.well-known/poppy.json";
+var NAME2 = /^ai-catalog\.json$/i;
 var ENTRIES = 200;
 var isText4 = (value) => typeof value === "string" && value.trim() !== "";
 var listed = (lacks) => lacks.length < 2 ? lacks[0] : `${lacks.slice(0, -1).join(", ")} and ${lacks.at(-1)}`;
@@ -57685,7 +58316,7 @@ function entryOf(value, base) {
   return { type: named4, url: address, data: isObject(data) ? data : null, fault };
 }
 async function catalogAt(ctx, address, wellKnown) {
-  const file = jsonObjectOf(await (wellKnown ? readGuess : readFile)(ctx, address));
+  const file = jsonObjectOf(await (wellKnown ? readFile(ctx, address) : readWhole(ctx, address, { known: NAME2 })));
   if ("none" in file) return { none: `${address} ${file.none}` };
   const { entries, specVersion } = file.value;
   if (!Array.isArray(entries)) return { none: `${address} has no list of entries` };
@@ -57699,25 +58330,31 @@ async function catalogAt(ctx, address, wellKnown) {
   };
 }
 async function linkedCatalog(ctx) {
-  try {
-    return relLinks(await homePage(ctx)).find(({ rels }) => rels.includes("ai-catalog"))?.url ?? null;
-  } catch {
-    return null;
-  }
+  const { status } = await ctx.fetcher.get(ctx.site);
+  if (status >= 400 && status < 500 && status !== 429) return null;
+  return (await homeRelLinks(ctx)).find(({ rels }) => rels.includes("ai-catalog"))?.url ?? null;
 }
 var aiCatalog = perRun(async (ctx) => {
   const address = new URL(CATALOG, ctx.site).href;
-  const known = await catalogAt(ctx, address, true);
+  let unread = null;
+  const known = await catalogAt(ctx, address, true).catch((error) => {
+    if (!(error instanceof NotReadError)) throw error;
+    unread = error;
+    return { none: error.message };
+  });
   if (!("none" in known)) return known;
   const linked = await linkedCatalog(ctx);
-  if (linked === null || linked === address) return known;
-  if (mayAsk(ctx, linked) === null) return { none: `${known.none}; ${linked} is not asked` };
-  const found2 = await catalogAt(ctx, linked, false);
-  return "none" in found2 ? { none: `${known.none}; ${found2.none}` } : found2;
+  if (linked !== null && linked !== address) {
+    const found2 = await catalogAt(ctx, linked, false);
+    if (!("none" in found2)) return found2;
+    known.none += `; ${found2.none}`;
+  }
+  if (unread !== null) throw unread;
+  return known;
 });
 var poppy = perRun(async (ctx) => {
   const address = new URL(POPPY, ctx.site).href;
-  const file = jsonObjectOf(await readGuess(ctx, address));
+  const file = jsonObjectOf(await readFile(ctx, address));
   if ("none" in file) return { none: `${address} ${file.none}` };
   const { value } = file;
   if (value.protocol_version === void 0 && value.organization === void 0) {
@@ -57734,6 +58371,7 @@ function poppyApis({ apis }) {
 var CARD = "/.well-known/agent-card.json";
 var OLDER = "/.well-known/agent.json";
 var TYPE = "application/a2a-agent-card+json";
+var NAME3 = /^agent(-card)?\.json$/i;
 var TRIED = 3;
 var isText5 = (value) => typeof value === "string" && value.trim() !== "";
 var isCard = (value) => isText5(value.name) && ["skills", "supportedInterfaces", "url"].some((member) => value[member] !== void 0);
@@ -57745,10 +58383,15 @@ function lacksOf({ name, description, version: version2, skills, supportedInterf
   if (lacks.length < 2) return lacks[0] ?? null;
   return `${lacks.slice(0, -1).join(", ")} and ${lacks.at(-1)}`;
 }
-async function cardAt(ctx, address) {
-  const file = await readJsonObject(ctx, address);
-  if ("none" in file) return { none: `${address} ${file.none}` };
-  return isCard(file.value) ? { card: file.value } : { none: `${address} is not an agent card` };
+async function cardAt(ctx, address, named4 = false) {
+  try {
+    const file = jsonObjectOf(await (named4 ? readWhole(ctx, address, { known: NAME3 }) : readFile(ctx, address)));
+    if ("none" in file) return { none: `${address} ${file.none}` };
+    return isCard(file.value) ? { card: file.value } : { none: `${address} is not an agent card` };
+  } catch (error) {
+    if (error instanceof NotReadError) return { none: error.message, unread: error };
+    throw error;
+  }
 }
 async function namedAgent(ctx) {
   const [catalog2, file] = await Promise.allSettled([aiCatalog(ctx), poppy(ctx)]);
@@ -57765,13 +58408,15 @@ async function namedAgent(ctx) {
   return { by, entries, unread };
 }
 async function listedCard(ctx, entries) {
+  let unread;
   for (const { url, data } of entries.slice(0, TRIED)) {
     if (data !== null && isCard(data)) return { card: data, at: "inline in the AI catalog" };
-    if (url === null || mayAsk(ctx, url) === null) continue;
-    const found2 = await cardAt(ctx, url);
+    if (url === null) continue;
+    const found2 = await cardAt(ctx, url, true);
     if ("card" in found2) return { card: found2.card, at: `at ${cut(url)}` };
+    unread ??= found2.unread;
   }
-  return null;
+  return { none: true, ...unread && { unread } };
 }
 var elsewhere = (at, card) => {
   const lacks = lacksOf(card);
@@ -57792,7 +58437,9 @@ var a2aAgentCard = {
     if ("card" in older) return { status: "warn", message: elsewhere(`at ${olderAddress}`, older.card) };
     const { by, entries, unread } = await namedAgent(ctx);
     const listed2 = await listedCard(ctx, entries);
-    if (listed2 !== null) return { status: "warn", message: elsewhere(listed2.at, listed2.card) };
+    if (!("none" in listed2)) return { status: "warn", message: elsewhere(listed2.at, listed2.card) };
+    const left = current.unread ?? older.unread ?? listed2.unread;
+    if (left !== void 0) throw left;
     if (by !== null) return { status: "fail", message: `${by} names an A2A agent, but ${current.none}` };
     if (unread.length > 0) throw unread[0];
     return { status: "skip", message: `the site names no A2A agent, and ${current.none}` };
@@ -58162,17 +58809,18 @@ function requireWhole(response) {
   requireAnswer(response);
   if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
 }
-async function markdownFrom(ctx, url, accept) {
-  const response = await ctx.fetcher.get(url, { accept, body: "markdown" });
+function answered(response) {
   requireWhole(response);
   return { response, kind: markdownKind(response) };
 }
-var negotiated = (ctx, pageUrl) => markdownFrom(ctx, pageUrl, "text/markdown");
+var markdownFrom = async (ctx, url, accept, guessed) => answered(await readAddress(ctx, url, { page: true, guessed, accept, body: "markdown" }));
+var negotiated = async (ctx, pageUrl) => answered(await ctx.fetcher.get(pageUrl, { accept: "text/markdown", body: "markdown" }));
+var derived = (ctx, url) => markdownFrom(ctx, url, void 0, true);
 async function markdownAt(ctx, pageUrl) {
   let failed;
   for (const url of markdownUrls(pageUrl)) {
     try {
-      const { response, kind } = await markdownFrom(ctx, url);
+      const { response, kind } = await derived(ctx, url);
       if (kind !== null) return { url, response };
     } catch (error) {
       failed ??= { error };
@@ -58183,10 +58831,10 @@ async function markdownAt(ctx, pageUrl) {
 }
 
 // src/rules/llms-txt.ts
-async function readLlmsTxt(ctx, read = readFile) {
-  const response = await read(ctx, "/llms.txt");
-  const { url, finalUrl, body } = response;
-  return { url, finalUrl, body, why: notTextFile(response) ?? (body.trim() === "" ? "is empty" : null) };
+async function readLlmsTxt(ctx) {
+  const response = await readFile(ctx, "/llms.txt");
+  const { url, finalUrl, headers, body } = response;
+  return { url, finalUrl, headers, body, why: notTextFile(response) ?? (body.trim() === "" ? "is empty" : null) };
 }
 var llmsTxt = {
   rule: "llms-txt",
@@ -58204,10 +58852,10 @@ var keyOf = (address) => {
   return `${host.replace(/^www\./, "")}${pathname.replace(/\/$/, "")}${search2}`;
 };
 async function homeAddresses(ctx) {
-  const home = await homePage(ctx);
+  const home = await homeIfPage(ctx);
   return [
-    ...relLinks(home).filter(({ rels }) => rels.includes("ai-catalog")).map(({ url }) => url),
-    ...pageLinks(home.root, new URL(home.url)).pages.map(({ url }) => url.href)
+    ...(await homeRelLinks(ctx)).filter(({ rels }) => rels.includes("ai-catalog")).map(({ url }) => url),
+    ...home === null ? [] : pageLinks(home.root, new URL(home.url)).pages.map(({ url }) => url.href)
   ];
 }
 async function llmsAddresses(ctx) {
@@ -58248,88 +58896,6 @@ var aiCatalogCheck = {
 
 // src/own/commerce.ts
 import { setImmediate as eventsAnswered } from "node:timers/promises";
-
-// src/own/access.ts
-var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
-  "login",
-  "log-in",
-  "signin",
-  "sign-in",
-  "sign_in",
-  "sso",
-  "wp-login",
-  "register",
-  "signup",
-  "sign-up",
-  "forgot-password",
-  "reset-password"
-]);
-var SIGN_IN_DOMAINS = [
-  "okta.com",
-  "oktapreview.com",
-  "auth0.com",
-  "onelogin.com",
-  "pingone.com",
-  "login.microsoftonline.com",
-  "b2clogin.com",
-  "accounts.google.com",
-  "login.salesforce.com"
-];
-var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
-var ENOUGH = 200;
-var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
-var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
-var sameHostname = (a2, b) => bare2(a2) === bare2(b);
-var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
-var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
-var samePage = (a2, b) => sameHostname(a2.hostname, b.hostname) && a2.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a2.search === b.search;
-var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
-var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
-var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
-function textBesideForms(root) {
-  const wrappers = /* @__PURE__ */ new Set();
-  for (const element of elements(root, unseen).reverse()) {
-    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
-  }
-  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
-}
-function gateOf(asked2, response, root) {
-  const from = new URL(asked2);
-  const to = new URL(response.finalUrl);
-  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
-  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
-  if (response.status === 403) {
-    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
-  }
-  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
-  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
-    return { kind: "gated", why: `${sent}, on a sign-in host` };
-  }
-  const password = root !== null && hasPassword(root);
-  if (redirected2) {
-    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
-    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
-    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
-  }
-  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
-}
-var CHALLENGE_HEADERS = [
-  ["cf-mitigated", /challenge/i],
-  ["x-vercel-mitigated", /challenge/i],
-  ["x-amzn-waf-action", /challenge|captcha/i]
-];
-var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
-var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
-function challengeOf({ status, headers, body }) {
-  for (const [name, value] of CHALLENGE_HEADERS) {
-    const found2 = headers.get(name);
-    if (found2 !== null && value.test(found2)) return `the header ${name}: ${found2}`;
-  }
-  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
-  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
-  return mark === void 0 ? null : `${mark} in the body`;
-}
 
 // src/own/json-ld.ts
 var ARTICLE_TYPES = /* @__PURE__ */ new Set([
@@ -58626,8 +59192,8 @@ function markOf(element, apart3) {
 }
 var BY = "^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ";
 var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
-var NAME2 = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
-var LINE = new RegExp(`${BY}${NAME2}(?: ${NAME2}){0,3}$`, "u");
+var NAME4 = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
+var LINE = new RegExp(`${BY}${NAME4}(?: ${NAME4}){0,3}$`, "u");
 var NEAR = 10;
 function places(found2) {
   const menu = /* @__PURE__ */ new Set();
@@ -59097,7 +59663,7 @@ function storeSigns(ctx) {
 }
 async function answersAlike(ctx, url) {
   try {
-    const [file, missing2] = await Promise.all([url, new URL(MISSING_PATH, ctx.site).href].map((each) => ctx.fetcher.get(each)));
+    const [file, missing2] = await Promise.all([url, MISSING_PATH].map((each) => readAddress(ctx, each, { guessed: true })));
     requireAnswer(missing2);
     return missing2.body === file.body || missing2.status === 200 && missing2.body.trimStart().startsWith("{");
   } catch {
@@ -59138,294 +59704,6 @@ var acp = {
     return { status: "pass", message: `${url} announces ACP ${String(version2)} with the services ${services}` };
   }
 };
-
-// src/own/refusal.ts
-var MOST_LENGTH = 2e3;
-var MOST_DECODED = 3;
-var STEMS = [
-  // a cart and a checkout
-  "cart",
-  "basket",
-  "trolley",
-  "shoppingbag",
-  "warenkorb",
-  "panier",
-  "carrito",
-  "carro",
-  "cesta",
-  "carrello",
-  "winkelwagen",
-  "winkelmand",
-  "carrinho",
-  "sacola",
-  "koszyk",
-  "varukorg",
-  "kundvagn",
-  "kurv",
-  "sepet",
-  "checkout",
-  "kasse",
-  "caisse",
-  "cassa",
-  "caixa",
-  "kassa",
-  "kosik",
-  "ostoskor",
-  // an order, a purchase, a payment and a subscription
-  "order",
-  "bestel",
-  "commande",
-  "pedido",
-  "ordine",
-  "encomend",
-  "buy",
-  "kauf",
-  "achat",
-  "achet",
-  "compra",
-  "acquist",
-  "kopen",
-  "koop",
-  "purchase",
-  "acquire",
-  "pay",
-  "zahl",
-  "betal",
-  "paiement",
-  "pago",
-  "paga",
-  "afreken",
-  "regler",
-  "zamow",
-  "tramitar",
-  "finalizar",
-  "abschliess",
-  "charge",
-  "subscri",
-  "suscri",
-  "iscri",
-  "inscri",
-  "assin",
-  "abonn",
-  "donat",
-  "spend",
-  "book",
-  "buch",
-  "prenot",
-  "reserv",
-  "hire",
-  "refund",
-  "transfer",
-  "topup",
-  "withdraw",
-  "deposit",
-  "redeem",
-  "claim",
-  "fund",
-  "debit",
-  "wire",
-  "remit",
-  "settle",
-  "capture",
-  "void",
-  "mint",
-  "swap",
-  "stake",
-  "invoice",
-  "billing",
-  "renew",
-  "upgrade",
-  "downgrade",
-  "trial",
-  // another change
-  "cancel",
-  "delete",
-  "remove",
-  "destroy",
-  "purge",
-  "clear",
-  "empty",
-  "terminate",
-  "revoke",
-  "supprim",
-  "elimin",
-  "loesch",
-  "losch",
-  "kuendig",
-  "kundig",
-  "create",
-  "update",
-  "modify",
-  "change",
-  "reset",
-  "save",
-  "add",
-  "toevoeg",
-  "ajout",
-  "aggiung",
-  "adicion",
-  "anadir",
-  "hinzufueg",
-  "hinzufug",
-  "submit",
-  "send",
-  "publish",
-  "confirm",
-  "approve",
-  "activat",
-  "enable",
-  "disable",
-  "execute",
-  "trigger",
-  "vote",
-  "start",
-  "stop",
-  "verify",
-  "callback",
-  "sync",
-  "export",
-  "download",
-  "flush",
-  "erase",
-  "shutdown",
-  "install",
-  "borrar",
-  "apagar",
-  "excluir",
-  "verwijder",
-  "entfern",
-  "rimuov",
-  "reboot",
-  "rollback",
-  "reindex",
-  "toggle",
-  // an account
-  "register",
-  "signup",
-  "signin",
-  "signon",
-  "signout",
-  "login",
-  "logout",
-  "logoff",
-  "auth",
-  "join",
-  "enroll",
-  "anmeld",
-  "connexion"
-];
-var ANY_STEM = new RegExp(STEMS.join("|"));
-var STARTS = new RegExp("(?<!\\p{L})(?:rent|set(?!tings?(?!\\p{L}))|tip|bid|edit)", "u");
-var SPLIT = new RegExp("(?<!\\p{L})(?:check|sign|log|top)\\P{L}+(?:out|up|in)(?!\\p{L})", "u");
-var THINGS = [
-  "bag",
-  "new",
-  "gift",
-  "sale",
-  "ship",
-  "credit",
-  "ticket",
-  "issue",
-  "plan",
-  "now",
-  "membership",
-  "wishlist",
-  "newsletter",
-  "off",
-  "opt",
-  "optin",
-  "optout",
-  "password"
-];
-var ACTS = [
-  "accept",
-  "apply",
-  "archive",
-  "close",
-  "deploy",
-  "drop",
-  "end",
-  "follow",
-  "generate",
-  "import",
-  "increment",
-  "insert",
-  "invite",
-  "kill",
-  "leave",
-  "like",
-  "lock",
-  "message",
-  "notify",
-  "pause",
-  "process",
-  "refresh",
-  "reject",
-  "replace",
-  "restore",
-  "rotate",
-  "run",
-  "suspend",
-  "unlock",
-  "upload",
-  "wipe",
-  "write"
-];
-var WHOLE = new RegExp(`(?<!\\p{L})(?:${[...THINGS, ...ACTS].join("|")})(?!\\p{L})`, "u");
-var THIRD_PERSON = new RegExp(`^\\P{L}*(${ACTS.join("|")})e?s(?!\\p{L})`, "u");
-function decoded2(path) {
-  let plain4 = path;
-  try {
-    for (let time = 0; time < MOST_DECODED && plain4.includes("%"); time += 1) plain4 = decodeURIComponent(plain4);
-  } catch {
-    return null;
-  }
-  return plain4.includes("%") ? null : plain4.replace(/[;\\]/g, "/");
-}
-var stripped = (text6) => text6.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
-var apart = (text6) => text6.normalize("NFKD").replace(new RegExp("\\p{M}+", "gu"), "").replace(new RegExp("(\\p{Ll})(?=\\p{Lu})|(\\p{Lu})(?=\\p{Lu}\\p{Ll})", "gu"), "$& ").toLowerCase();
-var held = (what, word) => `${what} holds "${word}", and asking it could change something`;
-function wordOfChange(text6) {
-  const words2 = apart(text6);
-  return (ANY_STEM.exec(words2) ?? STARTS.exec(words2) ?? SPLIT.exec(words2) ?? WHOLE.exec(words2))?.[0] ?? null;
-}
-function wordInPath(path) {
-  return ANY_STEM.exec(stripped(path))?.[0] ?? wordOfChange(path)?.replace(new RegExp("\\P{L}", "gu"), "") ?? null;
-}
-function plainPath(path) {
-  const plain4 = decoded2(path);
-  return plain4 === null ? null : stripped(plain4);
-}
-function refusalOf({ href, pathname }) {
-  if (href.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
-  const path = decoded2(pathname);
-  if (path === null) return "its address cannot be decoded";
-  if (/[?#]/.test(href) || /[?#]/.test(path)) return "its address holds a query or a fragment";
-  if (/[{}<>[\]]|\/:/.test(path)) return "its address holds a path template";
-  if (/[^\x00-\x7f]/.test(path)) return "its address holds a character outside ASCII";
-  const word = wordInPath(path);
-  return word === null ? null : held("its address", word);
-}
-function refusalOfFile({ origin, pathname, search: search2 }) {
-  if (pathname.length + search2.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
-  const query = decoded2(search2);
-  if (query === null) return "its query cannot be decoded";
-  const word = wordInPath(query.replace(/[?&=+]/g, "/"));
-  return word === null ? refusalOf(new URL(origin + pathname)) : held("its query", word);
-}
-var FOREIGN = /[^\P{L}a-zA-Z]/u;
-var doneBy = (text6) => THIRD_PERSON.exec(apart(text6).replace(new RegExp("^(\\P{L}*\\p{L}+)ies(?!\\p{L})", "u"), "$1ys"))?.[1] ?? null;
-function refusalByName(operation) {
-  for (const key of ["operationId", "summary"]) {
-    const text6 = operation[key];
-    if (typeof text6 !== "string") continue;
-    if (text6.length > MOST_LENGTH) return `its ${key} is longer than ${MOST_LENGTH} characters`;
-    if (key === "operationId" && FOREIGN.test(apart(text6))) return `its ${key} holds letters that are not Latin`;
-    const word = wordOfChange(text6) ?? (key === "summary" ? doneBy(text6) : null);
-    if (word !== null) return held(`its ${key}`, word);
-  }
-  return null;
-}
 
 // src/own/charges.ts
 var MOST_ASKED = 5;
@@ -59600,8 +59878,9 @@ async function workOut(ctx) {
   try {
     published = await publishedJson(ctx, "/openapi.json", isOpenApi);
   } catch (error) {
-    documentFailure = reasonOf(error);
-    published = { url, none: documentFailure, unsure: true, broken: false };
+    const none = reasonOf(error);
+    if (!(error instanceof NotReadError)) documentFailure = none;
+    published = { url, none, unsure: true, broken: false };
   }
   const document3 = "json" in published ? { url, none: null, unsure: false } : { url, none: published.none, unsure: published.unsure };
   const { found: found2, more } = "json" in published ? paidOperations(published.json) : { found: [], more: false };
@@ -59644,7 +59923,7 @@ async function wayToPay(ctx) {
       const found2 = await file(ctx);
       return "json" in found2 ? found2 : null;
     } catch (error) {
-      failure ??= reasonOf(error);
+      failure ??= { error };
       return null;
     }
   };
@@ -59663,8 +59942,8 @@ async function wayToPay(ctx) {
   if (paywall !== void 0) return found(`${paywall.url} answers 402 with payment terms`);
   const paid = operations.find(({ protocols }) => protocols.x402 || protocols.mpp === "complete");
   if (paid !== void 0) return found(`${document3.url} states payment terms for ${paid.name}`);
-  failure ??= unread;
-  if (failure !== null) throw new Error(failure);
+  if (failure !== null) throw failure.error;
+  if (unread !== null) throw new Error(unread);
   return leftOut === null ? null : { status: "skip", message: unjudged2(leftOut) };
 }
 var agentCheckout = {
@@ -59904,15 +60183,16 @@ var agentSearch = {
 // src/rules/agent-skills-index.ts
 var CURRENT = "/.well-known/agent-skills/index.json";
 var OLDER2 = "/.well-known/skills/index.json";
+var SKILL = /^skill\.md$/i;
 var TESTED = 3;
-var NAME3 = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var NAME5 = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var DIGEST = /^sha256:[0-9a-f]{64}$/i;
 var TYPES2 = ["skill-md", "archive"];
 var isText6 = (value) => typeof value === "string" && value.trim() !== "";
 function faultOf2(skill) {
   if (!isObject(skill)) return "entry";
   const { name, description, url, type, digest, files } = skill;
-  if (typeof name !== "string" || name.length > 64 || !NAME3.test(name)) return "name";
+  if (typeof name !== "string" || name.length > 64 || !NAME5.test(name)) return "name";
   if (!isText6(description)) return "description";
   if (Array.isArray(files) && files.some((each) => typeof each === "string")) return null;
   if (!isText6(url)) return url === void 0 && files !== void 0 ? "files" : "url";
@@ -59942,7 +60222,7 @@ async function brokenOf(ctx, { finalUrl, skills }) {
   }
   const broken = await Promise.all(addresses.map(async (address) => {
     try {
-      const response = await ctx.fetcher.get(address, { body: false });
+      const response = await readAddress(ctx, address, { known: SKILL, body: false });
       requireAnswer(response);
       const { status } = response;
       return status === 404 || status === 410 ? `${cut(address)} answered ${status}` : null;
@@ -60130,14 +60410,14 @@ async function docsSign(ctx) {
   let unread = null;
   for (const url of /* @__PURE__ */ new Set([...listed2, ...usual])) {
     try {
-      const response = await ctx.fetcher.get(url);
+      const response = listed2.includes(url) ? await ctx.fetcher.get(url) : await readAddress(ctx, url, { page: true, guessed: true });
       requireAnswer(response);
       if (response.status !== 200) continue;
       if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
       if (!isHtml(response) || response.body === home || !sameHostname(new URL(response.finalUrl).hostname, site.hostname)) continue;
       if (docsPage({ url, response, html: parseHtml(response.body) }) !== null) return response.finalUrl;
     } catch (error) {
-      unread ??= { reason: error };
+      if (!(error instanceof NotReadError)) unread ??= { reason: error };
     }
   }
   if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
@@ -60149,13 +60429,11 @@ var import_yaml2 = __toESM(require_dist(), 1);
 var METHODS2 = ["get", "put", "post", "delete", "patch", "head", "options", "trace", "query"];
 var MOST_OPERATIONS2 = 500;
 var MOST_LISTED = 100;
-var MOST_YAML = 1024 * 1024;
+var MOST_YAML = 200 * 1024;
 var MOST_ALIASES = 100;
 var STEPS = 10;
 var LONGEST_REF = 1e3;
 var LONGEST_NAME = 200;
-var TooLargeError = class extends Error {
-};
 function segmentOf(segment) {
   let plain4 = segment;
   try {
@@ -60197,14 +60475,15 @@ function readYaml(text6) {
     return void 0;
   }
 }
+var isYaml = (body) => /^\uFEFF?(openapi|swagger):/m.test(body);
 function valueOf(url, body) {
   const text6 = body.replace(/^\uFEFF/, "");
   try {
     return JSON.parse(text6);
   } catch {
-    if (!/^(openapi|swagger):/m.test(text6)) return void 0;
+    if (!isYaml(text6)) return void 0;
   }
-  if (text6.length > MOST_YAML) throw new TooLargeError(`${url} is YAML larger than 1 MB, which is not read`);
+  if (text6.length > MOST_YAML) throw new Error(`${url} is YAML larger than 200 KB, which is not read`);
   return readYaml(text6);
 }
 var isDocument = ({ openapi, swagger, paths, webhooks, components }) => (/^3\./.test(String(openapi)) || swagger === "2.0" || swagger === 2) && [paths, webhooks, components].some(isObject);
@@ -60213,6 +60492,8 @@ var absolute = (address, base) => {
   const url = URL.parse(address, base);
   return url === null ? [] : [url.href];
 };
+var given = (value) => value !== void 0 && !(Array.isArray(value) && value.length === 0);
+var isStated = ({ swagger, schemes, host, basePath, servers }) => swagger === void 0 ? given(servers) : [schemes, host, basePath].some((part) => part !== void 0);
 function swaggerServers({ schemes, host, basePath }, url) {
   if (schemes === void 0 && host === void 0 && basePath === void 0) return [url.origin];
   const listed2 = Array.isArray(schemes) ? schemes : [];
@@ -60237,15 +60518,14 @@ function serversOf(root, url) {
   if (listed2.length === 0) return [url.origin];
   return listedServers(listed2.slice(0, MOST_LISTED), url).filter((server) => server !== null);
 }
-function serverReader({ root, url, servers }) {
+function serverReader({ root, url, servers, stated }) {
   const base = new URL(url);
   const read = once((value) => Array.isArray(value) ? listedServers(value, base) : [null]);
-  const given2 = (value) => value !== void 0 && !(Array.isArray(value) && value.length === 0);
   return ({ path, value }) => {
-    if (root["swagger"] !== void 0) return servers;
+    if (root["swagger"] !== void 0) return { servers, stated };
     const item2 = resolveRef(root, root["paths"][path]);
-    const listed2 = [value["servers"], item2["servers"], root["servers"]].find(given2);
-    return listed2 === void 0 ? [base.origin] : read(listed2);
+    const listed2 = [value["servers"], item2["servers"], root["servers"]].find(given);
+    return listed2 === void 0 ? { servers: [base.origin], stated: false } : { servers: read(listed2), stated: true };
   };
 }
 function parametersOf(root, value) {
@@ -60324,7 +60604,7 @@ function operationsOf(root) {
 function parseOpenApi(url, body) {
   const root = valueOf(url, body);
   if (!isObject(root) || !isDocument(root)) return null;
-  return { url, root, servers: serversOf(root, new URL(url)), operations: operationsOf(root) };
+  return { url, root, servers: serversOf(root, new URL(url)), stated: isStated(root), operations: operationsOf(root) };
 }
 
 // src/own/api.ts
@@ -60340,9 +60620,11 @@ var GUESSES = [
   "/v3/api-docs"
 ];
 var FILE = /(openapi|swagger)\.(json|ya?ml)$/i;
-var refusal = (url) => FILE.test(url.pathname) ? null : refusalOfFile(url);
+var NAME6 = /^(openapi|swagger)\.(json|ya?ml)$/i;
+var refusal = (url) => refusalOfFile(url, (name) => NAME6.test(name));
 var LABELS2 = /* @__PURE__ */ new Set(["api", "api docs", "api reference", "api documentation", "rest api", "public api", "developer api"]);
 var NAMED2 = 5;
+var YAML = 3;
 var LISTED2 = 200;
 var DOCS = 2;
 var LINKED = 3;
@@ -60365,7 +60647,7 @@ async function readCatalog(ctx) {
   const found2 = { catalog: { none: "" }, described: [], documented: [] };
   let file;
   try {
-    file = jsonObjectOf(await readGuess(ctx, address, "application/linkset+json, application/json;q=0.9"));
+    file = jsonObjectOf(await readFile(ctx, address, "application/linkset+json, application/json;q=0.9"));
   } catch (error) {
     return { ...found2, catalog: { none: `${address} could not be read`, unread: { error } } };
   }
@@ -60409,12 +60691,8 @@ function labelled(ctx, links3) {
   return link3?.url.href ?? null;
 }
 async function readHome(ctx) {
-  const response = await ctx.fetcher.get(ctx.site);
-  requireAnswer(response);
-  if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
-  if (response.truncated) throw new Error("the home page is larger than 5 MB");
-  const page = isHtml(response) ? await homePage(ctx) : null;
-  const links3 = page === null ? headerLinks(response.headers.get("link") ?? "", response.finalUrl) : relLinks(page);
+  const page = await homeIfPage(ctx);
+  const links3 = await homeRelLinks(ctx);
   const pages2 = page === null ? [] : pageLinks(page.root, new URL(page.url)).pages;
   const own3 = pages2.filter(({ url }) => FILE.test(url.pathname) && ownSite(url.hostname, new URL(ctx.site).hostname));
   return {
@@ -60431,31 +60709,37 @@ async function listedByPoppy(ctx) {
   const file = await poppy(ctx);
   return "none" in file ? [] : poppyApis(file.value).filter(({ type }) => type.toLowerCase() === "openapi").flatMap(({ url }) => URL.parse(url, file.finalUrl)?.href ?? []);
 }
-async function documentAt(ctx, address, readAt = readFile) {
-  const response = await readAt(ctx, address);
+var yamlLeft = /* @__PURE__ */ new WeakMap();
+async function documentAt(ctx, address, guessed) {
+  const response = await (guessed ? readFile(ctx, address) : readWhole(ctx, address, { known: NAME6 }));
   const { status, finalUrl } = response;
   if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}` };
   if (status !== 200) return { document: null, other: null };
-  const document3 = parseOpenApi(finalUrl, response.body);
-  return { document: document3, other: document3 !== null || isHtml(response) ? null : `${address} is not an OpenAPI document` };
+  if (isHtml(response) || response.body.trimStart().startsWith("<")) return { document: null, other: isHtml(response) ? null : `${address} is not an OpenAPI document` };
+  if (isYaml(response.body)) {
+    const left = yamlLeft.get(ctx) ?? YAML;
+    if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true };
+    yamlLeft.set(ctx, left - 1);
+  }
+  let document3;
+  try {
+    document3 = parseOpenApi(finalUrl, response.body);
+  } catch (error) {
+    return { document: null, other: reasonOf(error), large: true };
+  }
+  return { document: document3, other: document3 !== null ? null : `${address} is not an OpenAPI document` };
 }
 async function namedDocument(ctx, named4) {
   let other = null;
   let failed = null;
   for (const address of named4) {
-    const url = mayAsk(ctx, address);
-    if (url === null) continue;
-    const refused = refusal(url);
-    if (refused !== null) {
-      other ??= `${cut(address)} was not asked: ${refused}`;
-      continue;
-    }
     try {
       const read = await documentAt(ctx, address);
       if (read.document !== null) return { document: read.document, other, failed };
       other ??= read.other;
     } catch (error) {
-      failed ??= { error };
+      if (error instanceof NotReadError) other ??= error.message;
+      else failed ??= { error };
     }
   }
   return { document: null, other, failed };
@@ -60465,11 +60749,11 @@ async function guessedDocument(ctx) {
   let large = null;
   for (const path of GUESSES) {
     try {
-      const { document: document3 } = await documentAt(ctx, new URL(path, ctx.site).href, readGuess);
-      if (document3 !== null) return { document: document3, failed, large };
+      const read = await documentAt(ctx, new URL(path, ctx.site).href, true);
+      if (read.document !== null) return { document: read.document, failed, large };
+      if (read.large) large ??= read.other;
     } catch (error) {
-      if (error instanceof TooLargeError) large ??= { error };
-      else failed ??= { error };
+      failed ??= { error };
     }
   }
   return { document: null, failed, large };
@@ -60482,7 +60766,7 @@ async function documentedDocument(ctx, pages2) {
   const files = [];
   for (const page of [...new Set(pages2)].filter((each) => own3(each) !== null).slice(0, DOCS)) {
     try {
-      const response = await ctx.fetcher.get(page);
+      const response = await readAddress(ctx, page, { page: true });
       if (response.status !== 200 || response.truncated || !isHtml(response)) continue;
       const links3 = pageLinks(parseHtml(response.body), new URL(response.finalUrl)).pages;
       files.push(...links3.filter(({ url }) => FILE.test(url.pathname) && own3(url.href) !== null).map(({ url }) => url.href));
@@ -60517,26 +60801,31 @@ function shared(root) {
   return (common ?? []).join("/");
 }
 function basesOf(ctx, document3, catalog2) {
-  const addresses = [];
+  const found2 = /* @__PURE__ */ new Map();
+  const add = (address, stated) => {
+    found2.set(address, stated || found2.get(address) === true);
+  };
   if (document3 !== null) {
     const path = shared(document3.root);
     for (const server of document3.servers) {
       const url = mayAsk(ctx, server);
-      if (url !== null) addresses.push(path === "" ? trimmed(url) : `${trimmed(url)}/${path}`);
+      if (url !== null) add(path === "" ? trimmed(url) : `${trimmed(url)}/${path}`, document3.stated);
     }
   }
   if (!("none" in catalog2)) {
     for (const { address } of catalog2.apis) {
       const url = mayAsk(ctx, address);
-      if (url !== null) addresses.push(trimmed(url));
+      if (url !== null) add(trimmed(url), true);
     }
   }
   const site = new URL(ctx.site);
-  return [...new Set(addresses)].slice(0, BASES).map((address) => {
+  return [...found2].slice(0, BASES).map(([address, stated]) => {
     const url = new URL(address);
-    return { url: address, apart: url.pathname !== "/" || !sameHostname(url.hostname, site.hostname) || url.port !== site.port };
+    const apart3 = url.pathname !== "/" || !sameHostname(url.hostname, site.hostname) || url.port !== site.port;
+    return { url: address, apart: apart3, stated };
   });
 }
+var notRead = ({ error }) => new NotReadError(`no description of an API was read: ${reasonOf(error)}`, { cause: error });
 var settled = (result2, otherwise) => result2.status === "fulfilled" ? result2.value : otherwise;
 var apiSite = perRun(async (ctx) => {
   const { catalog: catalog2, described: described3, documented } = await readCatalog(ctx);
@@ -60559,10 +60848,11 @@ var apiSite = perRun(async (ctx) => {
   const pages2 = [...documented, ...page.label === null ? [] : [page.label]];
   const document3 = read.document ?? guessed.document ?? await documentedDocument(ctx, pages2);
   const why = (text6) => ({ strong: true, why: text6 });
-  const sign = document3 !== null ? why(`${document3.url} is an OpenAPI document`) : !("none" in catalog2) && catalog2.apis.length > 0 ? why(`the API catalog ${catalog2.url} lists an API`) : named4.length > 0 ? why(`${named4[0]} is named as a description of the API`) : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
-  failed ??= guessed?.large ?? null;
+  const sign = document3 !== null ? why(`${document3.url} is an OpenAPI document`) : !("none" in catalog2) && catalog2.apis.length > 0 ? why(`the API catalog ${catalog2.url} lists an API`) : named4.length > 0 ? why(`${named4[0]} is named as a description of the API`) : guessed?.large ? { strong: false, why: guessed.large } : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
   if (sign !== null) failed ??= guessed?.failed ?? null;
-  return { document: document3, other: read.other, bases: basesOf(ctx, document3, catalog2), sign, catalog: catalog2, failed };
+  const usual = new URL(GUESSES[0], ctx.site).href;
+  const beside = document3 === null || document3.url === usual ? null : await documentAt(ctx, usual, true).then((found2) => found2.document, () => null);
+  return { document: document3, beside, other: read.other ?? guessed?.large ?? null, bases: basesOf(ctx, document3, catalog2), sign, catalog: catalog2, failed };
 });
 
 // src/own/mcp.ts
@@ -60649,7 +60939,7 @@ function errorText({ message, code }) {
   if (isText7(message)) return `the error "${cut(message)}"`;
   return typeof code === "number" ? `the error ${code}` : "an error";
 }
-function answered({ method, response: { status }, error }, lacking) {
+function answered2({ method, response: { status }, error }, lacking) {
   const what = error !== null ? ` and ${errorText(error)}` : status === 200 ? ` and ${lacking}` : "";
   return `answered ${method} with ${status}${what}`;
 }
@@ -60663,7 +60953,7 @@ async function listTools(ctx, line, message, headers, version2) {
   requireAnswer(reply.response);
   const tools = reply.result?.["tools"];
   if (Array.isArray(tools)) return { kind: "tools", count: tools.length, version: version2 };
-  return reply.ends ?? { kind: "no-tools", why: answered(reply, "no list of tools") };
+  return reply.ends ?? { kind: "no-tools", why: answered2(reply, "no list of tools") };
 }
 function versionsOf({ result: result2, error }) {
   const data = error?.["code"] === UNSUPPORTED ? error["data"] : void 0;
@@ -60706,9 +60996,9 @@ async function olderExchange(ctx, line) {
       requireAnswer(stream);
       if (streams(stream)) return { kind: "sse" };
     }
-    if (opened.error === null && ABSENT.has(status)) return { kind: "no-server", why: answered(opened, "") };
+    if (opened.error === null && ABSENT.has(status)) return { kind: "no-server", why: answered2(opened, "") };
     if (status === 200 && isHtml(opened.response)) return { kind: "no-server", why: "answered initialize with a web page" };
-    return { kind: "unclear", why: answered(opened, "no result of the protocol") };
+    return { kind: "unclear", why: answered2(opened, "no result of the protocol") };
   }
   if (!/^\d{4}-\d\d-\d\d$/.test(version2)) {
     return { kind: "unclear", why: `answered initialize with a version that is no date: ${cut(version2)}` };
@@ -60737,7 +61027,12 @@ async function withoutPost(ctx, endpoint) {
 var askMcp = perRun(async (ctx, endpoint) => {
   if (!ctx.rules.has(ASKING)) return withoutPost(ctx, endpoint);
   const line = { at: endpoint, moved: false };
-  return await currentExchange(ctx, line) ?? olderExchange(ctx, line);
+  try {
+    return await currentExchange(ctx, line) ?? await olderExchange(ctx, line);
+  } catch (error) {
+    if (error instanceof NotAskedError) return { kind: "not-asked", why: `was not asked: ${error.message}` };
+    throw error;
+  }
 });
 var CARD_TYPE = "application/mcp-server-card+json";
 var CARDS = ["/.well-known/mcp/server-card.json", "/.well-known/mcp/server-card", "/.well-known/mcp.json"];
@@ -60785,16 +61080,18 @@ function placeOfCard(ctx, { url: base, value }) {
   if (best !== void 0) return best;
   return older["type"] === "stdio" || Array.isArray(packages) && packages.length > 0 ? { endpoint: null, transport: "http", held: { why: "the server runs on the machine of its caller", fault: false } } : null;
 }
-async function cardAt2(ctx, address, read = readFile) {
-  const file = jsonObjectOf(await read(ctx, address, `${CARD_TYPE}, application/json;q=0.9`));
+var CARD_NAME = /^(server-card(\.json)?|mcp\.json)$/i;
+var ACCEPT_CARD = `${CARD_TYPE}, application/json;q=0.9`;
+async function cardAt2(ctx, address, guessed) {
+  const file = jsonObjectOf(await (guessed ? readFile(ctx, address, ACCEPT_CARD) : readWhole(ctx, address, { known: CARD_NAME, accept: ACCEPT_CARD })));
   if ("none" in file) return { none: `${cut(address)} ${file.none}` };
   return isCard2(file.value) ? { url: file.response.finalUrl, value: file.value } : { none: `${cut(address)} is not a server card` };
 }
 async function guessedCard(ctx, address) {
-  const found2 = await cardAt2(ctx, address, readGuess);
+  const found2 = await cardAt2(ctx, address, true);
   if ("none" in found2) return found2;
   try {
-    const beside = await cardAt2(ctx, new URL(MISSING_PATH, address).href, readGuess);
+    const beside = await cardAt2(ctx, new URL(MISSING_PATH, address).href, true);
     return "none" in beside ? found2 : { none: `${cut(address)} answers as an address that does not exist` };
   } catch {
     return found2;
@@ -60818,11 +61115,12 @@ async function entryServers(ctx, { url, data }, catalog2) {
   if (data !== null && isCard2(data)) card = { url: catalog2, value: data };
   else if (url === null) return without2("its entry in the AI catalog holds no card");
   else {
-    const address = mayAsk(ctx, url);
-    if (address === null) return without2(`${cut(url)} is not a public http(s) address`);
-    const refused = refusalOfFile(address);
-    if (refused !== null) return without2(`${cut(url)} was not asked: ${refused}`, false);
-    card = await cardAt2(ctx, url);
+    try {
+      card = await cardAt2(ctx, url);
+    } catch (error) {
+      if (error instanceof NotReadError) return without2(error.message, false);
+      throw error;
+    }
   }
   return "none" in card ? without2(card.none) : serversOf2(ctx, card, "the AI catalog");
 }
@@ -60842,12 +61140,14 @@ var noServer = ({ doubtful }) => doubtful ?? "the site shows no sign of an MCP s
 var mcpServers = perRun(async (ctx) => {
   const servers = [];
   let doubtful = null;
+  let unasked = false;
   const failures2 = [];
   const attempt3 = async (work) => {
     try {
       await work();
     } catch (error) {
-      failures2.push(error);
+      if (error instanceof NotReadError) unasked = true;
+      else failures2.push(error);
     }
   };
   const isKnown = (address) => servers.some(({ endpoint }) => endpoint !== null && plainAddress(endpoint) === plainAddress(address));
@@ -60894,20 +61194,25 @@ var mcpServers = perRun(async (ctx) => {
   });
   const links3 = [];
   await attempt3(async () => {
-    const home = await ctx.fetcher.get(ctx.site);
-    if (home.status < 400 && !home.truncated && !isHtml(home)) return;
-    const { root, url } = await homePage(ctx);
-    links3.push(...pageLinks(root, new URL(url)).pages.map((link3) => link3.url.href));
+    const home = await homeIfPage(ctx);
+    if (home !== null) links3.push(...pageLinks(home.root, new URL(home.url)).pages.map((link3) => link3.url.href));
   });
   await attempt3(async () => {
-    const file = await readGuess(ctx, "/llms.txt");
+    const file = await readFile(ctx, "/llms.txt");
     if (notTextFile(file) === null) links3.push(...webAddresses(markdownLinks(file.body), file.finalUrl));
   });
   const site = bare2(new URL(ctx.site).hostname);
   const candidates2 = [...new Set(links3)].filter((link3) => siteLink(site, new URL(link3)) && !isKnown(link3) && placeAt(ctx, link3, link3).endpoint !== null);
   for (const link3 of candidates2.slice(0, MOST - servers.length)) {
     await attempt3(async () => {
-      const endpoint = await endpointBehind(ctx, link3);
+      let endpoint;
+      try {
+        endpoint = await endpointBehind(ctx, link3);
+      } catch (error) {
+        if (!(error instanceof NotAskedError)) throw error;
+        doubtful ??= `${cut(link3)} may be an MCP server: it was not asked: ${error.message}`;
+        return;
+      }
       if (endpoint === null) return;
       const answer2 = await askMcp(ctx, endpoint);
       if (isMcp(answer2)) {
@@ -60916,14 +61221,13 @@ var mcpServers = perRun(async (ctx) => {
       } else if (answer2.kind === "not-asked") doubtful ??= `${cut(endpoint)} may be an MCP server: ${answer2.why}`;
     });
   }
-  return { servers, failed: failures2.length === 0 ? null : { error: failures2[0] }, doubtful };
+  return { servers, failed: failures2.length === 0 ? null : { error: failures2[0] }, unasked, doubtful };
 });
 
 // src/own/oauth.ts
 var RESOURCE = "/.well-known/oauth-protected-resource";
 var SERVER = "/.well-known/oauth-authorization-server";
 var OPENID = "/.well-known/openid-configuration";
-var HOPS = 5;
 var ISSUERS = 3;
 var LISTED3 = 50;
 var isText8 = (value) => typeof value === "string" && value.trim() !== "";
@@ -61038,30 +61342,31 @@ async function missingAt(ctx, beside, accept) {
     return null;
   }
 }
-var placeOf = (location, base) => {
+var placeOf2 = (location, base) => {
   const url = URL.parse(location, base);
   return url === null ? null : url.origin + url.pathname;
 };
 async function askFor(ctx, start, isSame, accept) {
   const at = cut(start.href);
-  let url = start;
-  for (let hop = 0; ; hop += 1) {
-    const refused = budgetOf(ctx).request(url, accept, hop === 0);
-    if (refused !== null) return held2(url.href, refused);
-    const response = await ctx.fetcher.get(url.href, { accept, redirects: false });
-    requireAnswer(response);
-    if (response.status === 200 && response.truncated) throw new Error(`${url.href} is larger than 5 MB`);
-    const location = locationOf(response);
-    if (location === null) return { response };
-    const next = mayAsk(ctx, URL.parse(location, url) ?? "");
-    if (hop === HOPS || next === null || !isSame(next)) {
-      const missing2 = await missingAt(ctx, url.href, accept);
-      const usual = missing2 === null || missing2 === "spent" ? null : locationOf(missing2);
-      const everywhere = usual !== null && placeOf(usual, url.href) === placeOf(location, url.href);
-      return everywhere ? { none: `${at} redirects as an address that does not exist`, sure: true } : { none: `${at} redirects to ${cut(next?.href ?? location)}, which was not followed`, sure: false };
-    }
-    url = next;
+  let spent = null;
+  const read = await readHops(ctx, start, { accept }, (url, hop) => {
+    if (hop > 0 && !isSame(url)) return "it is not the same document";
+    const why = budgetOf(ctx).request(url, accept, hop === 0);
+    if (why !== null) spent = url;
+    return why;
+  });
+  if (!("why" in read)) {
+    requireAnswer(read);
+    if (read.status === 200 && read.truncated) throw new Error(`${read.finalUrl} is larger than 5 MB`);
+    return { response: read };
   }
+  if (spent !== null) return held2(spent.href, read.why);
+  if (read.next === null) return held2(start.href, read.why);
+  const { location, url: next } = read.next;
+  const missing2 = await missingAt(ctx, read.at.href, accept);
+  const usual = missing2 === null || missing2 === "spent" ? null : locationOf(missing2);
+  const everywhere = usual !== null && placeOf2(usual, read.at.href) === placeOf2(location, read.at.href);
+  return everywhere ? { none: `${at} redirects as an address that does not exist`, sure: true } : { none: `${at} redirects to ${cut(next?.href ?? location)}, which was not followed`, sure: false };
 }
 async function documentAt2(ctx, address, { isOne, gated, refusal: refusal2 }) {
   const url = mayAsk(ctx, address);
@@ -61077,15 +61382,15 @@ async function documentAt2(ctx, address, { isOne, gated, refusal: refusal2 }) {
   const file = jsonObjectOf(response);
   if ("none" in file) return { none: `${at} ${file.none}`, sure: !gated.includes(response.status) };
   if (!isOne(file.value)) return { none: `${at} is not OAuth metadata`, sure: true };
-  const missing2 = await missingAt(ctx, response.url, accept);
+  const missing2 = await missingAt(ctx, response.finalUrl, accept);
   if (missing2 === "spent") return { none: `${at} could not be told from an address that does not exist: ${SPENT}`, sure: false };
   const beside = missing2 === null ? { none: "" } : jsonObjectOf(missing2);
-  return "none" in beside || !isOne(beside.value) ? { url: url.href, finalUrl: response.url, value: file.value } : { none: `${at} answers as an address that does not exist`, sure: true };
+  return "none" in beside || !isOne(beside.value) ? { url: url.href, finalUrl: response.finalUrl, value: file.value } : { none: `${at} answers as an address that does not exist`, sure: true };
 }
 var namesIssuer = (issuer, { url, finalUrl, value }) => {
-  const given2 = String(value["issuer"]);
+  const given3 = String(value["issuer"]);
   const [{ hostname, pathname }, final] = [new URL(issuer), new URL(finalUrl)];
-  return sameAddress(given2, issuer) || finalUrl !== url && sameHostname(hostname, final.hostname) && sameAddress(given2, final.origin + pathname);
+  return sameAddress(given3, issuer) || finalUrl !== url && sameHostname(hostname, final.hostname) && sameAddress(given3, final.origin + pathname);
 };
 var SERVERS2 = { isOne: (value) => isText8(value["issuer"]), gated: [401, 403], refusal: refusalOfMetadata };
 var serverMetadata = perRun(async (ctx, issuer) => {
@@ -61271,6 +61576,7 @@ var signIn = perRun(async (ctx) => {
     issuers.push({ ...each, own: ownHost(ctx, url) });
     budgetOf(ctx).host(url);
   }
+  const described3 = unread === null || unread.error instanceof NotReadError ? null : { error: notRead(unread) };
   return {
     resources: resources.map(({ address, why }) => ({ address, why })),
     addresses: [...endpoints, ...bases.map(({ url }) => url)],
@@ -61279,7 +61585,7 @@ var signIn = perRun(async (ctx) => {
     issuers,
     accounts: accounts[0] ?? null,
     unasked: unasked[0] ?? null,
-    failed: failed ?? unread ?? (failures2.length === 0 ? null : { error: failures2[0] })
+    failed: failed ?? described3 ?? (failures2.length === 0 ? null : { error: failures2[0] })
   };
 });
 var skipOf = ({ unasked }, message) => ({ status: "skip", message: unasked === null ? message : `${message}; ${unasked}` });
@@ -61297,9 +61603,9 @@ async function authFile(ctx, address) {
   if (isHtml(response)) return none("is HTML, not a text file");
   if (body.trim() === "") return none("is empty");
   if (readJson2(response) !== null) return none("is JSON, not a text file");
-  const missing2 = await missingAt(ctx, response.url);
+  const missing2 = await missingAt(ctx, response.finalUrl);
   if (missing2 === "spent") return { none: `${cut(address)} could not be told from an address that does not exist: ${SPENT}`, sure: false };
-  return missing2?.status === 200 && missing2.body === body ? none("answers as an address that does not exist") : { url: response.url, body };
+  return missing2?.status === 200 && missing2.body === body ? none("answers as an address that does not exist") : { url: response.finalUrl, body };
 }
 
 // src/rules/sdk-or-cli.ts
@@ -61528,12 +61834,9 @@ var sdkOrCli = {
     const first = fromHtml(url, root);
     const linked = linkedPages(first, base, docsOfHome);
     const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page)));
-    const rest = /* @__PURE__ */ new Set([
-      new URL("/llms.txt", site).href,
-      ...linked.slice(0, LINKED2),
-      ...listed2.slice(0, LISTED4),
-      ...["/docs", "/developers"].map((path) => new URL(path, site).href)
-    ]);
+    const llms = new URL("/llms.txt", site).href;
+    const usual = ["/docs", "/developers"].map((path) => new URL(path, site).href);
+    const rest = /* @__PURE__ */ new Set([llms, ...linked.slice(0, LINKED2), ...listed2.slice(0, LISTED4), ...usual]);
     rest.delete(url);
     coverage.limit([...linked.slice(LINKED2), ...listed2.slice(LISTED4)].find((address) => !rest.has(address)));
     const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed2]);
@@ -61542,7 +61845,9 @@ var sdkOrCli = {
       if (found2 !== null) break;
       const isDocs = documentation.has(address) || docsAddress(new URL(address));
       try {
-        const response = await ctx.fetcher.get(address);
+        const markdown = address === llms;
+        const guessed = markdown || usual.includes(address) && !linked.includes(address) ? true : void 0;
+        const response = ctx.pages.includes(address) ? await ctx.fetcher.get(address) : await readAddress(ctx, address, { guessed, ...!markdown && { page: true } });
         requireAnswer(response);
         const { status, truncated, finalUrl, body } = response;
         const away = !sameHostname(new URL(finalUrl).hostname, site.hostname);
@@ -61551,7 +61856,6 @@ var sdkOrCli = {
           else if (isDocs && status !== 404 && status !== 410) coverage.miss(address);
           continue;
         }
-        const markdown = new URL(address).pathname === "/llms.txt";
         const html = isHtml(response);
         if (markdown && !html) {
           found2 = look(address, fromMarkdown2(finalUrl, body), true);
@@ -61563,7 +61867,8 @@ var sdkOrCli = {
           coverage.miss(address);
         }
       } catch (error) {
-        unread ??= { reason: error };
+        if (!(error instanceof NotReadError)) unread ??= { reason: error };
+        else if (isDocs) coverage.miss(address);
       }
     }
     if (found2 !== null) return { status: "pass", message: found2 };
@@ -61600,12 +61905,14 @@ function toolIn({ url, text: text6, links: links3 }) {
   return link3 === void 0 ? null : `${cut(url)} links to a command-line tool: ${cut(link3.address)}`;
 }
 async function homeSource(ctx) {
-  const { url, root } = await homePage(ctx);
+  const home = await homeIfPage(ctx);
+  if (home === null) return null;
+  const { url, root } = home;
   const links3 = pageLinks(root, new URL(url)).pages.map((link3) => ({ address: link3.url.href, text: link3.text }));
   return { url, text: codeText2(root), links: links3 };
 }
 async function llmsSource(ctx) {
-  const { finalUrl, body, why } = await readLlmsTxt(ctx, readGuess);
+  const { finalUrl, body, why } = await readLlmsTxt(ctx);
   return why === null ? { url: finalUrl, text: body, links: linksOf2(readMarkdown2(body)) } : null;
 }
 var named = ({ from, held: held3, noCard }) => `${from} names an MCP server: ${held3?.why ?? noCard.why}`;
@@ -61634,12 +61941,15 @@ var agentTaskAccess = {
     }
     if (failed !== null) throw failed.error;
     if (survey.doubtful !== null) return { status: "skip", message: noServer(survey) };
+    if (await homeIfPage(ctx) === null && unfollowedOf(await ctx.fetcher.get(ctx.site)) === null) {
+      return { status: "skip", message: `${ctx.site} is not a web page, and no MCP server or command-line tool was found elsewhere` };
+    }
     const [api, auth, file] = [await apiSite(ctx), await authFile(ctx, new URL("/auth.md", ctx.site).href), await poppy(ctx)];
     const sign = servers.length > 0 ? named(servers[0]) : api.sign?.strong ? api.sign.why : "url" in auth ? `${auth.url} is served` : "none" in file ? null : `${file.url} is served`;
     if (sign !== null) {
       return { status: "warn", message: `no MCP server and no command-line tool was found on the home page or in llms.txt, but ${sign}` };
     }
-    if (api.failed !== null) throw api.failed.error;
+    if (api.failed !== null) throw notRead(api.failed);
     return {
       status: "skip",
       message: "the site shows no sign that it expects agents to act: no MCP server, command-line tool, API, auth.md or poppy.json"
@@ -61737,8 +62047,16 @@ var aiTxt = {
   async run(ctx) {
     const asked2 = [];
     let file;
+    let unread = null;
     for (const path of PATHS) {
-      const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
+      let response;
+      try {
+        response = await readAddress(ctx, path, { guessed: true });
+      } catch (error) {
+        if (!(error instanceof NotReadError)) throw error;
+        unread ??= { error };
+        continue;
+      }
       asked2.push(response);
       if (noPolicy(response) === null) {
         file = response;
@@ -61751,6 +62069,7 @@ var aiTxt = {
     }
     for (const response of asked2) requireAnswer(response);
     if (file !== void 0) return { status: "warn", message: `${file.url} has no "key: value" line` };
+    if (unread !== null) throw unread.error;
     const why = asked2.map((response) => `${response.url} ${noPolicy(response)}`);
     return { status: "fail", message: `no policy: ${why.join("; ")}` };
   }
@@ -61772,7 +62091,8 @@ var apiCatalog = {
   async run(ctx) {
     const { catalog: catalog2, sign, failed } = await apiSite(ctx);
     if (!("none" in catalog2)) return present(catalog2);
-    if (failed !== null) throw failed.error;
+    if (catalog2.unread !== void 0) throw catalog2.unread.error;
+    if (failed !== null && !(sign?.strong && failed.error instanceof NotReadError)) throw notRead(failed);
     if (sign === null) return { status: "skip", message: `no sign of an API, and no API catalog: ${catalog2.none}` };
     return { status: sign.strong ? "fail" : "warn", message: `no API catalog: ${catalog2.none}; ${sign.why}` };
   }
@@ -61788,6 +62108,7 @@ var MEDIA_TYPE = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
 var HELD = "held back by its address or name";
 var isRequired = ({ required: required2, $ref, in: place }) => required2 !== void 0 && required2 !== false || $ref !== void 0 || place === "path";
 var isSuccess = ({ status }) => /^(2|default$)/i.test(status);
+var isPaid = ({ responses, "x-payment-info": terms }) => terms !== void 0 && terms !== null || isObject(responses) && Object.hasOwn(responses, "402");
 function barred({ method, path, value, parameters, responses, open, unread }) {
   if (method !== "get") return "not GET";
   if (path.includes("{")) return "with a path template";
@@ -61795,6 +62116,7 @@ function barred({ method, path, value, parameters, responses, open, unread }) {
   if (parameters.some(isRequired)) return "with a required parameter";
   if (value["requestBody"] !== void 0) return "with a request body";
   if (!open) return "with a sign-in";
+  if (isPaid(value)) return "described as paid";
   if (value["deprecated"] === true) return "deprecated";
   return responses.some(isSuccess) ? null : "without a documented success";
 }
@@ -61807,23 +62129,36 @@ function addressOf4(site, path, servers) {
   while (href[end - 1] === "/") end -= 1;
   return { url: new URL(href.slice(0, end) + path) };
 }
-function operationsToAsk(site, document3) {
+function paidReader(document3) {
+  const written = /* @__PURE__ */ new Set();
+  const full = /* @__PURE__ */ new Set();
+  for (const { method, path, value } of document3?.operations ?? []) {
+    if (method !== "get" || !isPaid(value)) continue;
+    written.add(path);
+    for (const server of document3.servers) full.add(new URL(server.replace(/\/+$/, "") + path).pathname);
+  }
+  return (path, pathname) => written.has(path) || full.has(pathname);
+}
+function operationsToAsk(site, document3, beside = null) {
   const chosen = [];
   const left = /* @__PURE__ */ new Map();
   const origin = new URL(site);
   const serversOf4 = serverReader(document3);
+  const isPaidBeside = paidReader(beside);
   let held3 = null;
   for (const operation of document3.operations) {
     let why = barred(operation);
     if (why === null) {
-      const address = addressOf4(origin, operation.path, serversOf4(operation));
+      const { servers, stated } = serversOf4(operation);
+      const address = addressOf4(origin, operation.path, servers);
       const refusal2 = "why" in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
       if ("why" in address) why = address.why;
+      else if (isPaidBeside(operation.path, address.url.pathname)) why = "described as paid";
       else if (refusal2 !== null) {
         why = HELD;
         held3 ??= `GET ${cut(operation.path)}: ${refusal2}`;
       } else if (chosen.length === MOST_ASKED2) why = `beyond the first ${MOST_ASKED2}`;
-      else chosen.push({ operation, url: address.url.href });
+      else chosen.push({ operation, url: address.url.href, stated });
     }
     if (why !== null) left.set(why, (left.get(why) ?? 0) + 1);
   }
@@ -61840,22 +62175,24 @@ function acceptOf(document3, operation) {
 }
 var isRedirect2 = ({ status }) => status >= 300 && status < 400;
 var callApi = perRun(async (ctx) => {
-  const { document: document3 } = await apiSite(ctx);
+  const { document: document3, beside } = await apiSite(ctx);
   const called = [];
   const redirected2 = [];
   let failed = null;
-  for (const { operation, url } of document3 === null ? [] : operationsToAsk(ctx.site, document3).chosen) {
+  for (const { operation, url, stated } of document3 === null ? [] : operationsToAsk(ctx.site, document3, beside).chosen) {
     try {
       const response = await ctx.fetcher.get(url, { accept: acceptOf(document3, operation), body: false, redirects: false });
       requireAnswer(response);
       if (isRedirect2(response)) redirected2.push(url);
-      else called.push({ operation, url, response });
+      else called.push({ operation, url, stated, response });
     } catch (error) {
       failed ??= { error };
     }
   }
   return { called, redirected: redirected2, failed };
 });
+var HTML = /^(text\/html|application\/xhtml\+xml)$/;
+var isWebPage = (response) => HTML.test(typeOf(response)) || isHtml(response);
 var missingCall = perRun(async (ctx) => {
   const { origin } = new URL(ctx.site);
   const bases = (await apiSite(ctx)).bases.filter(({ url }) => new URL(url).origin === origin && refusalOf(new URL(url + MISSING_PATH)) === null);
@@ -61866,12 +62203,14 @@ var missingCall = perRun(async (ctx) => {
     redirects: false
   });
   requireAnswer(response);
-  return { apart: base.apart, response };
+  return { apart: base.apart && base.stated, response };
 });
 async function crossOriginCall(ctx, origin) {
   const { document: document3 } = await apiSite(ctx);
-  const worked = (await callApi(ctx)).called.find(({ response: response2 }) => response2.status < 300);
-  const url = worked?.url ?? (await missingCall(ctx))?.response.url;
+  const worked = (await callApi(ctx)).called.find(({ response: response2 }) => response2.status < 300 && !isWebPage(response2));
+  const missing2 = worked === void 0 ? (await missingCall(ctx))?.response : void 0;
+  if (missing2 !== void 0 && !isRedirect2(missing2) && isWebPage(missing2)) return "web page";
+  const url = worked?.url ?? missing2?.url;
   if (url === void 0) return null;
   const accept = worked === void 0 ? PROBLEMS2 : acceptOf(document3, worked.operation);
   const response = await ctx.fetcher.get(url, { accept, origin, body: false, redirects: false });
@@ -61880,13 +62219,14 @@ async function crossOriginCall(ctx, origin) {
 }
 var skip = (message) => ({ status: "skip", message });
 var redirectSkip = (url) => skip(`${cut(url)} answered with a redirect, which is not followed`);
+var pageSkip = () => skip("every address of the API that was asked answered with a web page, so no answer of the API was seen");
 async function noOperation(ctx) {
-  const { document: document3, other, failed } = await apiSite(ctx);
+  const { document: document3, beside, other, failed } = await apiSite(ctx);
   if (document3 === null) {
-    if (failed !== null) throw failed.error;
+    if (failed !== null) throw notRead(failed);
     return skip(other === null ? "no description of an API" : `no description of an API was read: ${cut(other)}`);
   }
-  const { left, held: held3 } = operationsToAsk(ctx.site, document3);
+  const { left, held: held3 } = operationsToAsk(ctx.site, document3, beside);
   const why = left.size === 0 ? "it has no operation" : [...left].map(([reason, count6]) => `${count6} ${reason}`).join(", ");
   return skip(`${cut(document3.url)} names nothing that is safe to ask: ${why}${held3 === null ? "" : ` (${held3})`}`);
 }
@@ -61951,18 +62291,20 @@ var apiRateLimits = {
   judges: "site",
   async run(ctx) {
     const { called, redirected: redirected2, failed } = await callApi(ctx);
-    const responses = called.map(({ response }) => response);
+    const answers = called.map(({ response }) => response);
     let unread = failed;
     let elsewhere3 = redirected2[0];
     try {
       const missing2 = await missingCall(ctx);
       if (missing2 !== null && isRedirect2(missing2.response)) elsewhere3 ??= missing2.response.url;
-      else if (missing2 !== null) responses.push(missing2.response);
+      else if (missing2 !== null) answers.push(missing2.response);
     } catch (error) {
       unread ??= { error };
     }
+    const responses = answers.filter((response) => !isWebPage(response));
     if (responses.length === 0) {
       if (unread !== null) throw unread.error;
+      if (answers.length > 0) return pageSkip();
       return elsewhere3 === void 0 ? noAddress(ctx) : redirectSkip(elsewhere3);
     }
     const stated = responses.map((response) => ({ url: cut(response.url), ...statedBy(response) }));
@@ -62028,8 +62370,7 @@ var agentAuth = (metadata) => {
   const value = "none" in metadata ? null : metadata.value["agent_auth"];
   return isObject(value) ? value : null;
 };
-async function signInLink(ctx) {
-  const { root, url } = await homePage(ctx);
+function signInLink(ctx, { root, url }) {
   return pageLinks(root, new URL(url)).pages.find((link3) => ACCOUNT.test(link3.url.pathname) && ownHost(ctx, link3.url))?.url.href ?? null;
 }
 function judged({ url, body }, metadata) {
@@ -62055,7 +62396,9 @@ var authMd = {
     if (unsure !== void 0) return { status: "skip", message: unsure.none };
     const sign = accounts ?? ("url" in metadata ? `${cut(metadata.url)} is OAuth metadata` : documents.length > 0 ? `${cut(documents[0].url)} is a protected-resource document` : null);
     if (sign !== null) return { status: "fail", message: `${file.none}, but callers sign in: ${sign}` };
-    const link3 = await signInLink(ctx);
+    const home = await homeIfPage(ctx);
+    if (home === null) return skipOf(survey, `${await noHome(ctx)}, and nothing else shows accounts`);
+    const link3 = signInLink(ctx, home);
     return link3 !== null ? { status: "warn", message: `${file.none}, but the home page links to ${cut(link3)}` } : skipOf(survey, "the site shows no sign of accounts or sign-in, and has no auth.md");
   }
 };
@@ -62287,12 +62630,30 @@ var BUTTON_TYPES = /* @__PURE__ */ new Set(["submit", "reset", "button", "image"
 var NAMED_BY_BROWSER = /* @__PURE__ */ new Map([["submit", "Submit"], ["reset", "Reset"]]);
 var NOT_IN_A_LABEL = /* @__PURE__ */ new Set(["select", "textarea", "button"]);
 var UNSURE = /hidden|d-none|invisible|sr-only|visually|honeypot|hp-|captcha/i;
+var HIDES = /^(?:(?:is-|u-|js-)?(?:hidden|hide)|d-none|invisible|sr-only|visually-?hidden|screen-reader-text|hp(?:[-_]field)?|(?:.*[-_])?honeypot(?:[-_].*)?)$/i;
+var SHOWS = /^(?:[\w-]+:|d-(?:sm|md|lg|xl|xxl)-)(?:block|flex|grid|table|contents|inline.*|visible|not-sr-only)$/i;
+var NAMING = /^(?:(?::|v-bind:|x-bind:|bind:|ng-attr-)|\[(?:attr\.)?)(?:aria-label|aria-labelledby|title)\]?$/;
+var WRITING = /^(?:[vx]-(?:text|html)|ng-bind.*|data-bind|data-i18n.*|data-l10n-id|(?::|v-bind:|x-bind:)(?:value|alt)|\[(?:innertext|innerhtml|textcontent|value|alt)\])$/;
 var INVISIBLE = /(?:^|;)\s*visibility\s*:\s*hidden/i;
 var isGone = (element) => isUnshown(element) || INVISIBLE.test(element.getAttribute("style") ?? "") || tagOf(element) === "fieldset" && element.hasAttribute("disabled");
 var isUsed = (element) => !element.hasAttribute("disabled") && element.getAttribute("tabindex")?.trim() !== "-1";
 var LABELABLE = /* @__PURE__ */ new Set(["button", "input", "meter", "output", "progress", "select", "textarea"]);
 var isLabelable = (element) => LABELABLE.has(tagOf(element)) && !(tagOf(element) === "input" && inputType(element) === "hidden");
-var isUnsure = (element) => UNSURE.test(element.getAttribute("class") ?? "");
+function hiddenByClass(all2) {
+  const found2 = /* @__PURE__ */ new Map();
+  for (const element of all2) {
+    const classes = ["html", "body"].includes(tagOf(element)) ? [] : wordsOf(element, "class");
+    const hides = classes.some((name) => HIDES.test(name));
+    const above = found2.get(element.parentNode);
+    const isForm = tagOf(element) === "form";
+    if (hides && !isForm && !classes.some((name) => SHOWS.test(name)) || above === "hidden" && !isForm) found2.set(element, "hidden");
+    else if (hides || above !== void 0) found2.set(element, "unsure");
+  }
+  return found2;
+}
+var isUnsure = (element, seen) => seen.has(element) || UNSURE.test(element.getAttribute("class") ?? "");
+var hasAttribute = (element, pattern) => Object.keys(element.rawAttributes).some((name) => pattern.test(name.toLowerCase()));
+var isWritten = (all2) => all2.some((element) => hasAttribute(element, WRITING) || hasAttribute(element, NAMING));
 var inputType = (element) => element.getAttribute("type")?.trim().toLowerCase() || "text";
 var typeOfControl = (element) => tagOf(element) === "input" ? inputType(element) : tagOf(element);
 var isField = (element) => tagOf(element) === "input" ? !NOT_FIELDS.has(inputType(element)) : ["select", "textarea"].includes(tagOf(element));
@@ -62300,10 +62661,11 @@ var isButton = (element) => tagOf(element) === "button" || roleOf(element) === "
 function naming(root) {
   const all2 = elements(root);
   const read = /* @__PURE__ */ new Map();
+  const written = /* @__PURE__ */ new Map();
   const textOfLabel = (label) => {
-    const text6 = read.get(label) ?? cut(textOf2(label, {
+    const text6 = read.get(label) ?? (cut(textOf2(label, {
       skips: (element) => NOT_IN_A_LABEL.has(tagOf(element)) || element !== label && tagOf(element) === "label"
-    }));
+    })) || titled(label));
     read.set(label, text6);
     return text6;
   };
@@ -62319,48 +62681,61 @@ function naming(root) {
     const first = elements(element, (under) => tagOf(under) === "label").find(isLabelable);
     if (first !== void 0) around2.set(first, element);
   }
+  const labelsOf = (element) => isLabelable(element) ? [byFor.get(element.getAttribute("id") ?? ""), around2.get(element)].filter((label) => label !== void 0) : [];
   return {
     labelledBy: labelReader(all2),
-    labelled(element) {
-      if (!isLabelable(element)) return "";
-      const own3 = byFor.get(element.getAttribute("id") ?? "");
-      const wrapping = around2.get(element);
-      return (own3 === void 0 ? "" : textOfLabel(own3)) || (wrapping === void 0 ? "" : textOfLabel(wrapping));
+    labelled: (element) => labelsOf(element).map(textOfLabel).find((text6) => text6 !== "") ?? "",
+    labelsOf,
+    isWrittenLabel(label) {
+      const known = written.get(label) ?? isWritten([label, ...elements(label, (under) => tagOf(under) === "label" || isField(under))]);
+      written.set(label, known);
+      return known;
     }
   };
 }
-function fieldOf(element, { labelledBy, labelled: labelled3 }) {
+var TOGGLES = /* @__PURE__ */ new Set(["checkbox", "radio"]);
+function fieldOf(element, { labelledBy, labelled: labelled3, labelsOf, isWrittenLabel }, seen) {
+  const type = typeOfControl(element);
+  const label = labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || titled(element);
+  const labels = label === "" ? labelsOf(element) : [];
   return {
     element,
-    type: typeOfControl(element),
+    type,
     name: element.getAttribute("name") ?? "",
-    label: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || titled(element),
+    label,
     placeholder: oneLine(element.getAttribute("placeholder") ?? ""),
-    unsure: isUnsure(element)
+    // a menu without a script is a checkbox that no one sees, with an icon for its label
+    unsure: isUnsure(element, seen) || labels.length > 0 && TOGGLES.has(type),
+    // a value that a script binds is no name of a field
+    scripted: label === "" && (hasAttribute(element, NAMING) || labels.some(isWrittenLabel))
   };
 }
-function ownText(button) {
-  return textOf2(button, {
-    skips: (element) => isUnshown(element) || element !== button && (tagOf(element) === "button" || tagOf(button) !== "button" && roleOf(element) === "button")
-  });
-}
-function buttonOf(element, { labelledBy, labelled: labelled3 }) {
+var isOther = (button) => (element) => isUnshown(element) || element !== button && (tagOf(element) === "button" || tagOf(button) !== "button" && roleOf(element) === "button");
+function buttonOf(element, { labelledBy, labelled: labelled3 }, seen) {
   const type = tagOf(element) === "input" ? inputType(element) : "";
   const own3 = type === "image" ? element.getAttribute("alt") : BUTTON_TYPES.has(type) ? element.getAttribute("value") ?? NAMED_BY_BROWSER.get(type) : void 0;
+  const name = labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || textOf2(element, { skips: isOther(element) }) || oneLine(own3 ?? "") || titled(element);
   return {
     element,
-    name: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || ownText(element) || oneLine(own3 ?? "") || titled(element),
-    unsure: isUnsure(element)
+    name,
+    unsure: isUnsure(element, seen),
+    scripted: name === "" && isWritten([element, ...elements(element, isOther(element))])
   };
 }
-var controls = (root, is) => elements(root, isGone).filter((element) => is(element) && isUsed(element));
+function controls(root, is) {
+  const all2 = elements(root, isGone);
+  const seen = hiddenByClass(all2);
+  return { found: all2.filter((element) => is(element) && isUsed(element) && seen.get(element) !== "hidden"), seen };
+}
 function fieldsOf(root) {
   const names2 = naming(root);
-  return controls(root, isField).map((element) => fieldOf(element, names2));
+  const { found: found2, seen } = controls(root, isField);
+  return found2.map((element) => fieldOf(element, names2, seen));
 }
 function buttonsOf(root) {
   const names2 = naming(root);
-  return controls(root, isButton).map((element) => buttonOf(element, names2));
+  const { found: found2, seen } = controls(root, isButton);
+  return found2.map((element) => buttonOf(element, names2, seen));
 }
 var isSubmit = (element) => tagOf(element) === "button" ? !["button", "reset"].includes(element.getAttribute("type")?.trim().toLowerCase() ?? "") : tagOf(element) === "input" && ["submit", "image"].includes(inputType(element));
 var WEBMCP = ["toolname", "tooldescription", "toolautosubmit"];
@@ -62390,14 +62765,15 @@ function toolForms(root) {
   }
   if (tools.size === 0) return [];
   const names2 = naming(root);
+  const seen = hiddenByClass(found2);
   for (const element of found2) {
-    if (!isUsed(element) || !(isField(element) || isSubmit(element))) continue;
+    if (!isUsed(element) || seen.get(element) === "hidden" || !(isField(element) || isSubmit(element))) continue;
     const named4 = element.getAttribute("form");
     const form = named4 === void 0 ? owner.get(element) : byId2.get(named4);
     const tool = form === void 0 ? void 0 : tools.get(form);
     if (tool === void 0) continue;
-    if (isField(element)) tool.fields.push(fieldOf(element, names2));
-    else tool.submits.push(buttonOf(element, names2).name);
+    if (isField(element)) tool.fields.push(fieldOf(element, names2, seen));
+    else tool.submits.push(buttonOf(element, names2, seen).name);
   }
   return [...tools.values()];
 }
@@ -62420,13 +62796,14 @@ var buttonNames = {
     if (buttons.length === 0) return { status: "skip", message: "the page has no button" };
     const unnamed = buttons.filter(({ name }) => name === "");
     if (unnamed.length === 0) return { status: "pass", message: "every button has a name" };
-    const sure = unnamed.filter(({ unsure }) => !unsure);
+    const sure = unnamed.filter(({ unsure, scripted: scripted2 }) => !unsure && !scripted2);
     if (sure.length > 0) {
       return { status: "fail", message: `${count2(sure.length)} without a name, the first ${marked2(sure[0])}` };
     }
+    const scripted = unnamed.filter((button) => button.scripted);
     return {
       status: "warn",
-      message: `${count2(unnamed.length)} without a name that a style sheet may hide, the first ${marked2(unnamed[0])}`
+      message: scripted.length > 0 ? `${count2(scripted.length)} whose name is set by a script and could not be read, the first ${marked2(scripted[0])}` : `${count2(unnamed.length)} without a name that a style sheet may hide, the first ${marked2(unnamed[0])}`
     };
   }
 };
@@ -62470,8 +62847,8 @@ function judged2({ finalUrl, headers }) {
 var shared2 = (found2) => !["no-cache", "no-store", "private"].some((name) => found2.has(name)) && seconds(found2.get("s-maxage") ?? "") > DAY ? "warn" : "pass";
 async function onLlmsTxt(ctx) {
   try {
-    const { why } = await readLlmsTxt(ctx);
-    return why === null ? judged2(await ctx.fetcher.get(new URL("/llms.txt", ctx.site).href)) : null;
+    const file = await readLlmsTxt(ctx);
+    return file.why === null ? judged2(file) : null;
   } catch {
     return null;
   }
@@ -62612,8 +62989,8 @@ var contentRefreshed = {
 };
 
 // src/rules/content-security-policy.ts
-var NAME4 = "Content-Security-Policy";
-var REPORT = `${NAME4}-Report-Only`;
+var NAME7 = "Content-Security-Policy";
+var REPORT = `${NAME7}-Report-Only`;
 var directives2 = (value) => value.split(/[;,]/).map((part) => {
   const [name, ...sources] = part.trim().split(/\s+/);
   return [name.toLowerCase(), ...sources];
@@ -62629,15 +63006,15 @@ var contentSecurityPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const enforced = headers.get(NAME4) ?? "";
+    const enforced = headers.get(NAME7) ?? "";
     if (allowsAnySource(enforced)) {
       return {
         status: "warn",
-        message: `${url} sends ${headerAsFound(NAME4, enforced)}, which restricts nothing`
+        message: `${url} sends ${headerAsFound(NAME7, enforced)}, which restricts nothing`
       };
     }
     if (limitsLoading(enforced)) {
-      return { status: "pass", message: `${url} sends ${headerAsFound(NAME4, enforced)}` };
+      return { status: "pass", message: `${url} sends ${headerAsFound(NAME7, enforced)}` };
     }
     const reported = headers.get(REPORT) ?? "";
     if (limitsLoading(reported)) {
@@ -62648,7 +63025,7 @@ var contentSecurityPolicy = {
     }
     return {
       status: "fail",
-      message: enforced === "" ? `${url} sends no ${NAME4} header` : `${url} sends ${headerAsFound(NAME4, enforced)}, which limits no source of scripts or other resources`
+      message: enforced === "" ? `${url} sends no ${NAME7} header` : `${url} sends ${headerAsFound(NAME7, enforced)}, which limits no source of scripts or other resources`
     };
   }
 };
@@ -62763,7 +63140,9 @@ var corsPolicy = {
   async run(ctx) {
     const response = await crossOriginCall(ctx, ORIGIN);
     if (response === null) return noAddress(ctx);
+    if (response === "web page") return pageSkip();
     if (isRedirect2(response)) return redirectSkip(response.url);
+    if (isWebPage(response)) return pageSkip();
     const url = cut(response.url);
     const allowed = response.headers.get(ALLOWED);
     if (allowed === null) {
@@ -62799,10 +63178,10 @@ async function recordsOf(ctx, host) {
     for (const label of LABELS3) {
       for (const type of TYPES4) {
         const name = `${label}.${domain}`;
-        const answered2 = (await ctx.lookup(name, type)).filter(counts);
-        if (answered2.length === 0) continue;
+        const answered3 = (await ctx.lookup(name, type)).filter(counts);
+        if (answered3.length === 0) continue;
         const wildcard2 = new Set((await ctx.lookup(`${NO_SUCH_HOST}.${domain}`, type)).map(valueOf2));
-        const records = answered2.filter((record2) => !wildcard2.has(valueOf2(record2)));
+        const records = answered3.filter((record2) => !wildcard2.has(valueOf2(record2)));
         if (records.length > 0) return { name, type, records };
       }
     }
@@ -62853,7 +63232,7 @@ async function working(ctx, links3) {
   const best = [...new Set([...links3].sort((a2, b) => rank2(b) - rank2(a2)).map(({ url }) => url.href))];
   for (const url of best.slice(0, ASKED)) {
     try {
-      const { status } = await ctx.fetcher.get(url, { body: false });
+      const { status } = await readAddress(ctx, url, { page: true });
       if (!GONE.has(status)) return `${cut(url)}, which answered ${status}`;
     } catch {
       return `${cut(url)}, which could not be asked`;
@@ -62891,7 +63270,7 @@ async function throughPages(ctx, links3, base, home) {
   for (const url of /* @__PURE__ */ new Set([...likely, ...own3.filter((link3) => pages2.has(link3))])) {
     let response = null;
     try {
-      response = await ctx.fetcher.get(url);
+      response = pages2.has(url) ? await ctx.fetcher.get(url) : await readAddress(ctx, url, { page: true });
     } catch {
     }
     if (response === null || response.truncated || response.status !== 200 && !GONE.has(response.status)) {
@@ -63343,13 +63722,13 @@ var formLabels = {
     if (fields.length === 0) return { status: "skip", message: "the page has no form field" };
     const unlabelled = fields.filter(({ label }) => label === "");
     if (unlabelled.length === 0) return { status: "pass", message: "every form field has a label" };
-    const bare4 = unlabelled.filter(({ placeholder, unsure }) => placeholder === "" && !unsure);
+    const bare4 = unlabelled.filter(({ placeholder, unsure, scripted }) => placeholder === "" && !unsure && !scripted);
     if (bare4.length > 0) {
       return { status: "fail", message: `${count3(bare4.length)} without a label, the first ${described(bare4[0])}` };
     }
     return {
       status: "warn",
-      message: `${count3(unlabelled.length)} without a label that has a placeholder or may be hidden by a style sheet, the first ${described(unlabelled[0])}`
+      message: `${count3(unlabelled.length)} without a label that has a placeholder, may be hidden by a style sheet or is named by a script, the first ${described(unlabelled[0])}`
     };
   }
 };
@@ -63411,7 +63790,7 @@ var headingOrder = {
 };
 
 // src/rules/hsts.ts
-var NAME5 = "Strict-Transport-Security";
+var NAME8 = "Strict-Transport-Security";
 var YEAR = 31536e3;
 var hsts = {
   rule: "hsts",
@@ -63424,9 +63803,9 @@ var hsts = {
     if (new URL(url).protocol !== "https:") {
       return { status: "skip", message: `the home page is ${url}, and browsers heed this header only over https:` };
     }
-    const value = headers.get(NAME5);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME5} header` };
-    const found2 = `${url} sends ${headerAsFound(NAME5, value)}`;
+    const value = headers.get(NAME8);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME8} header` };
+    const found2 = `${url} sends ${headerAsFound(NAME8, value)}`;
     const age = /(?:^|;)\s*max-age\s*=\s*"?(\d+)"?\s*(?:;|$)/i.exec(value.split(",")[0])?.[1];
     if (age === void 0) return { status: "fail", message: `${found2}, with no max-age` };
     return Number(age) >= YEAR ? { status: "pass", message: found2 } : { status: "warn", message: `${found2}, a max-age under ${YEAR}` };
@@ -63481,6 +63860,7 @@ function certificateCode(error) {
   if (!(cause instanceof Error) || !("code" in cause)) return null;
   return typeof cause.code === "string" && CERTIFICATE.has(cause.code) ? cause.code : null;
 }
+var endOf = ({ finalUrl, unfollowed }) => unfollowed?.to ?? finalUrl;
 var https = {
   rule: "https",
   judges: "site",
@@ -63491,7 +63871,7 @@ var https = {
     }
     let finalUrl;
     try {
-      ({ finalUrl } = await fetcher.get(site));
+      finalUrl = endOf(await fetcher.get(site));
     } catch (error) {
       const code = certificateCode(error);
       if (code === null) throw error;
@@ -63508,13 +63888,13 @@ var https = {
     } catch (error) {
       return { status: "warn", message: `${plain4.href} did not answer: ${reasonOf(error)}` };
     }
-    const end = new URL(answer2.finalUrl);
+    const end = new URL(endOf(answer2));
     if (end.protocol === "https:") {
       return { status: "pass", message: `${plain4.href} redirected to ${end.href}` };
     }
     return {
       status: "warn",
-      message: answer2.finalUrl === plain4.href ? `${plain4.href} answered ${answer2.status} without redirecting to https:` : `${plain4.href} redirected to ${end.href}, not to https:`
+      message: end.href === plain4.href ? `${plain4.href} answered ${answer2.status} without redirecting to https:` : `${plain4.href} redirected to ${end.href}, not to https:`
     };
   }
 };
@@ -63783,6 +64163,7 @@ var FILES = 20;
 var COMPARED = 5e4;
 var SECTION_DEPTH = 10;
 var ENOUGH_DOCS = 10;
+var LLMS_NAME = /^llms(-[^/]*)?\.txt$/i;
 var LLMS_FILE = /\/llms(-[^/]*)?\.txt$/i;
 var EXTENSION = /(\.html\.md|\.mdx?|\.html?|\.txt)$/;
 var VERSION = /^(v?\d+(\.(\d+|x))*|latest|stable|next|current)$/;
@@ -63855,11 +64236,11 @@ async function sitePages(ctx) {
   const sitemaps = [];
   for (const url of named4.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named4) {
     if (/\.gz$/i.test(new URL(url).pathname)) throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
-    const response = await readFile(ctx, url);
+    const response = await (named4.length === 0 ? readFile : readSitemap)(ctx, url);
     if (response.status === 200 && listsUrls(response.body)) sitemaps.push(url);
   }
   if (sitemaps.length === 0) return null;
-  const listed2 = await sitemapPages(sitemaps, ctx.fetcher);
+  const listed2 = await sitemapPages(sitemaps, { get: (url) => readSitemap(ctx, url) });
   const pages2 = /* @__PURE__ */ new Map();
   const docs = /* @__PURE__ */ new Set();
   const sure = /* @__PURE__ */ new Set();
@@ -63878,7 +64259,7 @@ async function sitePages(ctx) {
 }
 async function readLinked(ctx, url) {
   try {
-    const response = await ctx.fetcher.get(url);
+    const response = await readAddress(ctx, url, { known: LLMS_NAME });
     requireAnswer(response);
     return response.truncated || notTextFile(response) !== null ? null : response;
   } catch {
@@ -63973,12 +64354,12 @@ var FILE3 = /\.(md|mdx|txt)$/i;
 async function givenBy(ctx, link3) {
   const plain4 = FILE3.test(new URL(link3).pathname);
   if (plain4) {
-    const head = await ctx.fetcher.get(link3, { body: false });
+    const head = await readAddress(ctx, link3, { page: true, body: false });
     requireAnswer(head);
     if (head.status !== 200) return null;
     if (/^text\/(x-)?markdown$/.test(typeOf(head))) return { kind: "markdown" };
   }
-  const response = plain4 ? (await markdownFrom(ctx, link3)).response : (await negotiated(ctx, link3)).response;
+  const { response } = await markdownFrom(ctx, link3, plain4 ? void 0 : "text/markdown");
   if (markdownKind(response) !== null) return { kind: "markdown" };
   return response.status === 200 && isHtml(response) ? { kind: "html", response } : null;
 }
@@ -64017,19 +64398,19 @@ var llmsTxtLinksMarkdown = {
     if (links3.length === 0) return { status: "skip", message: `${url} has no link on the site` };
     const tested = evenly(links3, TESTED2);
     const answers = await Promise.allSettled(tested.map((link3) => givenBy(ctx, link3)));
-    const given2 = answers.flatMap((answer2) => answer2.status === "fulfilled" && answer2.value !== null ? [answer2.value] : []);
-    const unread = answers.flatMap((answer2) => answer2.status === "rejected" ? [reasonOf(answer2.reason)] : []);
-    if (given2.length === 0) {
-      if (unread.length > 0) throw new Error(unread[0]);
+    const given3 = answers.flatMap((answer2) => answer2.status === "fulfilled" && answer2.value !== null ? [answer2.value] : []);
+    const unread = answers.flatMap((answer2) => answer2.status === "rejected" ? [answer2.reason] : []);
+    if (given3.length === 0) {
+      if (unread.length > 0) throw unread[0];
       return { status: "skip", message: `${url} has no link on the site that leads to markdown or HTML` };
     }
-    const markdown = given2.filter((each) => each.kind === "markdown").length;
-    let message = `${url}: ${markdown} of ${given2.length} links on the site give markdown`;
+    const markdown = given3.filter((each) => each.kind === "markdown").length;
+    let message = `${url}: ${markdown} of ${given3.length} links on the site give markdown`;
     if (tested.length < links3.length) message += `; tested ${tested.length} of ${links3.length}`;
-    if (unread.length > 0) message += `; ${unread.length} could not be read`;
-    if (markdown * 10 >= given2.length * 9) return { status: "pass", message };
-    if (markdown * 2 >= given2.length) return { status: "warn", message };
-    const pages2 = given2.flatMap((each) => each.kind === "html" ? [each.response] : []);
+    message += unreadWords(unread);
+    if (markdown * 10 >= given3.length * 9) return { status: "pass", message };
+    if (markdown * 2 >= given3.length) return { status: "warn", message };
+    const pages2 = given3.flatMap((each) => each.kind === "html" ? [each.response] : []);
     const version2 = await versionOf(ctx, evenly(pages2, PAGES_TRIED));
     if (version2 !== null) {
       return { status: "warn", message: `${message}, but ${cut(version2.url)} is the markdown version of ${cut(version2.page)}` };
@@ -64043,7 +64424,7 @@ var ON_SITE = 50;
 var ELSEWHERE = 20;
 async function test(ctx, links3) {
   const answers = await Promise.allSettled(links3.map(async (link3) => {
-    const response = await ctx.fetcher.get(link3, { body: false });
+    const response = await readAddress(ctx, link3, { page: true, body: false });
     requireAnswer(response);
     return { link: link3, broken: response.status === 404 || response.status === 410 };
   }));
@@ -64051,7 +64432,7 @@ async function test(ctx, links3) {
   return {
     judged: read.length,
     broken: read.filter((answer2) => answer2.broken).map((answer2) => answer2.link),
-    unread: answers.flatMap((answer2) => answer2.status === "rejected" ? [reasonOf(answer2.reason)] : [])
+    unread: answers.flatMap((answer2) => answer2.status === "rejected" ? [answer2.reason] : [])
   };
 }
 var llmsTxtLinksResolve = {
@@ -64069,14 +64450,14 @@ var llmsTxtLinksResolve = {
     const otherTested = evenly(other, ELSEWHERE);
     const [site, elsewhere3] = await Promise.all([test(ctx, ownTested), test(ctx, otherTested)]);
     const unread = [...site.unread, ...elsewhere3.unread];
-    if (site.judged + elsewhere3.judged === 0) throw new Error(unread[0]);
+    if (site.judged + elsewhere3.judged === 0) throw unread[0];
     const broken = [...site.broken, ...elsewhere3.broken];
     let message = `${url}: ${site.broken.length} of ${site.judged} links on the site are broken (404 or 410), and ${elsewhere3.broken.length} of ${elsewhere3.judged} to other sites`;
     if (broken.length > 0) message += `: ${broken.slice(0, 5).map(cut).join(", ")}`;
     if (ownTested.length < own3.length || otherTested.length < other.length) {
       message += `; tested ${ownTested.length} of ${own3.length} on the site and ${otherTested.length} of ${other.length} elsewhere`;
     }
-    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    message += unreadWords(unread);
     if (site.broken.length > 0 && site.broken.length * 10 >= site.judged) return { status: "fail", message };
     return { status: broken.length > 0 ? "warn" : "pass", message };
   }
@@ -64098,7 +64479,7 @@ function saysNotFound({ text: text6, markdown }) {
 }
 async function missingBody(ctx) {
   try {
-    const { status, body } = await ctx.fetcher.get(new URL(`${MISSING_PATH}.md`, ctx.site).href, { body: "markdown" });
+    const { status, body } = await readAddress(ctx, `${MISSING_PATH}.md`, { page: true, guessed: true, body: "markdown" });
     return status === 200 ? body : null;
   } catch {
     return null;
@@ -64108,7 +64489,7 @@ async function find(page, ctx) {
   const { finalUrl } = page.response;
   const announced2 = announcedMarkdown(page);
   const places2 = [
-    ...markdownUrls(finalUrl).map((url) => () => markdownFrom(ctx, url)),
+    ...markdownUrls(finalUrl).map((url) => () => derived(ctx, url)),
     () => negotiated(ctx, finalUrl)
   ];
   if (announced2?.origin === new URL(ctx.site).origin) places2.push(() => markdownFrom(ctx, announced2.href));
@@ -64132,25 +64513,25 @@ function markdownCopy(page, ctx) {
   copies.set(page, known);
   return known;
 }
-function copyCheck(rule, judge4) {
+function copyCheck(rule, judge5) {
   return {
     rule,
     judges: "page",
     async run(page, ctx) {
       const url = page.response.finalUrl;
       const copy = await markdownCopy(page, ctx);
-      return copy === null ? { status: "skip", message: `${url} has no markdown version` } : judge4(copy, ctx, url);
+      return copy === null ? { status: "skip", message: `${url} has no markdown version` } : judge5(copy, ctx, url);
     },
     async judgeUnread(response, ctx) {
       const own3 = new URL(response.finalUrl).origin === new URL(ctx.site).origin;
-      return own3 && !response.truncated && markdownKind(response) !== null ? judge4(copyOf(response), ctx, response.finalUrl) : null;
+      return own3 && !response.truncated && markdownKind(response) !== null ? judge5(copyOf(response), ctx, response.finalUrl) : null;
     }
   };
 }
 
 // src/rules/llms-txt-pointer-markdown.ts
 var PATH = /\/llms\.txt(?![\p{L}\p{N}_-])/iu;
-var NAME6 = /(?<![\p{L}\p{N}_/-])llms\.txt(?![\p{L}\p{N}_-])/iu;
+var NAME9 = /(?<![\p{L}\p{N}_/-])llms\.txt(?![\p{L}\p{N}_-])/iu;
 var pointsToIndex = (address) => /(?:^|\/)llms\.txt$/i.test(address.split(/[?#]/, 1)[0]);
 async function nothingToPointTo(ctx) {
   const { url, why } = await readLlmsTxt(ctx);
@@ -64176,7 +64557,7 @@ var copies2 = copyCheck("llms-txt-pointer-markdown", async ({ url, text: text6, 
     return isEarly(at, text6.length) ? { status: "pass", message: `${url} points to llms.txt near its start` } : { status: "warn", message: `${url} points to llms.txt only after ${at} characters` };
   }
   if (inCode) return { status: "warn", message: `${url} has /llms.txt only in code` };
-  return NAME6.test(text6) ? { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` } : { status: "fail", message: `${url} does not mention llms.txt` };
+  return NAME9.test(text6) ? { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` } : { status: "fail", message: `${url} does not mention llms.txt` };
 });
 var llmsTxtPointerMarkdown = {
   ...copies2,
@@ -64207,7 +64588,7 @@ var llmsTxtPointerHtml = {
     if (before !== null) {
       return isEarly(before, lengthOf(shown)) ? { status: "pass", message: `${url} points to llms.txt near the start of its text` } : { status: "warn", message: `${url} points to llms.txt only after ${before} characters of text` };
     }
-    if (NAME6.test(shown)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
+    if (NAME9.test(shown)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
     return inSource(page) ? { status: "warn", message: `${url} has llms.txt only where a reader of the page does not see it` } : { status: "fail", message: `${url} does not mention llms.txt` };
   }
 };
@@ -64232,7 +64613,7 @@ function holdsLink(line) {
   const open = line.indexOf("[");
   return open !== -1 && /\]\([^\s)]/.test(line.slice(open));
 }
-function judge(url, body) {
+function judge2(url, body) {
   const lines = proseLines(body);
   const titles = lines.filter((line) => line.startsWith("# ")).length;
   if (titles !== 1) {
@@ -64259,7 +64640,7 @@ var llmsTxtStructure = {
   judges: "site",
   async run(ctx) {
     const { url, body, why } = await readLlmsTxt(ctx);
-    return why === null ? judge(url, body) : { status: "skip", message: `no llms.txt to read: ${url} ${why}` };
+    return why === null ? judge2(url, body) : { status: "skip", message: `no llms.txt to read: ${url} ${why}` };
   }
 };
 
@@ -64273,7 +64654,8 @@ async function gatedPages(ctx) {
       const response = await ctx.fetcher.get(url);
       requireAnswer(response);
       const root = response.redirects.length > 0 && /password/i.test(response.body) ? parseHtml(response.body) : null;
-      if (gateOf(url, response, root)?.kind === "gated") gated.push(url);
+      const gate = gateOf(url, response, root);
+      if (gate?.kind === "gated" || gate?.sent) gated.push({ url, sure: gate.kind === "gated" });
     } catch (error) {
       unread.push(error);
     }
@@ -64291,7 +64673,7 @@ var loginWallAlternative = {
     const tested = gated.slice(0, TESTED3);
     let found2 = 0;
     const unread = [];
-    for (const url of tested) {
+    for (const { url } of tested) {
       try {
         if (await hasMarkdown(ctx, url)) found2 += 1;
       } catch (error) {
@@ -64299,13 +64681,13 @@ var loginWallAlternative = {
       }
     }
     if (unread.length === tested.length) throw unread[0];
-    const message = `${found2} of ${tested.length} pages behind a login have a markdown version, such as of ${tested[0]}`;
+    const message = `${found2} of ${tested.length} pages behind a login have a markdown version, such as of ${tested[0].url}`;
     if (found2 === tested.length) return { status: "pass", message };
     if (found2 > 0) return { status: "warn", message };
     const llms = await readLlmsTxt(ctx);
     if (llms.why === null) return { status: "warn", message: `${message}; ${llms.url} is served` };
     if (unread.length > 0) throw unread[0];
-    return { status: "fail", message: `${message}; ${llms.url} ${llms.why}` };
+    return { status: tested.some(({ sure }) => sure) ? "fail" : "warn", message: `${message}; ${llms.url} ${llms.why}` };
   }
 };
 
@@ -64423,7 +64805,7 @@ function formOf(address) {
 }
 async function test2(ctx, link3) {
   const file = MARKDOWN_PATH.test(new URL(link3).pathname);
-  const response = await ctx.fetcher.get(link3, { body: file ? "markdown" : false });
+  const response = await readAddress(ctx, link3, { page: true, body: file ? "markdown" : false });
   requireAnswer(response);
   let state = response.status === 404 || response.status === 410 ? "broken" : "fine";
   if (file && response.status === 200 && isHtml(response)) {
@@ -64456,7 +64838,7 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
   if (pages2.length > 0) {
     message += `; ${pages2.length} markdown addresses lead to a web page, such as ${cut(pages2[0].link)}`;
   }
-  if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
+  message += unreadWords(answers.flatMap((answer2) => answer2.status === "rejected" ? [answer2.reason] : []));
   if (path.length >= 2 && path.length * 10 >= judged10.length || broken.length >= 2 && broken.length * 2 >= read.length) {
     return { status: "fail", message };
   }
@@ -64667,7 +65049,7 @@ var mcpServerCard = {
   judges: "site",
   async run(ctx) {
     const survey = await mcpServers(ctx);
-    const { servers, failed } = survey;
+    const { servers, failed, unasked } = survey;
     const cards = servers.flatMap(({ card }) => card === null ? [] : [card]);
     const without2 = servers.flatMap(({ endpoint, from, noCard }) => noCard === null ? [] : [{ sure: noCard.sure, text: `${endpoint === null ? `A server in ${from}` : cut(endpoint)}: ${noCard.why}` }]);
     const lacking = without2.find(({ sure }) => sure);
@@ -64684,7 +65066,7 @@ var mcpServerCard = {
     if (cards.length > 0) {
       return { status: "warn", message: `${cards.length} of ${servers.length} MCP servers ${cards.length === 1 ? "has" : "have"} a card. ${lacking.text}` };
     }
-    return { status: without2.every(({ sure }) => sure) ? "fail" : "warn", message: `no MCP server has a card. ${lacking.text}` };
+    return { status: !unasked && without2.every(({ sure }) => sure) ? "fail" : "warn", message: `no MCP server has a card. ${lacking.text}` };
   }
 };
 
@@ -64783,13 +65165,13 @@ var mcpServerResponds = {
 var missingPagesReturn404 = {
   rule: "missing-pages-return-404",
   judges: "site",
-  async run({ site, fetcher }) {
-    const url = new URL(MISSING_PATH, site).href;
-    const response = await fetcher.get(url);
+  async run(ctx) {
+    const url = new URL(MISSING_PATH, ctx.site).href;
+    const response = await readAddress(ctx, url, { page: true, guessed: true });
     requireAnswer(response);
     const { status, finalUrl } = response;
-    const answered2 = finalUrl === url ? `${url} answered` : `${url} redirected to ${finalUrl}, which answered`;
-    return status === 404 || status === 410 ? { status: "pass", message: `${answered2} ${status}` } : { status: "fail", message: `${answered2} ${status}, not 404 or 410` };
+    const answered3 = finalUrl === url ? `${url} answered` : `${url} redirected to ${finalUrl}, which answered`;
+    return status === 404 || status === 410 ? { status: "pass", message: `${answered3} ${status}` } : { status: "fail", message: `${answered3} ${status}, not 404 or 410` };
   }
 };
 
@@ -64842,7 +65224,7 @@ var nlwebAsk = {
   rule: "nlweb-ask",
   judges: "site",
   async run(ctx) {
-    const response = await ctx.fetcher.get(new URL(PATH2, ctx.site).href, { accept: "application/json" });
+    const response = await readAddress(ctx, PATH2, { guessed: true, accept: "application/json" });
     requireAnswer(response);
     const { url, status, body, truncated } = response;
     if (status === 200 && truncated) throw new Error(`${url} is larger than 5 MB`);
@@ -64948,21 +65330,21 @@ var noLoginWall = {
   },
   async judgeUnread(response, ctx) {
     const elsewhere3 = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
-    if (!elsewhere3 && response.status !== 401 && response.status !== 403) return null;
+    if (response.unfollowed === void 0 && !elsewhere3 && response.status !== 401 && response.status !== 403) return null;
     return judged6(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
   }
 };
 
 // src/rules/nosniff.ts
-var NAME7 = "X-Content-Type-Options";
+var NAME10 = "X-Content-Type-Options";
 var nosniff = {
   rule: "nosniff",
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME7);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME7} header` };
-    const found2 = `${url} sends ${headerAsFound(NAME7, value)}`;
+    const value = headers.get(NAME10);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME10} header` };
+    const found2 = `${url} sends ${headerAsFound(NAME10, value)}`;
     return value.split(",")[0].trim().toLowerCase() === "nosniff" ? { status: "pass", message: found2 } : { status: "fail", message: `${found2}, not nosniff` };
   }
 };
@@ -65134,7 +65516,7 @@ var openapiDetail = {
   async run(ctx) {
     const { document: document3, other, failed } = await apiSite(ctx);
     if (document3 === null) {
-      if (failed !== null) throw failed.error;
+      if (failed !== null) throw notRead(failed);
       const why = other === null ? "no OpenAPI document" : `no OpenAPI document was read: ${cut(other)}`;
       return { status: "skip", message: why };
     }
@@ -65177,7 +65559,7 @@ var openapiPublished = {
 };
 
 // src/rules/openapi-works.ts
-var HTML = /^(text\/html|application\/xhtml\+xml)$/;
+var HTML2 = /^(text\/html|application\/xhtml\+xml)$/;
 var GONE2 = /* @__PURE__ */ new Set([404, 405, 410]);
 var familyOf = (type) => /[/+](json|xml)$/.exec(type)?.[1] ?? type;
 var covers = (documented, type) => documented === "*/*" || documented === "*" || (documented.endsWith("/*") ? type.startsWith(documented.slice(0, -1)) : familyOf(documented) === familyOf(type));
@@ -65199,12 +65581,12 @@ function faultOf3(document3, { operation, response }) {
   const type = typeOf(response);
   const types = typesOf(document3, operation, documented.value);
   if (types.length === 0) {
-    return HTML.test(type) && status < 400 ? { broken: false, why: "answered HTML, which is not documented" } : null;
+    return HTML2.test(type) && status < 400 ? { broken: false, why: "answered HTML, which is not documented" } : null;
   }
   if (types.some((each) => covers(each, type))) return null;
   const instead = `not ${cut(types[0])}`;
   if (status >= 400) return { broken: false, why: `answered ${status} with ${cut(type || "no media type")}, ${instead}` };
-  return HTML.test(type) ? { broken: true, why: `answered a web page, ${instead}` } : { broken: false, why: `answered ${cut(type || "no media type")}, ${instead}` };
+  return HTML2.test(type) ? { broken: true, why: `answered a web page, ${instead}` } : { broken: false, why: `answered ${cut(type || "no media type")}, ${instead}` };
 }
 var openapiWorks = {
   rule: "openapi-works",
@@ -65230,12 +65612,13 @@ var openapiWorks = {
     const broken = faults.filter((fault) => fault.broken);
     if (broken.length === called.length) {
       if (failed !== null) throw failed.error;
-      if (redirected2.length === 0) {
+      if (redirected2.length === 0 && called.some(({ stated }) => stated)) {
         return { status: "fail", message: `none of the ${asked2} works ${says3}: ${broken[0].text}` };
       }
     }
     const { text: text6 } = broken[0] ?? faults[0];
-    return { status: "warn", message: `${faults.length} of the ${asked2} did not answer ${says3}: ${text6}` };
+    const guess = broken.length > 0 && !called.some(({ stated }) => stated) ? "; it names no server, so the API may be elsewhere" : "";
+    return { status: "warn", message: `${faults.length} of the ${asked2} did not answer ${says3}: ${text6}${guess}` };
   }
 };
 
@@ -65400,7 +65783,7 @@ async function ask(ctx, home, links3) {
   for (const url of [...named4.keys(), ...usual]) {
     const linked = named4.has(url);
     try {
-      const page = await pageBeside(ctx, url, home);
+      const page = await pageBeside(ctx, url, home, linked ? void 0 : true);
       if ("missing" in page) {
         if (!linked) continue;
         if (named4.get(url) === true && (page.status === 404 || page.status === 410)) seen.gone ??= page.missing;
@@ -65420,10 +65803,9 @@ var pricingPage = {
   rule: "pricing-page",
   judges: "site",
   async run(ctx) {
-    const first = await ctx.fetcher.get(ctx.site);
-    requireAnswer(first);
-    if (first.status < 400 && !isHtml(first)) return { status: "skip", message: `${ctx.site} is not a web page` };
-    const { url, response, root } = await homePage(ctx);
+    const page = await homeIfPage(ctx);
+    if (page === null) return { status: "skip", message: await noHome(ctx) };
+    const { url, response, root } = page;
     const base = new URL(url);
     const { pages: pages2, sections } = pageLinks(root, base);
     const home = { url: base, body: response.body, text: textOfPage(root) };
@@ -65511,6 +65893,11 @@ var redirectsAreSimple = {
     return { status: "pass", message: `${page.url} is reached without a detour through another hostname or a script` };
   },
   async judgeUnread(response, ctx) {
+    const { unfollowed, finalUrl: from, status } = response;
+    if (unfollowed !== void 0) {
+      const next = offHost({ ...response, redirects: [...response.redirects, { from, to: unfollowed.to, status }] });
+      return next === void 0 ? null : hopFound(next);
+    }
     if (response.redirects.length === 0 || new URL(response.finalUrl).origin === new URL(ctx.site).origin) return null;
     const hop = offHost(response);
     return hop === void 0 ? { status: "pass", message: `${response.url} redirects to ${cut(response.finalUrl)} under the same hostname` } : hopFound(hop);
@@ -65518,7 +65905,7 @@ var redirectsAreSimple = {
 };
 
 // src/rules/referrer-policy.ts
-var NAME8 = "Referrer-Policy";
+var NAME11 = "Referrer-Policy";
 var POLICIES = /* @__PURE__ */ new Set([
   "no-referrer",
   "no-referrer-when-downgrade",
@@ -65534,9 +65921,9 @@ var referrerPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME8);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME8} header` };
-    const found2 = `${url} sends ${headerAsFound(NAME8, value)}`;
+    const value = headers.get(NAME11);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME11} header` };
+    const found2 = `${url} sends ${headerAsFound(NAME11, value)}`;
     const policy = value.split(",").map((token) => token.trim().toLowerCase()).findLast((token) => POLICIES.has(token));
     if (policy === void 0) return { status: "fail", message: `${found2}, which names no known policy` };
     return policy === "unsafe-url" ? { status: "fail", message: `${found2}, which passes on the whole address as unsafe-url` } : { status: "pass", message: found2 };
@@ -65680,7 +66067,7 @@ var sitemap = {
         if (/\.gz$/i.test(new URL(url).pathname)) {
           throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
         }
-        const response = await readFile(ctx, url);
+        const response = await (named4.length === 0 ? readFile : readSitemap)(ctx, url);
         if (response.status === 200 && listsUrls(response.body)) {
           return { status: "pass", message: `${url} is a sitemap that lists URLs` };
         }
@@ -65774,12 +66161,12 @@ var NEEDS = new Map([
   ["AggregateOffer", [["price", "priceSpecification", "lowPrice"]]],
   ["Event", [["name"], ["startDate"]]]
 ]);
-var given = (value) => value !== void 0 && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+var given2 = (value) => value !== void 0 && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
 function asked({ id, top, properties }) {
   const described3 = Object.keys(properties).length > 0;
   return id === null ? top : described3;
 }
-var missing = (entity) => entity.types.flatMap((type) => (NEEDS.get(type) ?? []).filter((names2) => !names2.some((name) => given(entity.properties[name]))).map((names2) => `the ${type} entity has no ${names2.join(" or ")}`));
+var missing = (entity) => entity.types.flatMap((type) => (NEEDS.get(type) ?? []).filter((names2) => !names2.some((name) => given2(entity.properties[name]))).map((names2) => `the ${type} entity has no ${names2.join(" or ")}`));
 var structuredDataValid = {
   rule: "structured-data-valid",
   judges: "page",
@@ -65936,11 +66323,11 @@ var headingText3 = (heading) => textOf2(heading, { ends: isHeading });
 var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(headingText3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
 var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]";
 var STARTS2 = new RegExp(`^${LETTER}`, "u");
-var ENDS = new RegExp(`${LETTER}$`, "u");
+var ENDS2 = new RegExp(`${LETTER}$`, "u");
 function names(text6, label) {
   const escaped3 = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const before = STARTS2.test(label) ? `(?<!${LETTER})` : "";
-  const after = ENDS.test(label) ? `(?!${LETTER})` : "";
+  const after = ENDS2.test(label) ? `(?!${LETTER})` : "";
   return new RegExp(before + escaped3 + after, "u").test(text6);
 }
 var tabbedContentHeadings = {
@@ -65997,13 +66384,13 @@ var tabbedContentSize = {
 };
 
 // src/rules/tdmrep.ts
-var NAME9 = "tdm-reservation";
+var NAME12 = "tdm-reservation";
 function entryFault(entry) {
   if (!isObject(entry)) return "is not an object";
   if (typeof entry.location !== "string") return "has no string location";
-  const reservation = entry[NAME9];
+  const reservation = entry[NAME12];
   if (reservation === 0 || reservation === 1) return null;
-  return reservation === "0" || reservation === "1" ? `writes ${NAME9} as a string, not a number` : `has no ${NAME9} of 0 or 1`;
+  return reservation === "0" || reservation === "1" ? `writes ${NAME12} as a string, not a number` : `has no ${NAME12} of 0 or 1`;
 }
 function readDeclaration(file) {
   const why = notTextFile(file);
@@ -66031,12 +66418,12 @@ var tdmrep = {
       return { status: "pass", message: `${file.url} declares ${found2.locations} ${plural}` };
     }
     const { response, root } = await homePage(ctx);
-    const header = declared(response.headers.get(NAME9));
-    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME9).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
+    const header = declared(response.headers.get(NAME12));
+    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME12).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
     const value = header ?? meta;
     if (value !== void 0) {
       const where = header === void 0 ? "a <meta> element" : "a response header";
-      return { status: "pass", message: `the home page declares ${NAME9} ${value} in ${where}` };
+      return { status: "pass", message: `the home page declares ${NAME12} ${value} in ${where}` };
     }
     return "fault" in found2 ? { status: "warn", message: `${file.url} ${found2.fault}` } : { status: "fail", message: `no reservation: ${file.url} ${found2.none}, and the home page declares none` };
   }
@@ -66164,20 +66551,19 @@ function linksFor(kind, pages2) {
   });
   return [...new Map(ranked.sort((a2, b) => a2.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED3);
 }
-async function ask2(ctx, kind, url, home) {
+async function ask2(ctx, kind, url, home, guessed) {
   try {
-    const page = await pageBeside(ctx, url, home);
+    const page = await pageBeside(ctx, url, home, guessed);
     if ("missing" in page) return page;
-    return lengthOf(page.text) >= kind.enough ? { found: url } : { missing: `${url} has too little text` };
+    return lengthOf(page.text) >= kind.enough ? { found: url, text: page.text } : { missing: `${url} has too little text` };
   } catch (error) {
     return { unknown: error };
   }
 }
 async function askByAddress(ctx, kind, url, home) {
-  const result2 = await ask2(ctx, kind, url, home);
+  const result2 = await ask2(ctx, kind, url, home, true);
   if (!("found" in result2)) return result2;
-  const missing2 = await softMissing(ctx);
-  return missing2 !== null && textOfPage(parseHtml((await ctx.fetcher.get(url)).body)) === missing2 ? { missing: `${url} shows the same as an address that does not exist` } : result2;
+  return result2.text === await softMissing(ctx) ? { missing: `${url} shows the same as an address that does not exist` } : result2;
 }
 async function askLinks(ctx, kind, links3, base, home) {
   const results = [];
@@ -66320,7 +66706,7 @@ function parametersOf2({ fields }) {
   }
   return parameters;
 }
-function judge2(form) {
+function judge3(form) {
   const { tool, description } = form;
   const named4 = tool === "" ? "a form" : `the form "${cut(tool)}"`;
   if (tool === "" || description === "") {
@@ -66348,7 +66734,7 @@ var webmcpFormDescriptions = {
   async run(page) {
     const forms = toolForms(pageHtml(page));
     if (forms.length === 0) return { status: "skip", message: "the page as served has no form with WebMCP attributes" };
-    const found2 = forms.map(judge2).filter((finding) => finding !== null);
+    const found2 = forms.map(judge3).filter((finding) => finding !== null);
     return found2.find(({ status }) => status === "fail") ?? found2[0] ?? { status: "pass", message: "every WebMCP form is named and described, with its parameters" };
   }
 };
@@ -66362,7 +66748,7 @@ function otherWords({ form, submits }) {
   const path = (form.getAttribute("action") ?? "").split(/[?#]/)[0];
   return [...submits, path.split("/").filter(Boolean).at(-1) ?? ""].flatMap(wordsIn);
 }
-function judge3(tool) {
+function judge4(tool) {
   if (!tool.form.hasAttribute("toolautosubmit")) return null;
   const named4 = `the form "${cut(tool.tool)}" submits by itself`;
   if (tool.fields.some(isSecret)) {
@@ -66382,7 +66768,7 @@ var webmcpSafeSubmit = {
     if (forms.length === 0) {
       return { status: "skip", message: "the page as served has no form with WebMCP attributes and a toolname" };
     }
-    const found2 = forms.map(judge3).filter((finding) => finding !== null);
+    const found2 = forms.map(judge4).filter((finding) => finding !== null);
     return found2.find(({ status }) => status === "fail") ?? found2[0] ?? { status: "pass", message: "no sensitive WebMCP form submits by itself" };
   }
 };
@@ -66571,7 +66957,8 @@ function liveEnv(log) {
       log,
       startTimer,
       idle: () => performance.eventLoopUtilization().idle,
-      lookup: createLookup(liveTransport, startTimer)
+      lookup: createLookup(liveTransport, startTimer),
+      resolve: async (host) => (await resolveHost(host, { all: true })).map(({ address }) => address)
     },
     catalog: catalog2,
     tool: TOOL,

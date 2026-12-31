@@ -66,7 +66,7 @@ describe('agent-task-access', () => {
     // a link that calls itself the API is only a weak sign
     await expect(run({ '/': html('<a href="/developers">API</a>') })).resolves.toEqual(none);
     for (const auth of [{ body: '  ' }, html('x'), json({ ok: true })]) await expect(run({ '/auth.md': auth })).resolves.toEqual(none);
-    for (const rest of [html('Hi'), json({ ok: true }), { body: 'OK' }]) await expect(run({}, { rest })).resolves.toEqual(none);
+    for (const rest of [html('Hi'), { body: 'OK' }]) await expect(run({}, { rest })).resolves.toEqual(none);
   });
 
   it('skips a site whose one MCP server was not asked', async () => {
@@ -79,9 +79,11 @@ describe('agent-task-access', () => {
   });
 
   it('gives no verdict on absence when something could not be read', async () => {
-    for (const path of [CATALOG, '/', '/llms.txt', '/auth.md', '/.well-known/api-catalog']) {
+    for (const path of [CATALOG, '/', '/llms.txt', '/auth.md']) {
       await expect(run({ [path]: { status: 500 } }), path).rejects.toThrow('500');
     }
+    // the check of the API catalog reports this one
+    await expect(run({ '/.well-known/api-catalog': { status: 500 } })).resolves.toMatchObject({ status: 'skip', message: expect.stringContaining('500') });
     await expect(run({ '/llms.txt': { status: 500 }, '/openapi.json': API })).rejects.toThrow('500');
     await expect(run({ '/llms.txt': { status: 500 }, [POPPY]: poppyWith('/mcp') })).resolves.toHaveProperty('status', 'pass');
   });

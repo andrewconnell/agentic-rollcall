@@ -1,7 +1,7 @@
 // What an agent needs to call an operation: a name for it, what it does, and
 // the shape of what goes in and comes out.
 import { isObject } from '../adapters/shared.ts';
-import { apiSite } from '../own/api.ts';
+import { apiSite, notRead } from '../own/api.ts';
 import { cut, type Check } from '../own/check.ts';
 import type { OpenApi, Operation } from '../own/openapi.ts';
 
@@ -59,7 +59,7 @@ export const openapiDetail: Check = {
   async run(ctx) {
     const { document, other, failed } = await apiSite(ctx);
     if (document === null) {
-      if (failed !== null) throw failed.error;
+      if (failed !== null) throw notRead(failed);
       const why = other === null ? 'no OpenAPI document' : `no OpenAPI document was read: ${cut(other)}`;
       return { status: 'skip', message: why };
     }

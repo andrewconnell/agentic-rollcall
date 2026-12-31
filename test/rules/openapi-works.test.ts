@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { judge, SITE, type Answer, type Canned } from './context.ts';
+import { CHECKS } from '../../src/rules/index.ts';
+import { context, judge, SITE, type Answer, type Canned } from './context.ts';
 
 const AT = `${SITE}openapi.json`;
 const HOME = { body: '<!doctype html><title>a</title>', type: 'text/html' };
@@ -10,7 +11,7 @@ const run = (files: Record<string, Canned>) => judge('openapi-works', { '/': HOM
 // one operation for each answer, all with the responses given
 const answers = (responses: object, ...given: Canned[]) => run({
   '/openapi.json': {
-    body: JSON.stringify({ openapi: '3.1.0', paths: Object.fromEntries(given.map((_, index) => [`/p${index}`, { get: { responses } }])) }),
+    body: JSON.stringify({ openapi: '3.1.0', servers: [{ url: '/' }], paths: Object.fromEntries(given.map((_, index) => [`/p${index}`, { get: { responses } }])) }),
   },
   ...Object.fromEntries(given.map((answer, index) => [`/p${index}`, answer])),
 });
@@ -71,6 +72,27 @@ describe('openapi-works', () => {
     });
   });
 
+  it('only warns when the document names no server, which can be elsewhere', async () => {
+    const paths = { '/v1/items': { get: { responses: OK } } };
+    await expect(run({ '/openapi.json': { body: JSON.stringify({ openapi: '3.1.0', paths }) } })).resolves.toEqual({
+      status: 'warn', message: `1 of the 1 operation asked did not answer as ${AT} says: GET /v1/items answered 404, which is not documented`
+        + '; it names no server, so the API may be elsewhere',
+    });
+  });
+
+  it('asks nothing of the host that a document without servers was read from, when that is not the site', async () => {
+    const paths = { '/v1/items': { get: { responses: OK } } };
+    const { ctx, asked } = context({
+      '/': { ...HOME, headers: { link: '<https://docs.b.test/openapi.json>; rel="service-desc"' } },
+      'https://docs.b.test/openapi.json': { body: JSON.stringify({ openapi: '3.1.0', paths }) },
+    });
+    for (const rule of ['openapi-works', 'api-errors', 'api-rate-limits', 'cors-policy']) {
+      const check = CHECKS.get(rule);
+      await expect(check?.judges === 'site' && check.run(ctx), rule).resolves.toHaveProperty('status', 'skip');
+    }
+    expect(asked.filter((url) => url.includes('/v1/') || url.includes('rollcall-missing'))).toEqual([]);
+  });
+
   it.each<[string, Canned]>([
     ['a match', json()], ['a refusal', { status: 403 }], ['a redirect', { to: '/x' }],
   ])('only warns for a broken operation beside %s', async (_name, other) => {
@@ -113,6 +135,7 @@ describe('openapi-works', () => {
     const named = { ...HOME, headers: { link: '</d>; rel=service-desc' } };
     await expect(run({ '/': named, '/d': { status: 403 } })).resolves
       .toEqual({ status: 'skip', message: `no description of an API was read: ${SITE}d answered 403` });
-    await expect(run({ '/': named, '/d': { status: 500 } })).rejects.toThrow('answered 500');
+    await expect(run({ '/': named, '/d': { status: 500 } })).resolves
+      .toEqual({ status: 'skip', message: `no description of an API was read: ${SITE}d answered 500` });
   });
 });

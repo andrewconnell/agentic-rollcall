@@ -4,7 +4,7 @@
 // pricing word can fail it.
 import type { HTMLElement } from 'node-html-parser';
 import {
-  cut, homePage, isUnshown, oneLine, pageText, requireAnswer, isHtml, type Check, type SiteContext,
+  cut, homeIfPage, noHome, isUnshown, oneLine, pageText, type Check, type SiteContext,
 } from '../own/check.ts';
 import {
   pageBeside, pageLinks, softMissing, textOfPage, type Home, type PageLink, type Section,
@@ -78,7 +78,7 @@ async function ask(ctx: SiteContext, home: Home, links: PricingLink[]): Promise<
   for (const url of [...named.keys(), ...usual]) {
     const linked = named.has(url);
     try {
-      const page = await pageBeside(ctx, url, home);
+      const page = await pageBeside(ctx, url, home, linked ? undefined : true);
       if ('missing' in page) {
         if (!linked) continue;
         if (named.get(url) === true && (page.status === 404 || page.status === 410)) seen.gone ??= page.missing;
@@ -101,10 +101,9 @@ export const pricingPage: Check = {
   rule: 'pricing-page',
   judges: 'site',
   async run(ctx) {
-    const first = await ctx.fetcher.get(ctx.site);
-    requireAnswer(first);
-    if (first.status < 400 && !isHtml(first)) return { status: 'skip', message: `${ctx.site} is not a web page` };
-    const { url, response, root } = await homePage(ctx);
+    const page = await homeIfPage(ctx);
+    if (page === null) return { status: 'skip', message: await noHome(ctx) };
+    const { url, response, root } = page;
     const base = new URL(url);
     const { pages, sections } = pageLinks(root, base);
     const home: Home = { url: base, body: response.body, text: textOfPage(root) };

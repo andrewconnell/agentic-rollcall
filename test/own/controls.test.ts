@@ -25,12 +25,50 @@ describe('fieldsOf', () => {
     expect(fields('<dialog open><fieldset><input></fieldset></dialog>')).toHaveLength(1);
   });
 
-  it.each(['form-hidden', 'd-none', 'invisible', 'sr-only', 'visually', 'honeypot', 'hp-1', 'Captcha'])(
+  it.each(['form-hidden', 'overflow-hidden', 'visually', 'ahp-b', 'Captcha', 'hidden md:block', 'd-none d-md-flex'])(
     'is unsure of a field with the class %s', (name) => {
       expect(fields(`<input class="a ${name}">`)[0]!.unsure).toBe(true);
     });
 
+  it.each(['hidden', 'is-hidden', 'hide', 'sr-only', 'visually-hidden', 'visuallyhidden', 'd-none', 'invisible', 'honeypot', 'my-honeypot',
+    'honeypot_field', 'hp', 'hp-field', 'screen-reader-text'])('leaves out a field that the class %s hides, on it or around it', (name) => {
+    expect(fields(`<input class="a ${name}">`)).toEqual([]);
+    expect(fields(`<form><div class="${name}"><p><input></p></div></form>`)).toEqual([]);
+    expect(names(`<div class="${name}"><span><button></button></span></div>`)).toEqual([]);
+  });
+
+  it('is unsure of a field in a form that a class hides, or that is in what it hides', () => {
+    for (const html of ['<form class="hidden"><p><input></p></form>', '<div class="modal hidden"><form><p><input></p></form></div>',
+      '<div class="hidden md:block"><input></div>']) {
+      expect(fields(html), html).toMatchObject([{ unsure: true }]);
+    }
+    expect(fields('<div class="overflow-hidden hero"><input></div>')).toMatchObject([{ unsure: false }]);
+    expect(fields('<div class="hidden"></div><input>')).toMatchObject([{ unsure: false }]);
+  });
+
+  it('is quick about a deep page of hidden elements', () => {
+    expect(fields(`<form>${'<div class="hidden">'.repeat(50_000)}${'<input>'.repeat(50_000)}`)).toEqual([]);
+  });
+
+  it('is unsure of a checkbox or a radio button whose label has only an icon', () => {
+    for (const type of ['checkbox', 'radio']) {
+      expect(fields(`<input type="${type}" id="t"><label for="t"><svg></svg></label>`)).toMatchObject([{ label: '', unsure: true }]);
+    }
+    expect(fields('<input id="t"><label for="t"><svg></svg></label><input type="checkbox">')).toMatchObject([{ unsure: false }, { unsure: false }]);
+  });
+
   it.each([
+    ['<input :aria-label="x">', true], ['<input v-bind:title="x">', true], ['<input [attr.aria-label]="x">', true],
+    ['<label for="f" x-text="x"></label><input id="f">', true], ['<label><b v-text="x"></b><input></label>', true],
+    ['<input :value="x" data-bind="value: x">', false], ['<label><input :title="x">Shown</label>', false], ['<label for="f"></label><input id="f">', false],
+  ])('knows whether a script names %s', (html, scripted) => {
+    expect(fields(html)).toMatchObject([{ scripted }]);
+  });
+
+  it.each([
+    ['<label for="f" title="Red"></label><input id="f">', 'Red'],
+    ['<label title="Size"><select></select></label>', 'Size'],
+    ['<label for="f" title="no">Text</label><input id="f">', 'Text'],
     ['<p id="a">By id</p><input aria-labelledby="a" aria-label="no">', 'By id'],
     ['<input aria-label=" Label " title="no">', 'Label'],
     ['<label for="f">For</label><input id="f" title="no">', 'For'],
@@ -59,6 +97,16 @@ describe('fieldsOf', () => {
 
   it.each(['<label>', '<label for="f">'])('stays fast on 100,000 nested %s', (label) => {
     expect(fields(`${label.repeat(100_000)}<input id="f">`)).toHaveLength(1);
+  });
+
+  it('stays fast when many fields share one large label without text', () => {
+    const start = performance.now();
+    expect(fields(`<label for="a">${'<i></i>'.repeat(20_000)}</label>${'<input id="a">'.repeat(20_000)}`)).toHaveLength(20_000);
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+
+  it('hides nothing for a class of the page, or one that only starts like that of a honeypot', () => {
+    expect(fields('<html class="hidden"><body class="hidden"><div class="hp-hero"><input></div></body></html>')).toMatchObject([{ unsure: false }]);
   });
 
   it('stays fast when many fields share one large label', () => {
@@ -114,7 +162,22 @@ describe('buttonsOf', () => {
   });
 
   it('is unsure of one that a style sheet may hide', () => {
-    expect(buttonsOf(parseHtml('<button class="sr-only"></button>'))[0]!.unsure).toBe(true);
+    expect(buttonsOf(parseHtml('<button class="menu-hidden"></button>'))[0]!.unsure).toBe(true);
+  });
+
+  it.each([
+    [':aria-label="x"', true], ['x-bind:aria-label="x"', true], ['v-bind:aria-label="x"', true], ['x-text="x"', true], ['v-text="x"', true],
+    ['[attr.aria-label]="x"', true], ['data-bind="text: x"', true], ['data-i18n="x"', true], ['[innerText]="x"', true],
+    ['@click="x" :class="y" x-show="z"', false],
+  ])('knows whether a script names one with %s', (attributes, scripted) => {
+    const one = (html: string) => buttonsOf(parseHtml(html));
+    expect(one(`<button ${attributes}><svg></svg></button>`)).toMatchObject([{ name: '', scripted }]);
+    expect(one(`<button><i></i><span ${attributes}></span></button>`)).toMatchObject([{ name: '', scripted }]);
+    expect(one(`<button ${attributes}>Go</button>`)).toMatchObject([{ name: 'Go', scripted: false }]);
+  });
+
+  it('takes no script of a button for that of the one around it', () => {
+    expect(buttonsOf(parseHtml('<button><button x-text="a"></button></button>'))).toMatchObject([{ scripted: false }, { scripted: true }]);
   });
 });
 
@@ -127,6 +190,11 @@ describe('toolForms', () => {
     expect(rest).toEqual([]);
     expect(form).toMatchObject({ tool: 'find', description: 'Finds', submits: ['Search', 'Send', 'Img', 'Outside'] });
     expect(form!.fields.map((field) => field.name)).toEqual(['q', 'out']);
+  });
+
+  it('leaves out a control that a class hides', () => {
+    expect(toolForms(parseHtml('<form toolname="a"><div class="honeypot"><input name="website"><button>x</button></div><input name="q"></form>')))
+      .toMatchObject([{ fields: [{ name: 'q' }], submits: [] }]);
   });
 
   it.each(['toolname="a"', 'tooldescription="a"', 'toolautosubmit'])('takes a form with %s', (attribute) => {

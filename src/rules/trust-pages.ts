@@ -4,7 +4,7 @@
 import type { HTMLElement } from 'node-html-parser';
 import { sameHostname } from '../own/access.ts';
 import {
-  cut, elements, homePage, lengthOf, parseHtml, reasonOf, runs, tagOf, type Check, type SiteContext,
+  cut, elements, homePage, lengthOf, reasonOf, runs, tagOf, type Check, type SiteContext,
 } from '../own/check.ts';
 import {
   pageBeside, pageLinks, softMissing, textOfPage, type Home as Beside, type PageLink, type Section,
@@ -43,7 +43,7 @@ const KINDS: Kind[] = [
 const KNOWN = /^(en|de|fr|es|pt|it|nl)(?![a-z])/i;
 
 // what is in place of a missing page: the home page, or a section of it
-type Found = { found: string } | { missing: string; instead?: 'home' | 'section' } | { unknown: unknown };
+type Found = { found: string; text?: string } | { missing: string; instead?: 'home' | 'section' } | { unknown: unknown };
 
 const TRIED = 4;           // links of one kind, asked until one is such a page
 const LITTLE = 200;        // characters of text up to which a home page can be a shell for a script to fill
@@ -75,11 +75,11 @@ function linksFor(kind: Kind, pages: PageLink[]): URL[] {
 
 interface Home extends Beside { sections: Section[] }
 
-async function ask(ctx: SiteContext, kind: Kind, url: string, home: Home): Promise<Found> {
+async function ask(ctx: SiteContext, kind: Kind, url: string, home: Home, guessed?: true): Promise<Found> {
   try {
-    const page = await pageBeside(ctx, url, home);
+    const page = await pageBeside(ctx, url, home, guessed);
     if ('missing' in page) return page;
-    return lengthOf(page.text) >= kind.enough ? { found: url } : { missing: `${url} has too little text` };
+    return lengthOf(page.text) >= kind.enough ? { found: url, text: page.text } : { missing: `${url} has too little text` };
   } catch (error) {
     return { unknown: error };
   }
@@ -87,11 +87,9 @@ async function ask(ctx: SiteContext, kind: Kind, url: string, home: Home): Promi
 
 // a page that no link led to
 async function askByAddress(ctx: SiteContext, kind: Kind, url: string, home: Home): Promise<Found> {
-  const result = await ask(ctx, kind, url, home);
+  const result = await ask(ctx, kind, url, home, true);
   if (!('found' in result)) return result;
-  const missing = await softMissing(ctx);
-  // kept by the fetcher, so this asks nothing again
-  return missing !== null && textOfPage(parseHtml((await ctx.fetcher.get(url)).body)) === missing
+  return result.text === await softMissing(ctx)
     ? { missing: `${url} shows the same as an address that does not exist` } : result;
 }
 

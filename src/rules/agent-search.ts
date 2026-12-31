@@ -1,8 +1,7 @@
 // The search is asked for a word that the site is likely to have: one from the
 // title of its home page.
-import {
-  cut, elements, homePage, isHtml, readFile, tagOf, visibleText, type Check,
-} from '../own/check.ts';
+import { cut, elements, homePage, isHtml, tagOf, visibleText, type Check } from '../own/check.ts';
+import { readFile } from '../own/files.ts';
 
 // an http(s) URL, its slashes escaped or not as JSON may write them, or a markdown link.
 // Neither part of the link can hold a bracket that starts another try, so no body stalls it

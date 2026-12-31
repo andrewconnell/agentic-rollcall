@@ -6,9 +6,9 @@ import type { HTMLElement } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
 import { bare, sameHostname } from './access.ts';
 import {
-  cut, elements, isHidden, isHtml, MISSING_PATH, oneLine, parseHtml, readFile, readJson, reasonOf, requireAnswer, tagOf, typeOf, visibleText,
-  type Finding, type SiteContext,
+  cut, elements, isHidden, isHtml, MISSING_PATH, oneLine, parseHtml, readJson, reasonOf, requireAnswer, tagOf, typeOf, visibleText, type Finding, type SiteContext,
 } from './check.ts';
+import { readAddress, readFile } from './files.ts';
 import type { Fetched } from './fetcher.ts';
 import { microdataTypes, readJsonLd } from './json-ld.ts';
 import { textOf } from './labels.ts';
@@ -327,7 +327,7 @@ export function storeSigns(ctx: SiteContext): Promise<string | null> {
 // whether the site gives such a text where there is nothing; unknown counts as yes
 async function answersAlike(ctx: SiteContext, url: string): Promise<boolean> {
   try {
-    const [file, missing] = await Promise.all([url, new URL(MISSING_PATH, ctx.site).href].map((each) => ctx.fetcher.get(each)));
+    const [file, missing] = await Promise.all([url, MISSING_PATH].map((each) => readAddress(ctx, each, { guessed: true })));
     requireAnswer(missing!);
     return missing!.body === file!.body || (missing!.status === 200 && missing!.body.trimStart().startsWith('{'));
   } catch {

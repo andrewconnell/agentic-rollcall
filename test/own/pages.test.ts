@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnOptions, SitemapSource } from '../../src/own/config.ts';
+import type { Fetched } from '../../src/own/fetcher.ts';
 import { selectPages, sitemapPages } from '../../src/own/pages.ts';
 
 const SITE = 'https://a.test/';
@@ -11,13 +12,17 @@ const index = (...locs: string[]): string =>
   `<sitemapindex>${locs.map((loc) => `<sitemap><loc>${loc}</loc></sitemap>`).join('')}</sitemapindex>`;
 const on = (...paths: string[]): string[] => paths.map((path) => `https://a.test${path}`);
 
+const answer = ({ url = MAP, ...over }: Partial<Fetched>): Fetched => ({
+  url, finalUrl: url, status: 200, headers: new Headers(), body: '', bytes: 0, truncated: false, redirects: [], waited: 0, ...over,
+});
+
 // answers from `bodies`; a URL that is not there is a 404
 function stub(bodies: Record<string, string>) {
   const asked: string[] = [];
   const get = async (url: string) => {
     asked.push(url);
     const body = bodies[url];
-    return body === undefined ? { status: 404, body: '' } : { status: 200, body };
+    return body === undefined ? answer({ url, status: 404 }) : answer({ url, body });
   };
   return { asked, get };
 }
@@ -53,8 +58,14 @@ describe('selectPages', () => {
   });
 
   it('refuses a sitemap that was cut off', async () => {
-    const get = async () => ({ status: 200, body: urlset(...on('/c')), truncated: true });
+    const get = async () => answer({ body: urlset(...on('/c')), truncated: true });
     await expect(selectPages(options([], {}), { get })).rejects.toThrow(`the sitemap ${MAP} is larger than 5 MB`);
+  });
+
+  it('keeps every page that the caller configures, whatever its address', async () => {
+    const paths = on('/delete-account', '/login', '/docs/authorization', '/x?client_id=1');
+    expect(await selectPages(options([], {}), stub({ [MAP]: urlset(...paths) }))).toEqual({ pages: paths, dropped: 0 });
+    expect(await chosen(options(paths), stub({}))).toEqual(paths);
   });
 
   it('cuts the pages to maxPages, and counts those it leaves out', async () => {

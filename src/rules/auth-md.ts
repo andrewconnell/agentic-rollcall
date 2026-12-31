@@ -1,5 +1,5 @@
 import { isObject } from '../adapters/shared.ts';
-import { cut, homePage, type Check, type Finding, type SiteContext } from '../own/check.ts';
+import { cut, homeIfPage, noHome, type homePage, type Check, type Finding, type SiteContext } from '../own/check.ts';
 import { pageLinks } from '../own/links.ts';
 import { authFile, ownHost, serverMetadata, signIn, skipOf, type ServerMetadata } from '../own/oauth.ts';
 
@@ -14,8 +14,7 @@ const agentAuth = (metadata: ServerMetadata): Record<string, unknown> | null => 
 };
 
 // a link of the home page to a page of the site for signing in, which shows accounts but not that an agent can use one
-async function signInLink(ctx: SiteContext): Promise<string | null> {
-  const { root, url } = await homePage(ctx);
+function signInLink(ctx: SiteContext, { root, url }: Awaited<ReturnType<typeof homePage>>): string | null {
   return pageLinks(root, new URL(url)).pages.find((link) => ACCOUNT.test(link.url.pathname) && ownHost(ctx, link.url))?.url.href ?? null;
 }
 
@@ -51,7 +50,9 @@ export const authMd: Check = {
     const sign = accounts ?? ('url' in metadata ? `${cut(metadata.url)} is OAuth metadata`
       : documents.length > 0 ? `${cut(documents[0]!.url)} is a protected-resource document` : null);
     if (sign !== null) return { status: 'fail', message: `${file.none}, but callers sign in: ${sign}` };
-    const link = await signInLink(ctx);
+    const home = await homeIfPage(ctx);
+    if (home === null) return skipOf(survey, `${await noHome(ctx)}, and nothing else shows accounts`);
+    const link = signInLink(ctx, home);
     return link !== null ? { status: 'warn', message: `${file.none}, but the home page links to ${cut(link)}` }
       : skipOf(survey, 'the site shows no sign of accounts or sign-in, and has no auth.md');
   },

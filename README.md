@@ -63,9 +63,9 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It reads the descriptions of your API that your site names, also on other hosts. It sends a few `POST` requests to the MCP servers that your site names, also on other hosts: see [Requests to your MCP servers](#requests-to-your-mcp-servers). It reads the OAuth metadata of the authorization servers that your site names, also on other hosts: see [Requests for sign-in metadata](#requests-for-sign-in-metadata). It asks a few operations of the API that your OpenAPI document describes, on the origin of your site only: see [Requests to your API](#requests-to-your-api). It also asks a few of the operations that your `/openapi.json` describes as paid, on the origin of your site only. It follows redirects, except those of the operations of your API and some of those that [Requests for sign-in metadata](#requests-for-sign-in-metadata) describes. A redirect of a `POST` is followed once, only on the same origin, and only to an address that it may ask. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and addresses that they name, also on other hosts. It can also ask a few operations of your API and send a few `POST` requests to your MCP servers. [Requests](#requests) says everything that it sends and how to stop it. |
 
-To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index, an MCP server card, an OAuth document or a redirect names.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that its pages, files and redirects name.
 
 ## Inputs
 
@@ -123,7 +123,7 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 ## Own mode (preview)
 
 > [!IMPORTANT]
-> Own mode is a preview. It does not check every rule of the catalog yet. Each rule of the [`content` and `docs` profiles](#profiles) that needs no browser and no hosted service has a check. Rules of the other profiles do not all have one. The report lists each rule that has no check under **Not checked**. A report without failures therefore does not mean that the site passes every rule.
+> Own mode is a preview. Each rule that needs no browser and no hosted service has a check, in every [profile](#profiles). The [rules that need a browser](docs/catalog.md#rules-without-a-check), which are in the `ecommerce` and `app` profiles, have none yet. The report lists each rule that no check judged under **Not checked**. A report without failures therefore does not mean that the site passes every rule.
 
 With `scanners: rollcall`, Rollcall judges the site itself and needs no hosted scanner. Each verdict comes from one check for one rule. The rules are in [`catalog/rules.json`](catalog/rules.json), and the checks are in [`src/rules/`](src/rules/), each in a file with the id of its rule. Those two places are the source of truth for what a check requires. This README lists no thresholds of checks. For those, and for how a check recognizes what it judges, read the `judging` field of the rule and its check. A report shows that text under the goal of a rule that fails or warns, as "How Rollcall judges it".
 
@@ -153,7 +153,7 @@ Give the file to the action as `config`, or to the CLI as `--config`. A copy to 
 | --- | --- | --- |
 | `site` | The origin of the first URL in `urls` | The origin to judge, such as `https://example.com`, without a path. Required when the file has `pages` or `urls` is empty. |
 | `profiles` | `all` | A list of [kinds of site](#profiles) |
-| `dns` | The host of `site` | A list of the host names whose DNS records `dns-aid` looks at, such as `example.com`. For each host that starts with `www.`, whether it is configured or the default, the check also looks without it. An entry that is no host name is an input error. |
+| `dns` | The host of `site` | A list of the host names whose DNS records `dns-aid` looks at, such as `example.com`. It looks at the first 5. For each host that starts with `www.`, whether it is configured or the default, the check also looks without it. An entry that is no host name is an input error. |
 | `pages.list` | empty | A list of pages, each a URL on `site` or a path |
 | `pages.sitemap.url` | none | The URL or path of a sitemap. It can be on another origin. Required in `pages.sitemap`. |
 | `pages.sitemap.include` | Every page | A list of [patterns](#patterns). A page is kept when at least one matches. |
@@ -231,7 +231,7 @@ An exclusion takes a rule out of the run. An [accept file](#accept-a-failure-you
 | In the counts | In none. The `excluded` output has the number. | In `accepted` only |
 | Can end by itself | no | yes, with a [`pin`](#pin-a-message), when the message changes |
 
-Excluding `mcp-server-responds` also stops the [`POST` requests to your MCP servers](#requests-to-your-mcp-servers) that other checks make use of.
+To stop a kind of request, such as every `POST`, exclude [all the rules that send it](#stop-a-kind-of-request).
 
 A rule that the profiles already leave out needs no exclusion. The scorecard lists such an exclusion under **Not needed this run:**.
 
@@ -246,7 +246,7 @@ The `reach` of a rule in the catalog says where its check can run:
 | `browser` | Not checked | Not checked | needs a browser |
 | `hosted` | Not checked | Not checked | needs a hosted service |
 
-A rule that could be checked but has no check yet has the reason `not checked yet`.
+A rule that could be checked but has no check yet has the reason `not checked yet`. A rule that is only for sites with an API, an MCP server or an OAuth server is skipped when the site shows no sign of one.
 
 - **Not checked** means that no check ran for the rule. It is no failure, it is in no count, and the `not-checked` output has the number.
 - **Could not be checked** means that a check ran and got no answer to judge. Causes include a timeout, a rate limit (status `429`) and a server error (a status of `500` or above). Its status is `error`, which never fails a run. A rule with no other result counts as `skip`. A page that could not be checked is listed with the pages to fix, with the reason.
@@ -291,152 +291,61 @@ When no page could be judged, the run log and the reports say so, with the reaso
 
 ### Requests
 
-| Limit | Value |
+The own scanner sends these requests. [`docs/own-scanner-requests.md`](docs/own-scanner-requests.md) has the details of each.
+
+| Kind | Method | Most in one run | Guard |
+| --- | --- | --- | --- |
+| Pages of the run | `GET` | 1 for each page, and up to 11 more for its markdown versions in the `docs` profile | A redirect to a sign-in or an act is not followed |
+| Files and other pages: well-known files, usual addresses such as `/docs`, and what your pages and files name, also on other hosts | `GET` | A fixed number for each rule | Private addresses, the word test and redirects, as below |
+| [Operations of your API](docs/own-scanner-requests.md#operations-of-your-api) | `GET` | 5, and 5 more for those that your API describes as paid | Only on the exact origin of your site, without a sign-in or a value to fill in, after the word test. No redirect is followed. |
+| [MCP servers](docs/own-scanner-requests.md#mcp-servers) that your site names, also on other hosts | `POST`, and a few `GET` | 15 `POST` | Fixed messages that open a connection and list the tools, after the word test |
+| [Sign-in metadata](docs/own-scanner-requests.md#sign-in-metadata) | `GET` | 40, on your site and at most 3 other hosts | Only well-known addresses and `auth.md` |
+| A question to `/ask` and a search | `GET` | 1 of each | The answer to the question can cost money on a site that uses a language model |
+| [DNS questions](docs/own-scanner-requests.md#dns-questions) | DNS | 161 for `dns-aid`, and one for each host that is asked | Sent to the resolver of the machine that runs the scan |
+
+At most 4 requests run at the same time, with 100 ms between those to one host. Each has 20 seconds and reads at most 5 MB. A `GET` is not repeated, except by `no-bot-interference`, and when an address that was asked for its status only is needed in full.
+
+These are never sent:
+
+- Credentials, a cookie or a payment.
+- A form, or a call of a tool.
+- A `POST` other than the fixed messages to an MCP server.
+- A request to a sign-in endpoint that OAuth metadata names.
+- A request to a private address when your site is public. That goes by the host as written, and by the addresses that its name leads to. Your own host is no exception. The one exception is the host of `pages.sitemap.url` in your config file.
+
+The scanner does not obey `robots.txt`, because you scan your own site.
+
+**The word test.** An operation, a server or a file is not asked when its address holds a word of buying, paying, signing in or changing something, such as `cart`, `order` or `add`. A usual file name such as `openapi.json` is exempt, but not the folders before it. A page that the scanner finds by a link, also in `llms.txt`, is held back only when its address ends in an act on an account, such as `/logout`, `/delete-account` or `/verify-email`, or has a parameter of a sign-in, such as `client_id`. It is left out with the reason, and never fails a rule. The pages that you configure are always asked: `urls`, `pages.list` and `pages.sitemap`.
+
+**Redirects.** The same guards hold for every address that a redirect leads to. A page redirect into a sign-in is not followed: `no-login-wall` warns, and the other page rules skip the page. A usual address, such as `/robots.txt`, is not followed to another domain. When it leads to a sign-in, or where every unknown address leads, the file counts as absent and the rule can fail. Any other file that is not asked is not judged, and never fails.
+
+Known limits:
+
+- The word test is a precaution and not a guarantee. If a `GET` of your API changes something or costs money, exclude the rules that ask your API.
+- A link in your `llms.txt` to a page that changes something at another address, such as `/cart/add?id=1`, is asked.
+- A name can lead to another address when the request is sent than when the scanner looked, so this is no defense against a hostile DNS server. When the machine that runs the scan can reach private services, scan only sites that you trust.
+- On a machine that cannot resolve names, only your own site is asked.
+
+#### Stop a kind of request
+
+[Exclude](#exclude-a-rule) all the rules in a row to stop its requests. A rule outside your [profiles](#profiles) sends nothing.
+
+| To stop | Exclude |
 | --- | --- |
-| Requests at the same time | 4 |
-| Pause between requests to one host | 100 ms |
-| Time for one request, with its redirects | 20 seconds |
-| Redirects for one request | 10 |
-| Size of one response | 5 MB. The rest is not read. Of a web page in place of a markdown version, only the first 64 KB are kept. |
-| Time for the whole scan | 30 minutes, then the scanner is unavailable |
+| Every `POST` | `mcp-server-responds` |
+| The exchange with MCP servers and the `GET` requests to them | `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete`, `agent-task-access`, `oauth-server-metadata`, `oauth-protected-resource`, `oauth-chain-complete`, `auth-md` |
+| Every request to your API | `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy`, `x402`, `mpp`, `agent-checkout` |
+| Every request for an operation that your API describes as paid | `x402`, `mpp`, `agent-checkout` |
+| OAuth metadata, also on other hosts | `oauth-server-metadata`, `oauth-protected-resource`, `oauth-chain-complete`, `auth-md` |
+| Files for agents on other hosts: a linked AI catalog, and the MCP server cards, agent cards and API descriptions that your files name | `ai-catalog`, `a2a-agent-card`, `api-catalog`, `openapi-published`, `openapi-detail`, `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy`, `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete`, `agent-task-access`, `oauth-server-metadata`, `oauth-protected-resource`, `oauth-chain-complete`, `auth-md` |
+| Links, sitemaps and skills on other hosts | `llms-txt-links-resolve`, `sitemap`, `llms-txt-coverage`, `agent-skills-index`, `pricing-page`, `developer-docs-linked` |
+| The question to `/ask` | `nlweb-ask` |
+| The search | `agent-search` |
+| Every request as `GPTBot` | `bot-http-access`, `ai-crawler-response-time` |
+| Repeated requests | `no-bot-interference`, `ai-crawler-response-time` |
+| DNS questions about agents | `dns-aid` |
 
-Each URL is fetched once for each way of asking, and all checks share the response. The exceptions are `no-bot-interference` and `ai-crawler-response-time`, which repeat requests on purpose. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site, and `GPTBot` in the requests of `bot-http-access` and `ai-crawler-response-time`. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
-
-When your site is public, the scanner sends no request to a private or local address that a page, a file or a redirect of the site names, such as `http://localhost:3000` or `http://169.254.169.254`. Private names count too: a name without a dot, or one that ends in `.lan` or `.home.arpa`. A refused request leaves its check unable to run, or its link unread, with the reason `a private or local address is not asked`. A host that you name yourself, in `urls` or in `pages` of the config file, is asked, with its port: naming `localhost:3000` does not open `localhost:3001`. The scanner reads the host as written and does not resolve names, so a public name that points at a private address is asked. A scan of a private or local site has no such limit.
-
-The `dns-aid` check also sends DNS questions. They go to the resolver of the machine that runs the scan, and get 5 seconds for each of at most 2 servers. One of them is for `cloudflare.com`, and shows whether the resolver passes on this kind of record. When it does not, the check is an error.
-
-A check can ask for more than the pages of the run, such as a well-known file or the markdown version of a page. With the `content`, `docs` or `all` profile, a run makes up to 5 requests for each page to find its markdown version:
-
-- 1 request for the address of the page, with an `Accept: text/markdown` header.
-- 2 or 3 requests for addresses derived from the address of the page, such as `/about.md`. They stop at the first one that is markdown.
-- 1 request for the markdown address that the page links to, when no derived address is markdown and the link is on the site.
-
-With the `docs` or `all` profile, the checks that read the markdown version add up to 6 requests for each page:
-
-- Up to 5 requests for links of the markdown version that are on the site.
-- 1 request for the next part, when the markdown version links one.
-
-A run of 200 pages can therefore make up to 1,200 requests for its pages with the `content` profile, and up to 2,400 with `docs` or `all`. A redirect adds a request. The other requests are for the whole site, and their number does not grow with the pages beyond the limits below. Up to 10 pages behind a login get the first two kinds of request in every profile.
-
-The checks of the [agent-payment rules](#rules-about-agent-payments) send only `GET` requests, with no payment header. They submit no form and send no `POST`. Together they add at most 12 requests to the requests for the pages of the run: the home page, 4 well-known files, `/openapi.json`, 5 operations, and one address that does not exist when a store's ACP or UCP file is broken. A redirect adds a request, but a redirect of an operation is not followed.
-
-The operations come from your own `/openapi.json`. An operation is asked only when all of these hold:
-
-- The document describes it as paid. It is a `GET`, which HTTP defines as a safe method, and it needs no parameter.
-- It is on the exact origin of the site: the same scheme, host and port. A subdomain, `www.` or another port is not.
-
-The request has no body, no credentials and no payment header, and a redirect is not followed. At most 5 operations are asked in a run.
-
-An operation is also left out by the [precautions for requests to your API](#precautions), and when it is under an API address that the ACP or UCP file names, or one of these files may be there and cannot be read.
-
-When only operations that were left out, or that answered with a redirect, could decide a rule, the rule is skipped with the reason.
-
-These requests need your attention:
-
-| Check | What it requests |
-| --- | --- |
-| `bot-http-access` | The home page as `GPTBot`, to see whether the site turns AI crawlers away. The request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. |
-| `ai-crawler-response-time` | Up to 5 pages of the run as `GPTBot`, one after another, to time how soon the answer begins. Each is a `GET`. The first one for the home page is shared with `bot-http-access`, and the bodies of the others are not downloaded. A slow page is asked again, up to 3 times in all, so a run sends at most 15 of these requests, and a redirect adds one. |
-| `llms-txt-links-resolve` | The links in `llms.txt`, also those to other hosts, up to the numbers in the rule's `judging` field. It reads only the status, not the body. A link is broken only when it answers `404` or `410`, so a host that refuses an automated client or limits its requests does not break a link. |
-| `llms-txt-links-markdown` | Links in `llms.txt` that are on the site, up to the number in the rule's `judging` field. A link whose address does not end in `.md`, `.mdx` or `.txt` is asked with an `Accept: text/markdown` header. When few links give markdown, it also looks for the markdown version of a few of the HTML pages behind them. |
-| `llms-txt-coverage` | The sitemaps that `robots.txt` names, or `/sitemap.xml`, and their child sitemaps, and the files named like `llms.txt` that `llms.txt` links on the site. It does not request the pages that they list. |
-| `markdown-negotiation`, `markdown-urls`, `login-wall-alternative`, `markdown-parity`, `markdown-size`, `markdown-code-fences`, `markdown-links-portable`, `markdown-complete`, `llms-txt-pointer-markdown` | The markdown version of a page, by an `Accept: text/markdown` header, at an address derived from the address of the page, or at an address that the page links to on the site. All of them share one set of requests. |
-| `trust-pages` | A few pages of the site that the home page links to, or usual addresses such as `/about`. It can also ask one address that does not exist, to tell a real page from a catch-all answer. |
-| `markdown-parity`, `markdown-size`, `markdown-code-fences`, `markdown-links-portable`, `markdown-complete`, `llms-txt-pointer-markdown` | One address that does not exist, ending in `.md`, once for the run, to tell a markdown version from a "not found" text |
-| `markdown-links-portable` | Links of a markdown version that are on the site, up to the number in the rule's `judging` field |
-| `markdown-complete` | The next part of a markdown version, when it links one |
-| `developer-docs-linked` | A few links of the home page that lead to documentation, for their status only, up to the numbers in the rule's `judging` field. They are on the site or on another host of the same domain, such as `docs.example.com`. Also the pages of the run that the home page links. When none leads there, a few pages of the run at documentation addresses, `/docs` and `/developers`, and then a few links of the home page that may be documentation, such as `/learn`. |
-| `sdk-or-cli` | `llms.txt`, a few pages of the site that the home page links to, documentation pages of the run, `/docs` and `/developers`, until an install command or a package link is found |
-| `agent-skills-index` | `/.well-known/agent-skills/index.json`, or `/.well-known/skills/index.json` when the first has no list, and the status of a few of the skills that the list names, also on other hosts. It does not read the skills. |
-| `link-headers` | The home page, for its headers, when a page of the run has no `Link` header for agents |
-| `agent-search` | One search on `/.well-known/search`, for a word from the title of the home page |
-| `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |
-| `acp`, `ucp` | `/.well-known/acp.json` or `/.well-known/ucp`. Without the file, the home page and pages of the run, up to the number in the rule's `judging` field, to tell whether the site is a store. |
-| `ap2` | The agent card at `/.well-known/agent-card.json`, then at `/.well-known/agent.json`. Unless the card declares AP2, also `/.well-known/ucp`, and pages as for `acp` to tell whether the site is a store. |
-| `x402`, `mpp` | The home page, the pages of the run, `/openapi.json`, and a few of the read operations that it describes as paid, up to the number in the rule's `judging` field and within the conditions above. When there is an operation to ask, also `/.well-known/acp.json` and `/.well-known/ucp`, for the API addresses that they name. Each is a `GET` without a payment, which a server that charges answers with `402`. The requests for the pages are those that the page checks make. The operations past the first 10,000 of the document count as not read: a check that found nothing else then reports `error`, which never fails the run. |
-| `agent-checkout` | What `ucp`, `acp`, `ap2`, `x402` and `mpp` ask, only as far as it takes to find one way to pay. Without one, pages as for `acp` to tell whether the site is a store. |
-| `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |
-| `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete`, `agent-task-access` | The AI catalog, `poppy.json`, the home page, `llms.txt`, server cards, and up to 15 `POST` requests in a run for the four checks together. See [Requests to your MCP servers](#requests-to-your-mcp-servers). |
-| `agent-task-access` | Also what the checks of the API read to find its description, `/auth.md`, and one address that does not exist |
-| `oauth-server-metadata`, `oauth-protected-resource`, `oauth-chain-complete`, `auth-md` | OAuth metadata at well-known addresses, also of a few authorization servers on other hosts, `/auth.md`, and one address that does not exist, to tell a file from a catch-all answer. Also what the checks of the MCP servers and of the API read to find what needs a sign-in, the `POST` requests to MCP servers included. See [Requests for sign-in metadata](#requests-for-sign-in-metadata). |
-| `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy` | Your live API: up to 5 `GET` requests in a run for the four checks together. See [Requests to your API](#requests-to-your-api). |
-
-### Requests to your API
-
-Four checks of the `app` and `all` profiles send requests to the API that your OpenAPI document or your API catalog names. They send `GET` only, without a body, a cookie or an `Authorization` header, and they follow no redirect. In one run they send at most:
-
-| Requests | To | Used by |
-| --- | --- | --- |
-| 3 | The first operations of the OpenAPI document that are safe to ask, in the order of the document | `openapi-works`, `api-rate-limits` |
-| 1 | An address that does not exist: `/rollcall-missing-page-check-7f3a9c` below the address of the API | `api-errors`, `api-rate-limits`, and `cors-policy` when no operation worked |
-| 1 | The first operation that answered with success, or else the address that does not exist, once more with the header `Origin: https://rollcall.example`. No `OPTIONS` preflight is sent. | `cors-policy` |
-
-These four checks leave out an operation in these cases:
-
-- Its method is not `GET`, or it takes a request body.
-- One of its servers is not on the exact origin of your site: the same scheme, host and port. An API on `api.example.com` is not asked in a scan of `www.example.com`.
-- Its path has a template such as `{id}`, or it has a required parameter.
-- The document says that it needs a sign-in, marks it as deprecated, or documents no success response for it.
-- A part of what the document says about it cannot be read, such as a path item in another file, or parameters and servers beside a `$ref`.
-
-The address that does not exist is also asked only on the exact origin of your site. When nothing is left to ask, the check is skipped, and the report says why.
-
-#### Precautions
-
-These hold for the four checks above and for the paid operations that `x402`, `mpp` and `agent-checkout` ask. Rollcall also leaves out an operation in these cases:
-
-- Its address, `operationId` or `summary` holds a word of buying, paying, subscribing, signing in or changing something, such as `cart`, `order`, `add` or `cancel`. The words are English and from several other European languages, and most also match within a longer word, such as `/address`.
-- Its address holds a query, a character outside ASCII or a path template, cannot be decoded, or is longer than 2,000 characters.
-
-> [!IMPORTANT]
-> The word test is not a guarantee. If a `GET` of your API has side effects, [exclude](#exclude-a-rule) `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy`, `x402`, `mpp` and `agent-checkout`. That stops these requests.
-
-#### Descriptions of your API
-
-To find the description of your API, own mode reads the addresses that your API catalog, a `Link` header, your home page, the AI catalog or `poppy.json` gives, also on other hosts, and follows their redirects. It does not ask for such an address when its path or its query holds one of the words above, unless the file is named like `openapi.json` or `swagger.yaml`.
-
-### Requests to your MCP servers
-
-Four checks of the `app` and `all` profiles look for the MCP servers of your site: `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete` and `agent-task-access`. The four checks of [sign-in](#requests-for-sign-in-metadata) use the same exchange, to learn whether a server asks for a token. It is made once in a run. No other check sends a `POST`. They send the messages with which a client opens a connection and asks for the list of tools:
-
-| Message | Sent |
-| --- | --- |
-| `server/discover` | First, to every server |
-| `tools/list` | To a server of the current revision of the protocol, or as the last message to an older one |
-| `initialize`, then `notifications/initialized` | To a server that does not answer the first message as the current revision has it |
-
-- One server gets at most 4 of these messages, and at most 3 servers are asked. One redirect of a server is followed, which adds a `POST`, so a run sends at most 15 `POST` requests.
-- A redirect is followed only when it is a `307` or `308`, on the same origin, to an address that is not in the list below. The next messages go to the new address. A second redirect ends the exchange.
-- A server that answers `initialize` with `400`, `404` or `405` gets one `GET`, to tell a server of the retired SSE transport from none.
-- The messages are the same on every run, except for the version of Rollcall. Nothing that your site says becomes a part of them. No tool is called.
-- No credentials, cookies or `Authorization` header are sent. A `401` is read as the answer that the server needs a sign-in.
-- A session id that the server gives is sent back with the next messages of the same exchange. No `DELETE` is sent, so the session ends when your server ends it.
-- An answer that is a stream is closed as soon as it holds the reply, or at the [limits](#requests) of a request.
-
-A server is asked when the AI catalog, a server card, `poppy.json`, or a link of the home page or `llms.txt` names its address. It can be on another host, unless a link names it: then it must be on your site or a subdomain. A linked address first gets a `GET`. When it answers like a web page, it gets no `POST`. These addresses are never asked:
-
-- A private or local address, in a scan of a public site. Names are [not resolved](#requests), so a public name that points at a private address is asked.
-- An address that the [precautions](#precautions) for your API leave out: one with a query, or with a word of buying, signing in or changing something.
-- The address of a server whose card says that it uses the retired SSE transport.
-
-To send no `POST`, [exclude](#exclude-a-rule) `mcp-server-responds`. The `POST` requests are sent only when that rule is in the run. Without it, the other checks go by your files, your links and a `GET` to each server, and a rule that this cannot decide is skipped with the reason.
-
-### Requests for sign-in metadata
-
-Four checks of the `app` and `all` profiles read how your site lets an agent sign in: `oauth-server-metadata`, `oauth-protected-resource`, `oauth-chain-complete` and `auth-md`. Together they ask only for these documents, with `GET`:
-
-| Document | Of |
-| --- | --- |
-| `/.well-known/oauth-protected-resource`, also with the path of a resource behind it | Your site, and up to 3 MCP servers and 1 API on its host or a subdomain that ask for a token |
-| `/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration`, also with the path of an issuer | Your site, and the first 3 authorization servers that these documents or your OpenAPI document name, also on other hosts |
-| `/auth.md`, or the text file on your site that the metadata names in `agent_auth.skill` | Your site |
-
-- A run asks for at most 24 of these documents, on your host and at most 3 other hosts. A subdomain of your site is another host, and a name with `www.` is the same host as the name without it. With redirects, and an address that does not exist on each host, to tell a document from a catch-all answer, it sends at most 40 requests. What these limits leave out is not judged.
-- Up to 5 redirects are followed, each only to an address that ends in the same well-known name or the same file name, also on another host. A document behind another redirect is not judged, unless the host redirects every address there: then there is no document.
-- To find what needs a sign-in, the checks also read files at addresses that they guess, such as `/.well-known/ai-catalog.json`, `/llms.txt` or `/openapi.json`. A redirect of such a file to another site is not followed, and the file counts as absent. A redirect to another host of the same domain is followed.
-- No request is built for a sign-in endpoint. The addresses in the metadata, such as `authorization_endpoint`, `token_endpoint`, `registration_endpoint` and `jwks_uri`, are read as text, and none of them is asked. No client is registered, and no credentials are sent.
-- An issuer is not asked, and not judged, when its address has a query or a path template, or ends in the usual name of an endpoint, such as `/authorize` or `/token`. The words of the [precautions](#precautions) hold only for the file that `agent_auth.skill` names.
+Three things stay. A page of the run that redirects to another host is followed there. A rule that follows links, such as `llms-txt-links-resolve`, still asks an address in this table that your site links to. Other rules still ask for `/auth.md` and for an address that does not exist on your site.
 
 ### Own mode beside other scanners
 
@@ -675,6 +584,7 @@ The bundles in `dist/` contain these packages and the packages they depend on, a
 ## More
 
 - [Rule catalog](docs/catalog.md)
+- [What the own scanner requests](docs/own-scanner-requests.md)
 - [Design](docs/specs/agentic-rollcall-design.md), and the [design of the own scanner](docs/specs/issue-044-20261230-own-scanner-design.md)
 - [Architecture decision records](docs/adrs/README.md)
 - [Contributing](CONTRIBUTING.md)

@@ -1,5 +1,6 @@
 // What the four checks of sign-in send together, on a site that names all it can.
 import { describe, expect, it } from 'vitest';
+import { findingFrom } from '../../src/own/files.ts';
 import { CHECKS } from '../../src/rules/index.ts';
 import { judge, SITE, type Canned, type Sent, type World } from './context.ts';
 import { current, gate, POPPY, poppyWith, postsOf } from './mcp.ts';
@@ -13,7 +14,7 @@ async function run(files: Record<string, Canned>, world: World = {}, rules = RUL
   const verdicts = await Promise.all(rules.map(async (rule) => {
     const check = CHECKS.get(rule);
     if (check?.judges !== 'site') throw new Error(`no site check ${rule}`);
-    return check.run(ctx).then(({ status }) => status, () => 'error' as const);
+    return findingFrom(() => check.run(ctx)).then(({ status }) => status, () => 'error' as const);
   }));
   return { sent, verdicts };
 }
@@ -115,6 +116,13 @@ describe('the checks of sign-in', () => {
         expect(verdicts).toEqual(['skip']);
       }
     });
+
+  it('do not ask a server whose name leads to a private network, and do not fail for it', async () => {
+    const { sent, verdicts } = await run({ [RESOURCE]: resource(SITE, 'https://auth.b.test') }, { addresses: { 'auth.b.test': ['10.0.0.1'] } }, RULES.slice(0, 3));
+    expect(sent.filter(({ url }) => url.includes('b.test'))).toEqual([]);
+    expect(verdicts).not.toContain('fail');
+    expect(verdicts).not.toContain('error');
+  });
 
   it('do not take an endpoint for a document, wherever it is named', async () => {
     const { authorization_endpoint: authorize, token_endpoint: token, registration_endpoint: register } = endpointsOf('https://a.test');

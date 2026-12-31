@@ -1,8 +1,9 @@
-import { cut, isHtml, parseHtml, reasonOf, requireAnswer, typeOf, type Check, type SiteContext } from '../own/check.ts';
+import { cut, isHtml, parseHtml, requireAnswer, typeOf, type Check, type SiteContext } from '../own/check.ts';
 import type { Fetched } from '../own/fetcher.ts';
+import { readAddress, unreadWords } from '../own/files.ts';
 import { evenly, webAddresses } from '../own/links.ts';
 import {
-  announcedMarkdown, markdownAt, markdownFrom, markdownKind, markdownLinks, negotiated,
+  announcedMarkdown, markdownAt, markdownFrom, markdownKind, markdownLinks,
 } from '../own/markdown.ts';
 import { readLlmsTxt } from './llms-txt.ts';
 
@@ -19,12 +20,12 @@ async function givenBy(ctx: SiteContext, link: string): Promise<Gives> {
   const plain = FILE.test(new URL(link).pathname);
   if (plain) {
     // the request that llms-txt-links-resolve makes too, which is enough for a file that says it is markdown
-    const head = await ctx.fetcher.get(link, { body: false });
+    const head = await readAddress(ctx, link, { page: true, body: false });
     requireAnswer(head);
     if (head.status !== 200) return null;
     if (/^text\/(x-)?markdown$/.test(typeOf(head))) return { kind: 'markdown' };
   }
-  const response = plain ? (await markdownFrom(ctx, link)).response : (await negotiated(ctx, link)).response;
+  const { response } = await markdownFrom(ctx, link, plain ? undefined : 'text/markdown');
   if (markdownKind(response) !== null) return { kind: 'markdown' };
   return response.status === 200 && isHtml(response) ? { kind: 'html', response } : null;
 }
@@ -71,16 +72,16 @@ export const llmsTxtLinksMarkdown: Check = {
     // in the order of the links, whatever order the answers come in
     const answers = await Promise.allSettled(tested.map((link) => givenBy(ctx, link)));
     const given = answers.flatMap((answer) => (answer.status === 'fulfilled' && answer.value !== null ? [answer.value] : []));
-    const unread = answers.flatMap((answer) => (answer.status === 'rejected' ? [reasonOf(answer.reason)] : []));
+    const unread = answers.flatMap((answer) => (answer.status === 'rejected' ? [answer.reason as unknown] : []));
     if (given.length === 0) {
-      if (unread.length > 0) throw new Error(unread[0]);
+      if (unread.length > 0) throw unread[0];
       return { status: 'skip', message: `${url} has no link on the site that leads to markdown or HTML` };
     }
 
     const markdown = given.filter((each) => each.kind === 'markdown').length;
     let message = `${url}: ${markdown} of ${given.length} links on the site give markdown`;
     if (tested.length < links.length) message += `; tested ${tested.length} of ${links.length}`;
-    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    message += unreadWords(unread);
     // 90% or more, and 50% or more, in whole numbers
     if (markdown * 10 >= given.length * 9) return { status: 'pass', message };
     if (markdown * 2 >= given.length) return { status: 'warn', message };

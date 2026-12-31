@@ -1,6 +1,7 @@
 // Reads an OpenAPI document, in JSON or YAML, and its operations. Nothing here
 // makes a request. A document can be hostile: every walk is bounded, and
-// references are followed a few steps and never into one another.
+// references are followed a few steps and never into one another. `charges.ts`
+// has another reader, of the payment terms in `/openapi.json`.
 import { parseDocument, visit } from 'yaml';
 import { isObject } from '../adapters/shared.ts';
 
@@ -12,19 +13,17 @@ export interface Operation {
   open: boolean;                                        // may be called without signing in, as the document says
   unread: boolean;                                      // a part of what holds for it was not read, such as its parameters
 }
-export interface OpenApi { url: string; root: Record<string, unknown>; servers: string[]; operations: Operation[] }
+// `stated`: the document names its servers, which else is the one that it was read from
+export interface OpenApi { url: string; root: Record<string, unknown>; servers: string[]; stated: boolean; operations: Operation[] }
 
 const METHODS = ['get', 'put', 'post', 'delete', 'patch', 'head', 'options', 'trace', 'query'];
 const MOST_OPERATIONS = 500;
 const MOST_LISTED = 100;            // parameters or responses of one operation, and servers
-const MOST_YAML = 1024 * 1024;      // characters: the parser holds the thread
+const MOST_YAML = 200 * 1024;       // characters: the parser holds the thread
 const MOST_ALIASES = 100;           // each is looked up through the whole document
 const STEPS = 10;                   // of references, one after another
 const LONGEST_REF = 1_000;
 const LONGEST_NAME = 200;           // of a parameter, to tell it from another
-
-/** A document that is too large to read. */
-export class TooLargeError extends Error {}
 
 function segmentOf(segment: string): string {
   let plain = segment;
@@ -80,14 +79,17 @@ function readYaml(text: string): unknown {
   }
 }
 
+/** True for a text that is read as YAML. In JSON no line starts so. */
+export const isYaml = (body: string): boolean => /^\uFEFF?(openapi|swagger):/m.test(body);
+
 function valueOf(url: string, body: string): unknown {
   const text = body.replace(/^\uFEFF/, '');
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    if (!/^(openapi|swagger):/m.test(text)) return undefined;
+    if (!isYaml(text)) return undefined;
   }
-  if (text.length > MOST_YAML) throw new TooLargeError(`${url} is YAML larger than 1 MB, which is not read`);
+  if (text.length > MOST_YAML) throw new Error(`${url} is YAML larger than 200 KB, which is not read`);
   return readYaml(text);
 }
 
@@ -100,6 +102,12 @@ const absolute = (address: string, base: string): string[] => {
   const url = URL.parse(address, base);
   return url === null ? [] : [url.href];
 };
+
+// whether a value of `servers` names any
+const given = (value: unknown): boolean => value !== undefined && !(Array.isArray(value) && value.length === 0);
+
+const isStated = ({ swagger, schemes, host, basePath, servers }: Record<string, unknown>): boolean => (swagger === undefined
+  ? given(servers) : [schemes, host, basePath].some((part) => part !== undefined));
 
 function swaggerServers({ schemes, host, basePath }: Record<string, unknown>, url: URL): string[] {
   if (schemes === undefined && host === undefined && basePath === undefined) return [url.origin];
@@ -132,18 +140,20 @@ function serversOf(root: Record<string, unknown>, url: URL): string[] {
 
 /**
  * Says where an operation of the document answers: at its own `servers`, else at those of its path,
- * else at the document's. Every one is listed, and null stands for one that cannot be read.
+ * else at the document's. Every one is listed, and null stands for one that cannot be read. Without
+ * any, it is the server that the document was read from, which is then not `stated`.
  */
-export function serverReader({ root, url, servers }: OpenApi): (operation: Operation) => Array<string | null> {
+export function serverReader(
+  { root, url, servers, stated }: OpenApi,
+): (operation: Operation) => { servers: Array<string | null>; stated: boolean } {
   const base = new URL(url);
   const read = once((value) => (Array.isArray(value) ? listedServers(value, base) : [null]));
-  const given = (value: unknown): boolean => value !== undefined && !(Array.isArray(value) && value.length === 0);
   return ({ path, value }) => {
-    if (root['swagger'] !== undefined) return servers;
+    if (root['swagger'] !== undefined) return { servers, stated };
     // the operation was read from this item
     const item = resolveRef(root, (root['paths'] as Record<string, unknown>)[path]) as Record<string, unknown>;
     const listed = [value['servers'], item['servers'], root['servers']].find(given);
-    return listed === undefined ? [base.origin] : read(listed);
+    return listed === undefined ? { servers: [base.origin], stated: false } : { servers: read(listed), stated: true };
   };
 }
 
@@ -243,10 +253,10 @@ function operationsOf(root: Record<string, unknown>): Operation[] {
 
 /**
  * The document that `body`, served from `url`, holds, or null when it is no OpenAPI 3 or Swagger 2.0
- * document. Throws for YAML too large to read.
+ * document. Throws for YAML too large to read, and for nothing else.
  */
 export function parseOpenApi(url: string, body: string): OpenApi | null {
   const root = valueOf(url, body);
   if (!isObject(root) || !isDocument(root)) return null;
-  return { url, root, servers: serversOf(root, new URL(url)), operations: operationsOf(root) };
+  return { url, root, servers: serversOf(root, new URL(url)), stated: isStated(root), operations: operationsOf(root) };
 }

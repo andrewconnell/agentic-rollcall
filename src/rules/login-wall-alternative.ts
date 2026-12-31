@@ -6,8 +6,8 @@ import { readLlmsTxt } from './llms-txt.ts';
 const TESTED = 10;
 
 // the pages of the run that need a login, one request after another
-async function gatedPages(ctx: SiteContext): Promise<string[]> {
-  const gated: string[] = [];
+async function gatedPages(ctx: SiteContext): Promise<Array<{ url: string; sure: boolean }>> {
+  const gated: Array<{ url: string; sure: boolean }> = [];
   const unread: unknown[] = [];
   for (const url of ctx.pages) {
     try {
@@ -16,7 +16,8 @@ async function gatedPages(ctx: SiteContext): Promise<string[]> {
       // only a redirect and a password field make a page of this status gated
       const root = response.redirects.length > 0 && /password/i.test(response.body)
         ? parseHtml(response.body) : null;
-      if (gateOf(url, response, root)?.kind === 'gated') gated.push(url);
+      const gate = gateOf(url, response, root);
+      if (gate?.kind === 'gated' || gate?.sent) gated.push({ url, sure: gate.kind === 'gated' });
     } catch (error) {
       unread.push(error);
     }
@@ -38,7 +39,7 @@ export const loginWallAlternative: Check = {
     const tested = gated.slice(0, TESTED);
     let found = 0;
     const unread: unknown[] = [];
-    for (const url of tested) {
+    for (const { url } of tested) {
       try {
         if (await hasMarkdown(ctx, url)) found += 1;
       } catch (error) {
@@ -47,13 +48,14 @@ export const loginWallAlternative: Check = {
     }
     if (unread.length === tested.length) throw unread[0];
 
-    const message = `${found} of ${tested.length} pages behind a login have a markdown version, such as of ${tested[0]}`;
+    const message = `${found} of ${tested.length} pages behind a login have a markdown version, such as of ${tested[0]!.url}`;
     if (found === tested.length) return { status: 'pass', message };
     if (found > 0) return { status: 'warn', message };
     const llms = await readLlmsTxt(ctx);
     if (llms.why === null) return { status: 'warn', message: `${message}; ${llms.url} is served` };
     // a page that could not be read may be the one with markdown
     if (unread.length > 0) throw unread[0];
-    return { status: 'fail', message: `${message}; ${llms.url} ${llms.why}` };
+    // a sign-in that was not asked is known by its address alone
+    return { status: tested.some(({ sure }) => sure) ? 'fail' : 'warn', message: `${message}; ${llms.url} ${llms.why}` };
   },
 };

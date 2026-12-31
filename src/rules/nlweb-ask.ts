@@ -1,6 +1,7 @@
 // One question only: an answer can cost the site money. The MCP tool is not
 // asked for, as that takes a POST and a session.
 import { isHtml, readJson, requireAnswer, typeOf, type Check } from '../own/check.ts';
+import { readAddress } from '../own/files.ts';
 import { isObject } from '../adapters/shared.ts';
 
 const PATH = `/ask?query=${encodeURIComponent('What is this site about?')}&streaming=false&mode=list`;
@@ -11,7 +12,7 @@ export const nlwebAsk: Check = {
   rule: 'nlweb-ask',
   judges: 'site',
   async run(ctx) {
-    const response = await ctx.fetcher.get(new URL(PATH, ctx.site).href, { accept: 'application/json' });
+    const response = await readAddress(ctx, PATH, { guessed: true, accept: 'application/json' });
     requireAnswer(response);
     const { url, status, body, truncated } = response;
     if (status === 200 && truncated) throw new Error(`${url} is larger than 5 MB`);

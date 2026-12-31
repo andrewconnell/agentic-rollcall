@@ -2,8 +2,9 @@
 // judge it.
 import { MISSING_PATH, type Check, type Finding, type Page, type SiteContext } from './check.ts';
 import type { Fetched } from './fetcher.ts';
+import { readAddress } from './files.ts';
 import {
-  announcedMarkdown, markdownFrom, markdownKind, markdownUrls, negotiated, readMarkdown,
+  announcedMarkdown, derived, markdownFrom, markdownKind, markdownUrls, negotiated, readMarkdown,
   type MarkdownKind, type MarkdownText,
 } from './markdown.ts';
 
@@ -27,7 +28,7 @@ function saysNotFound({ text, markdown }: MarkdownCopy): boolean {
 // what the site answers with status 200 for a markdown file that no site has; the fetcher asks once for the run
 export async function missingBody(ctx: SiteContext): Promise<string | null> {
   try {
-    const { status, body } = await ctx.fetcher.get(new URL(`${MISSING_PATH}.md`, ctx.site).href, { body: 'markdown' });
+    const { status, body } = await readAddress(ctx, `${MISSING_PATH}.md`, { page: true, guessed: true, body: 'markdown' });
     return status === 200 ? body : null;
   } catch {
     return null;                    // nothing to compare with
@@ -38,7 +39,7 @@ async function find(page: Page, ctx: SiteContext): Promise<MarkdownCopy | null> 
   const { finalUrl } = page.response;
   const announced = announcedMarkdown(page);
   const places: Array<() => Promise<{ response: Fetched; kind: MarkdownKind }>> = [
-    ...markdownUrls(finalUrl).map((url) => () => markdownFrom(ctx, url)),
+    ...markdownUrls(finalUrl).map((url) => () => derived(ctx, url)),
     () => negotiated(ctx, finalUrl),
   ];
   // only the site itself is asked

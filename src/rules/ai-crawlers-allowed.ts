@@ -1,6 +1,7 @@
 // The rule is about AI search crawlers and agents that act for a user, so
 // shutting out a crawler that only collects for training does not fail it.
-import { notTextFile, readFile, type Check } from '../own/check.ts';
+import { notTextFile, type Check } from '../own/check.ts';
+import { readFile } from '../own/files.ts';
 import { ANSWERING_CRAWLERS, isAllowed, parseRobots } from '../own/robots.ts';
 
 export const aiCrawlersAllowed: Check = {

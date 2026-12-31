@@ -6,6 +6,11 @@ const run = (html: string) => judgePage('form-autocomplete', html);
 const none = { status: 'skip', message: 'the page has no field for a personal detail' };
 
 describe('form-autocomplete', () => {
+  it('does not judge a honeypot with the names of personal details', async () => {
+    const trap = '<div class="hidden"><input name="email"><input name="phone"><input name="zip"></div>';
+    await expect(judgePage('form-autocomplete', `<form>${trap}</form>`)).resolves.toHaveProperty('status', 'skip');
+  });
+
   it.each([
     '', '<input type="search" name="email">', '<input type="checkbox" name="email">', '<input type="radio" name="zip">',
     '<input type="file" name="zip">', '<input name="q" aria-label="Search">', '<textarea name="comment"></textarea>',

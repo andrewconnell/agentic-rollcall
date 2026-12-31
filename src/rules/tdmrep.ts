@@ -1,6 +1,7 @@
 // The reservation may stand in the file of the TDM Reservation Protocol, or on
 // the home page as a response header or a <meta> element.
-import { elements, homePage, notTextFile, readFile, readJson, tagOf, type Check } from '../own/check.ts';
+import { elements, homePage, notTextFile, readJson, tagOf, type Check } from '../own/check.ts';
+import { readFile } from '../own/files.ts';
 import { isObject } from '../adapters/shared.ts';
 import type { Fetched } from '../own/fetcher.ts';
 

@@ -21,9 +21,15 @@ describe('button-names', () => {
   });
 
   it('warns when only buttons that a style sheet may hide have none', async () => {
-    await expect(run('<button class="visually-hidden" id="x"></button>')).resolves.toEqual({
+    await expect(run('<button class="menu-hidden" id="x"></button>')).resolves.toEqual({
       status: 'warn',
       message: '1 button without a name that a style sheet may hide, the first with id="x"',
+    });
+  });
+
+  it('warns when a script sets the name', async () => {
+    await expect(run(`<button :aria-label="dark ? 'Light' : 'Dark'" id="x"><svg></svg></button><button class="menu-hidden"></button>`)).resolves.toEqual({
+      status: 'warn', message: '1 button whose name is set by a script and could not be read, the first with id="x"',
     });
   });
 

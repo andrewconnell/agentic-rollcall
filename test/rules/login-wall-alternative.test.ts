@@ -36,7 +36,11 @@ describe('login-wall-alternative', () => {
 
   it('finds a page that is sent to a sign-in form', async () => {
     const files = { '/p0': { to: '/login' }, '/login': { body: '<input type=password>', type: 'text/html' } };
-    await expect(run(files, urls(1)).finding).resolves.toMatchObject({ status: 'fail' });
+    // one that was not asked is known by its address alone
+    await expect(run(files, urls(1)).finding).resolves.toMatchObject({ status: 'warn' });
+    await expect(run({ ...files, '/p1': GATED }, urls(2)).finding).resolves.toMatchObject({ status: 'fail' });
+    await expect(run({ '/p0': { to: '/docs/auth/x' } }, urls(1)).finding).resolves.toMatchObject({ status: 'skip' });
+    await expect(run({ '/p0': { to: '/register' }, '/register': files['/login'] }, urls(1)).finding).resolves.toMatchObject({ status: 'fail' });
     await expect(run({ '/p0': { to: '/start' }, '/start': { body: '<p>no form</p>', type: 'text/html' } }, urls(1)).finding)
       .resolves.toMatchObject({ status: 'skip' });
   });

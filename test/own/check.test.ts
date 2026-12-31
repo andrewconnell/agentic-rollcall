@@ -1,10 +1,10 @@
 import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
 import {
-  elements, homePage, isEarly, isHidden, lengthOf, parseHtml, perRun, readJson, readJsonObject, reasonOf, scriptText, typeOf,
+  elements, homePage, isEarly, isHidden, jsonObjectOf, lengthOf, parseHtml, perRun, readJson, reasonOf, scriptText, typeOf,
   visibleText,
 } from '../../src/own/check.ts';
-import { context, HUGE, SITE } from '../rules/context.ts';
+import { context, HUGE, SITE, type Answer } from '../rules/context.ts';
 
 describe('isEarly', () => {
   it.each([[5_000, 10_000, true], [5_001, 10_000, false], [10_000, 100_000, true], [10_001, 100_000, false]])(
@@ -270,13 +270,11 @@ describe('the parser after a parse', () => {
   });
 });
 
-describe('readJsonObject', () => {
-  it('gives the object, whatever its type, and asks for the media type named', async () => {
-    const { ctx } = context({ '/a.json': (_, headers) => ({ body: `{"accept":"${headers.get('accept')}"}` }) });
-    expect(await readJsonObject(ctx, `${SITE}a.json`, 'application/x+json')).toMatchObject({
-      url: `${SITE}a.json`, response: { status: 200 }, value: { accept: 'application/x+json' },
-    });
-    expect(await readJsonObject(ctx, '/a.json')).toMatchObject({ value: { accept: 'null' } });
+describe('jsonObjectOf', () => {
+  const read = async (answer: Answer) => jsonObjectOf(await context({ '/a.json': answer }).ctx.fetcher.get(`${SITE}a.json`));
+
+  it('gives the object, whatever its type', async () => {
+    expect(await read({ body: '{"a":1}' })).toMatchObject({ url: `${SITE}a.json`, response: { status: 200 }, value: { a: 1 } });
   });
 
   it.each([
@@ -285,14 +283,7 @@ describe('readJsonObject', () => {
     [{ body: 'hello' }, 'is not JSON'],
     [{ body: '[1]' }, 'is not a JSON object'],
   ])('says why %j is none', async (answer, none) => {
-    expect(await readJsonObject(context({ '/a.json': answer }).ctx, '/a.json')).toEqual({ none });
-  });
-
-  it.each([
-    [{ status: 503 }, 'https://a.test/a.json answered 503'],
-    [HUGE, 'https://a.test/a.json is larger than 5 MB'],
-  ])('throws where there is no answer to judge', async (answer, reason) => {
-    await expect(readJsonObject(context({ '/a.json': answer }).ctx, '/a.json')).rejects.toThrow(reason);
+    expect(await read(answer)).toEqual({ none });
   });
 });
 

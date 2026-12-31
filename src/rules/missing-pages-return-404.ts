@@ -1,11 +1,12 @@
 import { MISSING_PATH, requireAnswer, type Check } from '../own/check.ts';
+import { readAddress } from '../own/files.ts';
 
 export const missingPagesReturn404: Check = {
   rule: 'missing-pages-return-404',
   judges: 'site',
-  async run({ site, fetcher }) {
-    const url = new URL(MISSING_PATH, site).href;
-    const response = await fetcher.get(url);
+  async run(ctx) {
+    const url = new URL(MISSING_PATH, ctx.site).href;
+    const response = await readAddress(ctx, url, { page: true, guessed: true });
     requireAnswer(response);
     const { status, finalUrl } = response;
     const answered = finalUrl === url ? `${url} answered` : `${url} redirected to ${finalUrl}, which answered`;

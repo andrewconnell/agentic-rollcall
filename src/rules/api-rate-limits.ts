@@ -1,6 +1,6 @@
 // Whether the responses of the API say how much a client may ask and how much
 // of that is left, in the headers of the IETF draft or the older X- forms.
-import { callApi, isRedirect, missingCall, noAddress, redirectSkip } from '../own/api-calls.ts';
+import { callApi, isRedirect, isWebPage, missingCall, noAddress, pageSkip, redirectSkip } from '../own/api-calls.ts';
 import { cut, type Check } from '../own/check.ts';
 import type { Fetched } from '../own/fetcher.ts';
 
@@ -28,18 +28,21 @@ export const apiRateLimits: Check = {
   judges: 'site',
   async run(ctx) {
     const { called, redirected, failed } = await callApi(ctx);
-    const responses = called.map(({ response }) => response);
+    const answers = called.map(({ response }) => response);
     let unread = failed;
     let elsewhere = redirected[0];
     try {
       const missing = await missingCall(ctx);
       if (missing !== null && isRedirect(missing.response)) elsewhere ??= missing.response.url;
-      else if (missing !== null) responses.push(missing.response);
+      else if (missing !== null) answers.push(missing.response);
     } catch (error) {
       unread ??= { error };
     }
+    // a page is not an answer of the API, whatever its status
+    const responses = answers.filter((response) => !isWebPage(response));
     if (responses.length === 0) {
       if (unread !== null) throw unread.error;
+      if (answers.length > 0) return pageSkip();
       return elsewhere === undefined ? noAddress(ctx) : redirectSkip(elsewhere);
     }
     const stated = responses.map((response) => ({ url: cut(response.url), ...statedBy(response) }));

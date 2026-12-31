@@ -354,7 +354,7 @@ describe('mcpServers', () => {
     });
     expect(servers.map(({ endpoint, card: found, noCard }) => ({ endpoint, found, noCard }))).toEqual([
       { endpoint: null, found: null, noCard: { why: `${SITE}gone answered 404`, sure: true } },
-      { endpoint: null, found: null, noCard: { why: 'http://localhost:3000/card is not a public http(s) address', sure: true } },
+      { endpoint: null, found: null, noCard: { why: 'http://localhost:3000/card was not asked: it is not a public http(s) address', sure: false } },
       { endpoint: null, found: null, noCard: { why: expect.stringContaining(`${SITE}cart/add was not asked: `), sure: false } },
     ]);
     expect(asked).not.toContain(`${SITE}cart/add`);

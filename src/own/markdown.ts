@@ -5,6 +5,7 @@ import {
   BLOCKS, elements, isHtml, pageHtml, requireAnswer, tagOf, typeOf, type Page, type SiteContext,
 } from './check.ts';
 import type { Fetched } from './fetcher.ts';
+import { readAddress } from './files.ts';
 
 export interface MarkdownLine {
   kind: 'text' | 'code' | 'fence' | 'raw' | 'front';   // `code` is fenced or indented; `raw` is HTML with no markdown in it
@@ -487,18 +488,26 @@ function requireWhole(response: Fetched): void {
   if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
 }
 
-/** The answer to a request for `url`, and whether it is markdown. Throws when there is none to judge. */
-export async function markdownFrom(
-  ctx: SiteContext, url: string, accept?: string,
-): Promise<{ response: Fetched; kind: MarkdownKind }> {
-  const response = await ctx.fetcher.get(url, { accept, body: 'markdown' });
+interface Answered { response: Fetched; kind: MarkdownKind }
+
+function answered(response: Fetched): Answered {
   requireWhole(response);
   return { response, kind: markdownKind(response) };
 }
 
-/** The page asked for as markdown. */
-export const negotiated = (ctx: SiteContext, pageUrl: string): Promise<{ response: Fetched; kind: MarkdownKind }> =>
-  markdownFrom(ctx, pageUrl, 'text/markdown');
+/**
+ * The answer to a request for `url`, which a page or a file of the site names, and whether it is
+ * markdown. Throws when there is none to judge.
+ */
+export const markdownFrom = async (ctx: SiteContext, url: string, accept?: string, guessed?: true): Promise<Answered> =>
+  answered(await readAddress(ctx, url, { page: true, guessed, accept, body: 'markdown' }));
+
+/** A page of the run, asked for as markdown. */
+export const negotiated = async (ctx: SiteContext, pageUrl: string): Promise<Answered> =>
+  answered(await ctx.fetcher.get(pageUrl, { accept: 'text/markdown', body: 'markdown' }));
+
+/** The answer at an address derived from that of a page, which nothing names. */
+export const derived = (ctx: SiteContext, url: string): Promise<Answered> => markdownFrom(ctx, url, undefined, true);
 
 /**
  * The first derived address that serves markdown, or null when each was
@@ -511,7 +520,7 @@ export async function markdownAt(
   let failed: { error: unknown } | undefined;
   for (const url of markdownUrls(pageUrl)) {
     try {
-      const { response, kind } = await markdownFrom(ctx, url);
+      const { response, kind } = await derived(ctx, url);
       if (kind !== null) return { url, response };
     } catch (error) {
       failed ??= { error };
