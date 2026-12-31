@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { context, judge, SITE, type Canned } from './context.ts';
 import { CHECKS } from '../../src/rules/index.ts';
 
@@ -26,6 +26,14 @@ describe('llms-txt-links-resolve', () => {
     const check = CHECKS.get('llms-txt-links-resolve')!;
     await (check.judges === 'site' && check.run(ctx));
     expect(asked).toEqual([URL_OF, `${SITE}p`]);
+  });
+
+  it('asks for the status of a link and not for its body', async () => {
+    const { ctx } = context({ '/llms.txt': { body: list(['/p']) }, '/p': { body: 'a page' } });
+    const get = vi.spyOn(ctx.fetcher, 'get');
+    const check = CHECKS.get('llms-txt-links-resolve')!;
+    await (check.judges === 'site' && check.run(ctx));
+    expect(get).toHaveBeenCalledWith(`${SITE}p`, { body: false });
   });
 
   it('resolves links against the address that llms.txt is served from', async () => {

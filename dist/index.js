@@ -55334,6 +55334,10 @@ function target(location, from) {
   }
   return url.href;
 }
+async function dropBody(response) {
+  await response.body?.cancel();
+  return { body: "", bytes: 0, truncated: false };
+}
 async function readBody(response) {
   const chunks = [];
   let bytes = 0;
@@ -55364,7 +55368,7 @@ function createFetcher(deps, version2) {
     turns.set(host, turn);
     return turn;
   };
-  const follow = async (url, headers, signal) => {
+  const follow = async (url, headers, read, signal) => {
     const redirects = [];
     let current = url;
     for (; ; ) {
@@ -55378,7 +55382,7 @@ function createFetcher(deps, version2) {
           finalUrl: current,
           status,
           headers: answered,
-          ...await readBody(response),
+          ...await read(response),
           redirects
         };
       }
@@ -55389,7 +55393,7 @@ function createFetcher(deps, version2) {
       current = next;
     }
   };
-  const limited = async (url, headers) => {
+  const limited = async (url, headers, read) => {
     const controller = new AbortController();
     let cancel;
     const expired = new Promise((_, reject) => {
@@ -55399,16 +55403,16 @@ function createFetcher(deps, version2) {
       });
     });
     try {
-      return await Promise.race([follow(url, headers, controller.signal), expired]);
+      return await Promise.race([follow(url, headers, read, controller.signal), expired]);
     } finally {
       cancel();
     }
   };
-  const queued = async (url, headers) => {
+  const queued = async (url, headers, read) => {
     if (active < AT_ONCE) active += 1;
     else await new Promise((resolve) => waiting.push(resolve));
     try {
-      return await limited(url, headers);
+      return await limited(url, headers, read);
     } finally {
       const next = waiting.shift();
       if (next === void 0) active -= 1;
@@ -55416,13 +55420,13 @@ function createFetcher(deps, version2) {
     }
   };
   return {
-    get(url, { accept, userAgent, again } = {}) {
-      const key = JSON.stringify([url, accept, userAgent, again]);
+    get(url, { accept, userAgent, again, body } = {}) {
+      const key = JSON.stringify([url, accept, userAgent, again, body]);
       let answer2 = kept.get(key);
       if (answer2 === void 0) {
         const headers = new Headers({ "user-agent": userAgent ?? USER_AGENT2(version2) });
         if (accept !== void 0) headers.set("accept", accept);
-        answer2 = queued(url, headers);
+        answer2 = queued(url, headers, body === false ? dropBody : readBody);
         kept.set(key, answer2);
       }
       return answer2;
@@ -57518,7 +57522,7 @@ function linksOf2(body, base) {
 }
 async function test(ctx, links3) {
   const answers = await Promise.allSettled(links3.map(async (link3) => {
-    const response = await ctx.fetcher.get(link3);
+    const response = await ctx.fetcher.get(link3, { body: false });
     requireAnswer(response);
     return { link: link3, broken: response.status === 404 || response.status === 410 };
   }));

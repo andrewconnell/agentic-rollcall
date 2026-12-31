@@ -196,6 +196,32 @@ describe('createFetcher', () => {
     expect(state.cancelled).toBe(true);
   });
 
+  it('reads no body for `body: false`, and cancels the stream', async () => {
+    const { response, state } = streamed([new Uint8Array(10)], false);
+    const { fetcher } = stub((url) => (url === URL_A ? redirect('/b') : response));
+    const fetched = await fetcher.get(URL_A, { body: false });
+    expect(fetched).toMatchObject({
+      url: URL_A, finalUrl: 'https://a.test/b', status: 200, body: '', bytes: 0, truncated: false,
+      redirects: [{ from: URL_A, to: 'https://a.test/b', status: 301 }],
+    });
+    expect(state.cancelled).toBe(true);
+  });
+
+  it('takes an answer without a body for `body: false`', async () => {
+    const { fetcher } = stub(() => new Response(null, { status: 404, headers: { 'x-a': 'b' } }));
+    const fetched = await fetcher.get(URL_A, { body: false });
+    expect(fetched).toMatchObject({ status: 404, body: '', truncated: false });
+    expect(fetched.headers.get('x-a')).toBe('b');
+  });
+
+  it('keeps a request without its body apart from the whole one', async () => {
+    const { fetcher, asked } = stub();
+    expect((await fetcher.get(URL_A, { body: false })).body).toBe('');
+    expect((await fetcher.get(URL_A)).body).toBe('ok');
+    await fetcher.get(URL_A, { body: false });
+    expect(asked).toHaveLength(2);
+  });
+
   it('cancels the timer when done, answered or not', async () => {
     const { fetcher, timers } = stub((url) => {
       if (url !== URL_A) throw new TypeError('fetch failed');

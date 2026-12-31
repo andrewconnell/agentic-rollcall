@@ -27,7 +27,7 @@ interface Tested { judged: number; broken: string[]; unread: string[] }
 async function test(ctx: SiteContext, links: string[]): Promise<Tested> {
   // in the order of the links, whatever order the answers come in
   const answers = await Promise.allSettled(links.map(async (link) => {
-    const response = await ctx.fetcher.get(link);
+    const response = await ctx.fetcher.get(link, { body: false });
     requireAnswer(response);
     return { link, broken: response.status === 404 || response.status === 410 };
   }));

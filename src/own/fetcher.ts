@@ -13,13 +13,14 @@ export interface FetchVariant {
   accept?: string;
   userAgent?: string;
   again?: number;                   // not sent: each number repeats a request that is kept without it
+  body?: false;                     // only the status and headers are wanted: the body is not downloaded
 }
 export interface Fetched {
   url: string;
   finalUrl: string;
   status: number;
   headers: Headers;                 // of the final response
-  body: string;                     // at most 5 MB
+  body: string;                     // at most 5 MB; '' when it was not asked for
   bytes: number;                    // received, decompressed; above 5 MB when truncated
   truncated: boolean;
   redirects: Array<{ from: string; to: string; status: number }>;
@@ -36,6 +37,12 @@ function target(location: string, from: string): string {
     throw new Error('a redirect to a URL that is not http or https');
   }
   return url.href;
+}
+
+// for a variant that wants no body
+async function dropBody(response: Response): Promise<Pick<Fetched, 'body' | 'bytes' | 'truncated'>> {
+  await response.body?.cancel();
+  return { body: '', bytes: 0, truncated: false };
 }
 
 // Stops the download as soon as the body passes the limit.
@@ -73,7 +80,9 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
     return turn;
   };
 
-  const follow = async (url: string, headers: Headers, signal: AbortSignal): Promise<Fetched> => {
+  const follow = async (
+    url: string, headers: Headers, read: typeof readBody, signal: AbortSignal,
+  ): Promise<Fetched> => {
     const redirects: Fetched['redirects'] = [];
     let current = url;
     for (;;) {
@@ -83,7 +92,7 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
       if (location === null) {
         const { status, headers: answered } = response;
         return {
-          url, finalUrl: current, status, headers: answered, ...await readBody(response), redirects,
+          url, finalUrl: current, status, headers: answered, ...await read(response), redirects,
         };
       }
       await response.body?.cancel();
@@ -94,7 +103,7 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
     }
   };
 
-  const limited = async (url: string, headers: Headers): Promise<Fetched> => {
+  const limited = async (url: string, headers: Headers, read: typeof readBody): Promise<Fetched> => {
     const controller = new AbortController();
     let cancel!: () => void;      // set by the executor below, which runs at once
     const expired = new Promise<never>((_, reject) => {
@@ -105,18 +114,18 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
     });
     try {
       // the race holds even where a request does not heed its signal
-      return await Promise.race([follow(url, headers, controller.signal), expired]);
+      return await Promise.race([follow(url, headers, read, controller.signal), expired]);
     } finally {
       cancel();
     }
   };
 
   // the time limit starts once the request has its place
-  const queued = async (url: string, headers: Headers): Promise<Fetched> => {
+  const queued = async (url: string, headers: Headers, read: typeof readBody): Promise<Fetched> => {
     if (active < AT_ONCE) active += 1;
     else await new Promise<void>((resolve) => waiting.push(resolve));
     try {
-      return await limited(url, headers);
+      return await limited(url, headers, read);
     } finally {
       const next = waiting.shift();   // takes over the place
       if (next === undefined) active -= 1;
@@ -125,13 +134,13 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
   };
 
   return {
-    get(url, { accept, userAgent, again } = {}) {
-      const key = JSON.stringify([url, accept, userAgent, again]);
+    get(url, { accept, userAgent, again, body } = {}) {
+      const key = JSON.stringify([url, accept, userAgent, again, body]);
       let answer = kept.get(key);
       if (answer === undefined) {
         const headers = new Headers({ 'user-agent': userAgent ?? USER_AGENT(version) });
         if (accept !== undefined) headers.set('accept', accept);
-        answer = queued(url, headers);
+        answer = queued(url, headers, body === false ? dropBody : readBody);
         kept.set(key, answer);
       }
       return answer;
