@@ -120,11 +120,67 @@ describe('sdk-or-cli', () => {
     await expect(run('a', { '/llms.txt': txt('- [The CLI](/a)') })).resolves.toMatchObject({ status: 'warn' });
   });
 
-  it('fails when there is developer documentation and nothing is named', async () => {
-    await expect(run('<a href="/docs">Docs</a>', { '/docs': DOCS })).resolves.toEqual({
+  const two = { '/docs': DOCS, '/developers': html('<pre>y = 2</pre>') };
+  const gap = (text: string) => ({ status: 'warn', message: expect.stringContaining(text) });
+
+  it('fails when all the documentation was read and nothing is named', async () => {
+    await expect(run('<a href="/docs">Docs</a>', two)).resolves.toEqual({
       status: 'fail',
-      message: `${SITE}docs is developer documentation, and no install command or package link was found in 2 pages read`,
+      message: `${SITE}docs is developer documentation, and no install command or package link was found in 3 pages read`,
     });
+  });
+
+  it('warns when the documentation sign rests on one page', async () => {
+    await expect(run('<a href="/docs">Docs</a>', { '/docs': DOCS })).resolves.toMatchObject(gap('only one'));
+  });
+
+  it('warns when the documentation is on a subdomain, which is not read', async () => {
+    const files = {
+      '/developers': html('<pre>curl https://a.test/v1/items</pre>'),
+      'https://docs.a.test/': html('<pre>npm install a</pre>'),
+    };
+    await expect(run('<a href="https://docs.a.test/">Docs</a><a href="/developers">Developers</a>', files))
+      .resolves.toMatchObject(gap('https://docs.a.test/'));
+    await expect(run('a', { ...two, '/docs': html('<pre>x</pre><a href="https://docs.a.test/x">x</a>') }))
+      .resolves.toMatchObject(gap('another host'));
+    await expect(run('a', { ...two, '/llms.txt': txt('[a](https://developers.a.test/x)') }))
+      .resolves.toMatchObject(gap('another host'));
+    await expect(run('a', { '/docs': { to: 'https://docs.a.test/' }, '/developers': DOCS }))
+      .resolves.toMatchObject(gap('another host'));
+  });
+
+  it('shows no documentation of its own for a link to another site', async () => {
+    await expect(run('<a href="https://developer.mozilla.org/docs/Web">MDN Docs</a>')).resolves
+      .toMatchObject({ status: 'skip' });
+  });
+
+  it('warns when a limit cut the reading short', async () => {
+    const home = [1, 2, 3, 4, 5, 6].map((n) => `<a href="/docs/${n}">x</a>`).join('');
+    const files = Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`/docs/${n}`, DOCS]));
+    await expect(run(home, { ...two, ...files })).resolves.toMatchObject(gap('/docs/6'));
+    const pages = [SITE, ...Array.from({ length: 21 }, (_, n) => `${SITE}docs/${n}`)];
+    const listed = Object.fromEntries(pages.slice(1).map((page) => [new URL(page).pathname, DOCS]));
+    await expect(run('a', { ...two, ...listed }, pages)).resolves.toMatchObject(gap('/docs/20'));
+  });
+
+  it('warns when a documentation page links one that was not read', async () => {
+    const index = html('<pre>x</pre><a href="/docs/start#a">x</a><a href="/developers/">y</a><a href="/">home</a>');
+    await expect(run('a', { ...two, '/docs': index })).resolves.toMatchObject(gap('/docs/start'));
+    const whole = html('<pre>x</pre><a href="/developers/">y</a><a href="/docs/a.png">z</a><a href="mailto:a@a.test">m</a>');
+    await expect(run('a', { ...two, '/docs': whole })).resolves.toMatchObject({ status: 'fail' });
+  });
+
+  it.each([
+    ['refused', { status: 403 }], ['too large', HUGE], ['not HTML', txt('x')],
+  ])('warns when a documentation page is %s', async (_, answer) => {
+    await expect(run('<a href="/sdk-docs">Docs</a>', { ...two, '/sdk-docs': answer })).resolves
+      .toMatchObject(gap('/sdk-docs could not be read'));
+  });
+
+  it('reads the headings left open in one walk', async () => {
+    const started = performance.now();
+    await run('<h2><div>x '.repeat(20_000));
+    expect(performance.now() - started).toBeLessThan(5000);
   });
 
   it('warns about a documentation link that leads to no developer documentation', async () => {

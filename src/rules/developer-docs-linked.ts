@@ -1,9 +1,10 @@
 // The rule asks for a way to the documentation, not for documentation: whether
 // a site should have any cannot be seen from outside.
 import { sameHostname } from '../own/access.ts';
-import { cut, elements, homePage, runs, tagOf, type Check, type SiteContext } from '../own/check.ts';
+import type { HTMLElement } from 'node-html-parser';
+import { cut, elements, homePage, isHidden, runs, tagOf, type Check, type SiteContext } from '../own/check.ts';
 import {
-  docsAddress, docsLinks, docsPlatform, docsSign, namesDocs, type DocsLink,
+  docsAddress, docsLinks, docsPlatform, docsSign, namesDocs, ownSite, type DocsLink,
 } from '../own/developer.ts';
 
 const ASKED = 3;                        // links that are asked, the best first
@@ -26,6 +27,37 @@ async function working(ctx: SiteContext, links: DocsLink[]): Promise<string | nu
   return null;
 }
 
+// an address without its fragment and closing slash, to compare two of them
+const plain = (address: string): string => address.replace(/#.*$/, '').replace(/\/$/, '');
+
+// where the visible links of the home page lead
+function visibleLinks(root: HTMLElement, base: URL): string[] {
+  return elements(root, isHidden).flatMap((element) => {
+    const url = tagOf(element) === 'a' ? URL.parse(element.getAttribute('href')?.trim() ?? '', base) : null;
+    if (url === null) return [];
+    url.hash = '';
+    return plain(url.href) === plain(base.href) ? [] : [url.href];
+  });
+}
+
+// A link can say nothing of documentation and redirect to it. Only the pages of
+// the run are asked, which the run requests anyway.
+async function redirected(ctx: SiteContext, links: string[], base: URL): Promise<string | null> {
+  const pages = new Set(ctx.pages);
+  for (const url of new Set(links.filter((link) => pages.has(link)))) {
+    try {
+      const { status, finalUrl } = await ctx.fetcher.get(url);
+      const end = new URL(finalUrl);
+      if (!GONE.has(status) && finalUrl !== url && docsAddress(end) && ownSite(end.hostname, base.hostname)) {
+        return `${cut(url)}, which redirects to ${cut(finalUrl)}`;
+      }
+    } catch {
+      // the page's own checks report it
+    }
+  }
+  return null;
+}
+
 export const developerDocsLinked: Check = {
   rule: 'developer-docs-linked',
   judges: 'site',
@@ -41,6 +73,9 @@ export const developerDocsLinked: Check = {
     const links = docsLinks(root, base);
     const visible = await working(ctx, links.filter((link) => !link.hidden));
     if (visible !== null) return { status: 'pass', message: `${url} links to ${visible}` };
+    const shown = visibleLinks(root, base);
+    const through = await redirected(ctx, shown, base);
+    if (through !== null) return { status: 'pass', message: `${url} links to ${through}` };
     const hidden = await working(ctx, links.filter((link) => link.hidden));
     if (hidden !== null) return { status: 'warn', message: `only a hidden link of ${url} leads to ${hidden}` };
 
@@ -48,6 +83,9 @@ export const developerDocsLinked: Check = {
     if (found === null) {
       const none = links.length === 0 ? 'links to none' : 'has no link to documentation that works';
       return { status: 'skip', message: `no developer documentation was found, and ${url} ${none}` };
+    }
+    if (shown.some((link) => plain(link) === plain(found))) {
+      return { status: 'pass', message: `${url} links to ${cut(found)}, which is developer documentation` };
     }
     const all = elements(root);
     if (!all.some((element) => tagOf(element) === 'a' && element.hasAttribute('href')) && all.some(runs)) {

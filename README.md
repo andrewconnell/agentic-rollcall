@@ -297,8 +297,8 @@ A run of 200 pages can therefore make up to 1,200 requests for its pages with th
 | The checks that read the markdown version of a page, such as `markdown-size` | One address that does not exist, ending in `.md`, once for the run, to tell a markdown version from a "not found" text |
 | `markdown-links-portable` | Links of a markdown version that are on the site, up to the number in the rule's `judging` field |
 | `markdown-complete` | The next part of a markdown version, when it links one |
-| `developer-docs-linked` | A few links of the home page that lead to documentation, also on other hosts, for their status only. When none works, a few pages of the run at documentation addresses, `/docs` and `/developers`. |
-| `sdk-or-cli` | `llms.txt`, a few pages of the site that the home page links to, and documentation pages of the run, until an install command or a package link is found. When none is, `/docs` and `/developers`. |
+| `developer-docs-linked` | A few links of the home page that lead to documentation on the site or its subdomains, for their status only, and the pages of the run that the home page links. When none leads there, a few pages of the run at documentation addresses, `/docs` and `/developers`. |
+| `sdk-or-cli` | `llms.txt`, a few pages of the site that the home page links to, documentation pages of the run, `/docs` and `/developers`, until an install command or a package link is found |
 | `agent-skills-index` | `/.well-known/agent-skills/index.json`, or `/.well-known/skills/index.json` when the first has no list, and the status of a few of the skills that the list names, also on other hosts. It does not read the skills. |
 | `agent-search` | One search on `/.well-known/search`, for a word from the title of the home page |
 | `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |

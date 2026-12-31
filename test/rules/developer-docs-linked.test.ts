@@ -15,9 +15,9 @@ describe('developer-docs-linked', () => {
       .resolves.toMatchObject({ status: 'pass' });
   });
 
-  it('passes a visible link to a page that is there, also on another host', async () => {
-    await expect(run('<a href="https://docs.other.test/">x</a>', { 'https://docs.other.test/': {} })).resolves
-      .toEqual({ status: 'pass', message: `${SITE} links to https://docs.other.test/, which answered 200` });
+  it('passes a visible link to a page that is there, also on a subdomain', async () => {
+    await expect(run('<a href="https://docs.a.test/">x</a>', { 'https://docs.a.test/': {} })).resolves
+      .toEqual({ status: 'pass', message: `${SITE} links to https://docs.a.test/, which answered 200` });
   });
 
   it('tries the next link when the best one is gone, the best first', async () => {
@@ -73,6 +73,40 @@ describe('developer-docs-linked', () => {
   it('skips a home page that redirects to another host', async () => {
     await expect(judge('developer-docs-linked', { '/': { to: 'https://b.test/' }, 'https://b.test/': html('x') }))
       .resolves.toMatchObject({ status: 'skip' });
+  });
+
+  it('shows no documentation of its own for a link to another site', async () => {
+    await expect(run('<a href="https://developer.mozilla.org/docs/Web">MDN Docs</a>', {
+      'https://developer.mozilla.org/docs/Web': DOCS,
+    })).resolves.toMatchObject({ status: 'skip' });
+  });
+
+  it('does not take a tag page of the run for documentation', async () => {
+    await expect(judge('developer-docs-linked', {
+      '/': html('<a href="/a">a</a>'), '/category/developer/': DOCS, '/tags/sdk/': DOCS,
+    }, SITE, [SITE, `${SITE}category/developer/`, `${SITE}tags/sdk/`])).resolves.toMatchObject({ status: 'skip' });
+  });
+
+  it('judges a link to a page of the run by where it ends', async () => {
+    const files = { '/': html('<a href="/start">Get started</a>'), '/start': { to: '/docs' }, '/docs': DOCS };
+    await expect(judge('developer-docs-linked', files, SITE, [SITE, `${SITE}start`])).resolves.toEqual({
+      status: 'pass', message: `${SITE} links to ${SITE}start, which redirects to ${SITE}docs`,
+    });
+    // a page that is not of the run is not asked
+    await expect(judge('developer-docs-linked', files)).resolves.toMatchObject({ status: 'fail' });
+  });
+
+  it('does not count a redirect to another site, to no documentation, or a page that failed', async () => {
+    const home = html('<a href="/a">a</a><a href="/b">b</a><a href="/c">c</a>');
+    await expect(judge('developer-docs-linked', {
+      '/': home, '/a': { to: 'https://docs.b.test/' }, '/b': { to: '/about' }, '/c': new Error('reset'), '/docs': DOCS,
+    }, SITE, [SITE, `${SITE}a`, `${SITE}b`, `${SITE}c`])).resolves.toMatchObject({ status: 'fail' });
+  });
+
+  it('passes a link to where the documentation was found', async () => {
+    await expect(run('<a href="/guide#x">Read</a><a href="/">Home</a><a>none</a>', {
+      '/docs': { to: '/guide/' }, '/guide/': { body: '<meta name="generator" content="Sphinx"><pre>a</pre>', type: 'text/html' },
+    })).resolves.toMatchObject({ status: 'pass', message: expect.stringContaining('/guide/') });
   });
 
   it('throws when /docs could not be read and there is no other sign', async () => {

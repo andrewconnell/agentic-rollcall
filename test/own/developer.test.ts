@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeBlocks, docsAddress, docsLinks, docsPage, docsPlatform, docsSign } from '../../src/own/developer.ts';
+import { codeBlocks, docsAddress, docsLinks, docsPage, docsPlatform, docsSign, ownSite } from '../../src/own/developer.ts';
 import { parseHtml } from '../../src/own/check.ts';
 import { context, HUGE, SITE, type Canned } from '../rules/context.ts';
 
@@ -19,13 +19,27 @@ const html = (body: string, type = 'text/html'): Canned => ({ body: `<!doctype h
 describe('docsAddress', () => {
   it.each([
     '/docs', '/en/Documentation/start', '/developer', '/developers/', '/dev-docs/a', '/api-docs', '/apidocs',
-    '/api-reference', '/reference/x', '/sdk', '/sdks', '/doc', 'https://docs.a.test/', 'https://developer.shop.a.test/x',
+    '/api-reference', '/reference/x', '/en-us/product/docs', '/zh_hans/docs', '/v2/docs/a', '/sdk', '/sdks', '/doc', 'https://docs.a.test/', 'https://developer.shop.a.test/x',
   ])('takes %s', (url) => expect(address(url)).toBe(true));
 
   it.each([
     '/', '/mydocs', '/docs.html', '/docs/terms.pdf', '/docs/a.DOCX', '/docs/a.doc', '/docs/a.zip',
-    'https://docs.test/', 'https://docs.google.com/document/d/1',
+    'https://docs.test/', 'https://docs.google.com/document/d/1', '/a/b/docs', '/en/a/b/sdk', '/category/developer/',
+    '/tags/sdk/', '/tag/api-docs', '/topics/docs', '/author/developer', '/archive/docs', '/blog/docs', '/news/sdk',
+    '/post/docs', '/articles/reference', '/docs/category/x', 'https://docs.a.test/blog/x',
   ])('leaves %s', (url) => expect(address(url)).toBe(false));
+});
+
+describe('ownSite', () => {
+  it.each([
+    ['docs.a.test', 'a.test'], ['a.test', 'www.a.test'], ['docs.a.test.', 'a.test'], ['docs.a.co.uk', 'www.a.co.uk'],
+    ['127.0.0.1', '127.0.0.1'],
+  ])('takes %s for %s', (host, site) => expect(ownSite(host, site)).toBe(true));
+
+  it.each([
+    ['developer.mozilla.org', 'a.test'], ['b.co.uk', 'a.co.uk'], ['a.com.au', 'b.com.au'], ['10.0.0.1', '192.168.0.1'],
+    ['localhost', 'a.test'],
+  ])('leaves %s for %s', (host, site) => expect(ownSite(host, site)).toBe(false));
 });
 
 describe('docsPlatform', () => {
@@ -64,6 +78,11 @@ describe('docsLinks', () => {
       + '<template><a href="/docs">t</a></template>')).toEqual([]);
   });
 
+  it('leaves the documentation of another site', () => {
+    expect(links('<a href="https://developer.mozilla.org/docs">Docs</a><a href="https://docs.a.test/">x</a>')
+      .map((link) => link[0])).toEqual([`${SITE}`.replace('a.test', 'docs.a.test')]);
+  });
+
   it('reads the text of a link left open up to the next one', () => {
     expect(links('<a href="/a"><b>Docs</b> <a href="/docs">here</a></a>').map((link) => link[1])).toEqual(['Docs', 'here']);
   });
@@ -98,6 +117,13 @@ describe('codeBlocks', () => {
     '<pre data-lang="">a</pre>', '<html lang="en"><body class="language-en"><pre>a</pre></body></html>',
     '<div class="highlight"><pre>a</pre></div>',
   ])('reads none from %s', (markup) => expect(named(markup)).toBe(false));
+
+  it('reads the class of a parent once, however many blocks it holds', () => {
+    const root = parseHtml(`<div class="${'a '.repeat(50_000)}">${'<pre></pre>'.repeat(20_000)}</div>`);
+    const started = performance.now();
+    expect(codeBlocks(root)).toHaveLength(20_000);
+    expect(performance.now() - started).toBeLessThan(2000);
+  });
 
   it('gives the text and lines of each visible block', () => {
     expect(codeBlocks(parseHtml('<pre>\na<br>b<br></pre><pre hidden>x</pre><div hidden><pre>y</pre></div>'))

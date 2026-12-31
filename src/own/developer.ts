@@ -17,11 +17,39 @@ const ADDRESSES = new Set([
 const DOWNLOAD = /\.(pdf|docx?|zip)$/i;           // `/docs/` is also a common folder for these
 const STORED = 'docs.google.com';                 // where anyone keeps office documents
 
-export function docsAddress({ hostname, pathname }: URL): boolean {
-  if (hostname === STORED || DOWNLOAD.test(pathname)) return false;
-  return pathname.toLowerCase().split('/').some((segment) => ADDRESSES.has(segment))
-    || hostname.split('.').slice(0, -2).some((label) => ADDRESSES.has(label));
+// a language code, with a script or a region
+const LANGUAGE = /^[a-z]{2}([-_][a-z]{2}([a-z]{2})?)?$/;
+// parts of an address under which a site lists or dates what it writes
+const NEVER = new Set([
+  'tag', 'tags', 'category', 'categories', 'topic', 'topics', 'author', 'authors', 'archive', 'archives', 'blog',
+  'news', 'posts', 'post', 'articles',
+]);
+
+const segmentsOf = ({ pathname }: URL): string[] => pathname.toLowerCase().split('/').filter((each) => each !== '');
+
+/** True for an address of a post or a list of posts, whose code says nothing about the site's product. */
+export const postAddress = (url: URL): boolean => segmentsOf(url).some((segment) => NEVER.has(segment));
+
+export function docsAddress(url: URL): boolean {
+  if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
+  // deeper down, such a word is the name of a subject
+  const segments = segmentsOf(url);
+  const from = LANGUAGE.test(segments[0] ?? '') ? 1 : 0;
+  return segments.slice(from, from + 2).some((segment) => ADDRESSES.has(segment))
+    || url.hostname.split('.').slice(0, -2).some((label) => ADDRESSES.has(label));
 }
+
+// second-level names under which a country's domains are registered
+const SECOND = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu']);
+
+function registrable(hostname: string): string {
+  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;                    // an IP address
+  const labels = hostname.replace(/\.$/, '').split('.');
+  return labels.slice(labels.at(-1)!.length === 2 && SECOND.has(labels.at(-2)!) ? -3 : -2).join('.');
+}
+
+/** True for the site's host, and for a host under the same registrable domain: documentation elsewhere is not its own. */
+export const ownSite = (hostname: string, site: string): boolean => registrable(hostname) === registrable(site);
 
 const PLATFORMS = /^(docusaurus|mkdocs|sphinx|mintlify|gitbook|vitepress|vuepress|starlight|antora|docfx|readme)/i;
 
@@ -55,7 +83,7 @@ export const linkText = (element: HTMLElement): string => textOf(element, { ends
 
 export interface DocsLink { url: URL; text: string; hidden: boolean }   // hidden: under an element that isHidden names
 
-/** The links of a page that lead to documentation by their address or their text. */
+/** The links of a page to the site's own documentation, by their address or their text. */
 export function docsLinks(root: HTMLElement, base: URL): DocsLink[] {
   const shown = new Set(elements(root, isHidden));
   const here = new URL(base);
@@ -63,7 +91,7 @@ export function docsLinks(root: HTMLElement, base: URL): DocsLink[] {
   return elements(root).flatMap((element) => {
     const href = tagOf(element) === 'a' ? element.getAttribute('href')?.trim() : undefined;
     const url = href === undefined ? null : URL.parse(href, base);
-    if (url === null || (url.protocol !== 'http:' && url.protocol !== 'https:') || url.hostname === STORED) return [];
+    if (url === null || (url.protocol !== 'http:' && url.protocol !== 'https:') || !ownSite(url.hostname, base.hostname)) return [];
     url.hash = '';
     if (url.href === here.href) return [];
     const text = linkText(element);
@@ -89,8 +117,8 @@ export interface CodeBlock { text: string; lines: number; named: boolean }   // 
 /** The outermost `<pre>` elements that `skips` leaves, each with whether it or its surroundings name a language. */
 export function codeBlocks(root: HTMLElement, skips: (element: HTMLElement) => boolean = isHidden): CodeBlock[] {
   const found: CodeBlock[] = [];
-  // the language goes down with the walk, so that no element asks its parents
-  const left = [{ element: root, named: false }];
+  // what an element's parents say goes down with the walk, so that each is read once
+  const left = [{ element: root, named: false, highlights: false }];
   for (let next = left.pop(); next !== undefined; next = left.pop()) {
     for (const node of next.element.childNodes) {
       if (node instanceof TextNode) continue;
@@ -100,14 +128,14 @@ export function codeBlocks(root: HTMLElement, skips: (element: HTMLElement) => b
       // the page's own language is often a class of <html> or <body>
       const named = next.named || (tag !== 'html' && tag !== 'body' && namesLanguage(child));
       if (tag !== 'pre') {
-        left.push({ element: child, named });
+        left.push({ element: child, named, highlights: highlighted(child) });
         continue;
       }
       const text = visibleText(child, { skips, standsFor: (each) => (tagOf(each) === 'br' ? '\n' : undefined) }).trim();
       found.push({
         text,
         lines: text.split('\n').length,
-        named: named || highlighted(child) || highlighted(next.element) || elements(child, skips)
+        named: named || highlighted(child) || next.highlights || elements(child, skips)
           .some((inner) => namesLanguage(inner) || (tagOf(inner) === 'code' && highlighted(inner))),
       });
     }
@@ -115,12 +143,7 @@ export function codeBlocks(root: HTMLElement, skips: (element: HTMLElement) => b
   return found;
 }
 
-const POSTS = new Set(['blog', 'news', 'posts']);
 const TYPES = new Set(['TechArticle', 'APIReference']);
-
-/** True for an address of a post, whose code says nothing about the site's product. */
-export const postAddress = ({ pathname }: URL): boolean =>
-  pathname.toLowerCase().split('/').some((segment) => POSTS.has(segment));
 
 const inMenu = (element: HTMLElement): boolean => isHidden(element) || tagOf(element) === 'nav';
 

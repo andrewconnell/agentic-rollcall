@@ -6,7 +6,11 @@ import { sameHostname } from '../own/access.ts';
 import {
   BLOCKS, cut, elements, homePage, isHtml, parseHtml, reasonOf, requireAnswer, tagOf, type Check, type SiteContext,
 } from '../own/check.ts';
-import { docsAddress, docsLinks, docsSign, linkText, postAddress } from '../own/developer.ts';
+import type { Fetched } from '../own/fetcher.ts';
+import {
+  docsAddress, docsLinks, docsPage, docsSign, linkText, ownSite, postAddress, type DocsLink,
+} from '../own/developer.ts';
+import { textOf } from '../own/labels.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 
 const LINKED = 5;          // pages that the home page links
@@ -74,15 +78,17 @@ function commandOf(text: string): string | null {
 
 interface Source { url: string; text: string; links: string[]; names: string[] }   // names: link texts and headings
 
+// a heading left open holds the next, whose text is not its own
+const headingText = (element: HTMLElement): string => textOf(element, { ends: (inner) => HEADING.test(tagOf(inner)) });
+
 function fromHtml(url: string, root: HTMLElement): Source {
   const found: Source = { url, text: codeText(root), links: [], names: [] };
   for (const element of elements(root)) {
     const tag = tagOf(element);
     const href = tag === 'a' ? element.getAttribute('href') : undefined;
     if (href !== undefined) found.links.push(href.trim());
-    if (tag === 'a' || HEADING.test(tag)) {
-      found.names.push(linkText(element));
-    }
+    if (tag === 'a') found.names.push(linkText(element));
+    else if (HEADING.test(tag)) found.names.push(headingText(element));
   }
   return found;
 }
@@ -115,8 +121,8 @@ const likely = (text: string): boolean => text.toLowerCase().split(/[^\p{Script=
   .some((word) => LIKELY.has(word));
 
 // on-site pages that the home page links: those named for installing, then the documentation
-function linkedPages(root: HTMLElement, base: URL, site: URL): string[] {
-  const onSite = (url: URL): boolean => /^https?:$/.test(url.protocol) && sameHostname(url.hostname, site.hostname)
+function linkedPages(root: HTMLElement, base: URL, docs: DocsLink[]): string[] {
+  const onSite = (url: URL): boolean => /^https?:$/.test(url.protocol) && sameHostname(url.hostname, base.hostname)
     && url.href !== base.href && !postAddress(url) && !FILE.test(url.pathname);
   const named = elements(root).flatMap((element) => {
     const url = tagOf(element) === 'a' ? URL.parse(element.getAttribute('href')?.trim() ?? '', base) : null;
@@ -125,15 +131,72 @@ function linkedPages(root: HTMLElement, base: URL, site: URL): string[] {
     const text = linkText(element);
     return likely(text) || likely(lastSegment(url)) ? [url] : [];
   });
-  const all = [...named, ...docsLinks(root, base).map((link) => link.url)];
-  return [...new Set(all.filter(onSite).map((url) => url.href))].slice(0, LINKED);
+  const all = [...named, ...docs.map((link) => link.url)];
+  return [...new Set(all.filter(onSite).map((url) => url.href))];
+}
+
+// an address without its fragment and closing slash, to compare two of them
+const plain = (address: string): string => address.replace(/#.*$/, '').replace(/\/$/, '');
+
+// What was read of the site's documentation, and what of it was not. A site is
+// failed only when nothing was left out.
+class Coverage {
+  private readonly read = new Set<string>();
+  private readonly linked = new Set<string>();      // documentation that the pages read link
+  private readonly pages = new Set<string>();       // those read that are documentation by two signs
+  private elsewhere: string | null = null;          // documentation on another host of the site
+  private missed: string | null = null;
+  private cutShort: string | null = null;
+  private readonly base: URL;
+
+  constructor(base: URL) {
+    this.base = base;
+  }
+
+  cut(address: string | undefined): void {
+    this.cutShort ??= address ?? null;
+  }
+
+  other(address: string): void {
+    this.elsewhere ??= address;
+  }
+
+  miss(address: string): void {
+    this.missed ??= address;
+  }
+
+  page(address: string, response: Fetched, html: HTMLElement | null, links: string[]): void {
+    this.read.add(plain(address)).add(plain(response.finalUrl));
+    const sign = html !== null && docsPage({ url: address, response, html }) !== null;
+    if (sign) this.pages.add(plain(response.finalUrl));
+    // the home page's links are judged by which of them are read
+    const final = new URL(response.finalUrl);
+    if (plain(final.href) === plain(this.base.href) || (!sign && !docsAddress(final) && html !== null)) return;
+    for (const link of links) {
+      const url = URL.parse(link, final);
+      if (url === null || !/^https?:$/.test(url.protocol) || !docsAddress(url) || FILE.test(url.pathname)
+        || !ownSite(url.hostname, this.base.hostname)) continue;
+      url.hash = '';
+      if (sameHostname(url.hostname, this.base.hostname)) this.linked.add(plain(url.href));
+      else this.other(url.href);
+    }
+  }
+
+  /** Why the evidence is not full, or null when it is. */
+  gap(): string | null {
+    if (this.elsewhere !== null) return `the documentation at ${cut(this.elsewhere)} is on another host and was not read`;
+    if (this.missed !== null) return `${cut(this.missed)} could not be read`;
+    const unread = this.cutShort ?? [...this.linked].find((link) => !this.read.has(link) && link !== plain(this.base.href));
+    if (unread !== undefined) return `not all documentation pages were read, such as ${cut(unread)}`;
+    return this.pages.size < 2 ? 'only one documentation page was read' : null;
+  }
 }
 
 export const sdkOrCli: Check = {
   rule: 'sdk-or-cli',
   judges: 'site',
   async run(ctx: SiteContext) {
-    const { url, root } = await homePage(ctx);
+    const { url, response: home, root } = await homePage(ctx);
     const base = new URL(url);
     const site = new URL(ctx.site);
     if (!sameHostname(base.hostname, site.hostname)) {
@@ -142,30 +205,61 @@ export const sdkOrCli: Check = {
     let count = 0;
     let named: string | null = null;
     let unread: { reason: unknown } | null = null;
+    const coverage = new Coverage(base);
     const look = (source: Source): string | null => {
       count += 1;
       const name = source.names.find((each) => NAMED.test(each));
       if (name !== undefined) named ??= `${cut(source.url)} names "${cut(name.trim())}"`;
       return evidenceOf(source);
     };
+    const docsOfHome = docsLinks(root, base);
+    for (const link of docsOfHome) {
+      if (!sameHostname(link.url.hostname, base.hostname)) coverage.other(link.url.href);
+    }
+    const linked = linkedPages(root, base, docsOfHome);
+    const listed = ctx.pages.filter((page) => docsAddress(new URL(page)));
     // the home page first, then llms.txt and the pages, each once, to the first find
     const rest = new Set([
       new URL('/llms.txt', site).href,
-      ...linkedPages(root, base, site),
-      ...ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED),
+      ...linked.slice(0, LINKED),
+      ...listed.slice(0, LISTED),
+      ...['/docs', '/developers'].map((path) => new URL(path, site).href),
     ]);
     rest.delete(url);
-    let found = look(fromHtml(url, root));
+    const documentation = new Set([...docsOfHome.map((link) => link.url.href), ...listed]);
+    coverage.cut([...linked.slice(LINKED), ...listed.slice(LISTED)]
+      .find((address) => documentation.has(address) && !rest.has(address)));
+
+    const first = fromHtml(url, root);
+    coverage.page(url, home, root, first.links);
+    let found = look(first);
     for (const address of rest) {
       if (found !== null) break;
+      const isDocs = documentation.has(address) || docsAddress(new URL(address));
       try {
         const response = await ctx.fetcher.get(address);
         requireAnswer(response);
         const { status, truncated, finalUrl, body } = response;
-        if (status !== 200 || truncated || !sameHostname(new URL(finalUrl).hostname, site.hostname)) continue;
-        const llms = new URL(address).pathname === '/llms.txt';
-        if (isHtml(response) !== llms) {
-          found = look(llms ? fromMarkdown(finalUrl, body) : fromHtml(finalUrl, parseHtml(body)));
+        const away = !sameHostname(new URL(finalUrl).hostname, site.hostname);
+        if (status !== 200 || truncated || away) {
+          if (isDocs && away) coverage.other(finalUrl);
+          else if (isDocs && status !== 404 && status !== 410) coverage.miss(address);
+          continue;
+        }
+        const markdown = new URL(address).pathname === '/llms.txt';
+        const html = isHtml(response);
+        if (markdown && !html) {
+          const source = fromMarkdown(finalUrl, body);
+          coverage.page(address, response, null, source.links);
+          found = look(source);
+        } else if (!markdown && html) {
+          const tree = parseHtml(body);
+          const source = fromHtml(finalUrl, tree);
+          // a site that answers every address with one page shows nothing more there
+          coverage.page(address, response, body === home.body ? null : tree, body === home.body ? [] : source.links);
+          found = look(source);
+        } else if (isDocs && !markdown) {
+          coverage.miss(address);
         }
       } catch (error) {
         unread ??= { reason: error };
@@ -176,8 +270,12 @@ export const sdkOrCli: Check = {
     if (named !== null) return { status: 'warn', message: `${named}, but ${nothing}` };
     if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
     const docs = await docsSign(ctx);
-    if (docs !== null) return { status: 'fail', message: `${cut(docs)} is developer documentation, and ${nothing}` };
-    const link = docsLinks(root, base).find((each) => !each.hidden);
+    if (docs !== null) {
+      const gap = coverage.gap();
+      const message = `${cut(docs)} is developer documentation, and ${nothing}`;
+      return gap === null ? { status: 'fail', message } : { status: 'warn', message: `${message}; ${gap}` };
+    }
+    const link = docsOfHome.find((each) => !each.hidden);
     return link === undefined
       ? { status: 'skip', message: `no developer documentation was found, and ${nothing}` }
       : { status: 'warn', message: `${url} links to documentation at ${cut(link.url.href)}, but ${nothing}` };

@@ -33814,7 +33814,7 @@ var rules_default = {
       id: "developer-docs-linked",
       title: "The home page links to developer documentation",
       description: "Someone who starts at the front page can reach the developer documentation through a visible link.",
-      judging: "A home page on a docs. or developer. host, or built by a documentation generator, is documentation itself. A link counts when its address is one of documentation, or its text of 40 characters or fewer names it in one of several languages. Up to 3 visible links are asked; one that answers 404 or 410 does not count. A link that only a hidden element holds gives a warning. The check fails only when it finds developer documentation among the pages of the run, at /docs or at /developers, and no link leads there; with a home page that has no link at all, only scripts, that is a warning. A site that shows no sign of any is not judged.",
+      judging: "A home page on a docs. or developer. host, or built by a documentation generator, is documentation itself. Only documentation on the site's registrable domain counts. A link counts when its address is one of documentation (docs or a like word early in the path, not under tags, categories, blog or news), or when its text of 40 characters or fewer names documentation in one of several languages. Up to 3 visible links are asked, the best first; one that answers 404 or 410 does not count. A visible link to a page of the run that redirects to documentation counts too. Then up to 3 hidden links are asked, and one that works gives a warning. The check fails only when it finds developer documentation at one of 3 pages of the run, at /docs or at /developers, and no visible link leads there; with a home page that has no link at all, only scripts, that is a warning. A site that shows no sign of any is not judged.",
       category: "discovery",
       job: "site-pages",
       severity: "medium",
@@ -34532,7 +34532,7 @@ var rules_default = {
       id: "docs-pages-structured",
       title: "Documentation pages are structured text",
       description: "Developer documentation arrives as server-rendered text with headings and code blocks that name their language.",
-      judging: "A page is judged as developer documentation when two signs agree: its address or its documentation generator, and then the other one, a code block or TechArticle or APIReference data. Pages under blog, news or posts are not judged. It fails a page with fewer than 20 characters of text and a script that must add the rest, and one with 2,000 or more characters and no heading. It warns about fewer than 200 characters with a script, about a shorter page without a heading, and when fewer than half of the code blocks of 2 lines or 40 characters name a language.",
+      judging: "A page is judged as developer documentation when two signs agree: its address or its documentation generator, and then the other one, a code block or TechArticle or APIReference data. An address is one of documentation when docs or a like word is the host, or the first or second part of the path after a language. Pages under tags, categories, topics, authors, archives, blog, news, posts or articles are not judged. It fails a page with fewer than 20 characters of text and a script that must add the rest, and one with 2,000 or more characters and no heading. It warns about fewer than 200 characters with a script, about a shorter page without a heading, and when fewer than half of the code blocks of 2 lines or 40 characters name a language. No request is made beyond the page itself.",
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -34780,7 +34780,7 @@ var rules_default = {
       id: "sdk-or-cli",
       title: "An SDK or command-line tool is offered",
       description: "The site shows how to install an SDK or a command-line tool for its product.",
-      judging: "The check looks for an install command, or a link to a package registry or a releases page, on the home page, in llms.txt, on up to 5 pages that the home page links and on documentation pages of the run. A name of an SDK or a command-line tool without either gives a warning. It fails only when it finds developer documentation on the site and no such name. A link to documentation where none is found gives a warning, and a site with no sign of any is not judged.",
+      judging: "The check looks for an install command, or a link to a package registry or a releases page, on the home page, in llms.txt, on up to 5 pages that the home page links, on up to 20 documentation pages of the run, and at /docs and /developers. A name of an SDK or a command-line tool without either gives a warning. Documentation counts as the site's own only on the site's host or a host under the same registrable domain. It fails only when it finds developer documentation and has read all of it that it found: at least two documentation pages, none on another host, none left out by the limits or unread, and none linked from those pages unread. Otherwise it warns and says what was not read. A link to documentation where none is found gives a warning, and a site with no sign of any is not judged.",
       category: "interfaces",
       job: "site-pages",
       severity: "medium",
@@ -50216,8 +50216,8 @@ async function verifyLink(ctx, link3, resolvedUrl) {
     const body = await response.text();
     const status = response.status;
     const finalUrl = response.url || resolvedUrl;
-    const redirected = response.redirected === true || finalUrl !== resolvedUrl;
-    const redirect = redirected && finalUrl !== resolvedUrl ? { redirectedTo: finalUrl } : {};
+    const redirected2 = response.redirected === true || finalUrl !== resolvedUrl;
+    const redirect = redirected2 && finalUrl !== resolvedUrl ? { redirectedTo: finalUrl } : {};
     if (!response.ok)
       return { outcome: "http-error", status, ...redirect };
     if (body.trim().length === 0)
@@ -50229,7 +50229,7 @@ async function verifyLink(ctx, link3, resolvedUrl) {
       const unspecified = declared2 === "" || declared2 === "application/octet-stream";
       const declaresHtml = declared2 === "text/html" || declared2 === "application/xhtml+xml";
       if (declaresHtml || looksLikeHtml(body)) {
-        const minorMismatch = redirected && !promisesMarkdownUrl(finalUrl);
+        const minorMismatch = redirected2 && !promisesMarkdownUrl(finalUrl);
         return { outcome: minorMismatch ? "html-redirect" : "not-markdown", status, ...redirect };
       }
       const declaresText = declared2.startsWith("text/") || declared2.includes("markdown");
@@ -50918,10 +50918,10 @@ async function check16(ctx) {
       try {
         const response = await ctx.http.fetch(testUrl);
         const status2 = response.status;
-        const redirected = response.redirected || response.url !== testUrl;
-        const finalUrl = redirected ? response.url : void 0;
+        const redirected2 = response.redirected || response.url !== testUrl;
+        const finalUrl = redirected2 ? response.url : void 0;
         if (status2 >= 400 && status2 < 500) {
-          return { url, testUrl, status: status2, classification: "correct-error", redirected, finalUrl };
+          return { url, testUrl, status: status2, classification: "correct-error", redirected: redirected2, finalUrl };
         }
         if (status2 === 202 || status2 >= 500) {
           const reason = status2 === 202 ? "HTTP 202 (CDN still processing \u2014 not a site response)" : `HTTP ${status2} (server error \u2014 bad-URL handling unknown)`;
@@ -50930,7 +50930,7 @@ async function check16(ctx) {
             testUrl,
             status: status2,
             classification: "indeterminate",
-            redirected,
+            redirected: redirected2,
             finalUrl,
             indeterminateReason: reason
           };
@@ -50948,7 +50948,7 @@ async function check16(ctx) {
           testUrl,
           status: status2,
           classification: "soft-404",
-          redirected,
+          redirected: redirected2,
           finalUrl,
           bodyHint
         };
@@ -53302,11 +53302,11 @@ function collectFlatteningFindings(results) {
     }
     const samples = p.samples ?? [];
     const broken = samples.filter((s) => s.outcome !== "ok" && s.outcome !== "html-redirect").length;
-    const redirected = samples.filter((s) => s.outcome === "html-redirect").length;
+    const redirected2 = samples.filter((s) => s.outcome === "html-redirect").length;
     if (broken > 0)
       parts.push(`${broken} of ${samples.length} sampled links do not resolve`);
-    if (redirected > 0) {
-      parts.push(`${redirected} of ${samples.length} sampled .md links redirect to HTML pages`);
+    if (redirected2 > 0) {
+      parts.push(`${redirected2} of ${samples.length} sampled .md links redirect to HTML pages`);
     }
     add(p.url, "unnavigable", parts.join(" and ") || "links depend on a browser context");
   }
@@ -57788,10 +57788,10 @@ var botHttpAccess = {
     requireAnswer(answer2, BOT);
     const bot = answer2.status;
     if (bot < 400) return { status: "pass", message: `${site} answered ${BOT} with ${bot}` };
-    const plain2 = (await fetcher.get(site)).status;
-    return plain2 >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain2} to a plain request` } : {
+    const plain4 = (await fetcher.get(site)).status;
+    return plain4 >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain4} to a plain request` } : {
       status: "fail",
-      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain2}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
+      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain4}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
     };
   }
 };
@@ -58249,13 +58249,13 @@ function gateOf(asked2, response, root) {
   if (response.status === 403) {
     return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
   }
-  const redirected = response.redirects.length > 0 && !samePage(from, to);
+  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
   const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
-  if (redirected && signInHost(to) && to.hostname !== from.hostname) {
+  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
     return { kind: "gated", why: `${sent}, on a sign-in host` };
   }
   const password = root !== null && hasPassword(root);
-  if (redirected) {
+  if (redirected2) {
     if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
     if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
     return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
@@ -58328,10 +58328,39 @@ var ADDRESSES = /* @__PURE__ */ new Set([
 ]);
 var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
 var STORED = "docs.google.com";
-function docsAddress({ hostname, pathname }) {
-  if (hostname === STORED || DOWNLOAD.test(pathname)) return false;
-  return pathname.toLowerCase().split("/").some((segment) => ADDRESSES.has(segment)) || hostname.split(".").slice(0, -2).some((label) => ADDRESSES.has(label));
+var LANGUAGE = /^[a-z]{2}([-_][a-z]{2}([a-z]{2})?)?$/;
+var NEVER = /* @__PURE__ */ new Set([
+  "tag",
+  "tags",
+  "category",
+  "categories",
+  "topic",
+  "topics",
+  "author",
+  "authors",
+  "archive",
+  "archives",
+  "blog",
+  "news",
+  "posts",
+  "post",
+  "articles"
+]);
+var segmentsOf = ({ pathname }) => pathname.toLowerCase().split("/").filter((each) => each !== "");
+var postAddress = (url) => segmentsOf(url).some((segment) => NEVER.has(segment));
+function docsAddress(url) {
+  if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
+  const segments = segmentsOf(url);
+  const from = LANGUAGE.test(segments[0] ?? "") ? 1 : 0;
+  return segments.slice(from, from + 2).some((segment) => ADDRESSES.has(segment)) || url.hostname.split(".").slice(0, -2).some((label) => ADDRESSES.has(label));
 }
+var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
+function registrable(hostname) {
+  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
+  const labels = hostname.replace(/\.$/, "").split(".");
+  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
+}
+var ownSite = (hostname, site) => registrable(hostname) === registrable(site);
 var PLATFORMS = /^(docusaurus|mkdocs|sphinx|mintlify|gitbook|vitepress|vuepress|starlight|antora|docfx|readme)/i;
 function docsPlatform(root) {
   for (const element of elements(root)) {
@@ -58377,7 +58406,7 @@ function docsLinks(root, base) {
   return elements(root).flatMap((element) => {
     const href = tagOf(element) === "a" ? element.getAttribute("href")?.trim() : void 0;
     const url = href === void 0 ? null : URL.parse(href, base);
-    if (url === null || url.protocol !== "http:" && url.protocol !== "https:" || url.hostname === STORED) return [];
+    if (url === null || url.protocol !== "http:" && url.protocol !== "https:" || !ownSite(url.hostname, base.hostname)) return [];
     url.hash = "";
     if (url.href === here.href) return [];
     const text6 = linkText2(element);
@@ -58394,7 +58423,7 @@ function highlighted(element) {
 }
 function codeBlocks(root, skips = isHidden) {
   const found = [];
-  const left = [{ element: root, named: false }];
+  const left = [{ element: root, named: false, highlights: false }];
   for (let next = left.pop(); next !== void 0; next = left.pop()) {
     for (const node2 of next.element.childNodes) {
       if (node2 instanceof import_node_html_parser10.TextNode) continue;
@@ -58403,22 +58432,20 @@ function codeBlocks(root, skips = isHidden) {
       if (tag === "template" || tag === "noscript" || skips(child)) continue;
       const named3 = next.named || tag !== "html" && tag !== "body" && namesLanguage(child);
       if (tag !== "pre") {
-        left.push({ element: child, named: named3 });
+        left.push({ element: child, named: named3, highlights: highlighted(child) });
         continue;
       }
       const text6 = visibleText(child, { skips, standsFor: (each) => tagOf(each) === "br" ? "\n" : void 0 }).trim();
       found.push({
         text: text6,
         lines: text6.split("\n").length,
-        named: named3 || highlighted(child) || highlighted(next.element) || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
+        named: named3 || highlighted(child) || next.highlights || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
       });
     }
   }
   return found;
 }
-var POSTS = /* @__PURE__ */ new Set(["blog", "news", "posts"]);
 var TYPES2 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
-var postAddress = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => POSTS.has(segment));
 var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
 function docsPage({ response, html }) {
   const url = new URL(response.finalUrl);
@@ -58470,6 +58497,29 @@ async function working(ctx, links3) {
   }
   return null;
 }
+var plain = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
+function visibleLinks(root, base) {
+  return elements(root, isHidden).flatMap((element) => {
+    const url = tagOf(element) === "a" ? URL.parse(element.getAttribute("href")?.trim() ?? "", base) : null;
+    if (url === null) return [];
+    url.hash = "";
+    return plain(url.href) === plain(base.href) ? [] : [url.href];
+  });
+}
+async function redirected(ctx, links3, base) {
+  const pages2 = new Set(ctx.pages);
+  for (const url of new Set(links3.filter((link3) => pages2.has(link3)))) {
+    try {
+      const { status, finalUrl } = await ctx.fetcher.get(url);
+      const end = new URL(finalUrl);
+      if (!GONE.has(status) && finalUrl !== url && docsAddress(end) && ownSite(end.hostname, base.hostname)) {
+        return `${cut(url)}, which redirects to ${cut(finalUrl)}`;
+      }
+    } catch {
+    }
+  }
+  return null;
+}
 var developerDocsLinked = {
   rule: "developer-docs-linked",
   judges: "site",
@@ -58485,12 +58535,18 @@ var developerDocsLinked = {
     const links3 = docsLinks(root, base);
     const visible = await working(ctx, links3.filter((link3) => !link3.hidden));
     if (visible !== null) return { status: "pass", message: `${url} links to ${visible}` };
+    const shown = visibleLinks(root, base);
+    const through = await redirected(ctx, shown, base);
+    if (through !== null) return { status: "pass", message: `${url} links to ${through}` };
     const hidden = await working(ctx, links3.filter((link3) => link3.hidden));
     if (hidden !== null) return { status: "warn", message: `only a hidden link of ${url} leads to ${hidden}` };
     const found = await docsSign(ctx);
     if (found === null) {
       const none = links3.length === 0 ? "links to none" : "has no link to documentation that works";
       return { status: "skip", message: `no developer documentation was found, and ${url} ${none}` };
+    }
+    if (shown.some((link3) => plain(link3) === plain(found))) {
+      return { status: "pass", message: `${url} links to ${cut(found)}, which is developer documentation` };
     }
     const all2 = elements(root);
     if (!all2.some((element) => tagOf(element) === "a" && element.hasAttribute("href")) && all2.some(runs)) {
@@ -58764,21 +58820,21 @@ var https = {
     if (new URL(finalUrl).protocol !== "https:") {
       return { status: "fail", message: `${site} redirected to ${finalUrl}, which is not encrypted` };
     }
-    const plain2 = new URL(site);
-    plain2.protocol = "http:";
+    const plain4 = new URL(site);
+    plain4.protocol = "http:";
     let answer2;
     try {
-      answer2 = await fetcher.get(plain2.href);
+      answer2 = await fetcher.get(plain4.href);
     } catch (error) {
-      return { status: "warn", message: `${plain2.href} did not answer: ${reasonOf(error)}` };
+      return { status: "warn", message: `${plain4.href} did not answer: ${reasonOf(error)}` };
     }
     const end = new URL(answer2.finalUrl);
     if (end.protocol === "https:") {
-      return { status: "pass", message: `${plain2.href} redirected to ${end.href}` };
+      return { status: "pass", message: `${plain4.href} redirected to ${end.href}` };
     }
     return {
       status: "warn",
-      message: answer2.finalUrl === plain2.href ? `${plain2.href} answered ${answer2.status} without redirecting to https:` : `${plain2.href} redirected to ${end.href}, not to https:`
+      message: answer2.finalUrl === plain4.href ? `${plain4.href} answered ${answer2.status} without redirecting to https:` : `${plain4.href} redirected to ${end.href}, not to https:`
     };
   }
 };
@@ -59213,8 +59269,8 @@ function trimmedAddress(address) {
 function linksOfLine({ line, markup: markup2 }) {
   const definition2 = DEFINITION.exec(markup2);
   if (definition2 !== null) {
-    const [, name, bracketed, plain2] = definition2;
-    const address = bracketed ?? plain2;
+    const [, name, bracketed, plain4] = definition2;
+    const address = bracketed ?? plain4;
     return [{ text: name, address, start: line.start + markup2.indexOf("["), form: "reference" }];
   }
   const found = [];
@@ -59279,15 +59335,15 @@ function plainLine(shown, markup2) {
   return [text6 + shown.slice(at), ...labels].join(" ");
 }
 function plainText(markdown) {
-  const plain2 = new Map(seenLines(markdown).map(({ line, shown: shown2, markup: markup2 }) => [line, plainLine(shown2, markup2)]));
+  const plain4 = new Map(seenLines(markdown).map(({ line, shown: shown2, markup: markup2 }) => [line, plainLine(shown2, markup2)]));
   const raw = markdown.lines.filter((line) => line.kind === "raw");
   let html = raw.map((line) => line.text).join("\n");
   for (const hidden of [comments, scripts]) html = blanked(html, hidden(html));
   const shown = html.split("\n");
-  for (const [index2, line] of raw.entries()) plain2.set(line, plainLine(shown[index2], shown[index2]));
+  for (const [index2, line] of raw.entries()) plain4.set(line, plainLine(shown[index2], shown[index2]));
   return markdown.lines.map((line) => {
     if (line.kind === "code") return line.text;
-    return new import_node_html_parser11.TextNode(plain2.get(line) ?? "").text;
+    return new import_node_html_parser11.TextNode(plain4.get(line) ?? "").text;
   }).join("\n");
 }
 function announcedMarkdown(page) {
@@ -59369,7 +59425,7 @@ var SECTION_DEPTH = 10;
 var ENOUGH_DOCS = 10;
 var LLMS_FILE = /\/llms(-[^/]*)?\.txt$/i;
 var EXTENSION = /(\.html\.md|\.mdx?|\.html?|\.txt)$/;
-var LANGUAGE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
+var LANGUAGE2 = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
 var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
 var VERSION = /^(v?\d+(\.(\d+|x))*|latest|stable|next|current)$/;
 var NOT_DOCS = /* @__PURE__ */ new Set([
@@ -59441,13 +59497,13 @@ function decoded(path) {
     return path;
   }
 }
-function segmentsOf({ pathname }) {
+function segmentsOf2({ pathname }) {
   const segments = decoded(pathname).toLowerCase().split("/").filter((segment) => segment !== "");
   const last = segments.pop()?.replace(EXTENSION, "");
   if (last !== void 0 && last !== "" && last !== "index") segments.push(last);
   return segments;
 }
-var keyOf = (segments) => segments.filter((segment, index2) => !(index2 < 2 && LANGUAGES.has(LANGUAGE.exec(segment)?.[1] ?? "")) && !VERSION.test(segment)).join("/");
+var keyOf = (segments) => segments.filter((segment, index2) => !(index2 < 2 && LANGUAGES.has(LANGUAGE2.exec(segment)?.[1] ?? "")) && !VERSION.test(segment)).join("/");
 var isDated2 = (segments) => segments.some((segment, index2) => YEAR2.test(segment) && MONTH2.test(segments[index2 + 1] ?? ""));
 var onSite2 = (ctx, url) => sameHostname(url.hostname, new URL(ctx.site).hostname);
 async function sitePages(ctx) {
@@ -59465,7 +59521,7 @@ async function sitePages(ctx) {
   for (const location of evenly(listed, COMPARED)) {
     const url = webUrl(location);
     if (url === null || !onSite2(ctx, url)) continue;
-    const segments = segmentsOf(url);
+    const segments = segmentsOf2(url);
     const key = keyOf(segments);
     if (key === "" || isDated2(segments) || segments.some((segment) => NOT_DOCS.has(segment))) continue;
     if (!pages2.has(key)) pages2.set(key, url.href);
@@ -59496,7 +59552,7 @@ async function listingOf(ctx, first) {
     for (const link3 of webAddresses(links3, file.finalUrl)) {
       const url = new URL(link3);
       if (!onSite2(ctx, url)) continue;
-      listing.keys.add(keyOf(segmentsOf(url)));
+      listing.keys.add(keyOf(segmentsOf2(url)));
       if (!LLMS_FILE.test(url.pathname) || known.has(link3)) continue;
       listing.full ||= /\/llms-full\.txt$/i.test(url.pathname);
       known.add(link3);
@@ -59557,14 +59613,14 @@ var TESTED2 = 50;
 var PAGES_TRIED = 10;
 var FILE = /\.(md|mdx|txt)$/i;
 async function givenBy(ctx, link3) {
-  const plain2 = FILE.test(new URL(link3).pathname);
-  if (plain2) {
+  const plain4 = FILE.test(new URL(link3).pathname);
+  if (plain4) {
     const head = await ctx.fetcher.get(link3, { body: false });
     requireAnswer(head);
     if (head.status !== 200) return null;
     if (/^text\/(x-)?markdown$/.test(typeOf(head))) return { kind: "markdown" };
   }
-  const response = plain2 ? (await markdownFrom(ctx, link3)).response : (await negotiated(ctx, link3)).response;
+  const response = plain4 ? (await markdownFrom(ctx, link3)).response : (await negotiated(ctx, link3)).response;
   if (markdownKind(response) !== null) return { kind: "markdown" };
   return response.status === 200 && isHtml(response) ? { kind: "html", response } : null;
 }
@@ -60124,10 +60180,10 @@ function wordsIn(source) {
 var runAt = (words2, start) => words2.slice(start, start + RUN).join(" ");
 var REFERENCE = /\]\[[^[\]\n]*\]/g;
 var MARKS2 = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(?:\[[ xX]\]\s+)?/;
-function saidBy(markdown, plain2) {
-  const unmarked = plain2.split("\n").map((line, index2) => markdown.lines[index2]?.kind === "code" ? line : line.replace(MARKS2, ""));
+function saidBy(markdown, plain4) {
+  const unmarked = plain4.split("\n").map((line, index2) => markdown.lines[index2]?.kind === "code" ? line : line.replace(MARKS2, ""));
   const front = markdown.lines.filter((line) => line.kind === "front").map((line) => line.text);
-  return [plain2, unmarked.join("\n"), ...front];
+  return [plain4, unmarked.join("\n"), ...front];
 }
 function runsOf(parts) {
   const runs2 = /* @__PURE__ */ new Set();
@@ -60165,15 +60221,15 @@ var markdownParity = {
     if (all2 < LEAST) {
       return { status: "skip", message: `${finalUrl} has fewer than ${LEAST} words of content in its HTML: ${all2}` };
     }
-    const plain2 = plainText(copy.markdown).replace(REFERENCE, " ");
-    const runs2 = runsOf(saidBy(copy.markdown, plain2));
+    const plain4 = plainText(copy.markdown).replace(REFERENCE, " ");
+    const runs2 = runsOf(saidBy(copy.markdown, plain4));
     const one2 = compare2(written, runs2);
     const other = compare2(apart2, runs2);
     const { content: content3, missing: missing2, share } = other.share < one2.share ? other : one2;
     const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${content3.words.length} words of the page's content`;
     if (share <= PASSES) return { status: "pass", message };
     const found = `${message}${quoteOf(content3, missing2)}`;
-    if (share <= FAILS || lengthOf(plain2) * 2 >= lengthOf(written)) return { status: "warn", message: found };
+    if (share <= FAILS || lengthOf(plain4) * 2 >= lengthOf(written)) return { status: "warn", message: found };
     return nextPart(copy, finalUrl) === null ? { status: "fail", message: found } : { status: "warn", message: `${found}; it links a next part` };
   }
 };
@@ -60525,15 +60581,15 @@ function commandOf(text6) {
   }
   return null;
 }
+var headingText2 = (element) => textOf2(element, { ends: (inner) => HEADING2.test(tagOf(inner)) });
 function fromHtml(url, root) {
   const found = { url, text: codeText2(root), links: [], names: [] };
   for (const element of elements(root)) {
     const tag = tagOf(element);
     const href = tag === "a" ? element.getAttribute("href") : void 0;
     if (href !== void 0) found.links.push(href.trim());
-    if (tag === "a" || HEADING2.test(tag)) {
-      found.names.push(linkText2(element));
-    }
+    if (tag === "a") found.names.push(linkText2(element));
+    else if (HEADING2.test(tag)) found.names.push(headingText2(element));
   }
   return found;
 }
@@ -60561,8 +60617,8 @@ function evidenceOf({ url, text: text6, links: links3 }) {
 }
 var lastSegment = ({ pathname }) => pathname.split("/").filter(Boolean).at(-1) ?? "";
 var likely = (text6) => text6.toLowerCase().split(/[^\p{Script=Latin}\p{N}]+/u).some((word) => LIKELY.has(word));
-function linkedPages(root, base, site) {
-  const onSite4 = (url) => /^https?:$/.test(url.protocol) && sameHostname(url.hostname, site.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
+function linkedPages(root, base, docs) {
+  const onSite4 = (url) => /^https?:$/.test(url.protocol) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
   const named3 = elements(root).flatMap((element) => {
     const url = tagOf(element) === "a" ? URL.parse(element.getAttribute("href")?.trim() ?? "", base) : null;
     if (url === null) return [];
@@ -60570,14 +60626,61 @@ function linkedPages(root, base, site) {
     const text6 = linkText2(element);
     return likely(text6) || likely(lastSegment(url)) ? [url] : [];
   });
-  const all2 = [...named3, ...docsLinks(root, base).map((link3) => link3.url)];
-  return [...new Set(all2.filter(onSite4).map((url) => url.href))].slice(0, LINKED);
+  const all2 = [...named3, ...docs.map((link3) => link3.url)];
+  return [...new Set(all2.filter(onSite4).map((url) => url.href))];
 }
+var plain2 = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
+var Coverage = class {
+  read = /* @__PURE__ */ new Set();
+  linked = /* @__PURE__ */ new Set();
+  // documentation that the pages read link
+  pages = /* @__PURE__ */ new Set();
+  // those read that are documentation by two signs
+  elsewhere = null;
+  // documentation on another host of the site
+  missed = null;
+  cutShort = null;
+  base;
+  constructor(base) {
+    this.base = base;
+  }
+  cut(address) {
+    this.cutShort ??= address ?? null;
+  }
+  other(address) {
+    this.elsewhere ??= address;
+  }
+  miss(address) {
+    this.missed ??= address;
+  }
+  page(address, response, html, links3) {
+    this.read.add(plain2(address)).add(plain2(response.finalUrl));
+    const sign = html !== null && docsPage({ url: address, response, html }) !== null;
+    if (sign) this.pages.add(plain2(response.finalUrl));
+    const final = new URL(response.finalUrl);
+    if (plain2(final.href) === plain2(this.base.href) || !sign && !docsAddress(final) && html !== null) return;
+    for (const link3 of links3) {
+      const url = URL.parse(link3, final);
+      if (url === null || !/^https?:$/.test(url.protocol) || !docsAddress(url) || FILE2.test(url.pathname) || !ownSite(url.hostname, this.base.hostname)) continue;
+      url.hash = "";
+      if (sameHostname(url.hostname, this.base.hostname)) this.linked.add(plain2(url.href));
+      else this.other(url.href);
+    }
+  }
+  /** Why the evidence is not full, or null when it is. */
+  gap() {
+    if (this.elsewhere !== null) return `the documentation at ${cut(this.elsewhere)} is on another host and was not read`;
+    if (this.missed !== null) return `${cut(this.missed)} could not be read`;
+    const unread = this.cutShort ?? [...this.linked].find((link3) => !this.read.has(link3) && link3 !== plain2(this.base.href));
+    if (unread !== void 0) return `not all documentation pages were read, such as ${cut(unread)}`;
+    return this.pages.size < 2 ? "only one documentation page was read" : null;
+  }
+};
 var sdkOrCli = {
   rule: "sdk-or-cli",
   judges: "site",
   async run(ctx) {
-    const { url, root } = await homePage(ctx);
+    const { url, response: home, root } = await homePage(ctx);
     const base = new URL(url);
     const site = new URL(ctx.site);
     if (!sameHostname(base.hostname, site.hostname)) {
@@ -60586,29 +60689,57 @@ var sdkOrCli = {
     let count4 = 0;
     let named3 = null;
     let unread = null;
+    const coverage = new Coverage(base);
     const look = (source) => {
       count4 += 1;
       const name = source.names.find((each) => NAMED2.test(each));
       if (name !== void 0) named3 ??= `${cut(source.url)} names "${cut(name.trim())}"`;
       return evidenceOf(source);
     };
+    const docsOfHome = docsLinks(root, base);
+    for (const link4 of docsOfHome) {
+      if (!sameHostname(link4.url.hostname, base.hostname)) coverage.other(link4.url.href);
+    }
+    const linked = linkedPages(root, base, docsOfHome);
+    const listed = ctx.pages.filter((page) => docsAddress(new URL(page)));
     const rest = /* @__PURE__ */ new Set([
       new URL("/llms.txt", site).href,
-      ...linkedPages(root, base, site),
-      ...ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED2)
+      ...linked.slice(0, LINKED),
+      ...listed.slice(0, LISTED2),
+      ...["/docs", "/developers"].map((path) => new URL(path, site).href)
     ]);
     rest.delete(url);
-    let found = look(fromHtml(url, root));
+    const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed]);
+    coverage.cut([...linked.slice(LINKED), ...listed.slice(LISTED2)].find((address) => documentation.has(address) && !rest.has(address)));
+    const first = fromHtml(url, root);
+    coverage.page(url, home, root, first.links);
+    let found = look(first);
     for (const address of rest) {
       if (found !== null) break;
+      const isDocs = documentation.has(address) || docsAddress(new URL(address));
       try {
         const response = await ctx.fetcher.get(address);
         requireAnswer(response);
         const { status, truncated, finalUrl, body } = response;
-        if (status !== 200 || truncated || !sameHostname(new URL(finalUrl).hostname, site.hostname)) continue;
-        const llms = new URL(address).pathname === "/llms.txt";
-        if (isHtml(response) !== llms) {
-          found = look(llms ? fromMarkdown2(finalUrl, body) : fromHtml(finalUrl, parseHtml(body)));
+        const away = !sameHostname(new URL(finalUrl).hostname, site.hostname);
+        if (status !== 200 || truncated || away) {
+          if (isDocs && away) coverage.other(finalUrl);
+          else if (isDocs && status !== 404 && status !== 410) coverage.miss(address);
+          continue;
+        }
+        const markdown = new URL(address).pathname === "/llms.txt";
+        const html = isHtml(response);
+        if (markdown && !html) {
+          const source = fromMarkdown2(finalUrl, body);
+          coverage.page(address, response, null, source.links);
+          found = look(source);
+        } else if (!markdown && html) {
+          const tree = parseHtml(body);
+          const source = fromHtml(finalUrl, tree);
+          coverage.page(address, response, body === home.body ? null : tree, body === home.body ? [] : source.links);
+          found = look(source);
+        } else if (isDocs && !markdown) {
+          coverage.miss(address);
         }
       } catch (error) {
         unread ??= { reason: error };
@@ -60619,8 +60750,12 @@ var sdkOrCli = {
     if (named3 !== null) return { status: "warn", message: `${named3}, but ${nothing}` };
     if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
     const docs = await docsSign(ctx);
-    if (docs !== null) return { status: "fail", message: `${cut(docs)} is developer documentation, and ${nothing}` };
-    const link3 = docsLinks(root, base).find((each) => !each.hidden);
+    if (docs !== null) {
+      const gap = coverage.gap();
+      const message = `${cut(docs)} is developer documentation, and ${nothing}`;
+      return gap === null ? { status: "fail", message } : { status: "warn", message: `${message}; ${gap}` };
+    }
+    const link3 = docsOfHome.find((each) => !each.hidden);
     return link3 === void 0 ? { status: "skip", message: `no developer documentation was found, and ${nothing}` } : { status: "warn", message: `${url} links to documentation at ${cut(link3.url.href)}, but ${nothing}` };
   }
 };
@@ -61195,7 +61330,7 @@ function decoded2(text6) {
   }
 }
 var lastSegment2 = ({ pathname }) => decoded2(pathname.split("/").filter(Boolean).at(-1) ?? "");
-var plain = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
+var plain3 = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
 function matchOf({ words: words2, generic = [] }, text6) {
   let best = null;
   for (const [index2, word] of [...words2, ...generic].entries()) {
@@ -61205,7 +61340,7 @@ function matchOf({ words: words2, generic = [] }, text6) {
   }
   return best;
 }
-var asWords = (text6) => plain(text6.replace(/[-_]/g, " "));
+var asWords = (text6) => plain3(text6.replace(/[-_]/g, " "));
 function linksOf3(root, base) {
   const pages2 = [];
   const sections = [];
@@ -61227,7 +61362,7 @@ function linksOf3(root, base) {
     url.hash = "";
     const here = url.href === base.href;
     if (here && hash === "") continue;
-    const text6 = plain(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
+    const text6 = plain3(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
     if (here) {
       sections.push({ text: text6, name: asWords(decoded2(hash.replace(/^#[!/]*/, ""))), hash });
       continue;
