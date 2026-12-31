@@ -97,6 +97,13 @@ describe('mpp', () => {
     });
   });
 
+  it('skips when the only paid operations need a sign-in', async () => {
+    const paths = { '/r': { get: { responses: { 402: {} }, security: [{ key: [] }] } } };
+    await expect(run({ '/openapi.json': doc(paths), '/r': MPP })).resolves.toEqual({
+      status: 'skip', message: 'no paid operation could be judged (GET /r was not asked: it needs a sign-in)',
+    });
+  });
+
   it('fails on a 402 that asks by MPP, whatever is never asked', async () => {
     const paths = { '/orders': { get: { responses: { 402: {} } } } };
     await expect(run({ '/': MPP, '/openapi.json': doc(paths) })).resolves.toMatchObject({ status: 'fail' });

@@ -13,7 +13,7 @@ import type { Fetched } from './fetcher.ts';
 import { NotReadError, readHops } from './files.ts';
 import { isPrivateHost, mayAsk } from './local.ts';
 import { askMcp, mcpServers } from './mcp.ts';
-import { resolveRef, type OpenApi } from './openapi.ts';
+import { resolveRef, securityOf, type OpenApi } from './openapi.ts';
 import { refusalOf } from './refusal.ts';
 
 const RESOURCE = '/.well-known/oauth-protected-resource';
@@ -330,7 +330,8 @@ export const hasScopes = (value: Record<string, unknown>): boolean => hasEntry(v
 
 interface Scheme { name: string; value: Record<string, unknown> }
 
-function schemesOf({ root }: OpenApi): Scheme[] {
+/** The first security schemes that a document declares, references followed. */
+export function schemesOf({ root }: Pick<OpenApi, 'root'>): Scheme[] {
   const { components, securityDefinitions } = root;
   const listed = isObject(components) ? components['securitySchemes'] : securityDefinitions;
   if (!isObject(listed)) return [];
@@ -344,7 +345,7 @@ function schemesOf({ root }: OpenApi): Scheme[] {
 const asksToken = ({ root, operations }: OpenApi, schemes: Scheme[]): boolean => {
   const names = schemes.filter(({ value: { type } }) => type === 'oauth2' || type === 'openIdConnect').map(({ name }) => name);
   return operations.some(({ open, value }) => {
-    const security = value['security'] ?? root['security'];
+    const security = securityOf(root, value);
     return !open && Array.isArray(security) && security.slice(0, LISTED)
       .some((need: unknown) => isObject(need) && names.some((name) => Object.hasOwn(need, name)));
   });

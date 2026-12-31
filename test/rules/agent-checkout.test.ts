@@ -87,6 +87,13 @@ describe('agent-checkout', () => {
     });
   });
 
+  it('skips a store whose paid operations need a sign-in', async () => {
+    const paths = { '/r': { get: { responses: { 402: {} }, security: [{ key: [] }] } } };
+    await expect(run({ [DOC]: json({ openapi: '3.1.0', paths }), '/r': PAID })).resolves.toEqual({
+      status: 'skip', message: 'no paid operation could be judged (GET /r was not asked: it needs a sign-in)',
+    });
+  });
+
   it('passes on terms beside an operation that is never asked', async () => {
     const paths = { '/orders': { get: { responses: { 402: {} } } }, '/r': { post: { 'x-payment-info': { protocols: ['x402'] } } } };
     await expect(run({ [DOC]: json({ openapi: '3.1.0', paths }) })).resolves.toMatchObject({ status: 'pass' });

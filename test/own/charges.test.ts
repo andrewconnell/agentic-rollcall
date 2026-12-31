@@ -337,6 +337,69 @@ describe('readCharges', () => {
     expect(asked).toEqual([SITE, `${SITE}openapi.json`]);
   });
 
+  // the schemes of the document; the last three are how a payment itself is declared
+  const SCHEMES = {
+    key: { type: 'apiKey', in: 'header', name: 'X-API-Key' }, bearer: { type: 'http', scheme: 'bearer' },
+    wallet: { type: 'apiKey', in: 'header', name: 'SIGN-IN-WITH-X' }, query: { type: 'apiKey', in: 'query', name: 'X-PAYMENT' },
+    x402: { type: 'http', scheme: 'bearer' }, odd: { type: 'http', scheme: 5 }, bare: { type: 'apiKey', in: 'header' },
+    mpp: { type: 'http', scheme: 'Payment' }, v1: { type: 'apiKey', in: 'header', name: 'X-Payment' },
+    v2: { $ref: '#/components/securitySchemes/signature' }, signature: { type: 'apiKey', in: 'header', name: 'PAYMENT-SIGNATURE' },
+  };
+  const secured = async (security: unknown, root?: unknown) => {
+    const { ctx, asked } = context({
+      '/': { body: '' }, '/openapi.json': doc({ '/r': get({ security }) }, { security: root, components: { securitySchemes: SCHEMES } }),
+    });
+    const { leftOut, unread } = await readCharges(ctx);
+    expect(unread).toBeNull();
+    return { asked, leftOut };
+  };
+
+  it.each<[string, unknown, unknown?]>([
+    ['on the operation', [{ key: [] }]],
+    ['on the document', undefined, [{ bearer: [] }]],
+    ['on both', [{ key: [] }], []],
+    ['that no scheme explains', [{ missing: [] }]],
+    ['by a wallet', [{ wallet: [] }]],
+    ['that only has the name of a payment', [{ x402: [] }]],
+    ['by a payment header that is a parameter', [{ query: [] }]],
+    ['by a scheme that cannot be read', [{ odd: [] }, { bare: [] }]],
+    ['beside a payment', [{ mpp: [], bearer: [] }]],
+    ['that cannot be read', 'none'],
+    ['that is no object', ['mpp']],
+  ])('does not ask an operation with a sign-in %s', async (_name, security, root) => {
+    expect(await secured(security, root)).toEqual({
+      asked: [SITE, `${SITE}openapi.json`], leftOut: 'GET /r was not asked: it needs a sign-in',
+    });
+  });
+
+  it.each<[string, unknown, unknown?]>([
+    ['no requirement on it, in place of that of the document', [], [{ key: [] }]],
+    ['an empty requirement', [{ key: [] }, {}]],
+    ['MPP as its security scheme', [{ mpp: [] }]],
+    ['x402 as its security scheme', [{ v1: [] }]],
+    ['x402 version 2 by reference, on the document', undefined, [{ v2: [] }]],
+    ['a payment in place of a sign-in', [{ key: [] }, { mpp: [] }]],
+  ])('asks an operation with %s', async (_name, security, root) => {
+    expect(await secured(security, root)).toEqual({ asked: [...FILES, `${SITE}r`], leftOut: null });
+  });
+
+  it('asks the other operations of a document with one that needs a sign-in', async () => {
+    const { ctx, asked } = context({
+      '/': { body: '' }, '/openapi.json': doc({ '/a': get({ security: [{ key: [] }] }), '/b': get() }), '/b': json(V1, { status: 402 }),
+    });
+    const { operations: found } = await readCharges(ctx);
+    expect(asked).toEqual([...FILES, `${SITE}b`]);
+    expect(found.map(({ answer, leftOut }) => [answer !== null, leftOut])).toEqual([[false, 'was not asked: it needs a sign-in'], [true, null]]);
+  });
+
+  it('reads the security of a document once for all its operations', async () => {
+    const paths = Object.fromEntries(Array.from({ length: 5_000 }, (_, i) => [`/${i}`, get()]));
+    const started = performance.now();
+    const { leftOut } = await read({ '/openapi.json': doc(paths, { security: Array.from({ length: 50_000 }, () => ({ key: [] })) }) });
+    expect(leftOut).toBe('GET /0 was not asked: it needs a sign-in');
+    expect(performance.now() - started).toBeLessThan(2_000);
+  });
+
   const swagger = async (more: Record<string, unknown>, item: Record<string, unknown> = {}) => {
     const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': json({ swagger: '2.0', paths: { '/r': get(item) }, ...more }) });
     const { leftOut } = await readCharges(ctx);
@@ -348,6 +411,12 @@ describe('readCharges', () => {
     [{ schemes: ['http'] }, { schemes: ['https'] }, 'r'], [{ schemes: [] }, {}, 'r'], [{ schemes: ['ws'] }, { schemes: [1, 'https'] }, 'r'],
   ])('asks at the address of a Swagger 2 document with %o', async (more, item, at) => {
     expect(await swagger(more, item)).toEqual({ leftOut: null, last: SITE + at });
+  });
+
+  it('reads the security of a Swagger 2 document', async () => {
+    const more = (name: string) => ({ securityDefinitions: { s: { type: 'apiKey', in: 'header', name } }, security: [{ s: [] }] });
+    expect(await swagger(more('X-PAYMENT'))).toEqual({ leftOut: null, last: `${SITE}r` });
+    expect(await swagger(more('X-Key'))).toEqual({ leftOut: 'GET /r was not asked: it needs a sign-in', last: `${SITE}openapi.json` });
   });
 
   it.each<[Record<string, unknown>, string]>([

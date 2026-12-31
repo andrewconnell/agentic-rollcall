@@ -100,6 +100,12 @@ describe('x402', () => {
       .toEqual({ status: 'skip', message: NEVER });
   });
 
+  it('skips when the paid operations need a sign-in', async () => {
+    const get = { ...operation('get').get, security: [{ key: [] }] };
+    await expect(run({ '/openapi.json': doc({ '/r': { get } }), '/r': { status: 401 } })).resolves
+      .toEqual({ status: 'skip', message: 'no paid operation could be judged (GET /r was not asked: it needs a sign-in)' });
+  });
+
   it('is not kept from a verdict by an operation that it never asks', async () => {
     const declares = { get: { responses: { 402: {} } } };
     await expect(run({ '/openapi.json': doc({ '/image': operation('post'), '/orders': declares }) })).resolves.toMatchObject({

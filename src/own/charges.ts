@@ -2,15 +2,17 @@
 // and the payment terms in its `/openapi.json`. Every request is a GET without a
 // payment, which costs nothing: a server that charges answers 402. The site's
 // document chooses the operations, so one is asked only on the scanned origin and
-// without following a redirect; `refusal.ts` holds back those that sound like a change. The reader
-// of the OpenAPI document is small on purpose. `openapi.ts` has the other one, for the rules of the
-// API: it reads fewer operations, and wants every server of one on the site.
+// without following a redirect; `refusal.ts` holds back those that sound like a change. One
+// that needs a sign-in is not asked. The reader of the OpenAPI document is small on purpose. `openapi.ts`
+// has the other one, for the rules of the API: it reads fewer operations, and wants every server of one on the site.
 import { isObject } from '../adapters/shared.ts';
 import { cut, readJson, reasonOf, requireAnswer, type SiteContext } from './check.ts';
 import { sameHostname } from './access.ts';
 import { apiAddresses, onSite, publishedJson, type Published } from './commerce.ts';
 import type { Fetched } from './fetcher.ts';
 import { NotReadError } from './files.ts';
+import { schemesOf } from './oauth.ts';
+import { isOpen, once, securityOf } from './openapi.ts';
 import { plainPath, refusalByName, refusalOf } from './refusal.ts';
 
 export interface Paywall { url: string; x402: 'terms' | 'incomplete' | null; mpp: boolean }   // one answer 402
@@ -207,6 +209,22 @@ async function apiPaths(ctx: SiteContext): Promise<string[] | null> {
     .map((api) => plainPath(api.pathname)).filter((path) => path !== null);
 }
 
+// The security schemes by which the protocols are paid: the HTTP scheme of MPP, and the headers of x402, version 1 and 2.
+// Only what such a scheme does counts, as any key can be named after a protocol.
+const PAYMENT_HEADERS = new Set(['x-payment', 'payment-signature']);
+const isPayment = ({ type, scheme, in: place, name }: Record<string, unknown>): boolean => (type === 'http'
+  ? typeof scheme === 'string' && scheme.toLowerCase() === 'payment'
+  : type === 'apiKey' && place === 'header' && typeof name === 'string' && PAYMENT_HEADERS.has(name.toLowerCase()));
+
+// Says whether an operation needs a sign-in, as the rules of the API read it, but that a payment is none.
+function signInReader(root: Record<string, unknown>): (body: Record<string, unknown>) => boolean {
+  const payments = new Set(schemesOf({ root }).filter(({ value }) => isPayment(value)).map(({ name }) => name));
+  const withoutPayments = (need: unknown): unknown =>
+    (isObject(need) ? Object.fromEntries(Object.entries(need).filter(([name]) => !payments.has(name))) : need);
+  const open = once((security) => isOpen(Array.isArray(security) ? security.map(withoutPayments) : security));
+  return (body) => !open(securityOf(root, body));
+}
+
 interface Asking { operation: PaidOperation; url: string }
 
 // Up to the most operations that a plain GET may ask, those that are priced
@@ -214,6 +232,7 @@ interface Asking { operation: PaidOperation; url: string }
 async function toAsk(found: Found[], document: Record<string, unknown>, from: string, ctx: SiteContext): Promise<Asking[]> {
   const { origin } = new URL(ctx.site);
   const asked: Asking[] = [];
+  const needsSignIn = signInReader(document);
   let apis: string[] | null | undefined;
   const refusalAt = async (url: URL): Promise<string | null> => {
     const refused = refusalOf(url);
@@ -230,6 +249,10 @@ async function toAsk(found: Found[], document: Record<string, unknown>, from: st
     if (method !== 'get' || '$ref' in item || path.includes('{') || required(item['parameters']) || required(body['parameters'])) continue;
     if (asked.length === MOST_ASKED) {
       operation.leftOut = PAST_LIMIT;
+      continue;
+    }
+    if (needsSignIn(body)) {
+      operation.leftOut = 'was not asked: it needs a sign-in';
       continue;
     }
     const address = addressOf(serverOf(each, document, from), path, from, origin);

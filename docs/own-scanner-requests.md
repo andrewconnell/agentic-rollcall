@@ -90,7 +90,7 @@ An operation qualifies only when all of these hold:
 - It is on the exact origin of your site: the same scheme, host and port. An API on `api.example.com` is not asked in a scan of `www.example.com`.
 - The [word test](#the-word-test) does not hold it back.
 - Outside the paid group: neither the document nor `/openapi.json` describes it as paid. When `/openapi.json` cannot be read, no operation of another document is asked. The document asks for no sign-in and no request body, does not mark it as deprecated, and states a success response. All its servers are on that origin, and every part of its description can be read.
-- In the paid group: it is not under an API address that your ACP or UCP file names, and neither file is there but unreadable.
+- In the paid group: `/openapi.json` asks for no sign-in for it. A security scheme that is the payment itself is no sign-in: the HTTP scheme `Payment`, or an API key in the header `X-PAYMENT` or `PAYMENT-SIGNATURE`. A requirement that names another scheme beside it is one. The operation is not under an API address that your ACP or UCP file names, and neither file is there but unreadable.
 
 So only the last three rules ask an operation that is described as paid. A document that names no server stands for the host that it was read from. When that is not your site, no operation is asked. A rule that only other operations could decide is skipped, and the report says why.
 

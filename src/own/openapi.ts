@@ -205,7 +205,7 @@ function responsesOf(root: Record<string, unknown>, value: unknown): Operation['
 
 // Many operations can share one object, through a path item that they refer
 // to. What is read of it is kept, so that a large one is read once.
-function once<T>(read: (value: unknown) => T): (value: unknown) => T {
+export function once<T>(read: (value: unknown) => T): (value: unknown) => T {
   const found = new Map<unknown, T>();
   return (value) => {
     if (!found.has(value)) found.set(value, read(value));
@@ -213,8 +213,11 @@ function once<T>(read: (value: unknown) => T): (value: unknown) => T {
   };
 }
 
-// no requirement, or one that asks for nothing
-const isOpen = (security: unknown): boolean => security === undefined || (Array.isArray(security)
+/** The security requirements that hold for an operation: its own, else those of the document. */
+export const securityOf = (root: Record<string, unknown>, value: Record<string, unknown>): unknown => value['security'] ?? root['security'];
+
+/** True for no requirement, and for one that asks for nothing. */
+export const isOpen = (security: unknown): boolean => security === undefined || (Array.isArray(security)
   && (security.length === 0 || security.some((each) => isObject(each) && Object.keys(each).length === 0)));
 
 function operationsOf(root: Record<string, unknown>): Operation[] {
@@ -243,7 +246,7 @@ function operationsOf(root: Record<string, unknown>): Operation[] {
         id: typeof value['operationId'] === 'string' ? value['operationId'] : '',
         parameters: merged(shared, parameters(value['parameters']), keyOf),
         responses: responses(value['responses']),
-        open: open(value['security'] ?? root['security']),
+        open: open(securityOf(root, value)),
         unread: unread || value['$ref'] !== undefined || lost(value['parameters']),
       });
     }

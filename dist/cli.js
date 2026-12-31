@@ -35212,7 +35212,7 @@ var rules_default = {
       id: "agent-checkout",
       title: "Checkout accepts agent payments",
       description: "A store lets an agent complete a purchase through a payment method made for agents.",
-      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 GET operations that the document describes as paid and that need no value, only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It looks for a checkout, AP2 or payment terms, and stops at the first. It skips when only operations it did not ask could give a way. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. The judging of the acp rule says what a store is.",
+      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 GET operations that the document describes as paid and that need no value and no sign-in (a security scheme of MPP or x402 is none), only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It looks for a checkout, AP2 or payment terms, and stops at the first. It skips when only operations it did not ask could give a way. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. The judging of the acp rule says what a store is.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35265,7 +35265,7 @@ var rules_default = {
       id: "x402",
       title: "x402 payments are supported",
       description: "A site that charges per request asks for payment with HTTP status 402 and x402 payment terms.",
-      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 GET operations that the document describes as paid and that need no value, only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, or when only operations it did not ask could decide, and never fails.",
+      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 GET operations that the document describes as paid and that need no value and no sign-in (a security scheme of MPP or x402 is none), only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, or when only operations it did not ask could decide, and never fails.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35283,7 +35283,7 @@ var rules_default = {
       id: "mpp",
       title: "MPP payment terms are published",
       description: "A site that charges for API calls states its Machine Payments Protocol terms in its OpenAPI document.",
-      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 GET operations that the document describes as paid and that need no value, only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It fails only a site that asks for payment by MPP and states no terms. It skips one that shows no sign of charging or charges by another protocol only, or when only operations it did not ask could decide.",
+      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 GET operations that the document describes as paid and that need no value and no sign-in (a security scheme of MPP or x402 is none), only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It fails only a site that asks for payment by MPP and states no terms. It skips one that shows no sign of charging or charges by another protocol only, or when only operations it did not ask could decide.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -61112,10 +61112,1351 @@ var acp = {
   }
 };
 
+// src/own/developer.ts
+var import_node_html_parser10 = __toESM(require_dist2(), 1);
+var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
+var STORED = "docs.google.com";
+var NEVER = /* @__PURE__ */ new Set([
+  "tag",
+  "tags",
+  "category",
+  "categories",
+  "topic",
+  "topics",
+  "author",
+  "authors",
+  "archive",
+  "archives",
+  "blog",
+  "news",
+  "posts",
+  "post",
+  "articles"
+]);
+var segmentsOf2 = ({ pathname }) => pathname.toLowerCase().split("/").filter((each) => each !== "");
+var postAddress = (url) => segmentsOf2(url).some((segment) => NEVER.has(segment));
+function docsAddress(url) {
+  if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
+  const segments = segmentsOf2(url);
+  const from = isLanguage(segments[0] ?? "") ? 1 : 0;
+  return segments.slice(from, from + 2).some(namesDeveloperDocs) || subdomainsOf(url.hostname).some(namesDeveloperDocs);
+}
+var ownSite = (hostname, site) => registrable(hostname) === registrable(site);
+var PLATFORMS = /^(docusaurus|mkdocs|sphinx|mintlify|gitbook|vitepress|vuepress|starlight|antora|docfx|readme)/i;
+function docsPlatform(root) {
+  for (const element of elements(root)) {
+    if (tagOf(element) !== "meta" || element.getAttribute("name")?.toLowerCase() !== "generator") continue;
+    const generator = (element.getAttribute("content") ?? "").trim();
+    if (PLATFORMS.test(generator)) return generator;
+  }
+  return null;
+}
+var SHORT = 40;
+var WORDS = /* @__PURE__ */ new Set([
+  "docs",
+  "documentation",
+  "developer",
+  "developers",
+  "api",
+  "apis",
+  "dokumentation",
+  "entwickler",
+  "documentaci\xF3n",
+  "desarrolladores",
+  "documenta\xE7\xE3o",
+  "desenvolvedores",
+  "documentazione",
+  "sviluppatori",
+  "documentatie",
+  "ontwikkelaars",
+  "d\xE9veloppeurs",
+  "\u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0438\u044F",
+  "\u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u0447\u0438\u043A\u0430\u043C"
+]);
+var UNSPACED = /ドキュメント|開発者|文档|文檔|开发者|開發者|문서|개발자/;
+function namesDocs(text6) {
+  if (lengthOf(text6) > SHORT) return false;
+  const lower = text6.normalize("NFC").toLowerCase();
+  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS.has(word));
+}
+var linkText2 = (element) => textOf2(element, { ends: (inner) => tagOf(inner) === "a" });
+function docsLinks(root, base) {
+  const shown2 = new Set(elements(root, isHidden));
+  const here = new URL(base);
+  here.hash = "";
+  return elements(root).flatMap((element) => {
+    const href = tagOf(element) === "a" ? element.getAttribute("href")?.trim() : void 0;
+    const url = href === void 0 ? null : URL.parse(href, base);
+    if (url === null || url.protocol !== "http:" && url.protocol !== "https:" || !ownSite(url.hostname, base.hostname)) return [];
+    url.hash = "";
+    if (url.href === here.href) return [];
+    const text6 = linkText2(element);
+    return docsAddress(url) || namesDocs(text6) ? [{ url, text: text6, hidden: !shown2.has(element) }] : [];
+  });
+}
+var LANGUAGE_CLASS = /^(language-|lang-|highlight-|brush:)/i;
+var LANGUAGE_ATTRIBUTES = ["language", "data-language", "data-lang", "data-code-lang"];
+var HIGHLIGHTERS = ["hljs", "sourceCode"];
+var namesLanguage = (element) => wordsOf(element, "class").some((word) => LANGUAGE_CLASS.test(word)) || LANGUAGE_ATTRIBUTES.some((name) => (element.getAttribute(name) ?? "").trim() !== "");
+function highlighted(element) {
+  const classes = wordsOf(element, "class");
+  return classes.length > 1 && HIGHLIGHTERS.some((name) => classes.includes(name));
+}
+function codeBlocks(root, skips = isHidden) {
+  const found2 = [];
+  const left = [{ element: root, named: false, highlights: false }];
+  for (let next = left.pop(); next !== void 0; next = left.pop()) {
+    for (const node2 of next.element.childNodes) {
+      if (node2 instanceof import_node_html_parser10.TextNode) continue;
+      const child = node2;
+      const tag = tagOf(child);
+      if (tag === "template" || tag === "noscript" || skips(child)) continue;
+      const named4 = next.named || tag !== "html" && tag !== "body" && namesLanguage(child);
+      if (tag !== "pre") {
+        left.push({ element: child, named: named4, highlights: highlighted(child) });
+        continue;
+      }
+      const text6 = visibleText(child, { skips, standsFor: (each) => tagOf(each) === "br" ? "\n" : void 0 }).trim();
+      found2.push({
+        text: text6,
+        lines: text6.split("\n").length,
+        named: named4 || highlighted(child) || next.highlights || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
+      });
+    }
+  }
+  return found2;
+}
+var TYPES2 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
+var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
+var showsCode = (html) => codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "");
+function docsPage({ response, html }) {
+  const url = new URL(response.finalUrl);
+  if (html === null || postAddress(url)) return null;
+  const address = docsAddress(url);
+  const platform = docsPlatform(html);
+  if (!address && platform === null) return null;
+  const first = address ? "its address" : `its generator ${cut(platform)}`;
+  if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
+  if (showsCode(html)) return `${first} and a code block`;
+  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES2.has(type))) ? `${first} and its structured data` : null;
+}
+var mayBeDocsAddress = (url) => !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf2(url), url.hostname) !== null;
+var mayBeDocs = (page) => docsPage(page) !== null || page.html !== null && mayBeDocsAddress(new URL(page.response.finalUrl)) && showsCode(page.html);
+var LISTED = 3;
+async function docsSign(ctx) {
+  const site = new URL(ctx.site);
+  const home = (await homePage(ctx)).response.body;
+  const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED);
+  const usual = ["/docs", "/developers"].map((path) => new URL(path, site).href);
+  let unread = null;
+  for (const url of /* @__PURE__ */ new Set([...listed2, ...usual])) {
+    try {
+      const response = listed2.includes(url) ? await ctx.fetcher.get(url) : await readAddress(ctx, url, { page: true, guessed: true });
+      requireAnswer(response);
+      if (response.status !== 200) continue;
+      if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
+      if (!isHtml(response) || response.body === home || !sameHostname(new URL(response.finalUrl).hostname, site.hostname)) continue;
+      if (docsPage({ url, response, html: parseHtml(response.body) }) !== null) return response.finalUrl;
+    } catch (error) {
+      if (!(error instanceof NotReadError)) unread ??= { reason: error };
+    }
+  }
+  if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
+  return null;
+}
+
+// src/own/openapi.ts
+var import_yaml2 = __toESM(require_dist(), 1);
+var METHODS = ["get", "put", "post", "delete", "patch", "head", "options", "trace", "query"];
+var MOST_OPERATIONS = 500;
+var MOST_LISTED = 100;
+var MOST_YAML = 200 * 1024;
+var MOST_ALIASES = 100;
+var STEPS = 10;
+var LONGEST_REF = 1e3;
+var LONGEST_NAME = 200;
+function segmentOf(segment) {
+  let plain5 = segment;
+  try {
+    plain5 = decodeURIComponent(segment);
+  } catch {
+  }
+  return plain5.replaceAll("~1", "/").replaceAll("~0", "~");
+}
+function pointed(root, pointer) {
+  let value = root;
+  for (const segment of pointer.split("/").map(segmentOf)) {
+    if (typeof value !== "object" || value === null || !Object.hasOwn(value, segment)) return void 0;
+    value = value[segment];
+  }
+  return value;
+}
+function resolveRef(root, value, passed = () => {
+}) {
+  let current = value;
+  for (let step = 0; step < STEPS; step += 1) {
+    if (!isObject(current)) return current;
+    const { $ref } = current;
+    if (typeof $ref !== "string" || !$ref.startsWith("#/") || $ref.length > LONGEST_REF) return current;
+    const target2 = pointed(root, $ref.slice(2));
+    if (target2 === void 0) return current;
+    passed(current);
+    current = target2;
+  }
+  return current;
+}
+function readYaml(text6) {
+  try {
+    const document3 = (0, import_yaml2.parseDocument)(text6, { logLevel: "error", uniqueKeys: false, prettyErrors: false });
+    if (document3.errors.length > 0) return void 0;
+    let aliases = 0;
+    (0, import_yaml2.visit)(document3, { Alias: () => (aliases += 1) > MOST_ALIASES ? import_yaml2.visit.BREAK : void 0 });
+    return aliases > MOST_ALIASES ? void 0 : document3.toJS();
+  } catch {
+    return void 0;
+  }
+}
+var isYaml = (body) => /^\uFEFF?(openapi|swagger):/m.test(body);
+function valueOf(url, body) {
+  const text6 = body.replace(/^\uFEFF/, "");
+  try {
+    return JSON.parse(text6);
+  } catch {
+    if (!isYaml(text6)) return void 0;
+  }
+  if (text6.length > MOST_YAML) throw new Error(`${url} is YAML larger than 200 KB, which is not read`);
+  return readYaml(text6);
+}
+var isDocument = ({ openapi, swagger, paths, webhooks, components }) => (/^3\./.test(String(openapi)) || swagger === "2.0" || swagger === 2) && [paths, webhooks, components].some(isObject);
+var absolute = (address, base) => {
+  if (address.includes("{")) return [];
+  const url = URL.parse(address, base);
+  return url === null ? [] : [url.href];
+};
+var given = (value) => value !== void 0 && !(Array.isArray(value) && value.length === 0);
+var isStated = ({ swagger, schemes, host, basePath, servers }) => swagger === void 0 ? given(servers) : [schemes, host, basePath].some((part) => part !== void 0);
+function swaggerServers({ schemes, host, basePath }, url) {
+  if (schemes === void 0 && host === void 0 && basePath === void 0) return [url.origin];
+  const listed2 = Array.isArray(schemes) ? schemes : [];
+  const scheme = listed2.includes("https") ? "https" : typeof listed2[0] === "string" ? listed2[0] : url.protocol.slice(0, -1);
+  const path = typeof basePath === "string" ? basePath.replace(/^(?!\/)/, "/") : "/";
+  return absolute(`${scheme}://${typeof host === "string" ? host : url.host}${path}`, url.href);
+}
+function substituted({ url, variables }) {
+  if (typeof url !== "string") return null;
+  return url.replace(/\{([^{}]*)\}/g, (whole, name) => {
+    const variable = isObject(variables) ? variables[name] : void 0;
+    return isObject(variable) && typeof variable["default"] === "string" ? variable["default"] : whole;
+  });
+}
+var listedServers = (listed2, url) => listed2.map((server) => {
+  const address = isObject(server) ? substituted(server) : null;
+  return address === null ? null : absolute(address, url.href)[0] ?? null;
+});
+function serversOf(root, url) {
+  if (root["swagger"] !== void 0) return swaggerServers(root, url);
+  const listed2 = Array.isArray(root["servers"]) ? root["servers"] : [];
+  if (listed2.length === 0) return [url.origin];
+  return listedServers(listed2.slice(0, MOST_LISTED), url).filter((server) => server !== null);
+}
+function serverReader({ root, url, servers, stated }) {
+  const base = new URL(url);
+  const read = once((value) => Array.isArray(value) ? listedServers(value, base) : [null]);
+  return ({ path, value }) => {
+    if (root["swagger"] !== void 0) return { servers, stated };
+    const item2 = resolveRef(root, root["paths"][path]);
+    const listed2 = [value["servers"], item2["servers"], root["servers"]].find(given);
+    return listed2 === void 0 ? { servers: [base.origin], stated: false } : { servers: read(listed2), stated: true };
+  };
+}
+function parametersOf(root, value) {
+  const listed2 = Array.isArray(value) ? value.slice(0, MOST_LISTED) : [];
+  return listed2.map((parameter) => resolveRef(root, parameter)).filter(isObject);
+}
+var hasUnread = (root, value) => value !== void 0 && (!Array.isArray(value) || value.length > MOST_LISTED || value.some((each) => !isObject(resolveRef(root, each))));
+var SIBLINGS = ["parameters", "servers", ...METHODS];
+var short = (value) => typeof value === "string" ? value.slice(0, LONGEST_NAME) : null;
+function keyReader() {
+  const keys = /* @__PURE__ */ new Map();
+  return (parameter) => {
+    let key = keys.get(parameter);
+    if (key === void 0) {
+      const name = short(parameter["name"]);
+      key = name === null ? null : JSON.stringify([name, short(parameter["in"])]);
+      keys.set(parameter, key);
+    }
+    return key;
+  };
+}
+function merged(shared3, own3, keyOf3) {
+  const replaced = new Set(own3.map(keyOf3).filter((key) => key !== null));
+  return [...shared3.filter((parameter) => !replaced.has(keyOf3(parameter))), ...own3];
+}
+function responsesOf(root, value) {
+  if (!isObject(value)) return [];
+  return Object.entries(value).filter(([status]) => /^([1-5](\d\d|XX)|default)$/i.test(status)).slice(0, MOST_LISTED).map(([status, response]) => {
+    const found2 = resolveRef(root, response);
+    return { status, value: isObject(found2) ? found2 : {} };
+  });
+}
+function once(read) {
+  const found2 = /* @__PURE__ */ new Map();
+  return (value) => {
+    if (!found2.has(value)) found2.set(value, read(value));
+    return found2.get(value);
+  };
+}
+var securityOf = (root, value) => value["security"] ?? root["security"];
+var isOpen = (security) => security === void 0 || Array.isArray(security) && (security.length === 0 || security.some((each) => isObject(each) && Object.keys(each).length === 0));
+function operationsOf(root) {
+  const found2 = [];
+  const paths = isObject(root["paths"]) ? root["paths"] : {};
+  const responses = once((value) => responsesOf(root, value));
+  const open = once(isOpen);
+  const parameters = once((value) => parametersOf(root, value));
+  const lost = once((value) => hasUnread(root, value));
+  const keyOf3 = keyReader();
+  for (const [path, written] of Object.entries(paths)) {
+    if (found2.length === MOST_OPERATIONS) break;
+    let beside = false;
+    const item2 = path.startsWith("/") ? resolveRef(root, written, (reference) => {
+      beside ||= SIBLINGS.some((member) => reference[member] !== void 0);
+    }) : null;
+    if (!isObject(item2)) continue;
+    const unread = beside || item2["$ref"] !== void 0 || lost(item2["parameters"]);
+    const shared3 = parameters(item2["parameters"]);
+    for (const method of METHODS) {
+      const value = item2[method];
+      if (!isObject(value)) continue;
+      if (found2.length === MOST_OPERATIONS) return found2;
+      found2.push({
+        method,
+        path,
+        value,
+        id: typeof value["operationId"] === "string" ? value["operationId"] : "",
+        parameters: merged(shared3, parameters(value["parameters"]), keyOf3),
+        responses: responses(value["responses"]),
+        open: open(securityOf(root, value)),
+        unread: unread || value["$ref"] !== void 0 || lost(value["parameters"])
+      });
+    }
+  }
+  return found2;
+}
+function parseOpenApi(url, body) {
+  const root = valueOf(url, body);
+  if (!isObject(root) || !isDocument(root)) return null;
+  return { url, root, servers: serversOf(root, new URL(url)), stated: isStated(root), operations: operationsOf(root) };
+}
+
+// src/own/api.ts
+var CATALOG2 = "/.well-known/api-catalog";
+var GUESSES = [
+  "/openapi.json",
+  "/openapi.yaml",
+  "/.well-known/openapi.json",
+  "/api/openapi.json",
+  "/v1/openapi.json",
+  "/docs/openapi.json",
+  "/swagger.json",
+  "/v3/api-docs"
+];
+var FILE = /(openapi|swagger)\.(json|ya?ml)$/i;
+var NAME5 = /^(openapi|swagger)\.(json|ya?ml)$/i;
+var refusal = (url) => refusalOfFile(url, (name) => NAME5.test(name));
+var LABELS2 = /* @__PURE__ */ new Set(["api", "api docs", "api reference", "api documentation", "rest api", "public api", "developer api"]);
+var NAMED2 = 5;
+var YAML = 3;
+var LISTED2 = 200;
+var DOCS = 2;
+var LINKED = 3;
+var BASES = 5;
+var DESCRIBING = ["service-desc", "service-doc", "service-meta", "status"];
+function targets(value, base) {
+  if (value === void 0) return { urls: [], shaped: true };
+  const listed2 = Array.isArray(value) ? value.slice(0, LISTED2) : [value];
+  let shaped = Array.isArray(value);
+  const urls = listed2.flatMap((each) => {
+    const href = isObject(each) ? each["href"] : each;
+    if (!isObject(each) || typeof href !== "string") shaped = false;
+    const url = typeof href === "string" ? URL.parse(href, base) : null;
+    return url === null ? [] : [url.href];
+  });
+  return { urls, shaped };
+}
+async function readCatalog(ctx) {
+  const address = new URL(CATALOG2, ctx.site).href;
+  const found2 = { catalog: { none: "" }, described: [], documented: [] };
+  let file;
+  try {
+    file = jsonObjectOf(await readFile(ctx, address, "application/linkset+json, application/json;q=0.9"));
+  } catch (error) {
+    return { ...found2, catalog: { none: `${address} could not be read`, unread: { error } } };
+  }
+  if ("none" in file) return { ...found2, catalog: { none: `${address} ${file.none}` } };
+  const { linkset } = file.value;
+  if (!Array.isArray(linkset)) return { ...found2, catalog: { none: `${address} has no linkset` } };
+  const { finalUrl } = file.response;
+  const apis = /* @__PURE__ */ new Map();
+  const add = (address2, descriptions) => {
+    const key = plainAddress(address2);
+    const api = apis.get(key) ?? { address: address2, descriptions: /* @__PURE__ */ new Set() };
+    apis.set(key, api);
+    for (const description of descriptions) api.descriptions.add(description);
+  };
+  let shaped = true;
+  for (const context of linkset.slice(0, LISTED2)) {
+    if (!isObject(context)) {
+      shaped = false;
+      continue;
+    }
+    const read = (relation) => {
+      const { urls, shaped: well } = targets(context[relation], finalUrl);
+      shaped &&= well;
+      return urls;
+    };
+    for (const item2 of read("item")) add(item2, []);
+    const [descriptions = [], documents = []] = DESCRIBING.map(read);
+    found2.described.push(...descriptions);
+    found2.documented.push(...documents);
+    const { anchor: anchor2 } = context;
+    const url = typeof anchor2 === "string" && DESCRIBING.some((relation) => context[relation] !== void 0) ? URL.parse(anchor2, finalUrl) : null;
+    if (url !== null) add(url.href, descriptions);
+  }
+  const listed2 = [...apis.values()].map(({ address: at, descriptions }) => ({ address: at, descriptions: [...descriptions] }));
+  return { ...found2, catalog: { url: file.url, type: typeOf(file.response), apis: listed2, shaped } };
+}
+var bare3 = (hostname) => hostname.replace(/^www\./, "");
+function labelled(ctx, links3) {
+  const site = bare3(new URL(ctx.site).hostname);
+  const link3 = links3.find(({ url, text: text6 }) => LABELS2.has(oneLine(text6)) && (bare3(url.hostname) === site || url.hostname.endsWith(`.${site}`)));
+  return link3?.url.href ?? null;
+}
+async function readHome(ctx) {
+  const page = await homeIfPage(ctx);
+  const links3 = await homeRelLinks(ctx);
+  const pages2 = page === null ? [] : pageLinks(page.root, new URL(page.url)).pages;
+  const own3 = pages2.filter(({ url }) => FILE.test(url.pathname) && ownSite(url.hostname, new URL(ctx.site).hostname));
+  return {
+    described: links3.filter(({ rels }) => rels.includes("service-desc")).map(({ url }) => url),
+    files: own3.map(({ url }) => url.href),
+    label: labelled(ctx, pages2)
+  };
+}
+async function catalogued(ctx) {
+  const catalog2 = await aiCatalog(ctx);
+  return "none" in catalog2 ? [] : catalog2.entries.filter(({ type }) => type.toLowerCase().includes("openapi")).flatMap(({ url }) => url === null ? [] : [url]);
+}
+async function listedByPoppy(ctx) {
+  const file = await poppy(ctx);
+  return "none" in file ? [] : poppyApis(file.value).filter(({ type }) => type.toLowerCase() === "openapi").flatMap(({ url }) => URL.parse(url, file.finalUrl)?.href ?? []);
+}
+var yamlLeft = /* @__PURE__ */ new WeakMap();
+async function documentAt(ctx, address, guessed) {
+  const response = await (guessed ? readFile(ctx, address) : readWhole(ctx, address, { known: NAME5 }));
+  const { status, finalUrl } = response;
+  if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}`, closed: true };
+  if (status !== 200) return { document: null, other: null };
+  if (isHtml(response) || response.body.trimStart().startsWith("<")) return { document: null, other: isHtml(response) ? null : `${address} is not an OpenAPI document` };
+  if (isYaml(response.body)) {
+    const left = yamlLeft.get(ctx) ?? YAML;
+    if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true, closed: true };
+    yamlLeft.set(ctx, left - 1);
+  }
+  let document3;
+  try {
+    document3 = parseOpenApi(finalUrl, response.body);
+  } catch (error) {
+    return { document: null, other: reasonOf(error), large: true, closed: true };
+  }
+  return { document: document3, other: document3 !== null ? null : `${address} is not an OpenAPI document` };
+}
+async function namedDocument(ctx, named4) {
+  let other = null;
+  let failed = null;
+  for (const address of named4) {
+    try {
+      const read = await documentAt(ctx, address);
+      if (read.document !== null) return { document: read.document, other, failed };
+      other ??= read.other;
+    } catch (error) {
+      if (error instanceof NotReadError) other ??= error.message;
+      else failed ??= { error };
+    }
+  }
+  return { document: null, other, failed };
+}
+async function guessedDocument(ctx) {
+  let failed = null;
+  let large = null;
+  for (const path of GUESSES) {
+    try {
+      const read = await documentAt(ctx, new URL(path, ctx.site).href, true);
+      if (read.document !== null) return { document: read.document, failed, large };
+      if (read.large) large ??= read.other;
+    } catch (error) {
+      failed ??= { error };
+    }
+  }
+  return { document: null, failed, large };
+}
+async function documentedDocument(ctx, pages2) {
+  const own3 = (address) => {
+    const url = mayAsk(ctx, address);
+    return url !== null && ownSite(url.hostname, new URL(ctx.site).hostname) && refusal(url) === null ? url : null;
+  };
+  const files = [];
+  for (const page of [...new Set(pages2)].filter((each) => own3(each) !== null).slice(0, DOCS)) {
+    try {
+      const response = await readAddress(ctx, page, { page: true });
+      if (response.status !== 200 || response.truncated || !isHtml(response)) continue;
+      const links3 = pageLinks(parseHtml(response.body), new URL(response.finalUrl)).pages;
+      files.push(...links3.filter(({ url }) => FILE.test(url.pathname) && own3(url.href) !== null).map(({ url }) => url.href));
+    } catch {
+    }
+  }
+  for (const file of [...new Set(files)].slice(0, LINKED)) {
+    try {
+      const { document: document3 } = await documentAt(ctx, file);
+      if (document3 !== null) return document3;
+    } catch {
+    }
+  }
+  return null;
+}
+function trimmed(url) {
+  const path = url.pathname;
+  let end = path.length;
+  while (path[end - 1] === "/") end -= 1;
+  return `${url.origin}${path.slice(0, end)}`;
+}
+function shared(root) {
+  let common = null;
+  for (const path of isObject(root["paths"]) ? Object.keys(root["paths"]) : []) {
+    if (!path.startsWith("/")) continue;
+    const segments = path.split("/").filter((segment) => segment !== "").slice(0, -1);
+    const before = common ?? segments;
+    let same = 0;
+    while (same < before.length && before[same] === segments[same] && !before[same].includes("{")) same += 1;
+    common = before.slice(0, same);
+  }
+  return (common ?? []).join("/");
+}
+function basesOf(ctx, document3, catalog2) {
+  const found2 = /* @__PURE__ */ new Map();
+  const add = (address, stated) => {
+    found2.set(address, stated || found2.get(address) === true);
+  };
+  if (document3 !== null) {
+    const path = shared(document3.root);
+    for (const server of document3.servers) {
+      const url = mayAsk(ctx, server);
+      if (url !== null) add(path === "" ? trimmed(url) : `${trimmed(url)}/${path}`, document3.stated);
+    }
+  }
+  if (!("none" in catalog2)) {
+    for (const { address } of catalog2.apis) {
+      const url = mayAsk(ctx, address);
+      if (url !== null) add(trimmed(url), true);
+    }
+  }
+  const site = new URL(ctx.site);
+  return [...found2].slice(0, BASES).map(([address, stated]) => {
+    const url = new URL(address);
+    const apart3 = url.pathname !== "/" || !sameHostname(url.hostname, site.hostname) || url.port !== site.port;
+    return { url: address, apart: apart3, stated };
+  });
+}
+var notRead = ({ error }) => new NotReadError(`no description of an API was read: ${reasonOf(error)}`, { cause: error });
+var settled = (result2, otherwise) => result2.status === "fulfilled" ? result2.value : otherwise;
+var apiSite = perRun(async (ctx) => {
+  const { catalog: catalog2, described: described3, documented } = await readCatalog(ctx);
+  const [home, entries, listed2] = await Promise.allSettled([readHome(ctx), catalogued(ctx), listedByPoppy(ctx)]);
+  const page = settled(home, { described: [], files: [], label: null });
+  const named4 = [.../* @__PURE__ */ new Set([
+    ...described3,
+    ...page.described,
+    ...settled(entries, []),
+    ...settled(listed2, []),
+    ...page.files
+  ])].slice(0, NAMED2);
+  let failed = "none" in catalog2 ? catalog2.unread ?? null : null;
+  for (const result2 of [home, entries, listed2]) {
+    if (result2.status === "rejected") failed ??= { error: result2.reason };
+  }
+  const read = await namedDocument(ctx, named4);
+  failed ??= read.failed;
+  const guessed = read.document === null ? await guessedDocument(ctx) : null;
+  const pages2 = [...documented, ...page.label === null ? [] : [page.label]];
+  const document3 = read.document ?? guessed.document ?? await documentedDocument(ctx, pages2);
+  const why = (text6) => ({ strong: true, why: text6 });
+  const sign = document3 !== null ? why(`${document3.url} is an OpenAPI document`) : !("none" in catalog2) && catalog2.apis.length > 0 ? why(`the API catalog ${catalog2.url} lists an API`) : named4.length > 0 ? why(`${named4[0]} is named as a description of the API`) : guessed?.large ? { strong: false, why: guessed.large } : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
+  if (sign !== null) failed ??= guessed?.failed ?? null;
+  const usual = new URL(GUESSES[0], ctx.site).href;
+  const beside = document3 === null || document3.url === usual ? null : await documentAt(ctx, usual, true).then(
+    ({ document: found2, closed, other }) => closed ? { unread: other } : found2,
+    (error) => ({ unread: reasonOf(error) })
+  );
+  return { document: document3, beside, other: read.other ?? guessed?.large ?? null, bases: basesOf(ctx, document3, catalog2), sign, catalog: catalog2, failed };
+});
+
+// src/own/mcp.ts
+var isText6 = (value) => typeof value === "string" && value.trim() !== "";
+var CURRENT = "2026-07-28";
+var OLDER2 = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+var ACCEPT = "application/json, text/event-stream";
+var UNSUPPORTED = -32022;
+var SESSION = /^[\x21-\x7e]{1,4096}$/;
+var META = "io.modelcontextprotocol";
+function messages(version2) {
+  const clientInfo = { name: "agentic-rollcall", version: version2 };
+  const params = {
+    _meta: { [`${META}/protocolVersion`]: CURRENT, [`${META}/clientInfo`]: clientInfo, [`${META}/clientCapabilities`]: {} }
+  };
+  return {
+    discover: { jsonrpc: "2.0", id: 1, method: "server/discover", params },
+    list: { jsonrpc: "2.0", id: 2, method: "tools/list", params },
+    initialize: { jsonrpc: "2.0", id: 3, method: "initialize", params: { protocolVersion: OLDER2[0], capabilities: {}, clientInfo } },
+    initialized: { jsonrpc: "2.0", method: "notifications/initialized" },
+    olderList: { jsonrpc: "2.0", id: 4, method: "tools/list" }
+  };
+}
+function eventReader(id) {
+  let data = [];
+  let found2 = null;
+  const line = (text6) => {
+    if (text6 !== "") {
+      if (/^data(:|$)/.test(text6)) data.push(text6.slice(5).replace(/^ /, ""));
+      return false;
+    }
+    if (data.length === 0) return false;
+    const value = readJson({ body: data.join("\n") })?.value;
+    data = [];
+    if (isObject(value) && value["id"] === id && (value["result"] ?? value["error"]) !== void 0) found2 = value;
+    return found2 !== null;
+  };
+  const last = (body) => {
+    if (found2 === null) {
+      line(body.slice(body.lastIndexOf("\n") + 1));
+      line("");
+    }
+    return found2;
+  };
+  return { line, last };
+}
+var isRedirect = (status) => status >= 300 && status < 400;
+function follow(ctx, line, method, { status, headers }) {
+  const location = [307, 308].includes(status) ? headers.get("location") : null;
+  const to = location === null ? null : URL.parse(location, line.at);
+  if (to === null) return { kind: "unclear", why: `answered ${method} with ${status}, which does not send a POST on` };
+  if (line.moved) return { kind: "unclear", why: "redirects more than once" };
+  if (to.origin !== new URL(line.at).origin) return { kind: "unclear", why: `redirects to another origin, ${cut(to.origin)}` };
+  const { endpoint, held: held3 } = placeAt(ctx, to.href, to.href, "http");
+  if (endpoint === null) return { kind: "not-asked", why: `redirects to an address that Rollcall does not ask: ${held3.why}` };
+  line.at = endpoint;
+  line.moved = true;
+  return null;
+}
+async function send(ctx, line, message, headers = {}) {
+  const { method } = message;
+  const events = eventReader(message.id);
+  const post = () => ctx.fetcher.post(line.at, message, {
+    headers: { accept: ACCEPT, ...headers },
+    // nothing answers a notification
+    ends: message.id === void 0 ? () => true : events.line
+  });
+  const none = { method, result: null, error: null };
+  let response = await post();
+  while (isRedirect(response.status)) {
+    const ends = follow(ctx, line, method, response);
+    if (ends !== null) return { ...none, response, ends };
+    response = await post();
+  }
+  if (response.truncated) throw new Error(`${line.at} answered with more than 5 MB`);
+  if (response.status === 401) {
+    return { ...none, response, ends: { kind: "sign-in", challenge: response.headers.get("www-authenticate") ?? "" } };
+  }
+  const value = typeOf(response) === "text/event-stream" ? events.last(response.body) : readJson(response)?.value;
+  const { result: result2, error } = isObject(value) ? value : {};
+  return { method, response, result: isObject(result2) ? result2 : null, error: isObject(error) ? error : null, ends: null };
+}
+function errorText({ message, code }) {
+  if (isText6(message)) return `the error "${cut(message)}"`;
+  return typeof code === "number" ? `the error ${code}` : "an error";
+}
+function answered2({ method, response: { status }, error }, lacking) {
+  const what = error !== null ? ` and ${errorText(error)}` : status === 200 ? ` and ${lacking}` : "";
+  return `answered ${method} with ${status}${what}`;
+}
+var lacksTools = ({ result: result2 }) => {
+  const capabilities = result2?.["capabilities"];
+  return isObject(capabilities) && capabilities["tools"] === void 0;
+};
+var NO_TOOLS = { kind: "no-tools", why: "does not say that it has tools" };
+async function listTools(ctx, line, message, headers, version2) {
+  const reply = await send(ctx, line, message, headers);
+  requireAnswer(reply.response);
+  const tools = reply.result?.["tools"];
+  if (Array.isArray(tools)) return { kind: "tools", count: tools.length, version: version2 };
+  return reply.ends ?? { kind: "no-tools", why: answered2(reply, "no list of tools") };
+}
+function versionsOf({ result: result2, error }) {
+  const data = error?.["code"] === UNSUPPORTED ? error["data"] : void 0;
+  const listed2 = result2?.["supportedVersions"] ?? (isObject(data) ? data["supported"] : void 0);
+  return Array.isArray(listed2) ? listed2.filter(isText6) : [];
+}
+async function currentExchange(ctx, line) {
+  const { discover, list: list4 } = messages(ctx.version);
+  const headers = (method) => ({ "mcp-protocol-version": CURRENT, "mcp-method": method });
+  let first;
+  try {
+    first = await send(ctx, line, discover, headers(discover.method));
+  } catch {
+    return null;
+  }
+  if (first.response.status === 429) requireAnswer(first.response);
+  const versions = versionsOf(first);
+  if (first.result !== null && versions.includes(CURRENT)) {
+    return lacksTools(first) ? NO_TOOLS : listTools(ctx, line, list4, headers(list4.method), CURRENT);
+  }
+  if (versions.length > 0 && !versions.some((version2) => version2 === CURRENT || OLDER2.includes(version2))) {
+    return { kind: "unclear", why: `speaks only versions of the protocol that are not known here: ${cut(versions.join(", "))}` };
+  }
+  return first.ends;
+}
+var ABSENT = /* @__PURE__ */ new Set([404, 405, 410]);
+var MAYBE_SSE = /* @__PURE__ */ new Set([400, 404, 405]);
+var getAt = (ctx, url) => ctx.fetcher.get(url, { accept: ACCEPT, body: false, redirects: false });
+var streams = (response) => typeOf(response) === "text/event-stream";
+async function olderExchange(ctx, line) {
+  const { initialize, initialized, olderList } = messages(ctx.version);
+  const opened = await send(ctx, line, initialize);
+  requireAnswer(opened.response);
+  if (opened.ends !== null) return opened.ends;
+  const { status, headers } = opened.response;
+  const version2 = opened.result?.["protocolVersion"];
+  if (!isText6(version2)) {
+    if (MAYBE_SSE.has(status)) {
+      const stream = await getAt(ctx, line.at);
+      requireAnswer(stream);
+      if (streams(stream)) return { kind: "sse" };
+    }
+    if (opened.error === null && ABSENT.has(status)) return { kind: "no-server", why: answered2(opened, "") };
+    if (status === 200 && isHtml(opened.response)) return { kind: "no-server", why: "answered initialize with a web page" };
+    return { kind: "unclear", why: answered2(opened, "no result of the protocol") };
+  }
+  if (!/^\d{4}-\d\d-\d\d$/.test(version2)) {
+    return { kind: "unclear", why: `answered initialize with a version that is no date: ${cut(version2)}` };
+  }
+  const session = headers.get("mcp-session-id");
+  if (session && !SESSION.test(session)) {
+    return { kind: "unclear", why: "gave a session id that Rollcall does not send back: it is not 1 to 4,096 characters of visible ASCII" };
+  }
+  const next = { "mcp-protocol-version": version2, ...session && { "mcp-session-id": session } };
+  try {
+    await send(ctx, line, initialized, next);
+  } catch {
+  }
+  return lacksTools(opened) ? NO_TOOLS : listTools(ctx, line, olderList, next, version2);
+}
+var ASKING = "mcp-server-responds";
+var NOT_IN_RUN = `it was not asked, because ${ASKING} is not among the rules of the run`;
+async function withoutPost(ctx, endpoint) {
+  try {
+    const { status, headers } = await getAt(ctx, endpoint);
+    if (status === 401) return { kind: "sign-in", challenge: headers.get("www-authenticate") ?? "" };
+  } catch {
+  }
+  return { kind: "not-asked", why: NOT_IN_RUN };
+}
+var askMcp = perRun(async (ctx, endpoint) => {
+  if (!ctx.rules.has(ASKING)) return withoutPost(ctx, endpoint);
+  const line = { at: endpoint, moved: false };
+  try {
+    return await currentExchange(ctx, line) ?? await olderExchange(ctx, line);
+  } catch (error) {
+    if (error instanceof NotAskedError) return { kind: "not-asked", why: `was not asked: ${error.message}` };
+    throw error;
+  }
+});
+var CARD_TYPE = "application/mcp-server-card+json";
+var CARDS = ["/.well-known/mcp/server-card.json", "/.well-known/mcp/server-card", "/.well-known/mcp.json"];
+var REMOTES = 20;
+var REACHED = ["remotes", "transport", "url", "endpoint", "serverUrl"];
+function nameOf2({ name, serverInfo }) {
+  if (isText6(name)) return name;
+  return isObject(serverInfo) && isText6(serverInfo["name"]) ? serverInfo["name"] : null;
+}
+var isCard2 = (value) => typeof value["$schema"] === "string" && value["$schema"].includes("server-card") || nameOf2(value) !== null && REACHED.some((member) => value[member] !== void 0);
+function placeAt(ctx, address, base, type) {
+  const kind = isText6(type) ? type.toLowerCase() : "";
+  const resolved2 = URL.parse(address, base);
+  const transport = kind === "sse" || kind === "" && /\/sse\/?$/i.test(resolved2?.pathname ?? "") ? "sse" : "http";
+  const held3 = (why, fault) => ({ endpoint: null, transport, held: { why, fault } });
+  const url = resolved2 === null ? null : mayAsk(ctx, resolved2);
+  if (url === null) return held3(`${cut(address)} is not a public http(s) address`, true);
+  url.hash = "";
+  const refused = refusalOf(url);
+  return refused === null ? { endpoint: url.href, transport, held: null } : held3(`${cut(url.href)} was not asked: ${refused}`, false);
+}
+function remotePlace(ctx, { url, type, variables }, base) {
+  let lacks = false;
+  const address = url.replace(/\{([^{}]*)\}/g, (whole, name) => {
+    const variable = isObject(variables) ? variables[name] : void 0;
+    const value = isObject(variable) ? variable["default"] : void 0;
+    lacks ||= typeof value !== "string";
+    return typeof value === "string" ? value : whole;
+  });
+  return lacks ? { endpoint: null, transport: "http", held: { why: `${cut(url)} needs a value that only a user can give`, fault: false } } : placeAt(ctx, address, base, type);
+}
+var plainPathOf = ({ pathname }) => pathname.replace(/\/$/, "");
+function isHome(ctx, address, base) {
+  const [url, site] = [URL.parse(address, base), new URL(ctx.site)];
+  return url !== null && sameHostname(url.hostname, site.hostname) && url.port === site.port && plainPathOf(url) === plainPathOf(site) && url.search === "";
+}
+function placeOfCard(ctx, { url: base, value }) {
+  const { remotes, transport, packages } = value;
+  const listed2 = Array.isArray(remotes) ? remotes.slice(0, REMOTES) : [];
+  const places2 = listed2.flatMap((remote) => isObject(remote) && isText6(remote["url"]) ? [remotePlace(ctx, { ...remote, url: remote["url"] }, base)] : []);
+  const older = isObject(transport) ? transport : { type: transport };
+  const address = [older["endpoint"], older["url"], value["endpoint"], value["serverUrl"]].find(isText6) ?? (isText6(value["url"]) && !isHome(ctx, value["url"], base) ? value["url"] : void 0);
+  if (places2.length === 0 && address !== void 0) places2.push(placeAt(ctx, address, base, older["type"]));
+  const best = places2.find(({ endpoint, transport: by }) => endpoint !== null && by === "http") ?? places2.find(({ endpoint }) => endpoint !== null) ?? places2[0];
+  if (best !== void 0) return best;
+  return older["type"] === "stdio" || Array.isArray(packages) && packages.length > 0 ? { endpoint: null, transport: "http", held: { why: "the server runs on the machine of its caller", fault: false } } : null;
+}
+var CARD_NAME = /^(server-card(\.json)?|mcp\.json)$/i;
+var ACCEPT_CARD = `${CARD_TYPE}, application/json;q=0.9`;
+async function cardAt2(ctx, address, guessed) {
+  const file = jsonObjectOf(await (guessed ? readFile(ctx, address, ACCEPT_CARD) : readWhole(ctx, address, { known: CARD_NAME, accept: ACCEPT_CARD })));
+  if ("none" in file) return { none: `${cut(address)} ${file.none}` };
+  return isCard2(file.value) ? { url: file.response.finalUrl, value: file.value } : { none: `${cut(address)} is not a server card` };
+}
+async function guessedCard(ctx, address) {
+  const found2 = await cardAt2(ctx, address, true);
+  if ("none" in found2) return found2;
+  try {
+    const beside = await cardAt2(ctx, new URL(MISSING_PATH, address).href, true);
+    return "none" in beside ? found2 : { none: `${cut(address)} answers as an address that does not exist` };
+  } catch {
+    return found2;
+  }
+}
+var MOST = 3;
+var NOWHERE = { endpoint: null, transport: "http", held: null };
+function serversOf2(ctx, card, from) {
+  const place = placeOfCard(ctx, card);
+  const list4 = card.value["servers"];
+  const listed2 = place !== null || !Array.isArray(list4) ? [] : list4.slice(0, MOST).flatMap((value) => {
+    const inner = isObject(value) ? { url: card.url, value } : null;
+    const at = inner === null ? null : placeOfCard(ctx, inner);
+    return at === null ? [] : [{ ...at, from, card: inner, noCard: null }];
+  });
+  return listed2.length > 0 ? listed2 : [{ ...place ?? NOWHERE, from, card, noCard: null }];
+}
+async function entryServers(ctx, { url, data }, catalog2) {
+  const without2 = (why, sure = true) => [{ ...NOWHERE, from: "the AI catalog", card: null, noCard: { why, sure } }];
+  let card;
+  if (data !== null && isCard2(data)) card = { url: catalog2, value: data };
+  else if (url === null) return without2("its entry in the AI catalog holds no card");
+  else {
+    try {
+      card = await cardAt2(ctx, url);
+    } catch (error) {
+      if (error instanceof NotReadError) return without2(error.message, false);
+      throw error;
+    }
+  }
+  return "none" in card ? without2(card.none) : serversOf2(ctx, card, "the AI catalog");
+}
+var siteLink = (site, { hostname, pathname }) => (bare(hostname) === site || hostname.endsWith(`.${site}`)) && (/\/mcp\/?$/i.test(pathname) || hostname.startsWith("mcp."));
+var bareAddress = (address) => plainAddress(address).replace(/^https?:/, "");
+async function endpointBehind(ctx, link3) {
+  let response = await getAt(ctx, link3);
+  const location = isRedirect(response.status) ? response.headers.get("location") : null;
+  const to = location === null ? null : URL.parse(location, link3)?.href ?? null;
+  if (to !== null && bareAddress(to) === bareAddress(link3)) response = await getAt(ctx, to);
+  requireAnswer(response);
+  if (typeOf(response) === "text/html") return null;
+  return streams(response) || [400, 401, 405, 406].includes(response.status) ? response.url : null;
+}
+var isMcp = (answer2) => ["tools", "no-tools", "sse"].includes(answer2.kind) || answer2.kind === "sign-in" && (answer2.challenge === "" || /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(answer2.challenge));
+var noServer = ({ doubtful }) => doubtful ?? "the site shows no sign of an MCP server";
+var mcpServers = perRun(async (ctx) => {
+  const servers = [];
+  let doubtful = null;
+  let unasked = false;
+  const failures2 = [];
+  const attempt3 = async (work) => {
+    try {
+      await work();
+    } catch (error) {
+      if (error instanceof NotReadError) unasked = true;
+      else failures2.push(error);
+    }
+  };
+  const isKnown = (address) => servers.some(({ endpoint }) => endpoint !== null && plainAddress(endpoint) === plainAddress(address));
+  const add = (server) => {
+    if (servers.length < MOST && (server.endpoint === null || !isKnown(server.endpoint))) servers.push(server);
+  };
+  const addWithout = async (place, from) => {
+    if (servers.length === MOST || place.endpoint !== null && isKnown(place.endpoint)) return;
+    const server = { ...place, from, card: null, noCard: { why: "its endpoint was not asked", sure: false } };
+    add(server);
+    if (place.endpoint === null) return;
+    const address = `${plainAddress(place.endpoint)}/server-card`;
+    server.noCard = { why: `${cut(address)} could not be read`, sure: false };
+    await attempt3(async () => {
+      const found2 = await guessedCard(ctx, address);
+      if ("none" in found2) server.noCard = { why: `${found2.none}, and no other card names this server`, sure: true };
+      else Object.assign(server, { card: found2, noCard: null });
+    });
+  };
+  await attempt3(async () => {
+    const catalog2 = await aiCatalog(ctx);
+    if ("none" in catalog2) return;
+    for (const entry of catalog2.entries.filter(({ type }) => type.toLowerCase() === CARD_TYPE).slice(0, MOST)) {
+      await attempt3(async () => (await entryServers(ctx, entry, catalog2.finalUrl)).forEach(add));
+    }
+  });
+  let known = false;
+  for (const path of CARDS) {
+    if (known) break;
+    await attempt3(async () => {
+      const address = new URL(path, ctx.site).href;
+      const card = await guessedCard(ctx, address);
+      if ("none" in card) return;
+      known = true;
+      serversOf2(ctx, card, address).forEach(add);
+    });
+  }
+  await attempt3(async () => {
+    const file = await poppy(ctx);
+    if ("none" in file) return;
+    for (const { url } of poppyApis(file.value).filter(({ type }) => type.toLowerCase() === "mcp")) {
+      await addWithout(placeAt(ctx, url, file.finalUrl), "poppy.json");
+    }
+  });
+  const links3 = [];
+  await attempt3(async () => {
+    const home = await homeIfPage(ctx);
+    if (home !== null) links3.push(...pageLinks(home.root, new URL(home.url)).pages.map((link3) => link3.url.href));
+  });
+  await attempt3(async () => {
+    const file = await readFile(ctx, "/llms.txt");
+    if (notTextFile(file) === null) links3.push(...webAddresses(markdownLinks(file.body), file.finalUrl));
+  });
+  const site = bare(new URL(ctx.site).hostname);
+  const candidates2 = [...new Set(links3)].filter((link3) => siteLink(site, new URL(link3)) && !isKnown(link3) && placeAt(ctx, link3, link3).endpoint !== null);
+  for (const link3 of candidates2.slice(0, MOST - servers.length)) {
+    await attempt3(async () => {
+      let endpoint;
+      try {
+        endpoint = await endpointBehind(ctx, link3);
+      } catch (error) {
+        if (!(error instanceof NotAskedError)) throw error;
+        doubtful ??= `${cut(link3)} may be an MCP server: it was not asked: ${error.message}`;
+        return;
+      }
+      if (endpoint === null) return;
+      const answer2 = await askMcp(ctx, endpoint);
+      if (isMcp(answer2)) {
+        const transport = answer2.kind === "sse" ? "sse" : "http";
+        await addWithout({ endpoint, transport, held: null }, "a link of the home page or llms.txt");
+      } else if (answer2.kind === "not-asked") doubtful ??= `${cut(endpoint)} may be an MCP server: ${answer2.why}`;
+    });
+  }
+  return { servers, failed: failures2.length === 0 ? null : { error: failures2[0] }, unasked, doubtful };
+});
+
+// src/own/oauth.ts
+var RESOURCE = "/.well-known/oauth-protected-resource";
+var SERVER = "/.well-known/oauth-authorization-server";
+var OPENID = "/.well-known/openid-configuration";
+var ISSUERS = 3;
+var LISTED3 = 50;
+var isText7 = (value) => typeof value === "string" && value.trim() !== "";
+function plain4(address) {
+  const url = URL.parse(address);
+  return url === null ? null : `${url.protocol}//${url.host}${url.pathname.replace(/\/$/, "")}${url.search}${url.hash}`;
+}
+function sameAddress(a2, b) {
+  const address = plain4(a2);
+  return address !== null && address === plain4(b);
+}
+function leadsTo2(within2, address) {
+  const [outer, inner] = [plain4(within2), plain4(address)];
+  return outer !== null && inner !== null && (outer === inner || inner.startsWith(`${outer}/`));
+}
+function ownHost(ctx, { hostname }) {
+  const site = bare(new URL(ctx.site).hostname);
+  return bare(hostname) === site || hostname.endsWith(`.${site}`);
+}
+var partsOf2 = ({ pathname }) => {
+  const end = pathname.lastIndexOf("/") + 1;
+  return { folder: pathname.slice(0, end), name: pathname.slice(end) };
+};
+var pathOf = ({ pathname }) => pathname.replace(/\/$/, "");
+function metadataUrls(issuer) {
+  const url = new URL(issuer);
+  const path = pathOf(url);
+  const urls = [`${url.origin}${SERVER}${path}`, `${url.origin}${OPENID}${path}`];
+  return path === "" ? urls : [...urls, `${url.origin}${path}${OPENID}`];
+}
+var KNOWN = /\/\.well-known\/(?:(?:oauth-authorization-server|openid-configuration)|(oauth-protected-resource))(?=\/|$)/;
+var MOST_LENGTH2 = 2e3;
+var ENDPOINT2 = new RegExp(`/(?:${[
+  "authorize",
+  "token",
+  "register",
+  "revoke",
+  "introspect",
+  "introspection",
+  "userinfo",
+  "device",
+  "device_code",
+  "device_authorization",
+  "jwks",
+  "jwks\\.json",
+  "certs",
+  "par",
+  "logout",
+  "end_session"
+].join("|")})/?$`, "i");
+var refusalOfMetadata = ({ href, pathname }) => {
+  if (href.length > MOST_LENGTH2) return `its address is longer than ${MOST_LENGTH2} characters`;
+  if (/[?#]/.test(href)) return "its address holds a query or a fragment";
+  if (/%7b/i.test(pathname)) return "its address holds a path template";
+  if (!KNOWN.test(pathname)) return "it is not a well-known address of OAuth metadata";
+  return ENDPOINT2.test(pathname.replace(KNOWN, "")) ? "its address is that of an endpoint" : null;
+};
+var refusalOfText = (ctx) => (url) => {
+  if (!ownHost(ctx, url)) return "it is not on the site";
+  const { folder, name } = partsOf2(url);
+  if (!/^[\w.-]+\.(?:md|markdown|txt)$/i.test(name)) return "its address is not that of a text file";
+  return refusalOf(new URL(url.origin + folder + url.search));
+};
+var DOCUMENTS = 24;
+var REQUESTS = 40;
+var HOSTS2 = 3;
+var SPENT = `Rollcall asks for at most ${DOCUMENTS} such documents and ${REQUESTS} such addresses in a run`;
+var FULL = `Rollcall asks at most ${HOSTS2} other hosts in a run for such documents`;
+var Budget = class {
+  #asked = /* @__PURE__ */ new Set();
+  #documents = /* @__PURE__ */ new Set();
+  #hosts = /* @__PURE__ */ new Set();
+  #site;
+  constructor(site) {
+    this.#site = bare(new URL(site).hostname);
+  }
+  /** Why the host is one too many, or null when it is one of those that may be asked from now on. */
+  host({ hostname }) {
+    const host = bare(hostname);
+    if (host === this.#site || this.#hosts.has(host)) return null;
+    if (this.#hosts.size === HOSTS2) return FULL;
+    this.#hosts.add(host);
+    return null;
+  }
+  /** Why the request may not be sent, or null when it may and is counted. An answer that is kept costs nothing. */
+  request(url, accept, isDocument2) {
+    const key = `${accept ?? ""} ${url.href}`;
+    const costs = !this.#asked.has(key);
+    if (costs && this.#asked.size === REQUESTS) return SPENT;
+    if (isDocument2 && !this.#documents.has(key) && this.#documents.size === DOCUMENTS) return SPENT;
+    const full = this.host(url);
+    if (full !== null) return full;
+    this.#asked.add(key);
+    if (isDocument2) this.#documents.add(key);
+    return null;
+  }
+};
+var budgets = /* @__PURE__ */ new WeakMap();
+function budgetOf(ctx) {
+  const budget = budgets.get(ctx) ?? new Budget(ctx.site);
+  budgets.set(ctx, budget);
+  return budget;
+}
+var held2 = (address, why) => ({ none: `${cut(address)} was not asked: ${why}`, sure: false });
+var locationOf = ({ status, headers }) => status >= 300 && status < 400 ? headers.get("location") : null;
+async function missingAt(ctx, beside, accept) {
+  const url = new URL(MISSING_PATH, beside);
+  if (budgetOf(ctx).request(url, accept, false) !== null) return "spent";
+  try {
+    return await ctx.fetcher.get(url.href, { accept, redirects: false });
+  } catch {
+    return null;
+  }
+}
+var placeOf2 = (location, base) => {
+  const url = URL.parse(location, base);
+  return url === null ? null : url.origin + url.pathname;
+};
+async function askFor(ctx, start, isSame, accept) {
+  const at = cut(start.href);
+  let spent = null;
+  const read = await readHops(ctx, start, { accept }, (url, hop) => {
+    if (hop > 0 && !isSame(url)) return "it is not the same document";
+    const why = budgetOf(ctx).request(url, accept, hop === 0);
+    if (why !== null) spent = url;
+    return why;
+  });
+  if (!("why" in read)) {
+    requireAnswer(read);
+    if (read.status === 200 && read.truncated) throw new Error(`${read.finalUrl} is larger than 5 MB`);
+    return { response: read };
+  }
+  if (spent !== null) return held2(spent.href, read.why);
+  if (read.next === null) return held2(start.href, read.why);
+  const { location, url: next } = read.next;
+  const missing2 = await missingAt(ctx, read.at.href, accept);
+  const usual = missing2 === null || missing2 === "spent" ? null : locationOf(missing2);
+  const everywhere = usual !== null && placeOf2(usual, read.at.href) === placeOf2(location, read.at.href);
+  return everywhere ? { none: `${at} redirects as an address that does not exist`, sure: true } : { none: `${at} redirects to ${cut(next?.href ?? location)}, which was not followed`, sure: false };
+}
+async function documentAt2(ctx, address, { isOne, gated, refusal: refusal2 }) {
+  const url = mayAsk(ctx, address);
+  if (url === null) return held2(address, "it is not a public http(s) address");
+  const refused = refusal2(url);
+  if (refused !== null) return held2(address, refused);
+  const kind = (path) => KNOWN.exec(path)?.[1];
+  const accept = "application/json";
+  const answer2 = await askFor(ctx, url, (next) => refusalOfMetadata(next) === null && kind(next.pathname) === kind(url.pathname), accept);
+  if ("none" in answer2) return answer2;
+  const { response } = answer2;
+  const at = cut(address);
+  const file = jsonObjectOf(response);
+  if ("none" in file) return { none: `${at} ${file.none}`, sure: !gated.includes(response.status) };
+  if (!isOne(file.value)) return { none: `${at} is not OAuth metadata`, sure: true };
+  const missing2 = await missingAt(ctx, response.finalUrl, accept);
+  if (missing2 === "spent") return { none: `${at} could not be told from an address that does not exist: ${SPENT}`, sure: false };
+  const beside = missing2 === null ? { none: "" } : jsonObjectOf(missing2);
+  return "none" in beside || !isOne(beside.value) ? { url: url.href, finalUrl: response.finalUrl, value: file.value } : { none: `${at} answers as an address that does not exist`, sure: true };
+}
+var namesIssuer = (issuer, { url, finalUrl, value }) => {
+  const given3 = String(value["issuer"]);
+  const [{ hostname, pathname }, final] = [new URL(issuer), new URL(finalUrl)];
+  return sameAddress(given3, issuer) || finalUrl !== url && sameHostname(hostname, final.hostname) && sameAddress(given3, final.origin + pathname);
+};
+var SERVERS2 = { isOne: (value) => isText7(value["issuer"]), gated: [401, 403], refusal: refusalOfMetadata };
+var serverMetadata = perRun(async (ctx, issuer) => {
+  if (mayAsk(ctx, issuer) === null) return held2(issuer, "it is not a public http(s) address");
+  if (/[?#]/.test(issuer)) return held2(issuer, "its address holds a query or a fragment");
+  let other = null;
+  let absent = null;
+  let failed = null;
+  for (const address of metadataUrls(issuer)) {
+    try {
+      const found2 = await documentAt2(ctx, address, SERVERS2);
+      if ("none" in found2) absent = absent === null || absent.sure && !found2.sure ? found2 : absent;
+      else if (namesIssuer(issuer, found2)) return found2;
+      else other ??= found2;
+    } catch (error) {
+      failed ??= { error };
+    }
+  }
+  if (other !== null) return other;
+  if (failed !== null) throw failed.error;
+  return absent;
+});
+var listOf3 = (value) => Array.isArray(value) ? value : null;
+var hasEntry2 = (value) => listOf3(value)?.some(isText7) === true;
+var grantsOf = (value) => listOf3(value["grant_types_supported"]);
+var grantNames = (value) => grantsOf(value)?.filter(isText7) ?? null;
+function neededEndpoints(value) {
+  const grants = grantsOf(value);
+  const authorization = grants === null || grants.includes("authorization_code") || grants.includes("implicit");
+  const token = grants === null || grants.length === 0 || grants.some((grant) => grant !== "implicit");
+  return [...token ? ["token_endpoint"] : [], ...authorization ? ["authorization_endpoint"] : []];
+}
+var lacksEndpoints = (value) => neededEndpoints(value).filter((name) => !isText7(value[name]));
+function lacksMembers({ url, value }) {
+  const grants = grantsOf(value);
+  const responds = grants === null || grants.includes("authorization_code") || grants.includes("implicit");
+  const lists = [
+    ...responds ? ["response_types_supported"] : [],
+    ...url.includes(OPENID) ? ["subject_types_supported", "id_token_signing_alg_values_supported"] : []
+  ];
+  return [
+    ...lacksEndpoints(value),
+    ...lists.filter((name) => !hasEntry2(value[name])),
+    ...url.includes(OPENID) && !isText7(value["jwks_uri"]) ? ["jwks_uri"] : []
+  ];
+}
+var ENDPOINTS = [
+  "issuer",
+  "authorization_endpoint",
+  "token_endpoint",
+  "jwks_uri",
+  "registration_endpoint",
+  "device_authorization_endpoint",
+  "introspection_endpoint",
+  "revocation_endpoint",
+  "end_session_endpoint"
+];
+function wrongAddresses(ctx, { issuer, guessed }, found2) {
+  const local = isPrivateHost(new URL(ctx.site).hostname);
+  const open = local ? void 0 : ENDPOINTS.find((name) => isText7(found2.value[name]) && !/^https:\/\//i.test(String(found2.value[name])));
+  return [
+    ...guessed || namesIssuer(issuer, found2) ? [] : [`names the issuer ${cut(String(found2.value["issuer"]))}, not ${cut(issuer)}`],
+    ...open === void 0 ? [] : [`has a value of ${open} that is not https`]
+  ];
+}
+var needsS256 = (value) => grantsOf(value)?.includes("authorization_code") ?? true;
+var hasS256 = (value) => listOf3(value["code_challenge_methods_supported"])?.includes("S256") === true;
+var hasScopes = (value) => hasEntry2(value["scopes_supported"]);
+function schemesOf({ root }) {
+  const { components, securityDefinitions } = root;
+  const listed2 = isObject(components) ? components["securitySchemes"] : securityDefinitions;
+  if (!isObject(listed2)) return [];
+  return Object.entries(listed2).slice(0, LISTED3).flatMap(([name, written]) => {
+    const value = resolveRef(root, written);
+    return isObject(value) && isText7(value["type"]) ? [{ name, value }] : [];
+  });
+}
+var asksToken = ({ root, operations }, schemes) => {
+  const names2 = schemes.filter(({ value: { type } }) => type === "oauth2" || type === "openIdConnect").map(({ name }) => name);
+  return operations.some(({ open, value }) => {
+    const security = securityOf(root, value);
+    return !open && Array.isArray(security) && security.slice(0, LISTED3).some((need) => isObject(need) && names2.some((name) => Object.hasOwn(need, name)));
+  });
+};
+function issuersOfApi({ url: from }, schemes) {
+  return schemes.flatMap(({ value }) => {
+    const { type, openIdConnectUrl, flows } = value;
+    if (type === "openIdConnect") {
+      const url = isText7(openIdConnectUrl) ? URL.parse(openIdConnectUrl, from)?.href : void 0;
+      return url?.endsWith(OPENID) ? [{ issuer: url.slice(0, -OPENID.length), guessed: false, from }] : [];
+    }
+    if (type !== "oauth2") return [];
+    const holders = isObject(flows) ? Object.values(flows).slice(0, LISTED3).filter(isObject) : [value];
+    return holders.flatMap(({ authorizationUrl, tokenUrl }) => [authorizationUrl, tokenUrl].flatMap((address) => {
+      const url = isText7(address) ? URL.parse(address, from) : null;
+      return url === null ? [] : [{ issuer: url.origin, guessed: true, from }];
+    }));
+  });
+}
+var isAtRoot = ({ url }) => pathOf(new URL(url)) === RESOURCE;
+var refusalOfResource = (ctx) => (url) => ownHost(ctx, url) ? refusalOfMetadata(url) : "it is not on the site";
+var resourcesOf = (ctx) => ({
+  isOne: (value) => isText7(value["resource"]) || Array.isArray(value["authorization_servers"]),
+  gated: [403],
+  refusal: refusalOfResource(ctx)
+});
+var isBearer = (challenge) => /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(challenge);
+function metadataIn(challenge) {
+  const [, quoted4, bareword] = /(?:^|[\s,])resource_metadata=(?:"([^"]*)"|([^\s,"]+))/i.exec(challenge) ?? [];
+  return quoted4 ?? bareword ?? null;
+}
+var signIn = perRun(async (ctx) => {
+  const failures2 = [];
+  const attempt3 = async (work) => {
+    try {
+      await work();
+    } catch (error) {
+      failures2.push(error);
+    }
+  };
+  const resources = [];
+  const accounts = [];
+  const { origin } = new URL(ctx.site);
+  const { servers, failed, doubtful } = await mcpServers(ctx);
+  const unasked = doubtful === null ? [] : [doubtful];
+  const endpoints = servers.flatMap(({ endpoint, transport }) => endpoint === null || transport === "sse" ? [] : [endpoint]);
+  for (const endpoint of endpoints) {
+    await attempt3(async () => {
+      const answer2 = await askMcp(ctx, endpoint);
+      if (answer2.kind === "not-asked") unasked.push(`the MCP server at ${cut(endpoint)} may ask for sign-in: ${answer2.why}`);
+      if (answer2.kind !== "sign-in") return;
+      accounts.push(`${cut(endpoint)} asks for sign-in`);
+      const { challenge } = answer2;
+      if (challenge !== "" && !isBearer(challenge)) return;
+      resources.push({ address: endpoint, why: "the MCP server asks for sign-in", named: metadataIn(challenge) });
+    });
+  }
+  await attempt3(async () => {
+    const { status, headers } = await ctx.fetcher.get(ctx.site);
+    const challenge = status === 401 ? headers.get("www-authenticate") : null;
+    if (challenge !== null && isBearer(challenge)) resources.push({ address: origin, why: "the home page asks for a token", named: metadataIn(challenge) });
+  });
+  const { document: document3, bases, failed: unread } = await apiSite(ctx);
+  const schemes = document3 === null ? [] : schemesOf(document3);
+  if (schemes.length > 0) accounts.push(`${cut(document3.url)} describes the sign-in "${cut(schemes[0].name)}"`);
+  const base = bases[0]?.url;
+  if (base !== void 0 && document3 !== null && asksToken(document3, schemes)) {
+    resources.push({ address: base, why: "the OpenAPI document asks for a token", named: null });
+  }
+  const documents = [];
+  const lacking = [];
+  const own3 = resources.filter(({ address }) => ownHost(ctx, new URL(address)));
+  const wanted = own3.some(({ address }) => address === origin) ? own3 : [{ address: origin, why: "", named: null }, ...own3];
+  for (const { address, why, named: named5 } of wanted) {
+    const url = new URL(address);
+    const places2 = [...named5 === null ? [] : [named5], `${url.origin}${RESOURCE}${pathOf(url)}`, `${url.origin}${RESOURCE}`];
+    let absent = null;
+    let found2 = null;
+    for (const place of new Set(places2)) {
+      await attempt3(async () => {
+        const read = await documentAt2(ctx, place, resourcesOf(ctx));
+        if (!("none" in read)) found2 = read;
+        else if (absent === null || absent.sure && !read.sure) absent = read;
+      });
+      if (found2 !== null) break;
+    }
+    if (found2 !== null) documents.push({ ...found2, asked: address });
+    else if (why !== "") {
+      const { none, sure } = absent ?? { none: "its document could not be read", sure: false };
+      lacking.push({ address, why: none, sure });
+    }
+  }
+  const named4 = [
+    ...documents.flatMap(({ url: from, value }) => (listOf3(value["authorization_servers"]) ?? []).slice(0, LISTED3).filter(isText7).map((issuer) => ({ issuer, guessed: false, from }))),
+    ...document3 === null ? [] : issuersOfApi(document3, schemes)
+  ];
+  const declared2 = named4.filter(({ guessed }) => !guessed);
+  const origins = new Set(declared2.map(({ issuer }) => URL.parse(issuer)?.origin));
+  const issuers = [];
+  for (const each of [...declared2, ...named4.filter(({ issuer, guessed }) => guessed && !origins.has(issuer))]) {
+    const url = mayAsk(ctx, each.issuer);
+    if (url === null || issuers.length === ISSUERS || issuers.some(({ issuer }) => sameAddress(issuer, each.issuer))) continue;
+    issuers.push({ ...each, own: ownHost(ctx, url) });
+    budgetOf(ctx).host(url);
+  }
+  const described3 = unread === null || unread.error instanceof NotReadError ? null : { error: notRead(unread) };
+  return {
+    resources: resources.map(({ address, why }) => ({ address, why })),
+    addresses: [...endpoints, ...bases.map(({ url }) => url)],
+    documents,
+    lacking,
+    issuers,
+    accounts: accounts[0] ?? null,
+    unasked: unasked[0] ?? null,
+    failed: failed ?? described3 ?? (failures2.length === 0 ? null : { error: failures2[0] })
+  };
+});
+var skipOf = ({ unasked }, message) => ({ status: "skip", message: unasked === null ? message : `${message}; ${unasked}` });
+async function authFile(ctx, address) {
+  const url = mayAsk(ctx, address);
+  const refused = url === null ? "it is not a public http(s) address" : refusalOfText(ctx)(url);
+  if (refused !== null) return held2(address, refused);
+  const { name } = partsOf2(url);
+  const answer2 = await askFor(ctx, url, (next) => next.search === "" && partsOf2(next).name === name);
+  if ("none" in answer2) return answer2;
+  const { response } = answer2;
+  const { status, body } = response;
+  const none = (why) => ({ none: `${cut(address)} ${why}`, sure: status !== 403 });
+  if (status !== 200) return none(`answered ${status}`);
+  if (isHtml(response)) return none("is HTML, not a text file");
+  if (body.trim() === "") return none("is empty");
+  if (readJson(response) !== null) return none("is JSON, not a text file");
+  const missing2 = await missingAt(ctx, response.finalUrl);
+  if (missing2 === "spent") return { none: `${cut(address)} could not be told from an address that does not exist: ${SPENT}`, sure: false };
+  return missing2?.status === 200 && missing2.body === body ? none("answers as an address that does not exist") : { url: response.finalUrl, body };
+}
+
 // src/own/charges.ts
 var MOST_ASKED = 5;
 var PAST_LIMIT = `was not asked: the limit of ${MOST_ASKED} was reached`;
-var MOST_OPERATIONS = 1e4;
+var MOST_OPERATIONS2 = 1e4;
 var MOST_OF_BASE = 500;
 function termsOf(body) {
   const value = readJson({ body })?.value;
@@ -61171,15 +62512,15 @@ function termsIn(info) {
   if (["intent", "method"].some((key) => key in info)) return offerTerms([info], x4022);
   return { protocols: { x402: x4022, mpp: "incomplete" }, fault: NO_OFFERS, offers: false };
 }
-var METHODS = /* @__PURE__ */ new Set(["get", "put", "post", "delete", "options", "head", "patch"]);
+var METHODS2 = /* @__PURE__ */ new Set(["get", "put", "post", "delete", "options", "head", "patch"]);
 function paidOperations(document3) {
   const found2 = [];
   let read = 0;
   for (const [path, item2] of Object.entries(document3["paths"])) {
     if (!path.startsWith("/") || !isObject(item2)) continue;
     for (const [method, body] of Object.entries(item2)) {
-      if (!METHODS.has(method) || !isObject(body)) continue;
-      if (read === MOST_OPERATIONS) return { found: found2, more: true };
+      if (!METHODS2.has(method) || !isObject(body)) continue;
+      if (read === MOST_OPERATIONS2) return { found: found2, more: true };
       read += 1;
       const info = body["x-payment-info"];
       const priced = isObject(info);
@@ -61222,9 +62563,18 @@ async function apiPaths(ctx) {
   const addresses = await apiAddresses(ctx);
   return addresses && addresses.filter((api) => sameHostname(site.hostname, api.hostname) && site.port === api.port).map((api) => plainPath(api.pathname)).filter((path) => path !== null);
 }
+var PAYMENT_HEADERS = /* @__PURE__ */ new Set(["x-payment", "payment-signature"]);
+var isPayment = ({ type, scheme, in: place, name }) => type === "http" ? typeof scheme === "string" && scheme.toLowerCase() === "payment" : type === "apiKey" && place === "header" && typeof name === "string" && PAYMENT_HEADERS.has(name.toLowerCase());
+function signInReader(root) {
+  const payments = new Set(schemesOf({ root }).filter(({ value }) => isPayment(value)).map(({ name }) => name));
+  const withoutPayments = (need) => isObject(need) ? Object.fromEntries(Object.entries(need).filter(([name]) => !payments.has(name))) : need;
+  const open = once((security) => isOpen(Array.isArray(security) ? security.map(withoutPayments) : security));
+  return (body) => !open(securityOf(root, body));
+}
 async function toAsk(found2, document3, from, ctx) {
   const { origin } = new URL(ctx.site);
   const asked2 = [];
+  const needsSignIn = signInReader(document3);
   let apis;
   const refusalAt = async (url) => {
     const refused = refusalOf(url);
@@ -61240,6 +62590,10 @@ async function toAsk(found2, document3, from, ctx) {
     if (method !== "get" || "$ref" in item2 || path.includes("{") || required(item2["parameters"]) || required(body["parameters"])) continue;
     if (asked2.length === MOST_ASKED) {
       operation.leftOut = PAST_LIMIT;
+      continue;
+    }
+    if (needsSignIn(body)) {
+      operation.leftOut = "was not asked: it needs a sign-in";
       continue;
     }
     const address = addressOf3(serverOf(each, document3, from), path, from, origin);
@@ -61300,7 +62654,7 @@ async function workOut(ctx) {
   const paywalls = /* @__PURE__ */ new Map();
   for (const { paywall } of [...pages2, ...answers]) if (paywall !== null) paywalls.set(paywall.url, paywall);
   const pageFailure = pages2.every(({ failure }) => failure !== null) ? pages2[0].failure : null;
-  const unreadRest = more ? `${url} has more than ${MOST_OPERATIONS} operations; the rest were not read` : null;
+  const unreadRest = more ? `${url} has more than ${MOST_OPERATIONS2} operations; the rest were not read` : null;
   return {
     paywalls: [...paywalls.values()],
     document: document3,
@@ -61540,7 +62894,7 @@ function allows({ allow, disallow }, path) {
 var isAllowed = (robots, agent, path) => allows(rulesFor(robots, agent), path);
 
 // src/rules/ai-crawler-rules.ts
-var KNOWN = [...AI_CRAWLERS, ...OTHER_AI_AGENTS];
+var KNOWN2 = [...AI_CRAWLERS, ...OTHER_AI_AGENTS];
 var aiCrawlerRules = {
   rule: "ai-crawler-rules",
   judges: "site",
@@ -61548,7 +62902,7 @@ var aiCrawlerRules = {
     const { url, lines, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no rules for AI crawlers: ${url} ${why}` };
     const { named: named4, ruled } = namedAgents(lines);
-    const among = (tokens) => KNOWN.filter((agent) => tokens.has(productToken(agent)));
+    const among = (tokens) => KNOWN2.filter((agent) => tokens.has(productToken(agent)));
     const withRules = among(ruled);
     if (withRules.length > 0) return { status: "pass", message: `${url} has rules for ${listedAgents(withRules)}` };
     const only = among(named4);
@@ -61588,22 +62942,22 @@ var agentSearch = {
 };
 
 // src/rules/agent-skills-index.ts
-var CURRENT = "/.well-known/agent-skills/index.json";
-var OLDER2 = "/.well-known/skills/index.json";
+var CURRENT2 = "/.well-known/agent-skills/index.json";
+var OLDER3 = "/.well-known/skills/index.json";
 var SKILL = /^skill\.md$/i;
 var TESTED = 3;
-var NAME5 = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var NAME6 = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var DIGEST = /^sha256:[0-9a-f]{64}$/i;
-var TYPES2 = ["skill-md", "archive"];
-var isText6 = (value) => typeof value === "string" && value.trim() !== "";
+var TYPES3 = ["skill-md", "archive"];
+var isText8 = (value) => typeof value === "string" && value.trim() !== "";
 function faultOf2(skill) {
   if (!isObject(skill)) return "entry";
   const { name, description, url, type, digest, files } = skill;
-  if (typeof name !== "string" || name.length > 64 || !NAME5.test(name)) return "name";
-  if (!isText6(description)) return "description";
+  if (typeof name !== "string" || name.length > 64 || !NAME6.test(name)) return "name";
+  if (!isText8(description)) return "description";
   if (Array.isArray(files) && files.some((each) => typeof each === "string")) return null;
-  if (!isText6(url)) return url === void 0 && files !== void 0 ? "files" : "url";
-  if (!TYPES2.includes(type)) return "type";
+  if (!isText8(url)) return url === void 0 && files !== void 0 ? "files" : "url";
+  if (!TYPES3.includes(type)) return "type";
   return typeof digest === "string" && DIGEST.test(digest) ? null : "digest";
 }
 var looksListed = (skill) => isObject(skill) && typeof skill.name === "string" && ["description", "url", "files"].some((field) => skill[field] !== void 0);
@@ -61613,7 +62967,7 @@ async function readIndex(ctx, path) {
   if (status !== 200) return `${url} answered ${status}`;
   const value = readJson(response)?.value;
   if (isObject(value) && Array.isArray(value.skills)) {
-    return { url, finalUrl, skills: value.skills, bare: false, schema: isText6(value.$schema) };
+    return { url, finalUrl, skills: value.skills, bare: false, schema: isText8(value.$schema) };
   }
   if (Array.isArray(value) && value.some(looksListed)) {
     return { url, finalUrl, skills: value, bare: true, schema: false };
@@ -61624,7 +62978,7 @@ async function brokenOf(ctx, { finalUrl, skills }) {
   const addresses = [];
   for (const skill of skills) {
     if (addresses.length === TESTED) break;
-    const to = isObject(skill) && isText6(skill.url) ? URL.parse(skill.url, finalUrl) : null;
+    const to = isObject(skill) && isText8(skill.url) ? URL.parse(skill.url, finalUrl) : null;
     if (to !== null && /^https?:$/.test(to.protocol)) addresses.push(to.href);
   }
   const broken = await Promise.all(addresses.map(async (address) => {
@@ -61654,13 +63008,13 @@ var agentSkillsIndex = {
   rule: "agent-skills-index",
   judges: "site",
   async run(ctx) {
-    const current = await readIndex(ctx, CURRENT).catch((reason) => ({ reason }));
+    const current = await readIndex(ctx, CURRENT2).catch((reason) => ({ reason }));
     if (typeof current !== "string" && !("reason" in current)) {
       const faults = await faultsOf(ctx, current);
       const { length } = current.skills;
       return faults.length === 0 ? { status: "pass", message: `${current.url} lists ${length} ${length === 1 ? "skill" : "skills"}` } : { status: "warn", message: `${current.url}: ${faults.join("; ")}` };
     }
-    const older = await readIndex(ctx, OLDER2).catch((reason) => {
+    const older = await readIndex(ctx, OLDER3).catch((reason) => {
       throw typeof current === "string" ? reason : current.reason;
     });
     if (typeof older === "string") {
@@ -61670,1353 +63024,13 @@ var agentSkillsIndex = {
     if (typeof current === "string") {
       return { status: "warn", message: `the index is only at ${older.url}; ${current}` };
     }
-    const at = new URL(CURRENT, ctx.site).href;
+    const at = new URL(CURRENT2, ctx.site).href;
     return {
       status: "warn",
       message: `${at} could not be read (${reasonOf(current.reason)}); ${older.url}, the older address, has a list`
     };
   }
 };
-
-// src/own/developer.ts
-var import_node_html_parser10 = __toESM(require_dist2(), 1);
-var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
-var STORED = "docs.google.com";
-var NEVER = /* @__PURE__ */ new Set([
-  "tag",
-  "tags",
-  "category",
-  "categories",
-  "topic",
-  "topics",
-  "author",
-  "authors",
-  "archive",
-  "archives",
-  "blog",
-  "news",
-  "posts",
-  "post",
-  "articles"
-]);
-var segmentsOf2 = ({ pathname }) => pathname.toLowerCase().split("/").filter((each) => each !== "");
-var postAddress = (url) => segmentsOf2(url).some((segment) => NEVER.has(segment));
-function docsAddress(url) {
-  if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
-  const segments = segmentsOf2(url);
-  const from = isLanguage(segments[0] ?? "") ? 1 : 0;
-  return segments.slice(from, from + 2).some(namesDeveloperDocs) || subdomainsOf(url.hostname).some(namesDeveloperDocs);
-}
-var ownSite = (hostname, site) => registrable(hostname) === registrable(site);
-var PLATFORMS = /^(docusaurus|mkdocs|sphinx|mintlify|gitbook|vitepress|vuepress|starlight|antora|docfx|readme)/i;
-function docsPlatform(root) {
-  for (const element of elements(root)) {
-    if (tagOf(element) !== "meta" || element.getAttribute("name")?.toLowerCase() !== "generator") continue;
-    const generator = (element.getAttribute("content") ?? "").trim();
-    if (PLATFORMS.test(generator)) return generator;
-  }
-  return null;
-}
-var SHORT = 40;
-var WORDS = /* @__PURE__ */ new Set([
-  "docs",
-  "documentation",
-  "developer",
-  "developers",
-  "api",
-  "apis",
-  "dokumentation",
-  "entwickler",
-  "documentaci\xF3n",
-  "desarrolladores",
-  "documenta\xE7\xE3o",
-  "desenvolvedores",
-  "documentazione",
-  "sviluppatori",
-  "documentatie",
-  "ontwikkelaars",
-  "d\xE9veloppeurs",
-  "\u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0438\u044F",
-  "\u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u0447\u0438\u043A\u0430\u043C"
-]);
-var UNSPACED = /ドキュメント|開発者|文档|文檔|开发者|開發者|문서|개발자/;
-function namesDocs(text6) {
-  if (lengthOf(text6) > SHORT) return false;
-  const lower = text6.normalize("NFC").toLowerCase();
-  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS.has(word));
-}
-var linkText2 = (element) => textOf2(element, { ends: (inner) => tagOf(inner) === "a" });
-function docsLinks(root, base) {
-  const shown2 = new Set(elements(root, isHidden));
-  const here = new URL(base);
-  here.hash = "";
-  return elements(root).flatMap((element) => {
-    const href = tagOf(element) === "a" ? element.getAttribute("href")?.trim() : void 0;
-    const url = href === void 0 ? null : URL.parse(href, base);
-    if (url === null || url.protocol !== "http:" && url.protocol !== "https:" || !ownSite(url.hostname, base.hostname)) return [];
-    url.hash = "";
-    if (url.href === here.href) return [];
-    const text6 = linkText2(element);
-    return docsAddress(url) || namesDocs(text6) ? [{ url, text: text6, hidden: !shown2.has(element) }] : [];
-  });
-}
-var LANGUAGE_CLASS = /^(language-|lang-|highlight-|brush:)/i;
-var LANGUAGE_ATTRIBUTES = ["language", "data-language", "data-lang", "data-code-lang"];
-var HIGHLIGHTERS = ["hljs", "sourceCode"];
-var namesLanguage = (element) => wordsOf(element, "class").some((word) => LANGUAGE_CLASS.test(word)) || LANGUAGE_ATTRIBUTES.some((name) => (element.getAttribute(name) ?? "").trim() !== "");
-function highlighted(element) {
-  const classes = wordsOf(element, "class");
-  return classes.length > 1 && HIGHLIGHTERS.some((name) => classes.includes(name));
-}
-function codeBlocks(root, skips = isHidden) {
-  const found2 = [];
-  const left = [{ element: root, named: false, highlights: false }];
-  for (let next = left.pop(); next !== void 0; next = left.pop()) {
-    for (const node2 of next.element.childNodes) {
-      if (node2 instanceof import_node_html_parser10.TextNode) continue;
-      const child = node2;
-      const tag = tagOf(child);
-      if (tag === "template" || tag === "noscript" || skips(child)) continue;
-      const named4 = next.named || tag !== "html" && tag !== "body" && namesLanguage(child);
-      if (tag !== "pre") {
-        left.push({ element: child, named: named4, highlights: highlighted(child) });
-        continue;
-      }
-      const text6 = visibleText(child, { skips, standsFor: (each) => tagOf(each) === "br" ? "\n" : void 0 }).trim();
-      found2.push({
-        text: text6,
-        lines: text6.split("\n").length,
-        named: named4 || highlighted(child) || next.highlights || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
-      });
-    }
-  }
-  return found2;
-}
-var TYPES3 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
-var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
-var showsCode = (html) => codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "");
-function docsPage({ response, html }) {
-  const url = new URL(response.finalUrl);
-  if (html === null || postAddress(url)) return null;
-  const address = docsAddress(url);
-  const platform = docsPlatform(html);
-  if (!address && platform === null) return null;
-  const first = address ? "its address" : `its generator ${cut(platform)}`;
-  if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
-  if (showsCode(html)) return `${first} and a code block`;
-  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES3.has(type))) ? `${first} and its structured data` : null;
-}
-var mayBeDocsAddress = (url) => !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf2(url), url.hostname) !== null;
-var mayBeDocs = (page) => docsPage(page) !== null || page.html !== null && mayBeDocsAddress(new URL(page.response.finalUrl)) && showsCode(page.html);
-var LISTED = 3;
-async function docsSign(ctx) {
-  const site = new URL(ctx.site);
-  const home = (await homePage(ctx)).response.body;
-  const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED);
-  const usual = ["/docs", "/developers"].map((path) => new URL(path, site).href);
-  let unread = null;
-  for (const url of /* @__PURE__ */ new Set([...listed2, ...usual])) {
-    try {
-      const response = listed2.includes(url) ? await ctx.fetcher.get(url) : await readAddress(ctx, url, { page: true, guessed: true });
-      requireAnswer(response);
-      if (response.status !== 200) continue;
-      if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
-      if (!isHtml(response) || response.body === home || !sameHostname(new URL(response.finalUrl).hostname, site.hostname)) continue;
-      if (docsPage({ url, response, html: parseHtml(response.body) }) !== null) return response.finalUrl;
-    } catch (error) {
-      if (!(error instanceof NotReadError)) unread ??= { reason: error };
-    }
-  }
-  if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
-  return null;
-}
-
-// src/own/openapi.ts
-var import_yaml2 = __toESM(require_dist(), 1);
-var METHODS2 = ["get", "put", "post", "delete", "patch", "head", "options", "trace", "query"];
-var MOST_OPERATIONS2 = 500;
-var MOST_LISTED = 100;
-var MOST_YAML = 200 * 1024;
-var MOST_ALIASES = 100;
-var STEPS = 10;
-var LONGEST_REF = 1e3;
-var LONGEST_NAME = 200;
-function segmentOf(segment) {
-  let plain5 = segment;
-  try {
-    plain5 = decodeURIComponent(segment);
-  } catch {
-  }
-  return plain5.replaceAll("~1", "/").replaceAll("~0", "~");
-}
-function pointed(root, pointer) {
-  let value = root;
-  for (const segment of pointer.split("/").map(segmentOf)) {
-    if (typeof value !== "object" || value === null || !Object.hasOwn(value, segment)) return void 0;
-    value = value[segment];
-  }
-  return value;
-}
-function resolveRef(root, value, passed = () => {
-}) {
-  let current = value;
-  for (let step = 0; step < STEPS; step += 1) {
-    if (!isObject(current)) return current;
-    const { $ref } = current;
-    if (typeof $ref !== "string" || !$ref.startsWith("#/") || $ref.length > LONGEST_REF) return current;
-    const target2 = pointed(root, $ref.slice(2));
-    if (target2 === void 0) return current;
-    passed(current);
-    current = target2;
-  }
-  return current;
-}
-function readYaml(text6) {
-  try {
-    const document3 = (0, import_yaml2.parseDocument)(text6, { logLevel: "error", uniqueKeys: false, prettyErrors: false });
-    if (document3.errors.length > 0) return void 0;
-    let aliases = 0;
-    (0, import_yaml2.visit)(document3, { Alias: () => (aliases += 1) > MOST_ALIASES ? import_yaml2.visit.BREAK : void 0 });
-    return aliases > MOST_ALIASES ? void 0 : document3.toJS();
-  } catch {
-    return void 0;
-  }
-}
-var isYaml = (body) => /^\uFEFF?(openapi|swagger):/m.test(body);
-function valueOf(url, body) {
-  const text6 = body.replace(/^\uFEFF/, "");
-  try {
-    return JSON.parse(text6);
-  } catch {
-    if (!isYaml(text6)) return void 0;
-  }
-  if (text6.length > MOST_YAML) throw new Error(`${url} is YAML larger than 200 KB, which is not read`);
-  return readYaml(text6);
-}
-var isDocument = ({ openapi, swagger, paths, webhooks, components }) => (/^3\./.test(String(openapi)) || swagger === "2.0" || swagger === 2) && [paths, webhooks, components].some(isObject);
-var absolute = (address, base) => {
-  if (address.includes("{")) return [];
-  const url = URL.parse(address, base);
-  return url === null ? [] : [url.href];
-};
-var given = (value) => value !== void 0 && !(Array.isArray(value) && value.length === 0);
-var isStated = ({ swagger, schemes, host, basePath, servers }) => swagger === void 0 ? given(servers) : [schemes, host, basePath].some((part) => part !== void 0);
-function swaggerServers({ schemes, host, basePath }, url) {
-  if (schemes === void 0 && host === void 0 && basePath === void 0) return [url.origin];
-  const listed2 = Array.isArray(schemes) ? schemes : [];
-  const scheme = listed2.includes("https") ? "https" : typeof listed2[0] === "string" ? listed2[0] : url.protocol.slice(0, -1);
-  const path = typeof basePath === "string" ? basePath.replace(/^(?!\/)/, "/") : "/";
-  return absolute(`${scheme}://${typeof host === "string" ? host : url.host}${path}`, url.href);
-}
-function substituted({ url, variables }) {
-  if (typeof url !== "string") return null;
-  return url.replace(/\{([^{}]*)\}/g, (whole, name) => {
-    const variable = isObject(variables) ? variables[name] : void 0;
-    return isObject(variable) && typeof variable["default"] === "string" ? variable["default"] : whole;
-  });
-}
-var listedServers = (listed2, url) => listed2.map((server) => {
-  const address = isObject(server) ? substituted(server) : null;
-  return address === null ? null : absolute(address, url.href)[0] ?? null;
-});
-function serversOf(root, url) {
-  if (root["swagger"] !== void 0) return swaggerServers(root, url);
-  const listed2 = Array.isArray(root["servers"]) ? root["servers"] : [];
-  if (listed2.length === 0) return [url.origin];
-  return listedServers(listed2.slice(0, MOST_LISTED), url).filter((server) => server !== null);
-}
-function serverReader({ root, url, servers, stated }) {
-  const base = new URL(url);
-  const read = once((value) => Array.isArray(value) ? listedServers(value, base) : [null]);
-  return ({ path, value }) => {
-    if (root["swagger"] !== void 0) return { servers, stated };
-    const item2 = resolveRef(root, root["paths"][path]);
-    const listed2 = [value["servers"], item2["servers"], root["servers"]].find(given);
-    return listed2 === void 0 ? { servers: [base.origin], stated: false } : { servers: read(listed2), stated: true };
-  };
-}
-function parametersOf(root, value) {
-  const listed2 = Array.isArray(value) ? value.slice(0, MOST_LISTED) : [];
-  return listed2.map((parameter) => resolveRef(root, parameter)).filter(isObject);
-}
-var hasUnread = (root, value) => value !== void 0 && (!Array.isArray(value) || value.length > MOST_LISTED || value.some((each) => !isObject(resolveRef(root, each))));
-var SIBLINGS = ["parameters", "servers", ...METHODS2];
-var short = (value) => typeof value === "string" ? value.slice(0, LONGEST_NAME) : null;
-function keyReader() {
-  const keys = /* @__PURE__ */ new Map();
-  return (parameter) => {
-    let key = keys.get(parameter);
-    if (key === void 0) {
-      const name = short(parameter["name"]);
-      key = name === null ? null : JSON.stringify([name, short(parameter["in"])]);
-      keys.set(parameter, key);
-    }
-    return key;
-  };
-}
-function merged(shared3, own3, keyOf3) {
-  const replaced = new Set(own3.map(keyOf3).filter((key) => key !== null));
-  return [...shared3.filter((parameter) => !replaced.has(keyOf3(parameter))), ...own3];
-}
-function responsesOf(root, value) {
-  if (!isObject(value)) return [];
-  return Object.entries(value).filter(([status]) => /^([1-5](\d\d|XX)|default)$/i.test(status)).slice(0, MOST_LISTED).map(([status, response]) => {
-    const found2 = resolveRef(root, response);
-    return { status, value: isObject(found2) ? found2 : {} };
-  });
-}
-function once(read) {
-  const found2 = /* @__PURE__ */ new Map();
-  return (value) => {
-    if (!found2.has(value)) found2.set(value, read(value));
-    return found2.get(value);
-  };
-}
-var isOpen = (security) => security === void 0 || Array.isArray(security) && (security.length === 0 || security.some((each) => isObject(each) && Object.keys(each).length === 0));
-function operationsOf(root) {
-  const found2 = [];
-  const paths = isObject(root["paths"]) ? root["paths"] : {};
-  const responses = once((value) => responsesOf(root, value));
-  const open = once(isOpen);
-  const parameters = once((value) => parametersOf(root, value));
-  const lost = once((value) => hasUnread(root, value));
-  const keyOf3 = keyReader();
-  for (const [path, written] of Object.entries(paths)) {
-    if (found2.length === MOST_OPERATIONS2) break;
-    let beside = false;
-    const item2 = path.startsWith("/") ? resolveRef(root, written, (reference) => {
-      beside ||= SIBLINGS.some((member) => reference[member] !== void 0);
-    }) : null;
-    if (!isObject(item2)) continue;
-    const unread = beside || item2["$ref"] !== void 0 || lost(item2["parameters"]);
-    const shared3 = parameters(item2["parameters"]);
-    for (const method of METHODS2) {
-      const value = item2[method];
-      if (!isObject(value)) continue;
-      if (found2.length === MOST_OPERATIONS2) return found2;
-      found2.push({
-        method,
-        path,
-        value,
-        id: typeof value["operationId"] === "string" ? value["operationId"] : "",
-        parameters: merged(shared3, parameters(value["parameters"]), keyOf3),
-        responses: responses(value["responses"]),
-        open: open(value["security"] ?? root["security"]),
-        unread: unread || value["$ref"] !== void 0 || lost(value["parameters"])
-      });
-    }
-  }
-  return found2;
-}
-function parseOpenApi(url, body) {
-  const root = valueOf(url, body);
-  if (!isObject(root) || !isDocument(root)) return null;
-  return { url, root, servers: serversOf(root, new URL(url)), stated: isStated(root), operations: operationsOf(root) };
-}
-
-// src/own/api.ts
-var CATALOG2 = "/.well-known/api-catalog";
-var GUESSES = [
-  "/openapi.json",
-  "/openapi.yaml",
-  "/.well-known/openapi.json",
-  "/api/openapi.json",
-  "/v1/openapi.json",
-  "/docs/openapi.json",
-  "/swagger.json",
-  "/v3/api-docs"
-];
-var FILE = /(openapi|swagger)\.(json|ya?ml)$/i;
-var NAME6 = /^(openapi|swagger)\.(json|ya?ml)$/i;
-var refusal = (url) => refusalOfFile(url, (name) => NAME6.test(name));
-var LABELS2 = /* @__PURE__ */ new Set(["api", "api docs", "api reference", "api documentation", "rest api", "public api", "developer api"]);
-var NAMED2 = 5;
-var YAML = 3;
-var LISTED2 = 200;
-var DOCS = 2;
-var LINKED = 3;
-var BASES = 5;
-var DESCRIBING = ["service-desc", "service-doc", "service-meta", "status"];
-function targets(value, base) {
-  if (value === void 0) return { urls: [], shaped: true };
-  const listed2 = Array.isArray(value) ? value.slice(0, LISTED2) : [value];
-  let shaped = Array.isArray(value);
-  const urls = listed2.flatMap((each) => {
-    const href = isObject(each) ? each["href"] : each;
-    if (!isObject(each) || typeof href !== "string") shaped = false;
-    const url = typeof href === "string" ? URL.parse(href, base) : null;
-    return url === null ? [] : [url.href];
-  });
-  return { urls, shaped };
-}
-async function readCatalog(ctx) {
-  const address = new URL(CATALOG2, ctx.site).href;
-  const found2 = { catalog: { none: "" }, described: [], documented: [] };
-  let file;
-  try {
-    file = jsonObjectOf(await readFile(ctx, address, "application/linkset+json, application/json;q=0.9"));
-  } catch (error) {
-    return { ...found2, catalog: { none: `${address} could not be read`, unread: { error } } };
-  }
-  if ("none" in file) return { ...found2, catalog: { none: `${address} ${file.none}` } };
-  const { linkset } = file.value;
-  if (!Array.isArray(linkset)) return { ...found2, catalog: { none: `${address} has no linkset` } };
-  const { finalUrl } = file.response;
-  const apis = /* @__PURE__ */ new Map();
-  const add = (address2, descriptions) => {
-    const key = plainAddress(address2);
-    const api = apis.get(key) ?? { address: address2, descriptions: /* @__PURE__ */ new Set() };
-    apis.set(key, api);
-    for (const description of descriptions) api.descriptions.add(description);
-  };
-  let shaped = true;
-  for (const context of linkset.slice(0, LISTED2)) {
-    if (!isObject(context)) {
-      shaped = false;
-      continue;
-    }
-    const read = (relation) => {
-      const { urls, shaped: well } = targets(context[relation], finalUrl);
-      shaped &&= well;
-      return urls;
-    };
-    for (const item2 of read("item")) add(item2, []);
-    const [descriptions = [], documents = []] = DESCRIBING.map(read);
-    found2.described.push(...descriptions);
-    found2.documented.push(...documents);
-    const { anchor: anchor2 } = context;
-    const url = typeof anchor2 === "string" && DESCRIBING.some((relation) => context[relation] !== void 0) ? URL.parse(anchor2, finalUrl) : null;
-    if (url !== null) add(url.href, descriptions);
-  }
-  const listed2 = [...apis.values()].map(({ address: at, descriptions }) => ({ address: at, descriptions: [...descriptions] }));
-  return { ...found2, catalog: { url: file.url, type: typeOf(file.response), apis: listed2, shaped } };
-}
-var bare3 = (hostname) => hostname.replace(/^www\./, "");
-function labelled(ctx, links3) {
-  const site = bare3(new URL(ctx.site).hostname);
-  const link3 = links3.find(({ url, text: text6 }) => LABELS2.has(oneLine(text6)) && (bare3(url.hostname) === site || url.hostname.endsWith(`.${site}`)));
-  return link3?.url.href ?? null;
-}
-async function readHome(ctx) {
-  const page = await homeIfPage(ctx);
-  const links3 = await homeRelLinks(ctx);
-  const pages2 = page === null ? [] : pageLinks(page.root, new URL(page.url)).pages;
-  const own3 = pages2.filter(({ url }) => FILE.test(url.pathname) && ownSite(url.hostname, new URL(ctx.site).hostname));
-  return {
-    described: links3.filter(({ rels }) => rels.includes("service-desc")).map(({ url }) => url),
-    files: own3.map(({ url }) => url.href),
-    label: labelled(ctx, pages2)
-  };
-}
-async function catalogued(ctx) {
-  const catalog2 = await aiCatalog(ctx);
-  return "none" in catalog2 ? [] : catalog2.entries.filter(({ type }) => type.toLowerCase().includes("openapi")).flatMap(({ url }) => url === null ? [] : [url]);
-}
-async function listedByPoppy(ctx) {
-  const file = await poppy(ctx);
-  return "none" in file ? [] : poppyApis(file.value).filter(({ type }) => type.toLowerCase() === "openapi").flatMap(({ url }) => URL.parse(url, file.finalUrl)?.href ?? []);
-}
-var yamlLeft = /* @__PURE__ */ new WeakMap();
-async function documentAt(ctx, address, guessed) {
-  const response = await (guessed ? readFile(ctx, address) : readWhole(ctx, address, { known: NAME6 }));
-  const { status, finalUrl } = response;
-  if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}`, closed: true };
-  if (status !== 200) return { document: null, other: null };
-  if (isHtml(response) || response.body.trimStart().startsWith("<")) return { document: null, other: isHtml(response) ? null : `${address} is not an OpenAPI document` };
-  if (isYaml(response.body)) {
-    const left = yamlLeft.get(ctx) ?? YAML;
-    if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true, closed: true };
-    yamlLeft.set(ctx, left - 1);
-  }
-  let document3;
-  try {
-    document3 = parseOpenApi(finalUrl, response.body);
-  } catch (error) {
-    return { document: null, other: reasonOf(error), large: true, closed: true };
-  }
-  return { document: document3, other: document3 !== null ? null : `${address} is not an OpenAPI document` };
-}
-async function namedDocument(ctx, named4) {
-  let other = null;
-  let failed = null;
-  for (const address of named4) {
-    try {
-      const read = await documentAt(ctx, address);
-      if (read.document !== null) return { document: read.document, other, failed };
-      other ??= read.other;
-    } catch (error) {
-      if (error instanceof NotReadError) other ??= error.message;
-      else failed ??= { error };
-    }
-  }
-  return { document: null, other, failed };
-}
-async function guessedDocument(ctx) {
-  let failed = null;
-  let large = null;
-  for (const path of GUESSES) {
-    try {
-      const read = await documentAt(ctx, new URL(path, ctx.site).href, true);
-      if (read.document !== null) return { document: read.document, failed, large };
-      if (read.large) large ??= read.other;
-    } catch (error) {
-      failed ??= { error };
-    }
-  }
-  return { document: null, failed, large };
-}
-async function documentedDocument(ctx, pages2) {
-  const own3 = (address) => {
-    const url = mayAsk(ctx, address);
-    return url !== null && ownSite(url.hostname, new URL(ctx.site).hostname) && refusal(url) === null ? url : null;
-  };
-  const files = [];
-  for (const page of [...new Set(pages2)].filter((each) => own3(each) !== null).slice(0, DOCS)) {
-    try {
-      const response = await readAddress(ctx, page, { page: true });
-      if (response.status !== 200 || response.truncated || !isHtml(response)) continue;
-      const links3 = pageLinks(parseHtml(response.body), new URL(response.finalUrl)).pages;
-      files.push(...links3.filter(({ url }) => FILE.test(url.pathname) && own3(url.href) !== null).map(({ url }) => url.href));
-    } catch {
-    }
-  }
-  for (const file of [...new Set(files)].slice(0, LINKED)) {
-    try {
-      const { document: document3 } = await documentAt(ctx, file);
-      if (document3 !== null) return document3;
-    } catch {
-    }
-  }
-  return null;
-}
-function trimmed(url) {
-  const path = url.pathname;
-  let end = path.length;
-  while (path[end - 1] === "/") end -= 1;
-  return `${url.origin}${path.slice(0, end)}`;
-}
-function shared(root) {
-  let common = null;
-  for (const path of isObject(root["paths"]) ? Object.keys(root["paths"]) : []) {
-    if (!path.startsWith("/")) continue;
-    const segments = path.split("/").filter((segment) => segment !== "").slice(0, -1);
-    const before = common ?? segments;
-    let same = 0;
-    while (same < before.length && before[same] === segments[same] && !before[same].includes("{")) same += 1;
-    common = before.slice(0, same);
-  }
-  return (common ?? []).join("/");
-}
-function basesOf(ctx, document3, catalog2) {
-  const found2 = /* @__PURE__ */ new Map();
-  const add = (address, stated) => {
-    found2.set(address, stated || found2.get(address) === true);
-  };
-  if (document3 !== null) {
-    const path = shared(document3.root);
-    for (const server of document3.servers) {
-      const url = mayAsk(ctx, server);
-      if (url !== null) add(path === "" ? trimmed(url) : `${trimmed(url)}/${path}`, document3.stated);
-    }
-  }
-  if (!("none" in catalog2)) {
-    for (const { address } of catalog2.apis) {
-      const url = mayAsk(ctx, address);
-      if (url !== null) add(trimmed(url), true);
-    }
-  }
-  const site = new URL(ctx.site);
-  return [...found2].slice(0, BASES).map(([address, stated]) => {
-    const url = new URL(address);
-    const apart3 = url.pathname !== "/" || !sameHostname(url.hostname, site.hostname) || url.port !== site.port;
-    return { url: address, apart: apart3, stated };
-  });
-}
-var notRead = ({ error }) => new NotReadError(`no description of an API was read: ${reasonOf(error)}`, { cause: error });
-var settled = (result2, otherwise) => result2.status === "fulfilled" ? result2.value : otherwise;
-var apiSite = perRun(async (ctx) => {
-  const { catalog: catalog2, described: described3, documented } = await readCatalog(ctx);
-  const [home, entries, listed2] = await Promise.allSettled([readHome(ctx), catalogued(ctx), listedByPoppy(ctx)]);
-  const page = settled(home, { described: [], files: [], label: null });
-  const named4 = [.../* @__PURE__ */ new Set([
-    ...described3,
-    ...page.described,
-    ...settled(entries, []),
-    ...settled(listed2, []),
-    ...page.files
-  ])].slice(0, NAMED2);
-  let failed = "none" in catalog2 ? catalog2.unread ?? null : null;
-  for (const result2 of [home, entries, listed2]) {
-    if (result2.status === "rejected") failed ??= { error: result2.reason };
-  }
-  const read = await namedDocument(ctx, named4);
-  failed ??= read.failed;
-  const guessed = read.document === null ? await guessedDocument(ctx) : null;
-  const pages2 = [...documented, ...page.label === null ? [] : [page.label]];
-  const document3 = read.document ?? guessed.document ?? await documentedDocument(ctx, pages2);
-  const why = (text6) => ({ strong: true, why: text6 });
-  const sign = document3 !== null ? why(`${document3.url} is an OpenAPI document`) : !("none" in catalog2) && catalog2.apis.length > 0 ? why(`the API catalog ${catalog2.url} lists an API`) : named4.length > 0 ? why(`${named4[0]} is named as a description of the API`) : guessed?.large ? { strong: false, why: guessed.large } : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
-  if (sign !== null) failed ??= guessed?.failed ?? null;
-  const usual = new URL(GUESSES[0], ctx.site).href;
-  const beside = document3 === null || document3.url === usual ? null : await documentAt(ctx, usual, true).then(
-    ({ document: found2, closed, other }) => closed ? { unread: other } : found2,
-    (error) => ({ unread: reasonOf(error) })
-  );
-  return { document: document3, beside, other: read.other ?? guessed?.large ?? null, bases: basesOf(ctx, document3, catalog2), sign, catalog: catalog2, failed };
-});
-
-// src/own/mcp.ts
-var isText7 = (value) => typeof value === "string" && value.trim() !== "";
-var CURRENT2 = "2026-07-28";
-var OLDER3 = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
-var ACCEPT = "application/json, text/event-stream";
-var UNSUPPORTED = -32022;
-var SESSION = /^[\x21-\x7e]{1,4096}$/;
-var META = "io.modelcontextprotocol";
-function messages(version2) {
-  const clientInfo = { name: "agentic-rollcall", version: version2 };
-  const params = {
-    _meta: { [`${META}/protocolVersion`]: CURRENT2, [`${META}/clientInfo`]: clientInfo, [`${META}/clientCapabilities`]: {} }
-  };
-  return {
-    discover: { jsonrpc: "2.0", id: 1, method: "server/discover", params },
-    list: { jsonrpc: "2.0", id: 2, method: "tools/list", params },
-    initialize: { jsonrpc: "2.0", id: 3, method: "initialize", params: { protocolVersion: OLDER3[0], capabilities: {}, clientInfo } },
-    initialized: { jsonrpc: "2.0", method: "notifications/initialized" },
-    olderList: { jsonrpc: "2.0", id: 4, method: "tools/list" }
-  };
-}
-function eventReader(id) {
-  let data = [];
-  let found2 = null;
-  const line = (text6) => {
-    if (text6 !== "") {
-      if (/^data(:|$)/.test(text6)) data.push(text6.slice(5).replace(/^ /, ""));
-      return false;
-    }
-    if (data.length === 0) return false;
-    const value = readJson({ body: data.join("\n") })?.value;
-    data = [];
-    if (isObject(value) && value["id"] === id && (value["result"] ?? value["error"]) !== void 0) found2 = value;
-    return found2 !== null;
-  };
-  const last = (body) => {
-    if (found2 === null) {
-      line(body.slice(body.lastIndexOf("\n") + 1));
-      line("");
-    }
-    return found2;
-  };
-  return { line, last };
-}
-var isRedirect = (status) => status >= 300 && status < 400;
-function follow(ctx, line, method, { status, headers }) {
-  const location = [307, 308].includes(status) ? headers.get("location") : null;
-  const to = location === null ? null : URL.parse(location, line.at);
-  if (to === null) return { kind: "unclear", why: `answered ${method} with ${status}, which does not send a POST on` };
-  if (line.moved) return { kind: "unclear", why: "redirects more than once" };
-  if (to.origin !== new URL(line.at).origin) return { kind: "unclear", why: `redirects to another origin, ${cut(to.origin)}` };
-  const { endpoint, held: held3 } = placeAt(ctx, to.href, to.href, "http");
-  if (endpoint === null) return { kind: "not-asked", why: `redirects to an address that Rollcall does not ask: ${held3.why}` };
-  line.at = endpoint;
-  line.moved = true;
-  return null;
-}
-async function send(ctx, line, message, headers = {}) {
-  const { method } = message;
-  const events = eventReader(message.id);
-  const post = () => ctx.fetcher.post(line.at, message, {
-    headers: { accept: ACCEPT, ...headers },
-    // nothing answers a notification
-    ends: message.id === void 0 ? () => true : events.line
-  });
-  const none = { method, result: null, error: null };
-  let response = await post();
-  while (isRedirect(response.status)) {
-    const ends = follow(ctx, line, method, response);
-    if (ends !== null) return { ...none, response, ends };
-    response = await post();
-  }
-  if (response.truncated) throw new Error(`${line.at} answered with more than 5 MB`);
-  if (response.status === 401) {
-    return { ...none, response, ends: { kind: "sign-in", challenge: response.headers.get("www-authenticate") ?? "" } };
-  }
-  const value = typeOf(response) === "text/event-stream" ? events.last(response.body) : readJson(response)?.value;
-  const { result: result2, error } = isObject(value) ? value : {};
-  return { method, response, result: isObject(result2) ? result2 : null, error: isObject(error) ? error : null, ends: null };
-}
-function errorText({ message, code }) {
-  if (isText7(message)) return `the error "${cut(message)}"`;
-  return typeof code === "number" ? `the error ${code}` : "an error";
-}
-function answered2({ method, response: { status }, error }, lacking) {
-  const what = error !== null ? ` and ${errorText(error)}` : status === 200 ? ` and ${lacking}` : "";
-  return `answered ${method} with ${status}${what}`;
-}
-var lacksTools = ({ result: result2 }) => {
-  const capabilities = result2?.["capabilities"];
-  return isObject(capabilities) && capabilities["tools"] === void 0;
-};
-var NO_TOOLS = { kind: "no-tools", why: "does not say that it has tools" };
-async function listTools(ctx, line, message, headers, version2) {
-  const reply = await send(ctx, line, message, headers);
-  requireAnswer(reply.response);
-  const tools = reply.result?.["tools"];
-  if (Array.isArray(tools)) return { kind: "tools", count: tools.length, version: version2 };
-  return reply.ends ?? { kind: "no-tools", why: answered2(reply, "no list of tools") };
-}
-function versionsOf({ result: result2, error }) {
-  const data = error?.["code"] === UNSUPPORTED ? error["data"] : void 0;
-  const listed2 = result2?.["supportedVersions"] ?? (isObject(data) ? data["supported"] : void 0);
-  return Array.isArray(listed2) ? listed2.filter(isText7) : [];
-}
-async function currentExchange(ctx, line) {
-  const { discover, list: list4 } = messages(ctx.version);
-  const headers = (method) => ({ "mcp-protocol-version": CURRENT2, "mcp-method": method });
-  let first;
-  try {
-    first = await send(ctx, line, discover, headers(discover.method));
-  } catch {
-    return null;
-  }
-  if (first.response.status === 429) requireAnswer(first.response);
-  const versions = versionsOf(first);
-  if (first.result !== null && versions.includes(CURRENT2)) {
-    return lacksTools(first) ? NO_TOOLS : listTools(ctx, line, list4, headers(list4.method), CURRENT2);
-  }
-  if (versions.length > 0 && !versions.some((version2) => version2 === CURRENT2 || OLDER3.includes(version2))) {
-    return { kind: "unclear", why: `speaks only versions of the protocol that are not known here: ${cut(versions.join(", "))}` };
-  }
-  return first.ends;
-}
-var ABSENT = /* @__PURE__ */ new Set([404, 405, 410]);
-var MAYBE_SSE = /* @__PURE__ */ new Set([400, 404, 405]);
-var getAt = (ctx, url) => ctx.fetcher.get(url, { accept: ACCEPT, body: false, redirects: false });
-var streams = (response) => typeOf(response) === "text/event-stream";
-async function olderExchange(ctx, line) {
-  const { initialize, initialized, olderList } = messages(ctx.version);
-  const opened = await send(ctx, line, initialize);
-  requireAnswer(opened.response);
-  if (opened.ends !== null) return opened.ends;
-  const { status, headers } = opened.response;
-  const version2 = opened.result?.["protocolVersion"];
-  if (!isText7(version2)) {
-    if (MAYBE_SSE.has(status)) {
-      const stream = await getAt(ctx, line.at);
-      requireAnswer(stream);
-      if (streams(stream)) return { kind: "sse" };
-    }
-    if (opened.error === null && ABSENT.has(status)) return { kind: "no-server", why: answered2(opened, "") };
-    if (status === 200 && isHtml(opened.response)) return { kind: "no-server", why: "answered initialize with a web page" };
-    return { kind: "unclear", why: answered2(opened, "no result of the protocol") };
-  }
-  if (!/^\d{4}-\d\d-\d\d$/.test(version2)) {
-    return { kind: "unclear", why: `answered initialize with a version that is no date: ${cut(version2)}` };
-  }
-  const session = headers.get("mcp-session-id");
-  if (session && !SESSION.test(session)) {
-    return { kind: "unclear", why: "gave a session id that Rollcall does not send back: it is not 1 to 4,096 characters of visible ASCII" };
-  }
-  const next = { "mcp-protocol-version": version2, ...session && { "mcp-session-id": session } };
-  try {
-    await send(ctx, line, initialized, next);
-  } catch {
-  }
-  return lacksTools(opened) ? NO_TOOLS : listTools(ctx, line, olderList, next, version2);
-}
-var ASKING = "mcp-server-responds";
-var NOT_IN_RUN = `it was not asked, because ${ASKING} is not among the rules of the run`;
-async function withoutPost(ctx, endpoint) {
-  try {
-    const { status, headers } = await getAt(ctx, endpoint);
-    if (status === 401) return { kind: "sign-in", challenge: headers.get("www-authenticate") ?? "" };
-  } catch {
-  }
-  return { kind: "not-asked", why: NOT_IN_RUN };
-}
-var askMcp = perRun(async (ctx, endpoint) => {
-  if (!ctx.rules.has(ASKING)) return withoutPost(ctx, endpoint);
-  const line = { at: endpoint, moved: false };
-  try {
-    return await currentExchange(ctx, line) ?? await olderExchange(ctx, line);
-  } catch (error) {
-    if (error instanceof NotAskedError) return { kind: "not-asked", why: `was not asked: ${error.message}` };
-    throw error;
-  }
-});
-var CARD_TYPE = "application/mcp-server-card+json";
-var CARDS = ["/.well-known/mcp/server-card.json", "/.well-known/mcp/server-card", "/.well-known/mcp.json"];
-var REMOTES = 20;
-var REACHED = ["remotes", "transport", "url", "endpoint", "serverUrl"];
-function nameOf2({ name, serverInfo }) {
-  if (isText7(name)) return name;
-  return isObject(serverInfo) && isText7(serverInfo["name"]) ? serverInfo["name"] : null;
-}
-var isCard2 = (value) => typeof value["$schema"] === "string" && value["$schema"].includes("server-card") || nameOf2(value) !== null && REACHED.some((member) => value[member] !== void 0);
-function placeAt(ctx, address, base, type) {
-  const kind = isText7(type) ? type.toLowerCase() : "";
-  const resolved2 = URL.parse(address, base);
-  const transport = kind === "sse" || kind === "" && /\/sse\/?$/i.test(resolved2?.pathname ?? "") ? "sse" : "http";
-  const held3 = (why, fault) => ({ endpoint: null, transport, held: { why, fault } });
-  const url = resolved2 === null ? null : mayAsk(ctx, resolved2);
-  if (url === null) return held3(`${cut(address)} is not a public http(s) address`, true);
-  url.hash = "";
-  const refused = refusalOf(url);
-  return refused === null ? { endpoint: url.href, transport, held: null } : held3(`${cut(url.href)} was not asked: ${refused}`, false);
-}
-function remotePlace(ctx, { url, type, variables }, base) {
-  let lacks = false;
-  const address = url.replace(/\{([^{}]*)\}/g, (whole, name) => {
-    const variable = isObject(variables) ? variables[name] : void 0;
-    const value = isObject(variable) ? variable["default"] : void 0;
-    lacks ||= typeof value !== "string";
-    return typeof value === "string" ? value : whole;
-  });
-  return lacks ? { endpoint: null, transport: "http", held: { why: `${cut(url)} needs a value that only a user can give`, fault: false } } : placeAt(ctx, address, base, type);
-}
-var plainPathOf = ({ pathname }) => pathname.replace(/\/$/, "");
-function isHome(ctx, address, base) {
-  const [url, site] = [URL.parse(address, base), new URL(ctx.site)];
-  return url !== null && sameHostname(url.hostname, site.hostname) && url.port === site.port && plainPathOf(url) === plainPathOf(site) && url.search === "";
-}
-function placeOfCard(ctx, { url: base, value }) {
-  const { remotes, transport, packages } = value;
-  const listed2 = Array.isArray(remotes) ? remotes.slice(0, REMOTES) : [];
-  const places2 = listed2.flatMap((remote) => isObject(remote) && isText7(remote["url"]) ? [remotePlace(ctx, { ...remote, url: remote["url"] }, base)] : []);
-  const older = isObject(transport) ? transport : { type: transport };
-  const address = [older["endpoint"], older["url"], value["endpoint"], value["serverUrl"]].find(isText7) ?? (isText7(value["url"]) && !isHome(ctx, value["url"], base) ? value["url"] : void 0);
-  if (places2.length === 0 && address !== void 0) places2.push(placeAt(ctx, address, base, older["type"]));
-  const best = places2.find(({ endpoint, transport: by }) => endpoint !== null && by === "http") ?? places2.find(({ endpoint }) => endpoint !== null) ?? places2[0];
-  if (best !== void 0) return best;
-  return older["type"] === "stdio" || Array.isArray(packages) && packages.length > 0 ? { endpoint: null, transport: "http", held: { why: "the server runs on the machine of its caller", fault: false } } : null;
-}
-var CARD_NAME = /^(server-card(\.json)?|mcp\.json)$/i;
-var ACCEPT_CARD = `${CARD_TYPE}, application/json;q=0.9`;
-async function cardAt2(ctx, address, guessed) {
-  const file = jsonObjectOf(await (guessed ? readFile(ctx, address, ACCEPT_CARD) : readWhole(ctx, address, { known: CARD_NAME, accept: ACCEPT_CARD })));
-  if ("none" in file) return { none: `${cut(address)} ${file.none}` };
-  return isCard2(file.value) ? { url: file.response.finalUrl, value: file.value } : { none: `${cut(address)} is not a server card` };
-}
-async function guessedCard(ctx, address) {
-  const found2 = await cardAt2(ctx, address, true);
-  if ("none" in found2) return found2;
-  try {
-    const beside = await cardAt2(ctx, new URL(MISSING_PATH, address).href, true);
-    return "none" in beside ? found2 : { none: `${cut(address)} answers as an address that does not exist` };
-  } catch {
-    return found2;
-  }
-}
-var MOST = 3;
-var NOWHERE = { endpoint: null, transport: "http", held: null };
-function serversOf2(ctx, card, from) {
-  const place = placeOfCard(ctx, card);
-  const list4 = card.value["servers"];
-  const listed2 = place !== null || !Array.isArray(list4) ? [] : list4.slice(0, MOST).flatMap((value) => {
-    const inner = isObject(value) ? { url: card.url, value } : null;
-    const at = inner === null ? null : placeOfCard(ctx, inner);
-    return at === null ? [] : [{ ...at, from, card: inner, noCard: null }];
-  });
-  return listed2.length > 0 ? listed2 : [{ ...place ?? NOWHERE, from, card, noCard: null }];
-}
-async function entryServers(ctx, { url, data }, catalog2) {
-  const without2 = (why, sure = true) => [{ ...NOWHERE, from: "the AI catalog", card: null, noCard: { why, sure } }];
-  let card;
-  if (data !== null && isCard2(data)) card = { url: catalog2, value: data };
-  else if (url === null) return without2("its entry in the AI catalog holds no card");
-  else {
-    try {
-      card = await cardAt2(ctx, url);
-    } catch (error) {
-      if (error instanceof NotReadError) return without2(error.message, false);
-      throw error;
-    }
-  }
-  return "none" in card ? without2(card.none) : serversOf2(ctx, card, "the AI catalog");
-}
-var siteLink = (site, { hostname, pathname }) => (bare(hostname) === site || hostname.endsWith(`.${site}`)) && (/\/mcp\/?$/i.test(pathname) || hostname.startsWith("mcp."));
-var bareAddress = (address) => plainAddress(address).replace(/^https?:/, "");
-async function endpointBehind(ctx, link3) {
-  let response = await getAt(ctx, link3);
-  const location = isRedirect(response.status) ? response.headers.get("location") : null;
-  const to = location === null ? null : URL.parse(location, link3)?.href ?? null;
-  if (to !== null && bareAddress(to) === bareAddress(link3)) response = await getAt(ctx, to);
-  requireAnswer(response);
-  if (typeOf(response) === "text/html") return null;
-  return streams(response) || [400, 401, 405, 406].includes(response.status) ? response.url : null;
-}
-var isMcp = (answer2) => ["tools", "no-tools", "sse"].includes(answer2.kind) || answer2.kind === "sign-in" && (answer2.challenge === "" || /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(answer2.challenge));
-var noServer = ({ doubtful }) => doubtful ?? "the site shows no sign of an MCP server";
-var mcpServers = perRun(async (ctx) => {
-  const servers = [];
-  let doubtful = null;
-  let unasked = false;
-  const failures2 = [];
-  const attempt3 = async (work) => {
-    try {
-      await work();
-    } catch (error) {
-      if (error instanceof NotReadError) unasked = true;
-      else failures2.push(error);
-    }
-  };
-  const isKnown = (address) => servers.some(({ endpoint }) => endpoint !== null && plainAddress(endpoint) === plainAddress(address));
-  const add = (server) => {
-    if (servers.length < MOST && (server.endpoint === null || !isKnown(server.endpoint))) servers.push(server);
-  };
-  const addWithout = async (place, from) => {
-    if (servers.length === MOST || place.endpoint !== null && isKnown(place.endpoint)) return;
-    const server = { ...place, from, card: null, noCard: { why: "its endpoint was not asked", sure: false } };
-    add(server);
-    if (place.endpoint === null) return;
-    const address = `${plainAddress(place.endpoint)}/server-card`;
-    server.noCard = { why: `${cut(address)} could not be read`, sure: false };
-    await attempt3(async () => {
-      const found2 = await guessedCard(ctx, address);
-      if ("none" in found2) server.noCard = { why: `${found2.none}, and no other card names this server`, sure: true };
-      else Object.assign(server, { card: found2, noCard: null });
-    });
-  };
-  await attempt3(async () => {
-    const catalog2 = await aiCatalog(ctx);
-    if ("none" in catalog2) return;
-    for (const entry of catalog2.entries.filter(({ type }) => type.toLowerCase() === CARD_TYPE).slice(0, MOST)) {
-      await attempt3(async () => (await entryServers(ctx, entry, catalog2.finalUrl)).forEach(add));
-    }
-  });
-  let known = false;
-  for (const path of CARDS) {
-    if (known) break;
-    await attempt3(async () => {
-      const address = new URL(path, ctx.site).href;
-      const card = await guessedCard(ctx, address);
-      if ("none" in card) return;
-      known = true;
-      serversOf2(ctx, card, address).forEach(add);
-    });
-  }
-  await attempt3(async () => {
-    const file = await poppy(ctx);
-    if ("none" in file) return;
-    for (const { url } of poppyApis(file.value).filter(({ type }) => type.toLowerCase() === "mcp")) {
-      await addWithout(placeAt(ctx, url, file.finalUrl), "poppy.json");
-    }
-  });
-  const links3 = [];
-  await attempt3(async () => {
-    const home = await homeIfPage(ctx);
-    if (home !== null) links3.push(...pageLinks(home.root, new URL(home.url)).pages.map((link3) => link3.url.href));
-  });
-  await attempt3(async () => {
-    const file = await readFile(ctx, "/llms.txt");
-    if (notTextFile(file) === null) links3.push(...webAddresses(markdownLinks(file.body), file.finalUrl));
-  });
-  const site = bare(new URL(ctx.site).hostname);
-  const candidates2 = [...new Set(links3)].filter((link3) => siteLink(site, new URL(link3)) && !isKnown(link3) && placeAt(ctx, link3, link3).endpoint !== null);
-  for (const link3 of candidates2.slice(0, MOST - servers.length)) {
-    await attempt3(async () => {
-      let endpoint;
-      try {
-        endpoint = await endpointBehind(ctx, link3);
-      } catch (error) {
-        if (!(error instanceof NotAskedError)) throw error;
-        doubtful ??= `${cut(link3)} may be an MCP server: it was not asked: ${error.message}`;
-        return;
-      }
-      if (endpoint === null) return;
-      const answer2 = await askMcp(ctx, endpoint);
-      if (isMcp(answer2)) {
-        const transport = answer2.kind === "sse" ? "sse" : "http";
-        await addWithout({ endpoint, transport, held: null }, "a link of the home page or llms.txt");
-      } else if (answer2.kind === "not-asked") doubtful ??= `${cut(endpoint)} may be an MCP server: ${answer2.why}`;
-    });
-  }
-  return { servers, failed: failures2.length === 0 ? null : { error: failures2[0] }, unasked, doubtful };
-});
-
-// src/own/oauth.ts
-var RESOURCE = "/.well-known/oauth-protected-resource";
-var SERVER = "/.well-known/oauth-authorization-server";
-var OPENID = "/.well-known/openid-configuration";
-var ISSUERS = 3;
-var LISTED3 = 50;
-var isText8 = (value) => typeof value === "string" && value.trim() !== "";
-function plain4(address) {
-  const url = URL.parse(address);
-  return url === null ? null : `${url.protocol}//${url.host}${url.pathname.replace(/\/$/, "")}${url.search}${url.hash}`;
-}
-function sameAddress(a2, b) {
-  const address = plain4(a2);
-  return address !== null && address === plain4(b);
-}
-function leadsTo2(within2, address) {
-  const [outer, inner] = [plain4(within2), plain4(address)];
-  return outer !== null && inner !== null && (outer === inner || inner.startsWith(`${outer}/`));
-}
-function ownHost(ctx, { hostname }) {
-  const site = bare(new URL(ctx.site).hostname);
-  return bare(hostname) === site || hostname.endsWith(`.${site}`);
-}
-var partsOf2 = ({ pathname }) => {
-  const end = pathname.lastIndexOf("/") + 1;
-  return { folder: pathname.slice(0, end), name: pathname.slice(end) };
-};
-var pathOf = ({ pathname }) => pathname.replace(/\/$/, "");
-function metadataUrls(issuer) {
-  const url = new URL(issuer);
-  const path = pathOf(url);
-  const urls = [`${url.origin}${SERVER}${path}`, `${url.origin}${OPENID}${path}`];
-  return path === "" ? urls : [...urls, `${url.origin}${path}${OPENID}`];
-}
-var KNOWN2 = /\/\.well-known\/(?:(?:oauth-authorization-server|openid-configuration)|(oauth-protected-resource))(?=\/|$)/;
-var MOST_LENGTH2 = 2e3;
-var ENDPOINT2 = new RegExp(`/(?:${[
-  "authorize",
-  "token",
-  "register",
-  "revoke",
-  "introspect",
-  "introspection",
-  "userinfo",
-  "device",
-  "device_code",
-  "device_authorization",
-  "jwks",
-  "jwks\\.json",
-  "certs",
-  "par",
-  "logout",
-  "end_session"
-].join("|")})/?$`, "i");
-var refusalOfMetadata = ({ href, pathname }) => {
-  if (href.length > MOST_LENGTH2) return `its address is longer than ${MOST_LENGTH2} characters`;
-  if (/[?#]/.test(href)) return "its address holds a query or a fragment";
-  if (/%7b/i.test(pathname)) return "its address holds a path template";
-  if (!KNOWN2.test(pathname)) return "it is not a well-known address of OAuth metadata";
-  return ENDPOINT2.test(pathname.replace(KNOWN2, "")) ? "its address is that of an endpoint" : null;
-};
-var refusalOfText = (ctx) => (url) => {
-  if (!ownHost(ctx, url)) return "it is not on the site";
-  const { folder, name } = partsOf2(url);
-  if (!/^[\w.-]+\.(?:md|markdown|txt)$/i.test(name)) return "its address is not that of a text file";
-  return refusalOf(new URL(url.origin + folder + url.search));
-};
-var DOCUMENTS = 24;
-var REQUESTS = 40;
-var HOSTS2 = 3;
-var SPENT = `Rollcall asks for at most ${DOCUMENTS} such documents and ${REQUESTS} such addresses in a run`;
-var FULL = `Rollcall asks at most ${HOSTS2} other hosts in a run for such documents`;
-var Budget = class {
-  #asked = /* @__PURE__ */ new Set();
-  #documents = /* @__PURE__ */ new Set();
-  #hosts = /* @__PURE__ */ new Set();
-  #site;
-  constructor(site) {
-    this.#site = bare(new URL(site).hostname);
-  }
-  /** Why the host is one too many, or null when it is one of those that may be asked from now on. */
-  host({ hostname }) {
-    const host = bare(hostname);
-    if (host === this.#site || this.#hosts.has(host)) return null;
-    if (this.#hosts.size === HOSTS2) return FULL;
-    this.#hosts.add(host);
-    return null;
-  }
-  /** Why the request may not be sent, or null when it may and is counted. An answer that is kept costs nothing. */
-  request(url, accept, isDocument2) {
-    const key = `${accept ?? ""} ${url.href}`;
-    const costs = !this.#asked.has(key);
-    if (costs && this.#asked.size === REQUESTS) return SPENT;
-    if (isDocument2 && !this.#documents.has(key) && this.#documents.size === DOCUMENTS) return SPENT;
-    const full = this.host(url);
-    if (full !== null) return full;
-    this.#asked.add(key);
-    if (isDocument2) this.#documents.add(key);
-    return null;
-  }
-};
-var budgets = /* @__PURE__ */ new WeakMap();
-function budgetOf(ctx) {
-  const budget = budgets.get(ctx) ?? new Budget(ctx.site);
-  budgets.set(ctx, budget);
-  return budget;
-}
-var held2 = (address, why) => ({ none: `${cut(address)} was not asked: ${why}`, sure: false });
-var locationOf = ({ status, headers }) => status >= 300 && status < 400 ? headers.get("location") : null;
-async function missingAt(ctx, beside, accept) {
-  const url = new URL(MISSING_PATH, beside);
-  if (budgetOf(ctx).request(url, accept, false) !== null) return "spent";
-  try {
-    return await ctx.fetcher.get(url.href, { accept, redirects: false });
-  } catch {
-    return null;
-  }
-}
-var placeOf2 = (location, base) => {
-  const url = URL.parse(location, base);
-  return url === null ? null : url.origin + url.pathname;
-};
-async function askFor(ctx, start, isSame, accept) {
-  const at = cut(start.href);
-  let spent = null;
-  const read = await readHops(ctx, start, { accept }, (url, hop) => {
-    if (hop > 0 && !isSame(url)) return "it is not the same document";
-    const why = budgetOf(ctx).request(url, accept, hop === 0);
-    if (why !== null) spent = url;
-    return why;
-  });
-  if (!("why" in read)) {
-    requireAnswer(read);
-    if (read.status === 200 && read.truncated) throw new Error(`${read.finalUrl} is larger than 5 MB`);
-    return { response: read };
-  }
-  if (spent !== null) return held2(spent.href, read.why);
-  if (read.next === null) return held2(start.href, read.why);
-  const { location, url: next } = read.next;
-  const missing2 = await missingAt(ctx, read.at.href, accept);
-  const usual = missing2 === null || missing2 === "spent" ? null : locationOf(missing2);
-  const everywhere = usual !== null && placeOf2(usual, read.at.href) === placeOf2(location, read.at.href);
-  return everywhere ? { none: `${at} redirects as an address that does not exist`, sure: true } : { none: `${at} redirects to ${cut(next?.href ?? location)}, which was not followed`, sure: false };
-}
-async function documentAt2(ctx, address, { isOne, gated, refusal: refusal2 }) {
-  const url = mayAsk(ctx, address);
-  if (url === null) return held2(address, "it is not a public http(s) address");
-  const refused = refusal2(url);
-  if (refused !== null) return held2(address, refused);
-  const kind = (path) => KNOWN2.exec(path)?.[1];
-  const accept = "application/json";
-  const answer2 = await askFor(ctx, url, (next) => refusalOfMetadata(next) === null && kind(next.pathname) === kind(url.pathname), accept);
-  if ("none" in answer2) return answer2;
-  const { response } = answer2;
-  const at = cut(address);
-  const file = jsonObjectOf(response);
-  if ("none" in file) return { none: `${at} ${file.none}`, sure: !gated.includes(response.status) };
-  if (!isOne(file.value)) return { none: `${at} is not OAuth metadata`, sure: true };
-  const missing2 = await missingAt(ctx, response.finalUrl, accept);
-  if (missing2 === "spent") return { none: `${at} could not be told from an address that does not exist: ${SPENT}`, sure: false };
-  const beside = missing2 === null ? { none: "" } : jsonObjectOf(missing2);
-  return "none" in beside || !isOne(beside.value) ? { url: url.href, finalUrl: response.finalUrl, value: file.value } : { none: `${at} answers as an address that does not exist`, sure: true };
-}
-var namesIssuer = (issuer, { url, finalUrl, value }) => {
-  const given3 = String(value["issuer"]);
-  const [{ hostname, pathname }, final] = [new URL(issuer), new URL(finalUrl)];
-  return sameAddress(given3, issuer) || finalUrl !== url && sameHostname(hostname, final.hostname) && sameAddress(given3, final.origin + pathname);
-};
-var SERVERS2 = { isOne: (value) => isText8(value["issuer"]), gated: [401, 403], refusal: refusalOfMetadata };
-var serverMetadata = perRun(async (ctx, issuer) => {
-  if (mayAsk(ctx, issuer) === null) return held2(issuer, "it is not a public http(s) address");
-  if (/[?#]/.test(issuer)) return held2(issuer, "its address holds a query or a fragment");
-  let other = null;
-  let absent = null;
-  let failed = null;
-  for (const address of metadataUrls(issuer)) {
-    try {
-      const found2 = await documentAt2(ctx, address, SERVERS2);
-      if ("none" in found2) absent = absent === null || absent.sure && !found2.sure ? found2 : absent;
-      else if (namesIssuer(issuer, found2)) return found2;
-      else other ??= found2;
-    } catch (error) {
-      failed ??= { error };
-    }
-  }
-  if (other !== null) return other;
-  if (failed !== null) throw failed.error;
-  return absent;
-});
-var listOf3 = (value) => Array.isArray(value) ? value : null;
-var hasEntry2 = (value) => listOf3(value)?.some(isText8) === true;
-var grantsOf = (value) => listOf3(value["grant_types_supported"]);
-var grantNames = (value) => grantsOf(value)?.filter(isText8) ?? null;
-function neededEndpoints(value) {
-  const grants = grantsOf(value);
-  const authorization = grants === null || grants.includes("authorization_code") || grants.includes("implicit");
-  const token = grants === null || grants.length === 0 || grants.some((grant) => grant !== "implicit");
-  return [...token ? ["token_endpoint"] : [], ...authorization ? ["authorization_endpoint"] : []];
-}
-var lacksEndpoints = (value) => neededEndpoints(value).filter((name) => !isText8(value[name]));
-function lacksMembers({ url, value }) {
-  const grants = grantsOf(value);
-  const responds = grants === null || grants.includes("authorization_code") || grants.includes("implicit");
-  const lists = [
-    ...responds ? ["response_types_supported"] : [],
-    ...url.includes(OPENID) ? ["subject_types_supported", "id_token_signing_alg_values_supported"] : []
-  ];
-  return [
-    ...lacksEndpoints(value),
-    ...lists.filter((name) => !hasEntry2(value[name])),
-    ...url.includes(OPENID) && !isText8(value["jwks_uri"]) ? ["jwks_uri"] : []
-  ];
-}
-var ENDPOINTS = [
-  "issuer",
-  "authorization_endpoint",
-  "token_endpoint",
-  "jwks_uri",
-  "registration_endpoint",
-  "device_authorization_endpoint",
-  "introspection_endpoint",
-  "revocation_endpoint",
-  "end_session_endpoint"
-];
-function wrongAddresses(ctx, { issuer, guessed }, found2) {
-  const local = isPrivateHost(new URL(ctx.site).hostname);
-  const open = local ? void 0 : ENDPOINTS.find((name) => isText8(found2.value[name]) && !/^https:\/\//i.test(String(found2.value[name])));
-  return [
-    ...guessed || namesIssuer(issuer, found2) ? [] : [`names the issuer ${cut(String(found2.value["issuer"]))}, not ${cut(issuer)}`],
-    ...open === void 0 ? [] : [`has a value of ${open} that is not https`]
-  ];
-}
-var needsS256 = (value) => grantsOf(value)?.includes("authorization_code") ?? true;
-var hasS256 = (value) => listOf3(value["code_challenge_methods_supported"])?.includes("S256") === true;
-var hasScopes = (value) => hasEntry2(value["scopes_supported"]);
-function schemesOf({ root }) {
-  const { components, securityDefinitions } = root;
-  const listed2 = isObject(components) ? components["securitySchemes"] : securityDefinitions;
-  if (!isObject(listed2)) return [];
-  return Object.entries(listed2).slice(0, LISTED3).flatMap(([name, written]) => {
-    const value = resolveRef(root, written);
-    return isObject(value) && isText8(value["type"]) ? [{ name, value }] : [];
-  });
-}
-var asksToken = ({ root, operations }, schemes) => {
-  const names2 = schemes.filter(({ value: { type } }) => type === "oauth2" || type === "openIdConnect").map(({ name }) => name);
-  return operations.some(({ open, value }) => {
-    const security = value["security"] ?? root["security"];
-    return !open && Array.isArray(security) && security.slice(0, LISTED3).some((need) => isObject(need) && names2.some((name) => Object.hasOwn(need, name)));
-  });
-};
-function issuersOfApi({ url: from }, schemes) {
-  return schemes.flatMap(({ value }) => {
-    const { type, openIdConnectUrl, flows } = value;
-    if (type === "openIdConnect") {
-      const url = isText8(openIdConnectUrl) ? URL.parse(openIdConnectUrl, from)?.href : void 0;
-      return url?.endsWith(OPENID) ? [{ issuer: url.slice(0, -OPENID.length), guessed: false, from }] : [];
-    }
-    if (type !== "oauth2") return [];
-    const holders = isObject(flows) ? Object.values(flows).slice(0, LISTED3).filter(isObject) : [value];
-    return holders.flatMap(({ authorizationUrl, tokenUrl }) => [authorizationUrl, tokenUrl].flatMap((address) => {
-      const url = isText8(address) ? URL.parse(address, from) : null;
-      return url === null ? [] : [{ issuer: url.origin, guessed: true, from }];
-    }));
-  });
-}
-var isAtRoot = ({ url }) => pathOf(new URL(url)) === RESOURCE;
-var refusalOfResource = (ctx) => (url) => ownHost(ctx, url) ? refusalOfMetadata(url) : "it is not on the site";
-var resourcesOf = (ctx) => ({
-  isOne: (value) => isText8(value["resource"]) || Array.isArray(value["authorization_servers"]),
-  gated: [403],
-  refusal: refusalOfResource(ctx)
-});
-var isBearer = (challenge) => /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(challenge);
-function metadataIn(challenge) {
-  const [, quoted4, bareword] = /(?:^|[\s,])resource_metadata=(?:"([^"]*)"|([^\s,"]+))/i.exec(challenge) ?? [];
-  return quoted4 ?? bareword ?? null;
-}
-var signIn = perRun(async (ctx) => {
-  const failures2 = [];
-  const attempt3 = async (work) => {
-    try {
-      await work();
-    } catch (error) {
-      failures2.push(error);
-    }
-  };
-  const resources = [];
-  const accounts = [];
-  const { origin } = new URL(ctx.site);
-  const { servers, failed, doubtful } = await mcpServers(ctx);
-  const unasked = doubtful === null ? [] : [doubtful];
-  const endpoints = servers.flatMap(({ endpoint, transport }) => endpoint === null || transport === "sse" ? [] : [endpoint]);
-  for (const endpoint of endpoints) {
-    await attempt3(async () => {
-      const answer2 = await askMcp(ctx, endpoint);
-      if (answer2.kind === "not-asked") unasked.push(`the MCP server at ${cut(endpoint)} may ask for sign-in: ${answer2.why}`);
-      if (answer2.kind !== "sign-in") return;
-      accounts.push(`${cut(endpoint)} asks for sign-in`);
-      const { challenge } = answer2;
-      if (challenge !== "" && !isBearer(challenge)) return;
-      resources.push({ address: endpoint, why: "the MCP server asks for sign-in", named: metadataIn(challenge) });
-    });
-  }
-  await attempt3(async () => {
-    const { status, headers } = await ctx.fetcher.get(ctx.site);
-    const challenge = status === 401 ? headers.get("www-authenticate") : null;
-    if (challenge !== null && isBearer(challenge)) resources.push({ address: origin, why: "the home page asks for a token", named: metadataIn(challenge) });
-  });
-  const { document: document3, bases, failed: unread } = await apiSite(ctx);
-  const schemes = document3 === null ? [] : schemesOf(document3);
-  if (schemes.length > 0) accounts.push(`${cut(document3.url)} describes the sign-in "${cut(schemes[0].name)}"`);
-  const base = bases[0]?.url;
-  if (base !== void 0 && document3 !== null && asksToken(document3, schemes)) {
-    resources.push({ address: base, why: "the OpenAPI document asks for a token", named: null });
-  }
-  const documents = [];
-  const lacking = [];
-  const own3 = resources.filter(({ address }) => ownHost(ctx, new URL(address)));
-  const wanted = own3.some(({ address }) => address === origin) ? own3 : [{ address: origin, why: "", named: null }, ...own3];
-  for (const { address, why, named: named5 } of wanted) {
-    const url = new URL(address);
-    const places2 = [...named5 === null ? [] : [named5], `${url.origin}${RESOURCE}${pathOf(url)}`, `${url.origin}${RESOURCE}`];
-    let absent = null;
-    let found2 = null;
-    for (const place of new Set(places2)) {
-      await attempt3(async () => {
-        const read = await documentAt2(ctx, place, resourcesOf(ctx));
-        if (!("none" in read)) found2 = read;
-        else if (absent === null || absent.sure && !read.sure) absent = read;
-      });
-      if (found2 !== null) break;
-    }
-    if (found2 !== null) documents.push({ ...found2, asked: address });
-    else if (why !== "") {
-      const { none, sure } = absent ?? { none: "its document could not be read", sure: false };
-      lacking.push({ address, why: none, sure });
-    }
-  }
-  const named4 = [
-    ...documents.flatMap(({ url: from, value }) => (listOf3(value["authorization_servers"]) ?? []).slice(0, LISTED3).filter(isText8).map((issuer) => ({ issuer, guessed: false, from }))),
-    ...document3 === null ? [] : issuersOfApi(document3, schemes)
-  ];
-  const declared2 = named4.filter(({ guessed }) => !guessed);
-  const origins = new Set(declared2.map(({ issuer }) => URL.parse(issuer)?.origin));
-  const issuers = [];
-  for (const each of [...declared2, ...named4.filter(({ issuer, guessed }) => guessed && !origins.has(issuer))]) {
-    const url = mayAsk(ctx, each.issuer);
-    if (url === null || issuers.length === ISSUERS || issuers.some(({ issuer }) => sameAddress(issuer, each.issuer))) continue;
-    issuers.push({ ...each, own: ownHost(ctx, url) });
-    budgetOf(ctx).host(url);
-  }
-  const described3 = unread === null || unread.error instanceof NotReadError ? null : { error: notRead(unread) };
-  return {
-    resources: resources.map(({ address, why }) => ({ address, why })),
-    addresses: [...endpoints, ...bases.map(({ url }) => url)],
-    documents,
-    lacking,
-    issuers,
-    accounts: accounts[0] ?? null,
-    unasked: unasked[0] ?? null,
-    failed: failed ?? described3 ?? (failures2.length === 0 ? null : { error: failures2[0] })
-  };
-});
-var skipOf = ({ unasked }, message) => ({ status: "skip", message: unasked === null ? message : `${message}; ${unasked}` });
-async function authFile(ctx, address) {
-  const url = mayAsk(ctx, address);
-  const refused = url === null ? "it is not a public http(s) address" : refusalOfText(ctx)(url);
-  if (refused !== null) return held2(address, refused);
-  const { name } = partsOf2(url);
-  const answer2 = await askFor(ctx, url, (next) => next.search === "" && partsOf2(next).name === name);
-  if ("none" in answer2) return answer2;
-  const { response } = answer2;
-  const { status, body } = response;
-  const none = (why) => ({ none: `${cut(address)} ${why}`, sure: status !== 403 });
-  if (status !== 200) return none(`answered ${status}`);
-  if (isHtml(response)) return none("is HTML, not a text file");
-  if (body.trim() === "") return none("is empty");
-  if (readJson(response) !== null) return none("is JSON, not a text file");
-  const missing2 = await missingAt(ctx, response.finalUrl);
-  if (missing2 === "spent") return { none: `${cut(address)} could not be told from an address that does not exist: ${SPENT}`, sure: false };
-  return missing2?.status === 200 && missing2.body === body ? none("answers as an address that does not exist") : { url: response.finalUrl, body };
-}
 
 // src/rules/sdk-or-cli.ts
 var import_node_html_parser11 = __toESM(require_dist2(), 1);

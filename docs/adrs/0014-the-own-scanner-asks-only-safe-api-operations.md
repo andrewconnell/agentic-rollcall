@@ -60,7 +60,7 @@ approval_date: 2026-12-31
 **The payment rules:** `x402`, `mpp`, `agent-checkout`
 
 - Only these ask an operation that is described as paid, at most 5 in a run. Without a payment, a server that charges answers `402`.
-- They do not read the security requirement of the operation. The request carries no credentials all the same.
+- An operation with a security requirement, of its own or of the whole document, is not asked. A payment is no sign-in: a requirement that names only security schemes of a payment protocol does not count. These are the HTTP scheme `Payment` of MPP, and an API key in the header `X-PAYMENT` or `PAYMENT-SIGNATURE` of x402. The name that the document gives a scheme decides nothing.
 - An operation under an API address that the site's ACP or UCP file names is not asked.
 
 **Stopping them**
