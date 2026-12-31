@@ -254,7 +254,7 @@ A few checks judge the answer of such a page all the same, because it is what th
 | `redirects-are-simple` | A redirect to another origin |
 | `html-download-size` | A page of the site that is larger than 5 MB |
 
-The rules about dates and authors judge only an editorial page, which is a page that is clearly one article. Its structured data has one article as the main entity, or its metadata marks an article and its one `<article>` element has a date or a byline. The home page and a list of articles are not editorial pages. [`catalog/rules.json`](catalog/rules.json) states the exact rule.
+The rules about dates and authors judge only an editorial page, which is a page that is clearly one article. Its structured data has one article as the main entity, or its metadata marks an article and its one `<article>` element has a date or a byline. The home page and a list of articles are not editorial pages. A page that only its metadata marks as an article can give a warning, but never fails. The `judging` field of these rules in [`catalog/rules.json`](catalog/rules.json) says more.
 
 Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
 

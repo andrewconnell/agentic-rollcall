@@ -15,6 +15,11 @@ function namesAuthor(author: unknown, data: JsonLd, defined: ReadonlySet<unknown
     || isObject(each) && typeof each['@id'] === 'string' && !('name' in each) && !defined.has(each['@id']));
 }
 
+// `creator` is a property of every work, and means its author
+const AUTHORS = ['author', 'creator'];
+const authorsOf = ({ properties }: Entity): unknown[] =>
+  AUTHORS.filter((key) => key in properties).map((key) => properties[key]);
+
 const attribute = (element: HTMLElement, name: string): string =>
   oneLine(element.getAttribute(name) ?? '').toLowerCase();
 
@@ -39,18 +44,18 @@ export const authorAttribution: Check = {
   async run(page) {
     const root = pageHtml(page);
     const data = readJsonLd(root, page.response.finalUrl);
-    const why = editorial(page, data);
-    if (why === null) return { status: 'skip', message: 'the page is not clearly an article' };
+    const article = editorial(page, data);
+    if (article === null) return { status: 'skip', message: 'the page is not clearly an article' };
     const defined = new Set<unknown>(data.entities.map(({ id }) => id));
-    const named = ({ properties }: Entity): boolean => namesAuthor(properties['author'], data, defined);
+    const named = (entity: Entity): boolean => authorsOf(entity).some((author) => namesAuthor(author, data, defined));
     const articles = data.entities.filter(isArticle);
     const own = ownElements(root);
-    if (articles.some(named) || microdataValue(root, 'author', own) !== null) {
+    if (articles.some(named) || AUTHORS.some((name) => microdataValue(root, name, own) !== null)) {
       return { status: 'pass', message: 'the article names its author' };
     }
     const byline = bylineOf(own);
-    if (byline !== null) return { status: 'pass', message: `the page names its author in ${byline}` };
-    if (articles.some(({ properties }) => 'author' in properties)) {
+    if (byline?.sure) return { status: 'pass', message: `the page names its author in ${byline.where}` };
+    if (articles.some((entity) => authorsOf(entity).length > 0)) {
       return { status: 'warn', message: 'the author of the article has no name' };
     }
     const place = data.entities.some((entity) => entity.top && named(entity))
@@ -58,9 +63,15 @@ export const authorAttribution: Check = {
     if (place !== null) {
       return { status: 'warn', message: `only ${place} names the author, not the article's structured data` };
     }
+    if (byline !== null) {
+      return { status: 'warn', message: `the page names its author only in ${byline.where}, if at all` };
+    }
     // the broken block may name the author
     return data.broken.length > 0
       ? { status: 'warn', message: 'no author was read; fix structured-data-valid first, as a block is broken' }
-      : { status: 'fail', message: `the page is an article (${why}) and names no author` };
+      : {
+        status: article.declared ? 'fail' : 'warn',
+        message: `the page is an article (${article.why}) and names no author`,
+      };
   },
 };

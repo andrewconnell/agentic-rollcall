@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { judgePage, SITE } from './context.ts';
+import { HOSTILE, STATIC_PAGES } from './pages.ts';
 
 const URL_ = `${SITE}post`;
 const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
@@ -7,6 +8,16 @@ const article = (more = '') => ld(`{"@context":"https://schema.org","@type":"Art
 const verdict = (html: string) => judgePage('content-dates', html, {}, { url: URL_ });
 
 describe('content-dates', () => {
+  it.each(STATIC_PAGES)('does not fail %s', async (_name, html) => {
+    await expect(verdict(html)).resolves.not.toHaveProperty('status', 'fail');
+  });
+
+  it('judges a hostile page of 4 MB at once', async () => {
+    const started = Date.now();
+    await verdict(HOSTILE);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it.each([
     [article(',"datePublished":"2026-02-28T10:00:00+01:00"'), 'datePublished', '2026-02-28T10:00:00+01:00'],
     [article(',"dateModified":{"@value":"2026-02"}'), 'dateModified', '2026-02'],

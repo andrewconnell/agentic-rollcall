@@ -1,7 +1,7 @@
 // What is an article's own on a page, and whether the page shows who wrote it.
 // A comment has an author and a date too, so it is left out.
 import { TextNode, type HTMLElement } from 'node-html-parser';
-import { isBlock, isHidden, oneLine, tagOf } from './check.ts';
+import { isBlock, isHidden, oneLine, tagOf, wordsOf } from './check.ts';
 import { ARTICLE_TYPES, itemTypes } from './json-ld.ts';
 
 // a class or an id of a comment or of what holds the comments
@@ -9,11 +9,8 @@ const COMMENTS = /^(?:comments?(?:[-_](?:list|body|area|section|thread|content|m
 const COMMENT_TYPES = new Set(['Comment', 'UserComments', 'Review', 'Answer']);
 const PAGE_WIDE = new Set(['html', 'body', 'main', 'article']);
 
-const words = (element: HTMLElement, name: string): string[] =>
-  oneLine(element.getAttribute(name) ?? '').split(' ').filter((word) => word !== '');
-
 const isComment = (element: HTMLElement): boolean => !PAGE_WIDE.has(tagOf(element))
-  && [...words(element, 'class'), ...words(element, 'id')].some((word) => COMMENTS.test(word));
+  && [...wordsOf(element, 'class'), ...wordsOf(element, 'id')].some((word) => COMMENTS.test(word));
 
 /**
  * The elements under `root` in document order, without hidden ones, comments,
@@ -36,7 +33,7 @@ export function ownElements(root: HTMLElement): HTMLElement[] {
       if (types.some((type) => ARTICLE_TYPES.has(type))) inItem = true;
       else if (types.some((type) => COMMENT_TYPES.has(type))
         || inItem && types.length > 0 && !types.every((type) => type.endsWith('Page'))
-        || words(element, 'itemprop').includes('comment')) continue;
+        || wordsOf(element, 'itemprop').includes('comment')) continue;
     }
     for (let index = element.childNodes.length - 1; index >= 0; index -= 1) {
       const child = element.childNodes[index]!;
@@ -46,62 +43,138 @@ export function ownElements(root: HTMLElement): HTMLElement[] {
   return found;
 }
 
-const MOST_NODES = 100;                  // read of one line, so that many lines stay fast
+const MOST_NODES = 100;                  // of one line
+const MOST_RAW = 4_000;                  // characters of source in one text node of a line
+const MOST_TEXT = 600;                   // characters of a line, more than any that is asked for
 
-// the text of an element, or null when it is more than `most` characters
-function shortText(element: HTMLElement, most: number): string | null {
-  let text = '';
-  let read = 0;
-  const left: Array<HTMLElement | TextNode> = [element];
-  for (let node = left.pop(); node !== undefined; node = left.pop()) {
-    read += 1;
-    if (read > MOST_NODES || text.length > 2 * most) return null;
+interface Line { text: string; nodes: number }
+
+// the line that an element makes of its text and the lines of its child
+// elements, or null when it is too long to be one
+function joined(element: HTMLElement, read: ReadonlyMap<HTMLElement, Line | null>): Line | null {
+  const tag = tagOf(element);
+  const line: Line = { text: '', nodes: 1 };
+  if (tag === 'script' || tag === 'style') return line;
+  if (element.childNodes.length > MOST_NODES) return null;
+  const add = (text: string): void => {
+    line.text += line.text.endsWith(' ') && text.startsWith(' ') ? text.slice(1) : text;
+  };
+  if (isBlock(element)) add(' ');
+  if (tag === 'img') add(` ${oneLine(element.getAttribute('alt') ?? '')} `);
+  for (const node of element.childNodes) {
     if (node instanceof TextNode) {
-      text += node.text;
-      continue;
-    }
-    const tag = tagOf(node);
-    if (tag === 'script' || tag === 'style') continue;
-    if (tag === 'img') text += ` ${node.getAttribute('alt') ?? ''} `;
-    if (isBlock(node)) text += ' ';
-    if (node.childNodes.length > MOST_NODES) return null;
-    for (let index = node.childNodes.length - 1; index >= 0; index -= 1) {
-      left.push(node.childNodes[index] as HTMLElement | TextNode);
+      // asked before `text`, which decodes all of it
+      if (node.rawText.length > MOST_RAW) return null;
+      add(node.text.replace(/\s+/g, ' '));
+      line.nodes += 1;
+    } else {
+      const under = read.get(node as HTMLElement);
+      if (!under) return null;
+      add(under.text);
+      line.nodes += under.nodes;
     }
   }
-  const line = oneLine(text);
-  return line.length > most ? null : line;
+  if (isBlock(element)) add(' ');
+  return line.nodes > MOST_NODES || line.text.length > MOST_TEXT ? null : line;
 }
 
-const MARK = /(?:^|[-_])(?:author|byline|by-line)(?:$|[-_])/i;
+// Reads the text of an element as one line, or null when it is more than
+// `most` characters. A hostile page nests what is asked for, so the line of
+// each element is made once, from those of its children.
+function lineReader(): (element: HTMLElement, most: number) => string | null {
+  const read = new Map<HTMLElement, Line | null>();
+  return (asked, most) => {
+    const left = [asked];
+    for (let element = left.at(-1); element !== undefined; element = left.at(-1)) {
+      const before = left.length;
+      // with more children than a line has, none of them is needed
+      if (!read.has(element) && element.childNodes.length <= MOST_NODES) {
+        for (const node of element.childNodes) {
+          if (!(node instanceof TextNode) && !read.has(node as HTMLElement)) left.push(node as HTMLElement);
+        }
+      }
+      if (left.length > before) continue;
+      left.pop();
+      if (!read.has(element)) read.set(element, joined(element, read));
+    }
+    const text = read.get(asked)?.text.trim() ?? null;
+    return text === null || text.length > most ? null : text;
+  };
+}
+
+/** Where a page shows who wrote it. `sure` is false for a sign that can also mean something else. */
+export interface Byline { where: string; sure: boolean }
+
+const MARKS = new Set(['author', 'byline']);
+// a name that only holds such a word, as `post-author` does, but `menu-author` too
+const LIKE_MARK = /(?:^|[-_])(?:author|byline|by-line)(?:$|[-_])/i;
 const NOT_A_BYLINE = new Set(['html', 'head', 'body', 'main', 'article', 'meta', 'link', 'script', 'style']);
 
-function markOf(element: HTMLElement): string | null {
-  if (words(element, 'rel').some((word) => word.toLowerCase() === 'author')) return 'a rel="author" link';
-  if (words(element, 'itemprop').includes('author')) return 'an element with itemprop="author"';
-  const name = words(element, 'class').find((word) => MARK.test(word.replace(/([a-z])(?=[A-Z])/g, '$1-')));
-  return name === undefined ? null : `an element with class="${name.slice(0, 100)}"`;
+// `apart` says that a class there says nothing for sure
+function markOf(element: HTMLElement, apart: boolean): Byline | null {
+  if (wordsOf(element, 'rel').some((word) => word.toLowerCase() === 'author')) {
+    return { where: 'a rel="author" link', sure: true };
+  }
+  if (wordsOf(element, 'itemprop').includes('author')) {
+    return { where: 'an element with itemprop="author"', sure: true };
+  }
+  const classes = wordsOf(element, 'class');
+  const whole = classes.find((word) => MARKS.has(word.toLowerCase()));
+  const name = whole ?? classes.find((word) => LIKE_MARK.test(word.replace(/([a-z])(?=[A-Z])/g, '$1-')));
+  return name === undefined ? null
+    : { where: `an element with class="${name.slice(0, 100)}"`, sure: whole !== undefined && !apart };
 }
 
-// "By" and a name, in the languages that `trust-pages` knows
-const BY = /^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? \p{Lu}/u;
+// "By" in the languages that `trust-pages` knows, then a word with a capital
+const BY = '^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ';
+const LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, 'u');
+// one to four names or initials and nothing else, so that "By Hand, every day." is none
+const NAME = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
+const LINE = new RegExp(`${BY}${NAME}(?: ${NAME}){0,3}$`, 'u');
 const NEAR = 10;                         // elements before and after a heading or a date
 
-/** Where among `found`, the elements of a page in order, it shows who wrote it, or null. */
-export function bylineOf(found: HTMLElement[]): string | null {
+// The elements in a menu, and those in a part beside the content: an <aside>,
+// or a <header> or <footer> of the page and not of its article.
+function places(found: HTMLElement[]): { menu: Set<HTMLElement>; apart: Set<HTMLElement> } {
+  const menu = new Set<HTMLElement>();
+  const apart = new Set<HTMLElement>();
+  const content = new Set<HTMLElement>();
+  // a parent comes before its children
+  for (const element of found) {
+    const tag = tagOf(element);
+    const above = element.parentNode;
+    if (tag === 'main' || tag === 'article' || content.has(above)) content.add(element);
+    if (tag === 'nav' || menu.has(above)) menu.add(element);
+    if (tag === 'aside' || apart.has(above) || (tag === 'header' || tag === 'footer') && !content.has(element)) {
+      apart.add(element);
+    }
+  }
+  return { menu, apart };
+}
+
+/** Where among `found`, the elements of a page in order, it shows who wrote it, a sure sign first, or null. */
+export function bylineOf(found: HTMLElement[]): Byline | null {
+  const { menu, apart } = places(found);
+  const lineOf = lineReader();
+  let unsure: Byline | null = null;
   for (const element of found) {
     if (NOT_A_BYLINE.has(tagOf(element))) continue;
-    const mark = markOf(element);
-    // a name, not an empty element or a box of text
-    if (mark !== null && /\p{L}/u.test(shortText(element, 300) ?? '')) return mark;
+    const mark = markOf(element, menu.has(element) || apart.has(element));
+    // a name, not an empty element or a box of text; a menu names other pages
+    if (mark === null || !mark.sure && menu.has(element) || !/\p{L}/u.test(lineOf(element, 300) ?? '')) continue;
+    if (mark.sure) return mark;
+    unsure ??= mark;
   }
   let read = 0;                          // up to here the lines were read
   for (const [index, element] of found.entries()) {
     if (!['h1', 'time'].includes(tagOf(element))) continue;
     for (read = Math.max(read, index - NEAR); read < Math.min(found.length, index + NEAR + 1); read += 1) {
-      const line = shortText(found[read]!, 100);
-      if (line !== null && BY.test(line)) return `the line "${line}"`;
+      const line = lineOf(found[read]!, 100);
+      if (line === null || !LIKE_LINE.test(line)) continue;
+      const byline = { where: `the line "${line}"`, sure: LINE.test(line) };
+      if (byline.sure) return byline;
+      unsure ??= byline;
     }
   }
-  return null;
+  return unsure;
 }

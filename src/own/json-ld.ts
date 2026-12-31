@@ -3,7 +3,7 @@
 // `@context` is only asked whether it is there.
 import type { HTMLElement } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
-import { elements, oneLine, scriptText, tagOf, visibleText } from './check.ts';
+import { elements, oneLine, scriptText, tagOf, visibleText, wordsOf } from './check.ts';
 
 export interface Entity {
   types: string[];                       // without `schema:` or `http(s)://schema.org/`
@@ -173,15 +173,11 @@ export function readJsonLd(root: HTMLElement, url: string): JsonLd {
   return data;
 }
 
-// the words that the attribute `name` of an element lists
-const words = (element: HTMLElement, name: string): string[] =>
-  oneLine(element.getAttribute(name) ?? '').split(' ').filter((word) => word !== '');
-
 const typesIn = (root: HTMLElement, attribute: string): Set<string> =>
-  new Set(elements(root).flatMap((element) => words(element, attribute).map(typeName)));
+  new Set(elements(root).flatMap((element) => wordsOf(element, attribute).map(typeName)));
 
 /** The types that one element's `itemtype` gives. */
-export const itemTypes = (element: HTMLElement): string[] => words(element, 'itemtype').map(typeName);
+export const itemTypes = (element: HTMLElement): string[] => wordsOf(element, 'itemtype').map(typeName);
 
 /** The types that microdata gives, from `itemtype`. */
 export const microdataTypes = (root: HTMLElement): Set<string> => typesIn(root, 'itemtype');
@@ -196,7 +192,7 @@ const VALUE_IN: Record<string, string> = {
 
 /** The value of the first `itemprop` of that name among `among`, or null. */
 export function microdataValue(root: HTMLElement, name: string, among = elements(root)): string | null {
-  const element = among.find((each) => words(each, 'itemprop').includes(name));
+  const element = among.find((each) => wordsOf(each, 'itemprop').includes(name));
   if (element === undefined) return null;
   const attribute = element.getAttribute('content') ?? element.getAttribute(VALUE_IN[tagOf(element)] ?? 'content');
   return oneLine(attribute ?? visibleText(element)) || null;

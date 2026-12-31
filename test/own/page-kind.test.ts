@@ -46,6 +46,11 @@ describe('pageKind', () => {
     ['a hidden <article>', `${published}<div hidden>${single}</div>`],
     ['a hidden time', `${published}<article><time hidden datetime="2026">x</time></article>`],
     ['a date long before the article', `${published}${time}<p>a</p><p>b</p><article></article>`],
+    ['a heading that starts like a byline', `${published}<article><h1>Von Hamburg aus in die Welt</h1></article>`],
+    ['a sentence that starts like a byline', `${published}<article><h1>About</h1><p>By Hand, every day.</p></article>`],
+    ['a class that only holds the word author', `${published}<article><ul><li class="menu-author">Ada</li></ul></article>`],
+    ['a byline class in a menu', `${published}<article><nav><b class="author">Ada</b></nav></article>`],
+    ['a byline class in a sidebar', `${published}<article><aside><b class="author">Ada</b></aside></article>`],
     ['a comment with a date and an author', `${published}<article><div class="comment"><span class="author">Bo</span>${time}</div></article>`],
     ['meta elements without a name or content', `<meta charset="utf-8"><meta property="og:type">${single}`],
     ['nothing', '<p>text</p>'],
@@ -61,7 +66,8 @@ describe('pageKind', () => {
 
 describe('editorial', () => {
   const article = '<script type="application/ld+json">{"@type":"BlogPosting"}</script>';
-  const why = (html: string, url = URL_) => editorial(page(html, url), readJsonLd(parseHtml(html), url));
+  const judged = (html: string, url = URL_) => editorial(page(html, url), readJsonLd(parseHtml(html), url));
+  const why = (html: string, url = URL_) => judged(html, url)?.why ?? null;
 
   const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
 
@@ -70,6 +76,11 @@ describe('editorial', () => {
     expect(why(`${ogArticle}<article><a rel="author">Ada</a></article>`))
       .toBe('its metadata marks an article, and its one <article> has a byline');
     expect(why(article)).toBe('its structured data has a BlogPosting');
+  });
+
+  it('says whether the structured data declares the article', () => {
+    expect(judged(article)?.declared).toBe(true);
+    expect(judged(`${published}${single}`)?.declared).toBe(false);
   });
 
   it.each([

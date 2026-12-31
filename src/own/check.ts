@@ -146,6 +146,10 @@ export const roleOf = (element: HTMLElement): string =>
 
 export const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
+/** The words that the attribute `name` of an element lists, such as its classes. */
+export const wordsOf = (element: HTMLElement, name: string): string[] =>
+  oneLine(element.getAttribute(name) ?? '').split(' ').filter((word) => word !== '');
+
 /** How many characters a text has, by code point, with each run of white space as one. */
 export const lengthOf = (text: string): number => [...oneLine(text)].length;
 

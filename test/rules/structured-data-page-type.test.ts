@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { judgePage } from './context.ts';
 import { BROKEN, ld } from './ld.ts';
+import { HOSTILE, STATIC_PAGES } from './pages.ts';
 
 const URL_ = 'https://a.test/post';
 const run = (html: string, url = URL_) => judgePage('structured-data-page-type', html, {}, { url });
@@ -9,6 +10,16 @@ const article = '<meta property="article:published_time" content="2026-01-01">'
 const product = '<meta property="og:type" content="product">';
 
 describe('structured-data-page-type', () => {
+  it.each(STATIC_PAGES)('does not fail %s', async (_name, html) => {
+    await expect(run(html)).resolves.not.toHaveProperty('status', 'fail');
+  });
+
+  it('judges a hostile page of 4 MB at once', async () => {
+    const started = Date.now();
+    await run(HOSTILE);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it.each([
     [article + ld({ '@type': 'BlogPosting' })],
     [article + ld({ '@type': 'HowTo' })],
@@ -36,9 +47,15 @@ describe('structured-data-page-type', () => {
     });
   });
 
-  it('fails a page of a known kind without structured data', async () => {
+  it('fails a product page without structured data', async () => {
+    await expect(run(product)).resolves.toEqual({
+      status: 'fail', message: 'the page is a product page (its markup names a product) and has no structured data type',
+    });
+  });
+
+  it('only warns about an article without structured data, as only its metadata says that it is one', async () => {
     await expect(run(article)).resolves.toEqual({
-      status: 'fail', message: 'the page is an article (its metadata marks an article, and its one <article> has a date) and has no structured data type',
+      status: 'warn', message: 'the page is an article (its metadata marks an article, and its one <article> has a date) and has no structured data type',
     });
   });
 

@@ -34449,7 +34449,7 @@ var rules_default = {
       id: "structured-data-page-type",
       title: "Structured data describes the main content",
       description: "A page about an article, product or service describes it with the schema.org type that fits.",
-      judging: "Judges a page whose markup shows that it is an article or a product page, and does not guess at the others.",
+      judging: "Judges a page whose markup shows that it is an article or a product page, and does not guess at the others. An article without any structured data gives a warning, because only its metadata marks it as one, and content systems mark static pages in the same way. A product page without any fails. Structured data of another type gives a warning.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34500,7 +34500,7 @@ var rules_default = {
       id: "content-dates",
       title: "Editorial pages state their dates",
       description: "An editorial page gives its publication or modification date in a form a machine can read.",
-      judging: "A page is an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline.",
+      judging: 'A page is an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline. A byline is a rel="author" link, an element with the class author or byline outside menus and page headers, footers and sidebars, or a line of the word By and one to four names. A page that only its metadata marks can give a warning but never fails, because content systems mark static pages in the same way.',
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -35243,7 +35243,7 @@ var rules_default = {
       id: "author-attribution",
       title: "Editorial pages name their author",
       description: "The structured data of an editorial page says who wrote it.",
-      judging: "A page is an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline. A visible byline that names the author also passes. It warns when only a meta element or a link element names the author.",
+      judging: 'A page is an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline. A page that only its metadata marks can give a warning but never fails, because content systems mark static pages in the same way. A byline is a rel="author" link, an element with the class author or byline outside menus and page headers, footers and sidebars, or a line of the word By and one to four names. Such a byline passes, and so does the author or creator in the structured data. A line or a class that is only like a byline gives a warning, and so does an author that only a meta element, a link element or another entity names.',
       category: "trust",
       job: "page-templates",
       severity: "medium",
@@ -55302,6 +55302,7 @@ var isBlock = (element) => BLOCKS.has(tagOf(element));
 var isHidden = (element) => element.hasAttribute("hidden") || element.getAttribute("aria-hidden")?.toLowerCase() === "true";
 var roleOf = (element) => oneLine(element.getAttribute("role") ?? "").split(" ")[0].toLowerCase();
 var oneLine = (text6) => text6.replace(/\s+/g, " ").trim();
+var wordsOf = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
 var lengthOf = (text6) => [...oneLine(text6)].length;
 var scriptText = (script) => script.rawText.replaceAll(SET_APART, "/>");
 var HEAD_ONLY = /* @__PURE__ */ new Set(["title", "script", "style", "meta", "link", "base"]);
@@ -56379,7 +56380,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     ...report.own?.mixed ? [MIXED_NOTE, ""] : [],
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip} skipped${accepted2 > 0 ? ` \xB7 \u2611\uFE0F ${accepted2} accepted` : ""}`,
     "",
-    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words4) => [inline(shorten3(words4)), ""]),
+    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [inline(shorten3(words2)), ""]),
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
@@ -56540,7 +56541,7 @@ function summary(report, open) {
     `<p class="target">Rollcall for Agent Readiness: ${anchor(target2.primary, target2.primary)}</p>`,
     `<h1>${what}${jobs}</h1>`,
     ...own3?.mixed ? [`<p class="intro">${text5(MIXED_NOTE)}</p>`] : [],
-    ...own3 === void 0 ? [] : extentWords(own3).map((words4) => `<p class="intro">${text5(words4)}</p>`),
+    ...own3 === void 0 ? [] : extentWords(own3).map((words2) => `<p class="intro">${text5(words2)}</p>`),
     '<div class="card tally">',
     // the list below says the same
     ...parts.length === 0 ? [] : [`<div class="bar" aria-hidden="true">${parts.join("")}</div>`],
@@ -57254,9 +57255,8 @@ function readJsonLd(root, url) {
   }));
   return data;
 }
-var words2 = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
-var typesIn = (root, attribute2) => new Set(elements(root).flatMap((element) => words2(element, attribute2).map(typeName)));
-var itemTypes = (element) => words2(element, "itemtype").map(typeName);
+var typesIn = (root, attribute2) => new Set(elements(root).flatMap((element) => wordsOf(element, attribute2).map(typeName)));
+var itemTypes = (element) => wordsOf(element, "itemtype").map(typeName);
 var microdataTypes = (root) => typesIn(root, "itemtype");
 var rdfaTypes = (root) => typesIn(root, "typeof");
 var VALUE_IN = {
@@ -57269,7 +57269,7 @@ var VALUE_IN = {
   data: "value"
 };
 function microdataValue(root, name, among = elements(root)) {
-  const element = among.find((each) => words2(each, "itemprop").includes(name));
+  const element = among.find((each) => wordsOf(each, "itemprop").includes(name));
   if (element === void 0) return null;
   const attribute2 = element.getAttribute("content") ?? element.getAttribute(VALUE_IN[tagOf(element)] ?? "content");
   return oneLine(attribute2 ?? visibleText(element)) || null;
@@ -57308,8 +57308,7 @@ function nameOf(value, data) {
 var COMMENTS = /^(?:comments?(?:[-_](?:list|body|area|section|thread|content|meta|author|wrap|wrapper|container))?|commentlist|disqus.*)$/i;
 var COMMENT_TYPES = /* @__PURE__ */ new Set(["Comment", "UserComments", "Review", "Answer"]);
 var PAGE_WIDE = /* @__PURE__ */ new Set(["html", "body", "main", "article"]);
-var words3 = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
-var isComment = (element) => !PAGE_WIDE.has(tagOf(element)) && [...words3(element, "class"), ...words3(element, "id")].some((word) => COMMENTS.test(word));
+var isComment = (element) => !PAGE_WIDE.has(tagOf(element)) && [...wordsOf(element, "class"), ...wordsOf(element, "id")].some((word) => COMMENTS.test(word));
 function ownElements(root) {
   const found = [];
   const left = [{ element: root, inArticle: tagOf(root) === "article", inItem: false }];
@@ -57324,7 +57323,7 @@ function ownElements(root) {
       inArticle ||= tag === "article";
       const types = itemTypes(element);
       if (types.some((type) => ARTICLE_TYPES.has(type))) inItem = true;
-      else if (types.some((type) => COMMENT_TYPES.has(type)) || inItem && types.length > 0 && !types.every((type) => type.endsWith("Page")) || words3(element, "itemprop").includes("comment")) continue;
+      else if (types.some((type) => COMMENT_TYPES.has(type)) || inItem && types.length > 0 && !types.every((type) => type.endsWith("Page")) || wordsOf(element, "itemprop").includes("comment")) continue;
     }
     for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
       const child = element.childNodes[index2];
@@ -57334,54 +57333,110 @@ function ownElements(root) {
   return found;
 }
 var MOST_NODES2 = 100;
-function shortText(element, most) {
-  let text6 = "";
-  let read = 0;
-  const left = [element];
-  for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
-    read += 1;
-    if (read > MOST_NODES2 || text6.length > 2 * most) return null;
+var MOST_RAW = 4e3;
+var MOST_TEXT = 600;
+function joined(element, read) {
+  const tag = tagOf(element);
+  const line = { text: "", nodes: 1 };
+  if (tag === "script" || tag === "style") return line;
+  if (element.childNodes.length > MOST_NODES2) return null;
+  const add = (text6) => {
+    line.text += line.text.endsWith(" ") && text6.startsWith(" ") ? text6.slice(1) : text6;
+  };
+  if (isBlock(element)) add(" ");
+  if (tag === "img") add(` ${oneLine(element.getAttribute("alt") ?? "")} `);
+  for (const node2 of element.childNodes) {
     if (node2 instanceof import_node_html_parser7.TextNode) {
-      text6 += node2.text;
-      continue;
-    }
-    const tag = tagOf(node2);
-    if (tag === "script" || tag === "style") continue;
-    if (tag === "img") text6 += ` ${node2.getAttribute("alt") ?? ""} `;
-    if (isBlock(node2)) text6 += " ";
-    if (node2.childNodes.length > MOST_NODES2) return null;
-    for (let index2 = node2.childNodes.length - 1; index2 >= 0; index2 -= 1) {
-      left.push(node2.childNodes[index2]);
+      if (node2.rawText.length > MOST_RAW) return null;
+      add(node2.text.replace(/\s+/g, " "));
+      line.nodes += 1;
+    } else {
+      const under = read.get(node2);
+      if (!under) return null;
+      add(under.text);
+      line.nodes += under.nodes;
     }
   }
-  const line = oneLine(text6);
-  return line.length > most ? null : line;
+  if (isBlock(element)) add(" ");
+  return line.nodes > MOST_NODES2 || line.text.length > MOST_TEXT ? null : line;
 }
-var MARK = /(?:^|[-_])(?:author|byline|by-line)(?:$|[-_])/i;
+function lineReader() {
+  const read = /* @__PURE__ */ new Map();
+  return (asked2, most) => {
+    const left = [asked2];
+    for (let element = left.at(-1); element !== void 0; element = left.at(-1)) {
+      const before = left.length;
+      if (!read.has(element) && element.childNodes.length <= MOST_NODES2) {
+        for (const node2 of element.childNodes) {
+          if (!(node2 instanceof import_node_html_parser7.TextNode) && !read.has(node2)) left.push(node2);
+        }
+      }
+      if (left.length > before) continue;
+      left.pop();
+      if (!read.has(element)) read.set(element, joined(element, read));
+    }
+    const text6 = read.get(asked2)?.text.trim() ?? null;
+    return text6 === null || text6.length > most ? null : text6;
+  };
+}
+var MARKS = /* @__PURE__ */ new Set(["author", "byline"]);
+var LIKE_MARK = /(?:^|[-_])(?:author|byline|by-line)(?:$|[-_])/i;
 var NOT_A_BYLINE = /* @__PURE__ */ new Set(["html", "head", "body", "main", "article", "meta", "link", "script", "style"]);
-function markOf(element) {
-  if (words3(element, "rel").some((word) => word.toLowerCase() === "author")) return 'a rel="author" link';
-  if (words3(element, "itemprop").includes("author")) return 'an element with itemprop="author"';
-  const name = words3(element, "class").find((word) => MARK.test(word.replace(/([a-z])(?=[A-Z])/g, "$1-")));
-  return name === void 0 ? null : `an element with class="${name.slice(0, 100)}"`;
+function markOf(element, apart2) {
+  if (wordsOf(element, "rel").some((word) => word.toLowerCase() === "author")) {
+    return { where: 'a rel="author" link', sure: true };
+  }
+  if (wordsOf(element, "itemprop").includes("author")) {
+    return { where: 'an element with itemprop="author"', sure: true };
+  }
+  const classes = wordsOf(element, "class");
+  const whole = classes.find((word) => MARKS.has(word.toLowerCase()));
+  const name = whole ?? classes.find((word) => LIKE_MARK.test(word.replace(/([a-z])(?=[A-Z])/g, "$1-")));
+  return name === void 0 ? null : { where: `an element with class="${name.slice(0, 100)}"`, sure: whole !== void 0 && !apart2 };
 }
-var BY = new RegExp("^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? \\p{Lu}", "u");
+var BY = "^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ";
+var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
+var NAME = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
+var LINE = new RegExp(`${BY}${NAME}(?: ${NAME}){0,3}$`, "u");
 var NEAR = 10;
+function places(found) {
+  const menu = /* @__PURE__ */ new Set();
+  const apart2 = /* @__PURE__ */ new Set();
+  const content3 = /* @__PURE__ */ new Set();
+  for (const element of found) {
+    const tag = tagOf(element);
+    const above = element.parentNode;
+    if (tag === "main" || tag === "article" || content3.has(above)) content3.add(element);
+    if (tag === "nav" || menu.has(above)) menu.add(element);
+    if (tag === "aside" || apart2.has(above) || (tag === "header" || tag === "footer") && !content3.has(element)) {
+      apart2.add(element);
+    }
+  }
+  return { menu, apart: apart2 };
+}
 function bylineOf(found) {
+  const { menu, apart: apart2 } = places(found);
+  const lineOf = lineReader();
+  let unsure = null;
   for (const element of found) {
     if (NOT_A_BYLINE.has(tagOf(element))) continue;
-    const mark = markOf(element);
-    if (mark !== null && new RegExp("\\p{L}", "u").test(shortText(element, 300) ?? "")) return mark;
+    const mark = markOf(element, menu.has(element) || apart2.has(element));
+    if (mark === null || !mark.sure && menu.has(element) || !new RegExp("\\p{L}", "u").test(lineOf(element, 300) ?? "")) continue;
+    if (mark.sure) return mark;
+    unsure ??= mark;
   }
   let read = 0;
   for (const [index2, element] of found.entries()) {
     if (!["h1", "time"].includes(tagOf(element))) continue;
     for (read = Math.max(read, index2 - NEAR); read < Math.min(found.length, index2 + NEAR + 1); read += 1) {
-      const line = shortText(found[read], 100);
-      if (line !== null && BY.test(line)) return `the line "${line}"`;
+      const line = lineOf(found[read], 100);
+      if (line === null || !LIKE_LINE.test(line)) continue;
+      const byline = { where: `the line "${line}"`, sure: LINE.test(line) };
+      if (byline.sure) return byline;
+      unsure ??= byline;
     }
   }
-  return null;
+  return unsure;
 }
 
 // src/own/page-kind.ts
@@ -57419,7 +57474,7 @@ function pageKind(page) {
   const article = oneArticle(found);
   if (article === null) return null;
   const near = around(article);
-  const what = near.some(isDated) ? "a date" : bylineOf(near) === null ? null : "a byline";
+  const what = near.some(isDated) ? "a date" : bylineOf(near)?.sure ? "a byline" : null;
   return what === null ? null : { kind: "article", why: `its metadata marks an article, and its one <article> has ${what}` };
 }
 var articleType = (types) => types.find((type) => typeof type === "string" && ARTICLE_TYPES.has(type));
@@ -57458,10 +57513,12 @@ function editorial(page, data) {
   const found = [inJsonLd(data), inMicrodata(pageHtml(page))];
   if (found.some(({ main: main2 }) => main2.length > 1)) return null;
   const type = found.flatMap(({ main: main2 }) => main2)[0];
-  if (type !== void 0) return `its structured data has ${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`;
+  if (type !== void 0) {
+    return { why: `its structured data has ${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`, declared: true };
+  }
   if (found.some(({ all: all2 }) => all2 > 1)) return null;
   const kind = pageKind(page);
-  return kind?.kind === "article" ? kind.why : null;
+  return kind?.kind === "article" ? { why: kind.why, declared: false } : null;
 }
 
 // src/rules/author-attribution.ts
@@ -57469,6 +57526,8 @@ var isArticle = ({ types }) => types.some((type) => ARTICLE_TYPES.has(type));
 function namesAuthor(author, data, defined) {
   return [author].flat().some((each) => nameOf(each, data) !== null || isObject(each) && typeof each["@id"] === "string" && !("name" in each) && !defined.has(each["@id"]));
 }
+var AUTHORS = ["author", "creator"];
+var authorsOf = ({ properties }) => AUTHORS.filter((key) => key in properties).map((key) => properties[key]);
 var attribute = (element, name) => oneLine(element.getAttribute(name) ?? "").toLowerCase();
 function elsewhere(root) {
   for (const element of ownElements(root)) {
@@ -57489,25 +57548,31 @@ var authorAttribution = {
   async run(page) {
     const root = pageHtml(page);
     const data = readJsonLd(root, page.response.finalUrl);
-    const why = editorial(page, data);
-    if (why === null) return { status: "skip", message: "the page is not clearly an article" };
+    const article = editorial(page, data);
+    if (article === null) return { status: "skip", message: "the page is not clearly an article" };
     const defined = new Set(data.entities.map(({ id }) => id));
-    const named3 = ({ properties }) => namesAuthor(properties["author"], data, defined);
+    const named3 = (entity) => authorsOf(entity).some((author) => namesAuthor(author, data, defined));
     const articles = data.entities.filter(isArticle);
     const own3 = ownElements(root);
-    if (articles.some(named3) || microdataValue(root, "author", own3) !== null) {
+    if (articles.some(named3) || AUTHORS.some((name) => microdataValue(root, name, own3) !== null)) {
       return { status: "pass", message: "the article names its author" };
     }
     const byline = bylineOf(own3);
-    if (byline !== null) return { status: "pass", message: `the page names its author in ${byline}` };
-    if (articles.some(({ properties }) => "author" in properties)) {
+    if (byline?.sure) return { status: "pass", message: `the page names its author in ${byline.where}` };
+    if (articles.some((entity) => authorsOf(entity).length > 0)) {
       return { status: "warn", message: "the author of the article has no name" };
     }
     const place = data.entities.some((entity) => entity.top && named3(entity)) ? "structured data beside the article" : elsewhere(root);
     if (place !== null) {
       return { status: "warn", message: `only ${place} names the author, not the article's structured data` };
     }
-    return data.broken.length > 0 ? { status: "warn", message: "no author was read; fix structured-data-valid first, as a block is broken" } : { status: "fail", message: `the page is an article (${why}) and names no author` };
+    if (byline !== null) {
+      return { status: "warn", message: `the page names its author only in ${byline.where}, if at all` };
+    }
+    return data.broken.length > 0 ? { status: "warn", message: "no author was read; fix structured-data-valid first, as a block is broken" } : {
+      status: article.declared ? "fail" : "warn",
+      message: `the page is an article (${article.why}) and names no author`
+    };
   }
 };
 
@@ -57712,8 +57777,8 @@ var contentDates = {
   async run(page) {
     const root = pageHtml(page);
     const data = readJsonLd(root, page.response.finalUrl);
-    const why = editorial(page, data);
-    if (why === null) return { status: "skip", message: "the page is not clearly an article" };
+    const article = editorial(page, data);
+    if (article === null) return { status: "skip", message: "the page is not clearly an article" };
     const dates = datesOf(root, data);
     const valid = dates.find(({ value }) => isDate(value));
     if (valid !== void 0) return { status: "pass", message: `${valid.place} gives the date ${cut(valid.value)}` };
@@ -57723,13 +57788,16 @@ var contentDates = {
     }
     const written = IN_TEXT.exec(oneLine(pageText(root, isHidden)));
     if (written !== null) return { status: "warn", message: `the page shows the date ${written[0]} only as text` };
-    return data.broken.length > 0 ? { status: "warn", message: "no date was read; fix structured-data-valid first, as a block is broken" } : { status: "fail", message: `the page is an article (${why}) and gives no date` };
+    return data.broken.length > 0 ? { status: "warn", message: "no date was read; fix structured-data-valid first, as a block is broken" } : {
+      status: article.declared ? "fail" : "warn",
+      message: `the page is an article (${article.why}) and gives no date`
+    };
   }
 };
 
 // src/rules/content-security-policy.ts
-var NAME = "Content-Security-Policy";
-var REPORT = `${NAME}-Report-Only`;
+var NAME2 = "Content-Security-Policy";
+var REPORT = `${NAME2}-Report-Only`;
 var directives2 = (value) => value.split(/[;,]/).map((part) => {
   const [name, ...sources] = part.trim().split(/\s+/);
   return [name.toLowerCase(), ...sources];
@@ -57745,15 +57813,15 @@ var contentSecurityPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const enforced = headers.get(NAME) ?? "";
+    const enforced = headers.get(NAME2) ?? "";
     if (allowsAnySource(enforced)) {
       return {
         status: "warn",
-        message: `${url} sends ${headerAsFound(NAME, enforced)}, which restricts nothing`
+        message: `${url} sends ${headerAsFound(NAME2, enforced)}, which restricts nothing`
       };
     }
     if (limitsLoading(enforced)) {
-      return { status: "pass", message: `${url} sends ${headerAsFound(NAME, enforced)}` };
+      return { status: "pass", message: `${url} sends ${headerAsFound(NAME2, enforced)}` };
     }
     const reported = headers.get(REPORT) ?? "";
     if (limitsLoading(reported)) {
@@ -57764,7 +57832,7 @@ var contentSecurityPolicy = {
     }
     return {
       status: "fail",
-      message: enforced === "" ? `${url} sends no ${NAME} header` : `${url} sends ${headerAsFound(NAME, enforced)}, which limits no source of scripts or other resources`
+      message: enforced === "" ? `${url} sends no ${NAME2} header` : `${url} sends ${headerAsFound(NAME2, enforced)}, which limits no source of scripts or other resources`
     };
   }
 };
@@ -58011,7 +58079,7 @@ var headingOrder = {
 };
 
 // src/rules/hsts.ts
-var NAME2 = "Strict-Transport-Security";
+var NAME3 = "Strict-Transport-Security";
 var YEAR = 31536e3;
 var hsts = {
   rule: "hsts",
@@ -58024,9 +58092,9 @@ var hsts = {
     if (new URL(url).protocol !== "https:") {
       return { status: "skip", message: `the home page is ${url}, and browsers heed this header only over https:` };
     }
-    const value = headers.get(NAME2);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME2} header` };
-    const found = `${url} sends ${headerAsFound(NAME2, value)}`;
+    const value = headers.get(NAME3);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME3} header` };
+    const found = `${url} sends ${headerAsFound(NAME3, value)}`;
     const age = /(?:^|;)\s*max-age\s*=\s*"?(\d+)"?\s*(?:;|$)/i.exec(value.split(",")[0])?.[1];
     if (age === void 0) return { status: "fail", message: `${found}, with no max-age` };
     return Number(age) >= YEAR ? { status: "pass", message: found } : { status: "warn", message: `${found}, a max-age under ${YEAR}` };
@@ -58706,15 +58774,15 @@ var noLoginWall = {
 };
 
 // src/rules/nosniff.ts
-var NAME3 = "X-Content-Type-Options";
+var NAME4 = "X-Content-Type-Options";
 var nosniff = {
   rule: "nosniff",
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME3);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME3} header` };
-    const found = `${url} sends ${headerAsFound(NAME3, value)}`;
+    const value = headers.get(NAME4);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME4} header` };
+    const found = `${url} sends ${headerAsFound(NAME4, value)}`;
     return value.split(",")[0].trim().toLowerCase() === "nosniff" ? { status: "pass", message: found } : { status: "fail", message: `${found}, not nosniff` };
   }
 };
@@ -58799,7 +58867,7 @@ var redirectsAreSimple = {
 };
 
 // src/rules/referrer-policy.ts
-var NAME4 = "Referrer-Policy";
+var NAME5 = "Referrer-Policy";
 var POLICIES = /* @__PURE__ */ new Set([
   "no-referrer",
   "no-referrer-when-downgrade",
@@ -58815,9 +58883,9 @@ var referrerPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME4);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME4} header` };
-    const found = `${url} sends ${headerAsFound(NAME4, value)}`;
+    const value = headers.get(NAME5);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME5} header` };
+    const found = `${url} sends ${headerAsFound(NAME5, value)}`;
     const policy = value.split(",").map((token) => token.trim().toLowerCase()).findLast((token) => POLICIES.has(token));
     if (policy === void 0) return { status: "fail", message: `${found}, which names no known policy` };
     return policy === "unsafe-url" ? { status: "fail", message: `${found}, which passes on the whole address as unsafe-url` } : { status: "pass", message: found };
@@ -59033,7 +59101,7 @@ var structuredDataPageType = {
     return data.broken.length > 0 ? {
       status: "warn",
       message: `${is} and no structured data type was read; fix structured-data-valid first, as a block is broken`
-    } : { status: "fail", message: `${is} and has no structured data type` };
+    } : { status: kind.kind === "article" ? "warn" : "fail", message: `${is} and has no structured data type` };
   }
 };
 
@@ -59078,13 +59146,13 @@ var structuredDataValid = {
 };
 
 // src/rules/tdmrep.ts
-var NAME5 = "tdm-reservation";
+var NAME6 = "tdm-reservation";
 function entryFault(entry) {
   if (!isObject(entry)) return "is not an object";
   if (typeof entry.location !== "string") return "has no string location";
-  const reservation = entry[NAME5];
+  const reservation = entry[NAME6];
   if (reservation === 0 || reservation === 1) return null;
-  return reservation === "0" || reservation === "1" ? `writes ${NAME5} as a string, not a number` : `has no ${NAME5} of 0 or 1`;
+  return reservation === "0" || reservation === "1" ? `writes ${NAME6} as a string, not a number` : `has no ${NAME6} of 0 or 1`;
 }
 function readDeclaration(file) {
   const why = notTextFile(file);
@@ -59112,12 +59180,12 @@ var tdmrep = {
       return { status: "pass", message: `${file.url} declares ${found.locations} ${plural}` };
     }
     const { response, root } = await homePage(ctx);
-    const header = declared(response.headers.get(NAME5));
-    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME5).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
+    const header = declared(response.headers.get(NAME6));
+    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME6).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
     const value = header ?? meta;
     if (value !== void 0) {
       const where = header === void 0 ? "a <meta> element" : "a response header";
-      return { status: "pass", message: `the home page declares ${NAME5} ${value} in ${where}` };
+      return { status: "pass", message: `the home page declares ${NAME6} ${value} in ${where}` };
     }
     return "fault" in found ? { status: "warn", message: `${file.url} ${found.fault}` } : { status: "fail", message: `no reservation: ${file.url} ${found.none}, and the home page declares none` };
   }
@@ -59231,9 +59299,9 @@ function lastSegment({ pathname }) {
   }
 }
 var plain = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
-function matchOf({ words: words4 }, text6) {
+function matchOf({ words: words2 }, text6) {
   let best = null;
-  for (const word of words4) {
+  for (const word of words2) {
     if (!text6.startsWith(word)) continue;
     const rank3 = text6.length === word.length ? 0 : new RegExp("^\\p{L}", "u").test(text6.slice(word.length)) ? 2 : 1;
     best = Math.min(rank3, best ?? rank3);
@@ -59573,8 +59641,8 @@ async function run5(options, env) {
     ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
   if (consolidated.own !== void 0) {
-    for (const words4 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
-      if (words4 !== null) env.deps.log(`rollcall: ${words4}`);
+    for (const words2 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
+      if (words2 !== null) env.deps.log(`rollcall: ${words2}`);
     }
   }
   const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs2));

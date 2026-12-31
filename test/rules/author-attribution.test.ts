@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { judgePage, SITE } from './context.ts';
+import { HOSTILE, STATIC_PAGES } from './pages.ts';
 
 const URL_ = `${SITE}post`;
 const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
@@ -7,6 +8,16 @@ const article = (more = '') => ld(`{"@context":"https://schema.org","@type":"Art
 const verdict = (html: string) => judgePage('author-attribution', html, {}, { url: URL_ });
 
 describe('author-attribution', () => {
+  it.each(STATIC_PAGES)('does not fail %s', async (_name, html) => {
+    await expect(verdict(html)).resolves.not.toHaveProperty('status', 'fail');
+  });
+
+  it('judges a hostile page of 4 MB at once', async () => {
+    const started = Date.now();
+    await verdict(HOSTILE);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it.each([
     ['a person', article(',"author":{"@type":"Person","name":"Ada"}')],
     ['an organization', article(',"author":{"@type":"Organization","name":"Acme"}')],
@@ -64,8 +75,9 @@ describe('author-attribution', () => {
     ['<p>Par : Ada</p>', 'the line "Par : Ada"'],
     ['<p>Door Ada</p>', 'the line "Door Ada"'],
     ['<p><img src="a" alt=""><img src="b">Por Ada</p>', 'the line "Por Ada"'],
-    ['<span class="post-author">Ada</span>', 'an element with class="post-author"'],
-    ['<div class="entryByline"><img src="a" alt="Ada"></div>', 'an element with class="entryByline"'],
+    ['<p>Written by J.K. Rowling-O’Brien</p>', 'the line "Written by J.K. Rowling-O’Brien"'],
+    ['<span class="Author vcard">Ada</span>', 'an element with class="Author"'],
+    ['<header><b class="byline"><img src="a" alt="Ada"></b></header>', 'an element with class="byline"'],
     ['<a rel="author" href="/ada">Ada</a>', 'a rel="author" link'],
     ['<div itemscope itemtype="https://schema.org/Person"><b itemprop="author">Ada</b></div>', null],
   ])('passes the visible byline %s', async (byline, where) => {
@@ -73,6 +85,42 @@ describe('author-attribution', () => {
     await expect(verdict(html)).resolves.toEqual({
       status: 'pass', message: where === null ? 'the article names its author' : `the page names its author in ${where}`,
     });
+  });
+
+  it.each([
+    ['<span class="post-author">Ada</span>', 'an element with class="post-author"'],
+    ['<div class="entryByline"><img src="a" alt="Ada"></div>', 'an element with class="entryByline"'],
+    ['<aside class="author">Ada</aside>', 'an element with class="author"'],
+    ['<p>By Ada Lovelace on March 3</p>', 'the line "By Ada Lovelace on March 3"'],
+  ])('warns when only %s may name the author', async (byline, where) => {
+    const html = `${article()}<article><h1>T</h1>${byline}</article>`;
+    await expect(verdict(html)).resolves.toEqual({
+      status: 'warn', message: `the page names its author only in ${where}, if at all`,
+    });
+  });
+
+  it('takes a sure byline before one that is only like it', async () => {
+    const html = `${article()}<h1>T</h1><p>By Hand, every day.</p><p>By Ada</p>`;
+    await expect(verdict(html)).resolves.toHaveProperty('message', 'the page names its author in the line "By Ada"');
+  });
+
+  it.each([
+    '<nav><b class="author">Ada</b></nav>', '<nav><li class="menu-author">Ada</li></nav>',
+  ])('takes no byline from a menu: %s', async (menu) => {
+    await expect(verdict(`${article()}${menu}`)).resolves.toHaveProperty('status', 'fail');
+  });
+
+  it.each(['header', 'footer'])('only warns for a byline in the <%s> of the page', async (part) => {
+    await expect(verdict(`${article()}<${part}><p><b class="author">Ada</b></p></${part}>`))
+      .resolves.toHaveProperty('status', 'warn');
+  });
+
+  it.each([
+    ['a creator', article(',"creator":{"@type":"Person","name":"Ada"}')],
+    ['a creator beside an author without a name', article(',"author":{"@type":"Person"},"creator":"Ada"')],
+    ['a creator in microdata', `${article()}<span itemprop="creator">Ada</span>`],
+  ])('passes %s', async (_name, html) => {
+    await expect(verdict(html)).resolves.toEqual({ status: 'pass', message: 'the article names its author' });
   });
 
   it('passes a page that only its markup marks, by its byline', async () => {

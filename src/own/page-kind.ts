@@ -55,7 +55,7 @@ export function pageKind(page: Page): PageKind | null {
   const article = oneArticle(found);
   if (article === null) return null;
   const near = around(article);
-  const what = near.some(isDated) ? 'a date' : bylineOf(near) === null ? null : 'a byline';
+  const what = near.some(isDated) ? 'a date' : bylineOf(near)?.sure ? 'a byline' : null;
   return what === null
     ? null : { kind: 'article', why: `its metadata marks an article, and its one <article> has ${what}` };
 }
@@ -102,17 +102,23 @@ function inMicrodata(root: HTMLElement): Articles {
   return found;
 }
 
+/** `declared` says that the structured data has the article. Without it the page only looks like one. */
+export interface Editorial { why: string; declared: boolean }
+
 /**
- * Why the page is clearly one article, or null when it is not: its structured
- * data has one as the main entity, or `pageKind` reads one in its markup.
+ * Why the page is one article, or null when it is not clearly one: its
+ * structured data has one as the main entity, or `pageKind` reads one in its
+ * markup. That markup can also mark a static page, so it never makes a check fail.
  */
-export function editorial(page: Page, data: JsonLd): string | null {
+export function editorial(page: Page, data: JsonLd): Editorial | null {
   if (atRoot(page)) return null;
   const found = [inJsonLd(data), inMicrodata(pageHtml(page))];
   if (found.some(({ main }) => main.length > 1)) return null;
   const type = found.flatMap(({ main }) => main)[0];
-  if (type !== undefined) return `its structured data has ${/^[AEIOU]/.test(type) ? 'an' : 'a'} ${type}`;
+  if (type !== undefined) {
+    return { why: `its structured data has ${/^[AEIOU]/.test(type) ? 'an' : 'a'} ${type}`, declared: true };
+  }
   if (found.some(({ all }) => all > 1)) return null;
   const kind = pageKind(page);
-  return kind?.kind === 'article' ? kind.why : null;
+  return kind?.kind === 'article' ? { why: kind.why, declared: false } : null;
 }

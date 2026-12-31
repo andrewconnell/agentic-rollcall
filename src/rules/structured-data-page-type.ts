@@ -37,6 +37,7 @@ export const structuredDataPageType: Check = {
         status: 'warn',
         message: `${is} and no structured data type was read; fix structured-data-valid first, as a block is broken`,
       }
-      : { status: 'fail', message: `${is} and has no structured data type` };
+      // no structured data declares the article, and its metadata can also mark a static page
+      : { status: kind.kind === 'article' ? 'warn' : 'fail', message: `${is} and has no structured data type` };
   },
 };

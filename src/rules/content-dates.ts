@@ -85,8 +85,8 @@ export const contentDates: Check = {
   async run(page) {
     const root = pageHtml(page);
     const data = readJsonLd(root, page.response.finalUrl);
-    const why = editorial(page, data);
-    if (why === null) return { status: 'skip', message: 'the page is not clearly an article' };
+    const article = editorial(page, data);
+    if (article === null) return { status: 'skip', message: 'the page is not clearly an article' };
     const dates = datesOf(root, data);
     const valid = dates.find(({ value }) => isDate(value));
     if (valid !== undefined) return { status: 'pass', message: `${valid.place} gives the date ${cut(valid.value)}` };
@@ -99,6 +99,9 @@ export const contentDates: Check = {
     // the broken block may hold the date
     return data.broken.length > 0
       ? { status: 'warn', message: 'no date was read; fix structured-data-valid first, as a block is broken' }
-      : { status: 'fail', message: `the page is an article (${why}) and gives no date` };
+      : {
+        status: article.declared ? 'fail' : 'warn',
+        message: `the page is an article (${article.why}) and gives no date`,
+      };
   },
 };
