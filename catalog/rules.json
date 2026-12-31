@@ -359,7 +359,7 @@
     {
       "id": "no-login-wall",
       "title": "Pages open without signing in",
-      "description": "Public content can be read without an account or a login step.",
+      "description": "Public content can be read without an account or a login step. Rollcall's own check fails a page that answers 401 or that redirects to a sign-in page, and warns when a login is only likely. It does not judge the sign-in pages themselves.",
       "category": "access",
       "job": "crawler-access",
       "severity": "high",
@@ -375,7 +375,7 @@
     {
       "id": "login-wall-alternative",
       "title": "Gated content has another way in",
-      "description": "When pages need a login, agents have a public route to the same content, such as markdown files.",
+      "description": "When pages need a login, agents have a public route to the same content, such as markdown files. Rollcall's own check looks for a markdown version of up to 10 such pages, and warns when only some have one or when there is only an llms.txt.",
       "category": "access",
       "job": "crawler-access",
       "severity": "high",
@@ -391,7 +391,7 @@
     {
       "id": "no-bot-interference",
       "title": "Repeated requests are not blocked",
-      "description": "An agent that reads many pages in a row is not challenged, stalled or cut off by bot protection.",
+      "description": "An agent that reads many pages in a row is not challenged, stalled or cut off by bot protection. Rollcall's own check sends up to 10 requests, one after another. Three that are refused or challenged fail; fewer, or only status 429, give a warning.",
       "category": "access",
       "job": "crawler-access",
       "severity": "high",
@@ -440,7 +440,7 @@
     {
       "id": "redirects-are-simple",
       "title": "A moved page answers with a simple redirect",
-      "description": "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run.",
+      "description": "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run. A redirect to another hostname, except between a name and its www form, gives a warning. A page that only sends its reader on with a script or a meta refresh fails.",
       "category": "access",
       "job": "server-responses",
       "severity": "medium",
@@ -456,7 +456,7 @@
     {
       "id": "cache-headers",
       "title": "Cache headers let updates through",
-      "description": "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published.",
+      "description": "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published. A lifetime of up to one hour passes, and more than 24 hours without an ETag or Last-Modified header fails.",
       "category": "access",
       "job": "server-responses",
       "severity": "medium",

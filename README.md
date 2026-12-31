@@ -246,6 +246,8 @@ These pages are not judged:
 | Is larger than 5 MB | `error` |
 | Cannot be fetched | `error` |
 
+Some checks judge the answer of such a page all the same: `no-login-wall` a 401, a 403 and a redirect to another origin, and `redirects-are-simple` a redirect to another origin.
+
 Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
 
 When no page could be judged, the run log and the reports say so, with the reason for the first page.
@@ -261,7 +263,7 @@ When no page could be judged, the run log and the reports say so, with the reaso
 | Size of one response | 5 MB. The rest is not read. |
 | Time for the whole scan | 30 minutes, then the scanner is unavailable |
 
-Each URL is fetched once for each way of asking, and all checks share the response. Where a check needs only the status of an address, such as for a link in `llms.txt`, the body is not downloaded. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. That request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. The check `nlweb-ask` asks `/ask` one question, which can cost money on a site that answers it with a language model. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
+Each URL is fetched once for each way of asking, and all checks share the response. Where a check needs only the status of an address, such as for a link in `llms.txt`, the body is not downloaded. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. That request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. The check `no-bot-interference` asks pages of the run for up to 10 more requests, one after another, and stops when the site turns them away. The check `nlweb-ask` asks `/ask` one question, which can cost money on a site that answers it with a language model. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
 
 The check `llms-txt-links-resolve` asks the links in `llms.txt`, also those to other hosts, up to the number in the rule's description. A link is broken only when it answers `404` or `410`. A host that refuses an automated client or limits its requests does not break a link.
 

@@ -5,6 +5,7 @@ import { agentSearch } from './agent-search.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
 import { botHttpAccess } from './bot-http-access.ts';
+import { cacheHeaders } from './cache-headers.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
 import { contentUsage } from './content-usage.ts';
@@ -20,12 +21,16 @@ import { llmsTxtLinksResolve } from './llms-txt-links-resolve.ts';
 import { llmsTxtSize } from './llms-txt-size.ts';
 import { llmsTxtStructure } from './llms-txt-structure.ts';
 import { llmsTxt } from './llms-txt.ts';
+import { loginWallAlternative } from './login-wall-alternative.ts';
 import { markdownNegotiation } from './markdown-negotiation.ts';
 import { markdownUrlsCheck } from './markdown-urls.ts';
 import { missingPagesReturn404 } from './missing-pages-return-404.ts';
 import { nlwebAsk } from './nlweb-ask.ts';
+import { noBotInterference } from './no-bot-interference.ts';
+import { noLoginWall } from './no-login-wall.ts';
 import { nosniff } from './nosniff.ts';
 import { pageLanguage } from './page-language.ts';
+import { redirectsAreSimple } from './redirects-are-simple.ts';
 import { referrerPolicy } from './referrer-policy.ts';
 import { robotsTxt } from './robots-txt.ts';
 import { semanticLandmarks } from './semantic-landmarks.ts';
@@ -43,4 +48,5 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
+  noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
 ].map((check) => [check.rule, check]));

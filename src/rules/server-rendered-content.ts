@@ -1,28 +1,14 @@
-import type { HTMLElement } from 'node-html-parser';
-import { elements, lengthOf, pageHtml, tagOf, visibleText, type Check } from '../own/check.ts';
+import { elements, lengthOf, pageHtml, pageText, runs, type Check } from '../own/check.ts';
 
 const ENOUGH = 200;
 const EMPTY = 20;          // fewer is a shell for a script to fill, or its "Loading…"
-const HEAD_ONLY = new Set(['title', 'script', 'style', 'meta', 'link', 'base']);
-// the `type` of a script that is code: none, `module` or a JavaScript MIME type, parameters
-// aside. Any other is data, such as JSON-LD or an import map
-const RUNS = /^(|module|(application|text)\/(x-)?(ecma|java)script|text\/(javascript1\.[0-5]|jscript|livescript))$/;
-
-const runs = (element: HTMLElement): boolean =>
-  tagOf(element) === 'script' && RUNS.test((element.getAttribute('type') ?? '').split(';')[0]!.trim().toLowerCase());
 
 export const serverRenderedContent: Check = {
   rule: 'server-rendered-content',
   judges: 'page',
   async run(page) {
     const root = pageHtml(page);
-    const body = elements(root).find((element) => tagOf(element) === 'body');
-    // the body and </head> tags are optional: without a body, count all that only a head does not hold
-    const text = body === undefined
-      ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) })
-        .replace(/<!doctype[^>]*>/i, '')
-      : visibleText(body);
-    const length = lengthOf(text);
+    const length = lengthOf(pageText(root));
     const found = `the HTML has ${length} characters of text`;
     if (length >= ENOUGH) return { status: 'pass', message: found };
     // with no script to run, the little text there is was all sent by the server

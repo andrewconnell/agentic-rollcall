@@ -152,6 +152,26 @@ export const lengthOf = (text: string): number => [...oneLine(text)].length;
 /** The source of a script as it was served, without what `parseHtml` put in it. */
 export const scriptText = (script: HTMLElement): string => script.rawText.replaceAll(SET_APART, '/>');
 
+const HEAD_ONLY = new Set(['title', 'script', 'style', 'meta', 'link', 'base']);
+
+/** The text that a page's body shows. `skips` names what else to leave out. */
+export function pageText(root: HTMLElement, skips: (element: HTMLElement) => boolean = () => false): string {
+  const body = elements(root).find((element) => tagOf(element) === 'body');
+  // the body and </head> tags are optional: without a body, count all that only a head does not hold
+  return body === undefined
+    ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) || skips(element) })
+      .replace(/<!doctype[^<>]*>/i, '')
+    : visibleText(body, { skips });
+}
+
+// the `type` of a script that is code: none, `module` or a JavaScript MIME type, parameters
+// aside. Any other is data, such as JSON-LD or an import map
+const RUNS = /^(|module|(application|text)\/(x-)?(ecma|java)script|text\/(javascript1\.[0-5]|jscript|livescript))$/;
+
+/** True for a script element that holds or loads code that a browser runs. */
+export const runs = (element: HTMLElement): boolean =>
+  tagOf(element) === 'script' && RUNS.test((element.getAttribute('type') ?? '').split(';')[0]!.trim().toLowerCase());
+
 /** A value as a message names it, a long one cut short. */
 export const cut = (value: string): string => (value.length > 200 ? `${value.slice(0, 200)}...` : value);
 

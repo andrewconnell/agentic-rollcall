@@ -13,7 +13,6 @@ auth-md
 author-attribution
 bulk-data-kept-out
 button-names
-cache-headers
 content-dates
 content-starts-early
 cors-policy
@@ -30,7 +29,6 @@ llms-txt-coverage
 llms-txt-links-markdown
 llms-txt-pointer-html
 llms-txt-pointer-markdown
-login-wall-alternative
 markdown-code-fences
 markdown-complete
 markdown-links-portable
@@ -40,8 +38,6 @@ mcp-server-card
 mcp-server-card-complete
 mcp-server-responds
 mpp
-no-bot-interference
-no-login-wall
 oauth-chain-complete
 oauth-protected-resource
 oauth-server-metadata
@@ -50,7 +46,6 @@ openapi-published
 openapi-works
 personal-agent-protocol
 pricing-page
-redirects-are-simple
 sdk-or-cli
 site-identity
 structured-data-linked
