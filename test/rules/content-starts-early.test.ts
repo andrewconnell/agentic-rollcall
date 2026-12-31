@@ -37,11 +37,36 @@ describe('content-starts-early', () => {
     ['role="main"', '<div role="main">x</div>'],
     ['<article>', '<article>x</article>'],
     ['<h1>', '<header><h1>x</h1></header>'],
-    ['<p>', `<div><p>${'p'.repeat(80)}</p></div>`],
   ])('takes %s as the start', async (_, start) => {
     const html = page(`<div>${'m'.repeat(20_000)}</div>${start}`);
     await expect(run(html)).resolves.toHaveProperty('status', 'fail');
     await expect(run(page(`${start}<div>${'m'.repeat(20_000)}</div>`))).resolves.toHaveProperty('status', 'pass');
+  });
+
+  // a paragraph is a guess at where the content starts
+  it('takes a paragraph of 80 characters as the start, and then only warns', async () => {
+    const menu = `<div>${'m'.repeat(20_000)}</div>`;
+    const start = `<div><p>${'p'.repeat(80)}</p></div>`;
+    await expect(run(page(`${menu}${start}`))).resolves.toEqual({
+      status: 'warn', message: '20000 of 20081 characters of text come before the content at <p>',
+    });
+    await expect(run(page(`${start}${menu}`))).resolves.toHaveProperty('status', 'pass');
+  });
+
+  it('reads paragraphs of Japanese as content', async () => {
+    const paragraphs = `<p>${'日'.repeat(52)}</p>`.repeat(300);
+    const html = page(`<div><h2>見出し</h2>${paragraphs}</div><div class="footer"><p>${'f'.repeat(98)}</p></div>`);
+    await expect(run(html)).resolves.toEqual({
+      status: 'pass', message: '3 of 16002 characters of text come before the content at <p>',
+    });
+  });
+
+  it.each([
+    ['40 wide characters', '日'.repeat(40), 'pass'],
+    ['39 wide characters and 2 others', `${'ア'.repeat(39)}ab`, 'pass'],
+    ['39 wide characters and 1 other', `${'한'.repeat(39)}a`, 'skip'],
+  ])('counts a paragraph of %s', async (_, text, status) => {
+    await expect(run(page(`<p>${text}</p>`))).resolves.toHaveProperty('status', status);
   });
 
   it.each(['nav', 'header', 'footer', 'aside'])('takes no paragraph under <%s> as the start', async (tag) => {
@@ -55,10 +80,11 @@ describe('content-starts-early', () => {
     });
   });
 
-  it('takes a <body role="main"> as content from the first character', async () => {
-    const html = `<html><body role="main"><div>${'m'.repeat(20_000)}</div></body></html>`;
+  it.each(['html', 'body'])('takes a <%s role="main"> as content from the first character', async (tag) => {
+    const menu = `<div>${'m'.repeat(20_000)}</div>`;
+    const html = tag === 'html' ? `<html role="main"><body>${menu}</body></html>` : `<html><body role="main">${menu}</body></html>`;
     await expect(run(html)).resolves.toEqual({
-      status: 'pass', message: '0 of 20000 characters of text come before the content at <body>',
+      status: 'pass', message: `0 of 20000 characters of text come before the content at <${tag}>`,
     });
   });
 

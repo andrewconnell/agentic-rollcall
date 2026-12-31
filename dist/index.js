@@ -31129,8 +31129,8 @@ var require_turndown_cjs = __commonJS({
           var index2 = Array.prototype.indexOf.call(parent.children, node2);
           prefix = (start ? Number(start) + index2 : index2 + 1) + ".  ";
         }
-        var isParagraph = /\n$/.test(content3);
-        content3 = trimNewlines(content3) + (isParagraph ? "\n" : "");
+        var isParagraph2 = /\n$/.test(content3);
+        content3 = trimNewlines(content3) + (isParagraph2 ? "\n" : "");
         content3 = content3.replace(/\n/gm, "\n" + " ".repeat(prefix.length));
         return prefix + content3 + (node2.nextSibling ? "\n" : "");
       }
@@ -34206,7 +34206,7 @@ var rules_default = {
     {
       id: "content-starts-early",
       title: "Content starts near the top",
-      description: "The real content of a page comes early in the response, ahead of long menus, styles and scripts. Up to 2,000 characters of text, or 10% of all text, may come before the content. More than 10,000 characters that are also more than half of the text fail. Content that starts after the first 100,000 characters of the HTML gives a warning.",
+      description: "The real content of a page comes early in the response, ahead of long menus, styles and scripts. Up to 2,000 characters of text, or 10% of all text, may come before the content. More than 10,000 characters that are also more than half of the text fail. Content that starts after the first 100,000 characters of the HTML gives a warning. The content begins at the first <main>, <article> or <h1>, or at the first paragraph of 80 or more characters (East Asian wide characters count twice) outside navigation, header, footer and sidebar; a start that only such a paragraph marks can warn but not fail.",
       category: "content",
       job: "page-weight",
       severity: "medium",
@@ -57064,7 +57064,7 @@ var aiTxt = {
 var FIELDS = /* @__PURE__ */ new Set(["button", "select", "textarea", "input"]);
 var UNSHOWN = /^(display:none|visibility:hidden)(!important)?$/;
 var ariaHidden = (element) => element.getAttribute("aria-hidden")?.toLowerCase() === "true";
-var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN.test(declaration));
+var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN.test(declaration));
 function takesFocus(element, disabled) {
   const tag = tagOf(element);
   if (FIELDS.has(tag) && (disabled || element.hasAttribute("disabled"))) return false;
@@ -57272,41 +57272,49 @@ var MANY = 1e4;
 var MOST = 0.5;
 var LATE = 1e5;
 var PARAGRAPH = 80;
+var WIDE = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{20000}-\u{3FFFD}]/gu;
 var AROUND = /* @__PURE__ */ new Set(["nav", "header", "footer", "aside"]);
+var isParagraph = (element) => {
+  const text6 = visibleText(element);
+  return lengthOf(text6) + (text6.match(WIDE)?.length ?? 0) >= PARAGRAPH;
+};
 function startOf(root) {
   const passed = /* @__PURE__ */ new Set();
-  return elements(root).find((element) => {
+  for (const element of elements(root)) {
     const tag = tagOf(element);
-    if (tag === "main" || tag === "article" || tag === "h1" || roleOf(element) === "main") return true;
+    if (tag === "main" || tag === "article" || tag === "h1" || roleOf(element) === "main") {
+      return { start: element, guessed: false };
+    }
     const inside = passed.has(element);
-    if (!inside && tag === "p" && lengthOf(visibleText(element)) >= PARAGRAPH) return true;
+    if (!inside && tag === "p" && isParagraph(element)) return { start: element, guessed: true };
     if (inside || tag === "p" || AROUND.has(tag)) {
       for (const child of element.childNodes) passed.add(child);
     }
-    return false;
-  });
+  }
+  return void 0;
 }
 var contentStartsEarly = {
   rule: "content-starts-early",
   judges: "page",
   async run(page) {
     const root = pageHtml(page);
-    const start = startOf(root);
-    if (start === void 0) {
+    const found = startOf(root);
+    if (found === void 0) {
       return {
         status: "skip",
         message: "no <main>, <article>, <h1> or paragraph of text to take as the start of the content"
       };
     }
+    const { start, guessed } = found;
     const all2 = lengthOf(pageText(root));
-    const before = tagOf(start) === "body" ? 0 : lengthOf(pageText(root, void 0, (element) => element === start));
-    const found = `${before} of ${all2} characters of text come before the content at <${tagOf(start)}>`;
-    if (before > MANY && before > all2 * MOST) return { status: "fail", message: found };
+    const before = ["html", "body"].includes(tagOf(start)) ? 0 : lengthOf(pageText(root, void 0, (element) => element === start));
+    const message = `${before} of ${all2} characters of text come before the content at <${tagOf(start)}>`;
+    if (before > MANY && before > all2 * MOST) return { status: guessed ? "warn" : "fail", message };
     const [position2] = start.range;
     if (position2 >= LATE) {
-      return { status: "warn", message: `${found}, which starts ${position2} characters into the HTML` };
+      return { status: "warn", message: `${message}, which starts ${position2} characters into the HTML` };
     }
-    return { status: before <= FEW || before <= all2 * SMALL_SHARE ? "pass" : "warn", message: found };
+    return { status: before <= FEW || before <= all2 * SMALL_SHARE ? "pass" : "warn", message };
   }
 };
 

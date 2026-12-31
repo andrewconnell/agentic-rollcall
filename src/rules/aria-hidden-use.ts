@@ -13,6 +13,8 @@ const ariaHidden = (element: HTMLElement): boolean =>
 // true for an element that cannot take focus, with all under it
 const outOfReach = (element: HTMLElement): boolean =>
   element.hasAttribute('hidden') || element.hasAttribute('inert')
+  // a browser shows a dialog only once it is open
+  || (tagOf(element) === 'dialog' && !element.hasAttribute('open'))
   || (element.getAttribute('style') ?? '').toLowerCase().replace(/\s+/g, '').split(';')
     .some((declaration) => UNSHOWN.test(declaration));
 

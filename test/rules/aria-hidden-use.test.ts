@@ -27,6 +27,7 @@ describe('aria-hidden-use', () => {
     ['<span tabindex="0">x</span>', '<span>'], ['<span tabindex="3">x</span>', '<span>'],
     ['<fieldset disabled><a href="/x">x</a></fieldset>', '<a href="/x">'],
     ['<a href="/x" tabindex="none">x</a>', '<a href="/x">'],
+    ['<dialog open><button>x</button></dialog>', '<button>'],
   ])('warns about %s', async (html, first) => {
     await expect(run(under(html))).resolves.toEqual(warned(1, first));
   });
@@ -47,7 +48,7 @@ describe('aria-hidden-use', () => {
     '<span tabindex="-1">x</span>', '<div hidden><a href="/x">x</a></div>', '<div inert><a href="/x">x</a></div>',
     '<a href="/x" hidden>x</a>', '<div style="color: red; DISPLAY : none !important"><a href="/x">x</a></div>',
     '<a href="/x" style="visibility:hidden;">x</a>', '<template><a href="/x">x</a></template>',
-    '<noscript><a href="/x">x</a></noscript>',
+    '<noscript><a href="/x">x</a></noscript>', '<dialog><button>x</button></dialog>',
   ])('passes %s, which cannot take focus', async (html) => {
     await expect(run(under(html))).resolves.toEqual(passed);
   });

@@ -619,7 +619,7 @@
     {
       "id": "content-starts-early",
       "title": "Content starts near the top",
-      "description": "The real content of a page comes early in the response, ahead of long menus, styles and scripts. Up to 2,000 characters of text, or 10% of all text, may come before the content. More than 10,000 characters that are also more than half of the text fail. Content that starts after the first 100,000 characters of the HTML gives a warning.",
+      "description": "The real content of a page comes early in the response, ahead of long menus, styles and scripts. Up to 2,000 characters of text, or 10% of all text, may come before the content. More than 10,000 characters that are also more than half of the text fail. Content that starts after the first 100,000 characters of the HTML gives a warning. The content begins at the first <main>, <article> or <h1>, or at the first paragraph of 80 or more characters (East Asian wide characters count twice) outside navigation, header, footer and sidebar; a start that only such a paragraph marks can warn but not fail.",
       "category": "content",
       "job": "page-weight",
       "severity": "medium",
