@@ -1,4 +1,4 @@
-# Config of the own scanner in the weekly catalog canary
+# Config of the own scanner in the monthly catalog canary
 # (workflows/catalog-canary.yml). The canary compares verdicts on what a site
 # publishes, so these rules are left out: their checks send a POST to an MCP
 # server, GETs to operations of the site's API, or a question or a search, whose

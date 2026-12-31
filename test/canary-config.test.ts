@@ -1,4 +1,4 @@
-// The config file that the weekly canary gives the own scanner: with it, a run
+// The config file that the monthly canary gives the own scanner: with it, a run
 // sends the scanned site no POST, no question and no search, and asks no
 // operation of its API.
 import { readFileSync } from 'node:fs';

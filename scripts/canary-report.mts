@@ -1,4 +1,4 @@
-// Writes the issue the weekly canary opens: what moved between the rule
+// Writes the issue the monthly canary opens: what moved between the rule
 // catalog and what the scanners returned in one report.json. Prints the
 // markdown, or nothing when they agree. With --differences it prints, for the
 // job summary, where the own scanner's verdicts differ from the others'.

@@ -1,6 +1,6 @@
 name: Catalog canary
 
-# Scans one site with all three scanners once a week and opens an issue
+# Scans one site with all three scanners once a month and opens an issue
 # when the rule catalog no longer matches what they return: a check no
 # rule maps, or a mapped id a scanner that answered did not return. The
 # site is the CANARY_URL repository variable; without it, or the url
@@ -19,7 +19,7 @@ defaults:
 
 on:
   schedule:
-    - cron: '0 13 * * 1'
+    - cron: '17 5 3 * *'
   workflow_dispatch:
     inputs:
       url:
