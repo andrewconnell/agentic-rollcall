@@ -109,6 +109,7 @@ export function stubEnv(
     now: new Date('2026-12-29T00:00:00Z'),
     font: '',
     runUrl: null,
+    readEnv: () => undefined,
     writeFile: async () => {},
     ...over,
   };

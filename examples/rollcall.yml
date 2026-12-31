@@ -21,3 +21,8 @@ max-pages: 200
 exclude:
   - rule: agent-checkout
     reason: The store has no checkout of its own.
+# outside data shown beside the rules; it needs the secret AHREFS_API_KEY
+# in the environment, and a paid Ahrefs plan
+# addons:
+#   ahrefs:
+#     project: 1234567

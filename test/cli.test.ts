@@ -55,6 +55,29 @@ describe('the CLI', () => {
     expect(result.err).toContain('Usage:');
   });
 
+  it('says in the usage that an add-on calls its own service', async () => {
+    expect((await invoke(['--help'])).out.replace(/\s+/g, ' '))
+      .toMatch(/ An add-on that the config file names calls its own service\. $/);
+  });
+
+  it('stops at a key in the config file, before any request, and does not show it', async () => {
+    const folder = mkdtempSync(join(tmpdir(), 'cli-addons-'));
+    try {
+      const config = join(folder, 'rollcall.yml');
+      writeFileSync(config, 'site: https://a.test\naddons: { ahrefs: { project: 1234567, api-key: test-key-0000 } }\n');
+      const runEnv = () => { throw new Error('the run started'); };
+      let err = '';
+      const code = await cli(['scan', '--scanners', 'rollcall', '--config', config], {
+        stdout: () => {}, stderr: (text) => { err += text; }, runEnv,
+      });
+      expect(code).toBe(2);
+      expect(err).toContain("'addons.ahrefs': unknown key 'api-key'");
+      expect(err).not.toContain('test-key');
+    } finally {
+      rmSync(folder, { recursive: true });
+    }
+  });
+
   it('scans, prints the top of the scorecard and where the files are', async () => {
     const result = await invoke(['scan', 'https://a.test/', 'https://a.test/b', '--output-dir', 'out']);
     expect(result.code).toBe(0);

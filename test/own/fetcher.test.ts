@@ -473,7 +473,7 @@ describe('createFetcher', () => {
   it('serves page selection', async () => {
     const { fetcher } = stub(() => new Response('<urlset><url><loc>https://a.test/x</loc></url></urlset>'));
     const { pages } = await selectPages({
-      site: URL_A, profiles: 'all', dns: [], exclude: [], maxPages: 10, local: false,
+      site: URL_A, profiles: 'all', dns: [], exclude: [], addons: {}, maxPages: 10, local: false,
       pages: { list: [], sitemap: { url: `${URL_A}sitemap.xml`, include: [], exclude: [], sample: null } },
     }, fetcher);
     expect(pages).toEqual(['https://a.test/x']);

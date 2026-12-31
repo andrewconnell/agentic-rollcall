@@ -32,7 +32,7 @@ function options(
   list: string[], sitemap: Partial<SitemapSource> | null = null, maxPages = 100,
 ): OwnOptions {
   return {
-    site: SITE, profiles: 'all', dns: [], exclude: [], maxPages, local: false,
+    site: SITE, profiles: 'all', dns: [], exclude: [], addons: {}, maxPages, local: false,
     pages: { list, sitemap: sitemap && { url: MAP, include: [], exclude: [], sample: null, ...sitemap } },
   };
 }

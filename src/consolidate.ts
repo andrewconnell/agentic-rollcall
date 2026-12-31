@@ -1,10 +1,12 @@
 // Joins what the scanners returned to the rule catalog: one row per rule,
 // one cell per scanner. Pure functions, no I/O.
 import { RANK } from './adapters/shared.ts';
+import type { AddonResult } from './addons/index.ts';
 import { ruleFor } from './catalog.ts';
+import { shorten } from './render/markdown.ts';
 import { DEFAULT_SCANNERS } from './types.ts';
 import type {
-  Catalog, CatalogRule, Cell, CheckResult, Flag, OwnReport, PageStatus, Report, Row, ScannerId,
+  AddonReport, Catalog, CatalogRule, Cell, CheckResult, Flag, OwnReport, PageStatus, Report, Row, ScannerId,
   ScannerRun, Status, Tally, Verdict,
 } from './types.ts';
 
@@ -189,13 +191,34 @@ function ownPart(own: OwnRun, runs: ScannerRun[]): { block: OwnReport; hasRow: (
   };
 }
 
-export function consolidate({ catalog, runs, urls, tool, now, own }: {
+// Joins an add-on's findings to rules: those with a rule in the order of the
+// catalog, then the others by id. Nothing here looks at the rows, and no
+// other function reads the block, so that a finding changes no verdict.
+function addonReport(catalog: Catalog, result: AddonResult): AddonReport {
+  const { addon } = result;
+  if (!result.available) return { addon, available: false, reason: result.reason, asOf: null, findings: [] };
+  const findings = result.findings
+    .map((finding) => ({ finding, rule: ruleFor(catalog, addon, finding.id) }))
+    .toSorted((a, b) => {
+      if (a.rule && b.rule) return catalog.rules.indexOf(a.rule) - catalog.rules.indexOf(b.rule);
+      if (a.rule || b.rule) return a.rule ? -1 : 1;
+      return compare(a.finding.id, b.finding.id);
+    })
+    .map(({ finding: { id, message, level, urls }, rule }) => ({
+      id: shorten(id), message: shorten(message), level: level === null ? null : shorten(level), urls,
+      rule: rule?.id ?? null,
+    }));
+  return { addon, available: true, reason: null, asOf: result.asOf, findings };
+}
+
+export function consolidate({ catalog, runs, urls, tool, now, own, addons = [] }: {
   catalog: Catalog;
   runs: ScannerRun[];
   urls: string[];
   tool: Report['tool'];
   now: Date;
   own?: OwnRun;            // only when the own scanner was named
+  addons?: AddonResult[];
 }): Report {
   const [primary] = urls;
   if (primary === undefined) throw new Error('consolidate needs at least one URL');
@@ -234,6 +257,7 @@ export function consolidate({ catalog, runs, urls, tool, now, own }: {
       .map(({ scanner, checkId, results }) => unmappedRow(scanner, checkId, results)),
     raw: Object.fromEntries(available.map((run) => [run.scanner, run.raw])),
     ...(part !== null && { own: part.block }),
+    ...(addons.length > 0 && { addons: addons.map((result) => addonReport(catalog, result)) }),
   };
 }
 

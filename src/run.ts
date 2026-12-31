@@ -11,6 +11,8 @@ import { afdocs } from './adapters/afdocs.ts';
 import { isagentready } from './adapters/isagentready.ts';
 import { isitagentready } from './adapters/isitagentready.ts';
 import { rollcallAdapter, type RollcallRaw } from './adapters/rollcall.ts';
+import type { ReadEnv } from './addons/addon.ts';
+import { runAddons } from './addons/index.ts';
 import { loadCatalog } from './catalog.ts';
 import { consolidate, type OwnRun } from './consolidate.ts';
 import type { Options } from './inputs.ts';
@@ -65,6 +67,7 @@ export interface RunEnv {
   now: Date;
   font: string;               // of the HTML report, base64
   runUrl: string | null;      // the workflow run's page, null outside a workflow
+  readEnv: ReadEnv;           // where an add-on's secret comes from
   writeFile: (path: string, data: string) => Promise<void>;
 }
 
@@ -102,6 +105,7 @@ export function liveEnv(log: (line: string) => void): RunEnv {
     now: new Date(),
     font: readFileSync(FONT, 'base64'),
     runUrl: null,
+    readEnv: (name) => process.env[name],
     writeFile: async (path, data) => {
       await mkdir(dirname(path), { recursive: true });
       await writeFile(path, data);
@@ -217,11 +221,12 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
     if (adapters.length > 1) env.deps.log(MIXED_NOTE);
   }
 
-  const runs = await Promise.all(
-    adapters.map((adapter) => scan(adapter, { urls, afdocsConfig, own }, env)),
-  );
+  const [runs, addons] = await Promise.all([
+    Promise.all(adapters.map((adapter) => scan(adapter, { urls, afdocsConfig, own }, env))),
+    own === null ? [] : runAddons(own, env.deps, env.readEnv),
+  ]);
   const consolidated = consolidate({
-    catalog: env.catalog, runs, urls, tool: env.tool, now: env.now,
+    catalog: env.catalog, runs, urls, tool: env.tool, now: env.now, addons,
     ...(own !== null && { own: ownRun(own, runs, env.catalog) }),
   });
   if (consolidated.own !== undefined) {

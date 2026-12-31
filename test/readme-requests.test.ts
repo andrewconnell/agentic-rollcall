@@ -62,7 +62,7 @@ async function run(rules: string[]): Promise<{ sent: Sent[]; lookups: number }> 
     afdocsConfig: null,
     own: {
       site: SITE, profiles: 'all', dns: ['a.test'], exclude: rules.map((rule) => ({ rule, reason: 'a test' })),
-      maxPages: 10, local: false, pages: { list: [], sitemap: null },
+      addons: {}, maxPages: 10, local: false, pages: { list: [], sitemap: null },
     },
   }, deps);
   return { sent, lookups };

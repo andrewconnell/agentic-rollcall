@@ -11016,9 +11016,9 @@ var require_compile = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.generate = exports.compile = void 0;
     var boolbase_1 = __importDefault(require_boolbase());
-    function compile(parsed2) {
-      var a2 = parsed2[0];
-      var b = parsed2[1] - 1;
+    function compile(parsed3) {
+      var a2 = parsed3[0];
+      var b = parsed3[1] - 1;
       if (b < 0 && a2 <= 0)
         return boolbase_1.default.falseFunc;
       if (a2 === -1)
@@ -11042,9 +11042,9 @@ var require_compile = __commonJS({
       };
     }
     exports.compile = compile;
-    function generate(parsed2) {
-      var a2 = parsed2[0];
-      var b = parsed2[1] - 1;
+    function generate(parsed3) {
+      var a2 = parsed3[0];
+      var b = parsed3[1] - 1;
       var n = 0;
       if (a2 < 0) {
         var aPos_1 = -a2;
@@ -33519,14 +33519,14 @@ var require_picomatch = __commonJS({
       if (!input2 || typeof input2 !== "string") {
         throw new TypeError("Expected a non-empty string");
       }
-      let parsed2 = { negated: false, fastpaths: true };
+      let parsed3 = { negated: false, fastpaths: true };
       if (options.fastpaths !== false && (input2[0] === "." || input2[0] === "*")) {
-        parsed2.output = parse9.fastpaths(input2, options);
+        parsed3.output = parse9.fastpaths(input2, options);
       }
-      if (!parsed2.output) {
-        parsed2 = parse9(input2, options);
+      if (!parsed3.output) {
+        parsed3 = parse9(input2, options);
       }
-      return picomatch2.compileRe(parsed2, options, returnOutput, returnState);
+      return picomatch2.compileRe(parsed3, options, returnOutput, returnState);
     };
     picomatch2.toRegex = (source, options) => {
       try {
@@ -35770,6 +35770,30 @@ function ruleFor(catalog2, source, checkId) {
   return catalog2.rules.find((rule) => source === "rollcall" ? rule.id === checkId : rule.checks[source]?.includes(checkId));
 }
 
+// src/render/markdown.ts
+var ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
+var MESSAGE_CAP = 1e3;
+function shorten(text6) {
+  if (text6.length <= MESSAGE_CAP) return text6;
+  return `${text6.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
+}
+function inline(text6) {
+  return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES[found2]);
+}
+function cell(text6) {
+  return inline(text6).replaceAll("|", "\\|");
+}
+function webUrl(url) {
+  const parsed3 = URL.parse(url);
+  if (parsed3?.protocol !== "https:" && parsed3?.protocol !== "http:") return null;
+  return parsed3.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found2) => `%${found2.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+function link(text6, url) {
+  const href = webUrl(url);
+  if (href === null) return inline(text6);
+  return `[${cell(text6)}](${href})`;
+}
+
 // src/consolidate.ts
 function comparable(value) {
   const url = URL.parse(value);
@@ -35912,7 +35936,23 @@ function ownPart(own3, runs2) {
     hasRow: (id) => mixed || run6.includes(id)
   };
 }
-function consolidate({ catalog: catalog2, runs: runs2, urls, tool, now, own: own3 }) {
+function addonReport(catalog2, result2) {
+  const { addon } = result2;
+  if (!result2.available) return { addon, available: false, reason: result2.reason, asOf: null, findings: [] };
+  const findings = result2.findings.map((finding) => ({ finding, rule: ruleFor(catalog2, addon, finding.id) })).toSorted((a2, b) => {
+    if (a2.rule && b.rule) return catalog2.rules.indexOf(a2.rule) - catalog2.rules.indexOf(b.rule);
+    if (a2.rule || b.rule) return a2.rule ? -1 : 1;
+    return compare(a2.finding.id, b.finding.id);
+  }).map(({ finding: { id, message, level, urls }, rule }) => ({
+    id: shorten(id),
+    message: shorten(message),
+    level: level === null ? null : shorten(level),
+    urls,
+    rule: rule?.id ?? null
+  }));
+  return { addon, available: true, reason: null, asOf: result2.asOf, findings };
+}
+function consolidate({ catalog: catalog2, runs: runs2, urls, tool, now, own: own3, addons = [] }) {
   const [primary] = urls;
   if (primary === void 0) throw new Error("consolidate needs at least one URL");
   const seen = /* @__PURE__ */ new Set();
@@ -35949,7 +35989,8 @@ function consolidate({ catalog: catalog2, runs: runs2, urls, tool, now, own: own
     rows,
     unmapped: unmappedChecks(catalog2, available).map(({ scanner, checkId, results }) => unmappedRow(scanner, checkId, results)),
     raw: Object.fromEntries(available.map((run6) => [run6.scanner, run6.raw])),
-    ...part !== null && { own: part.block }
+    ...part !== null && { own: part.block },
+    ...addons.length > 0 && { addons: addons.map((result2) => addonReport(catalog2, result2)) }
   };
 }
 
@@ -36091,15 +36132,1242 @@ function applyAcceptList(report, entries, messages2) {
 }
 
 // src/own/config.ts
+import { isIP as isIP4 } from "node:net";
+
+// src/own/fetcher.ts
 import { isIP as isIP2 } from "node:net";
+
+// src/own/check.ts
+var import_node_html_parser = __toESM(require_dist2(), 1);
+var NotReadError = class extends Error {
+};
+var MISSING_PATH = "/rollcall-missing-page-check-7f3a9c";
+var isEarly = (before, all2) => before <= 5e3 || before <= all2 * 0.1;
+function reasonOf(error) {
+  if (!(error instanceof Error)) return String(error);
+  return error.cause instanceof Error && !error.message.includes(error.cause.message) ? `${error.message}: ${error.cause.message}` : error.message;
+}
+function requireAnswer({ finalUrl, status }, client) {
+  if (status !== 429 && status < 500) return;
+  throw new Error(`${finalUrl} answered ${client === void 0 ? "" : `${client} with `}${status}`);
+}
+var typeOf = ({ headers }) => headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+function readJson({ body }) {
+  try {
+    return { value: JSON.parse(body.replace(/^\uFEFF/, "")) };
+  } catch {
+    return null;
+  }
+}
+function isHtml(response) {
+  return (typeOf(response) === "text/html" ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(response.body.trimStart());
+}
+function notTextFile(response) {
+  if (response.status !== 200) return `answered ${response.status}`;
+  return isHtml(response) ? "is HTML, not a text file" : null;
+}
+function jsonObjectOf(response) {
+  if (response.status !== 200) return { none: `answered ${response.status}` };
+  if (isHtml(response)) return { none: "is HTML, not JSON" };
+  const json = readJson(response);
+  if (json === null) return { none: "is not JSON" };
+  return isObject(json.value) ? { url: response.url, response, value: json.value } : { none: "is not a JSON object" };
+}
+function perRun(work) {
+  const runs2 = /* @__PURE__ */ new WeakMap();
+  return (ctx, key = "") => {
+    const kept = runs2.get(ctx) ?? /* @__PURE__ */ new Map();
+    runs2.set(ctx, kept);
+    const result2 = kept.get(key) ?? work(ctx, key);
+    kept.set(key, result2);
+    return result2;
+  };
+}
+var WORST = ["fail", "error", "warn", "pass", "skip"];
+async function worstOf(verdicts) {
+  const settled2 = await Promise.all(verdicts.map((verdict2) => verdict2.catch((error) => ({ status: "error", error }))));
+  const worst = WORST.flatMap((status) => settled2.filter((verdict2) => verdict2.status === status))[0];
+  if (worst !== void 0 && "error" in worst) throw worst.error;
+  return worst;
+}
+function unfollowedOf({ url, unfollowed }) {
+  if (unfollowed === void 0) return null;
+  const { to, signIn: signIn2, why } = unfollowed;
+  return signIn2 ? `${url} redirects to a sign-in, ${cut(to)}, which was not followed` : `${url} redirects to ${cut(to)}, which was not followed: ${why}`;
+}
+function requireFollowed(response) {
+  const why = unfollowedOf(response);
+  if (why !== null) throw new NotReadError(why);
+}
+async function homeHeaders(ctx) {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireFollowed(response);
+  const { status, headers, finalUrl } = response;
+  if (status >= 400) throw new Error(`the home page answered ${status}`);
+  return { url: finalUrl, headers };
+}
+var homes = /* @__PURE__ */ new WeakMap();
+async function homePage(ctx) {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireFollowed(response);
+  requireAnswer(response);
+  if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
+  if (response.truncated) throw new Error("the home page is larger than 5 MB");
+  if (!isHtml(response)) throw new Error("the home page is not HTML");
+  const root = homes.get(response) ?? parseHtml(response.body);
+  homes.set(response, root);
+  return { url: response.finalUrl, response, root };
+}
+async function homeIfPage(ctx) {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireAnswer(response);
+  return response.status < 400 && !response.truncated && !isHtml(response) ? null : homePage(ctx);
+}
+var noHome = async (ctx) => unfollowedOf(await ctx.fetcher.get(ctx.site)) ?? `${ctx.site} is not a web page`;
+function headerAsFound(name, value) {
+  return `${name}: ${cut(value)}`;
+}
+var UNSEEN = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
+var BLOCKS = /* @__PURE__ */ new Set([
+  "address",
+  "article",
+  "aside",
+  "blockquote",
+  "body",
+  "br",
+  "caption",
+  "dd",
+  "details",
+  "dialog",
+  "div",
+  "dl",
+  "dt",
+  "fieldset",
+  "figcaption",
+  "figure",
+  "footer",
+  "form",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "head",
+  "header",
+  "hr",
+  "html",
+  "li",
+  "main",
+  "nav",
+  "ol",
+  "option",
+  "p",
+  "pre",
+  "section",
+  "summary",
+  "table",
+  "tbody",
+  "td",
+  "tfoot",
+  "th",
+  "thead",
+  "title",
+  "tr",
+  "ul"
+]);
+var SLASH_END = /(=[^\s"'<>=]*\/)>/g;
+var SET_APART = "/\f>";
+var OPEN_COMMENTS = 100;
+function boundComments(body) {
+  const ended = body.lastIndexOf("-->") + 1;
+  let open = 0;
+  return body.slice(0, ended) + body.slice(ended).replace(/<!--/g, (start) => (open += 1) > OPEN_COMMENTS ? "<\f!--" : start);
+}
+function onlyAdding(work) {
+  const owned = Object.hasOwn(import_node_html_parser.TextNode.prototype, "remove");
+  const { remove } = import_node_html_parser.TextNode.prototype;
+  import_node_html_parser.TextNode.prototype.remove = function kept() {
+    return this;
+  };
+  try {
+    return work();
+  } finally {
+    if (owned) import_node_html_parser.TextNode.prototype.remove = remove;
+    else Reflect.deleteProperty(import_node_html_parser.TextNode.prototype, "remove");
+  }
+}
+function parseHtml(body) {
+  return onlyAdding(() => (0, import_node_html_parser.parse)(boundComments(body).replace(SLASH_END, "$1\f>"), {
+    // the parser's repair of unclosed tags takes minutes for a few kilobytes of them
+    parseNoneClosedTags: true,
+    // `pre` is left to be parsed, as its content is HTML
+    blockTextElements: { script: true, style: true, noscript: true }
+  }));
+}
+function pageHtml({ url, html }) {
+  if (html === null) throw new Error(`${url} is not HTML`);
+  return html;
+}
+var tagOf = (element) => element.rawTagName?.toLowerCase() ?? "";
+var isBlock = (element) => BLOCKS.has(tagOf(element));
+var isHidden = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || element.getAttribute("aria-hidden")?.toLowerCase() === "true";
+var UNSHOWN = /(?:^|;)\s*display\s*:\s*none/i;
+var isUnshown = (element) => isHidden(element) || tagOf(element) === "dialog" && !element.hasAttribute("open") || UNSHOWN.test(element.getAttribute("style") ?? "");
+var roleOf = (element) => oneLine(element.getAttribute("role") ?? "").split(" ")[0].toLowerCase();
+var oneLine = (text6) => text6.replace(/\s+/g, " ").trim();
+var wordsOf = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
+var lengthOf = (text6) => [...oneLine(text6)].length;
+var scriptText = (script) => script.rawText.replaceAll(SET_APART, "/>");
+var HEAD_ONLY = /* @__PURE__ */ new Set(["title", "script", "style", "meta", "link", "base"]);
+function pageText(root, skips = () => false, ends) {
+  const body = elements(root).find((element) => tagOf(element) === "body");
+  return body === void 0 ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) || skips(element), ends }).replace(/<!doctype[^<>]*>/i, "") : visibleText(body, { skips, ends });
+}
+var RUNS = /^(|module|(application|text)\/(x-)?(ecma|java)script|text\/(javascript1\.[0-5]|jscript|livescript))$/;
+var runs = (element) => tagOf(element) === "script" && RUNS.test((element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase());
+var cut = (value) => value.length > 200 ? `${value.slice(0, 200)}...` : value;
+var UNJUDGED = /* @__PURE__ */ new Set(["template", "noscript"]);
+function elements(root, skips = () => false) {
+  const found2 = [];
+  const left = [root];
+  for (let element = left.pop(); element !== void 0; element = left.pop()) {
+    if (element !== root) found2.push(element);
+    for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
+      const child = element.childNodes[index2];
+      if (child instanceof import_node_html_parser.TextNode) continue;
+      const next = child;
+      if (!UNJUDGED.has(tagOf(next)) && !skips(next)) left.push(next);
+    }
+  }
+  return found2;
+}
+function visibleText(root, reading = {}) {
+  const {
+    skips = () => false,
+    ends = () => false,
+    standsFor = () => void 0,
+    around: around2 = () => void 0,
+    apart: allApart = false
+  } = reading;
+  const { bound } = reading;
+  let characters = 0;
+  let text6 = "";
+  let apart3 = false;
+  let spaced = true;
+  const left = [root];
+  for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
+    if (bound !== void 0 && (characters >= bound.characters || bound.left <= 0)) break;
+    if (node2 === null) {
+      apart3 = true;
+    } else if (typeof node2 === "string" || node2 instanceof import_node_html_parser.TextNode) {
+      const next = typeof node2 === "string" ? node2 : node2.text.replaceAll(SET_APART, "/>");
+      if (apart3 && !spaced && !/^\s/.test(next)) text6 += " ";
+      text6 += next;
+      if (bound !== void 0) {
+        characters += next.trim().length;
+        bound.left -= next.length;
+      }
+      spaced = /\s$/.test(next);
+      apart3 = false;
+    } else {
+      const element = node2;
+      if (bound !== void 0) bound.left -= 1 + element.childNodes.length;
+      if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
+      if (element !== root && ends(element)) break;
+      if (allApart || isBlock(element)) {
+        apart3 = true;
+        left.push(null);
+      }
+      const marks = around2(element);
+      if (marks !== void 0) left.push(marks[1]);
+      const instead = standsFor(element);
+      if (instead !== void 0) left.push(` ${instead} `);
+      else for (let index2 = node2.childNodes.length - 1; index2 >= 0; index2 -= 1) left.push(node2.childNodes[index2]);
+      if (marks !== void 0) left.push(marks[0]);
+    }
+  }
+  return text6;
+}
+
+// src/own/refusal.ts
+var MOST_LENGTH = 2e3;
+var MOST_DECODED = 3;
+var STEMS = [
+  // a cart and a checkout
+  "cart",
+  "basket",
+  "trolley",
+  "shoppingbag",
+  "warenkorb",
+  "panier",
+  "carrito",
+  "carro",
+  "cesta",
+  "carrello",
+  "winkelwagen",
+  "winkelmand",
+  "carrinho",
+  "sacola",
+  "koszyk",
+  "varukorg",
+  "kundvagn",
+  "kurv",
+  "sepet",
+  "checkout",
+  "kasse",
+  "caisse",
+  "cassa",
+  "caixa",
+  "kassa",
+  "kosik",
+  "ostoskor",
+  // an order, a purchase, a payment and a subscription
+  "order",
+  "bestel",
+  "commande",
+  "pedido",
+  "ordine",
+  "encomend",
+  "buy",
+  "kauf",
+  "achat",
+  "achet",
+  "compra",
+  "acquist",
+  "kopen",
+  "koop",
+  "purchase",
+  "acquire",
+  "pay",
+  "zahl",
+  "betal",
+  "paiement",
+  "pago",
+  "paga",
+  "afreken",
+  "regler",
+  "zamow",
+  "tramitar",
+  "finalizar",
+  "abschliess",
+  "charge",
+  "subscri",
+  "suscri",
+  "iscri",
+  "inscri",
+  "assin",
+  "abonn",
+  "donat",
+  "spend",
+  "book",
+  "buch",
+  "prenot",
+  "reserv",
+  "hire",
+  "refund",
+  "transfer",
+  "topup",
+  "withdraw",
+  "deposit",
+  "redeem",
+  "claim",
+  "fund",
+  "debit",
+  "wire",
+  "remit",
+  "settle",
+  "capture",
+  "void",
+  "mint",
+  "swap",
+  "stake",
+  "invoice",
+  "billing",
+  "renew",
+  "upgrade",
+  "downgrade",
+  "trial",
+  // another change
+  "cancel",
+  "delete",
+  "remove",
+  "destroy",
+  "purge",
+  "clear",
+  "empty",
+  "terminate",
+  "revoke",
+  "supprim",
+  "elimin",
+  "loesch",
+  "losch",
+  "kuendig",
+  "kundig",
+  "create",
+  "update",
+  "modify",
+  "change",
+  "reset",
+  "save",
+  "add",
+  "toevoeg",
+  "ajout",
+  "aggiung",
+  "adicion",
+  "anadir",
+  "hinzufueg",
+  "hinzufug",
+  "submit",
+  "send",
+  "publish",
+  "confirm",
+  "approve",
+  "activat",
+  "enable",
+  "disable",
+  "execute",
+  "trigger",
+  "vote",
+  "start",
+  "stop",
+  "verify",
+  "callback",
+  "sync",
+  "export",
+  "download",
+  "flush",
+  "erase",
+  "shutdown",
+  "install",
+  "borrar",
+  "apagar",
+  "excluir",
+  "verwijder",
+  "entfern",
+  "rimuov",
+  "reboot",
+  "rollback",
+  "reindex",
+  "toggle",
+  // an account
+  "register",
+  "signup",
+  "signin",
+  "signon",
+  "signout",
+  "login",
+  "logout",
+  "logoff",
+  "auth",
+  "join",
+  "enroll",
+  "anmeld",
+  "connexion"
+];
+var ANY_STEM = new RegExp(STEMS.join("|"));
+var STARTS = new RegExp("(?<!\\p{L})(?:rent|set(?!tings?(?!\\p{L}))|tip|bid|edit)", "u");
+var SPLIT = new RegExp("(?<!\\p{L})(?:check|sign|log|top)\\P{L}+(?:out|up|in)(?!\\p{L})", "u");
+var THINGS = [
+  "bag",
+  "new",
+  "gift",
+  "sale",
+  "ship",
+  "credit",
+  "ticket",
+  "issue",
+  "plan",
+  "now",
+  "membership",
+  "wishlist",
+  "newsletter",
+  "off",
+  "opt",
+  "optin",
+  "optout",
+  "password"
+];
+var ACTS = [
+  "accept",
+  "apply",
+  "archive",
+  "close",
+  "deploy",
+  "drop",
+  "end",
+  "follow",
+  "generate",
+  "import",
+  "increment",
+  "insert",
+  "invite",
+  "kill",
+  "leave",
+  "like",
+  "lock",
+  "message",
+  "notify",
+  "pause",
+  "process",
+  "refresh",
+  "reject",
+  "replace",
+  "restore",
+  "rotate",
+  "run",
+  "suspend",
+  "unlock",
+  "upload",
+  "wipe",
+  "write"
+];
+var WHOLE = new RegExp(`(?<!\\p{L})(?:${[...THINGS, ...ACTS].join("|")})(?!\\p{L})`, "u");
+var THIRD_PERSON = new RegExp(`^\\P{L}*(${ACTS.join("|")})e?s(?!\\p{L})`, "u");
+function decoded(path) {
+  let plain4 = path;
+  try {
+    for (let time = 0; time < MOST_DECODED && plain4.includes("%"); time += 1) plain4 = decodeURIComponent(plain4);
+  } catch {
+    return null;
+  }
+  return plain4.includes("%") ? null : plain4.replace(/[;\\]/g, "/");
+}
+var stripped = (text6) => text6.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
+var apart = (text6) => text6.normalize("NFKD").replace(new RegExp("\\p{M}+", "gu"), "").replace(new RegExp("(\\p{Ll})(?=\\p{Lu})|(\\p{Lu})(?=\\p{Lu}\\p{Ll})", "gu"), "$& ").toLowerCase();
+var held = (what, word) => `${what} holds "${word}", and asking it could change something`;
+function wordOfChange(text6) {
+  const words2 = apart(text6);
+  return (ANY_STEM.exec(words2) ?? STARTS.exec(words2) ?? SPLIT.exec(words2) ?? WHOLE.exec(words2))?.[0] ?? null;
+}
+function wordInPath(path) {
+  return ANY_STEM.exec(stripped(path))?.[0] ?? wordOfChange(path)?.replace(new RegExp("\\P{L}", "gu"), "") ?? null;
+}
+function plainPath(path) {
+  const plain4 = decoded(path);
+  return plain4 === null ? null : stripped(plain4);
+}
+function refusalOf({ href, pathname }) {
+  if (href.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const path = decoded(pathname);
+  if (path === null) return "its address cannot be decoded";
+  if (/[?#]/.test(href) || /[?#]/.test(path)) return "its address holds a query or a fragment";
+  if (/[{}<>[\]]|\/:/.test(path)) return "its address holds a path template";
+  if (/[^\x00-\x7f]/.test(path)) return "its address holds a character outside ASCII";
+  const word = wordInPath(path);
+  return word === null ? null : held("its address", word);
+}
+function refusalOfFile({ origin, pathname, search: search2 }, isKnown) {
+  if (pathname.length + search2.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const query = decoded(search2);
+  if (query === null) return "its query cannot be decoded";
+  const word = wordInPath(query.replace(/[?&=+]/g, "/"));
+  if (word !== null) return held("its query", word);
+  const name = pathname.slice(pathname.lastIndexOf("/") + 1);
+  const waived = isKnown?.(name) === true && !name.includes("%");
+  return refusalOf(new URL(origin + (waived ? pathname.slice(0, -name.length) : pathname)));
+}
+var DEEDS = /* @__PURE__ */ new Set([
+  "add",
+  "addtobag",
+  "addtobasket",
+  "addtocart",
+  "authorise",
+  "authorize",
+  "basket",
+  "buy",
+  "buynow",
+  "cancel",
+  "cart",
+  "checkout",
+  "confirm",
+  "create",
+  "delete",
+  "destroy",
+  "disable",
+  "donate",
+  "erase",
+  "execute",
+  "logoff",
+  "logout",
+  "optout",
+  "order",
+  "pay",
+  "purchase",
+  "purge",
+  "redeem",
+  "refund",
+  "remove",
+  "reset",
+  "revoke",
+  "shutdown",
+  "signoff",
+  "signout",
+  "submit",
+  "subscribe",
+  "terminate",
+  "transfer",
+  "trigger",
+  "unsubscribe",
+  "update",
+  "vote",
+  "withdraw"
+]);
+function refusalOfPage({ pathname, search: search2 }) {
+  if (pathname.length + search2.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const [path, query] = [decoded(pathname), decoded(search2)];
+  if (path === null || query === null) return "its address cannot be decoded";
+  const parts = [...path.replace(/\.[a-z]{2,10}(?=\/|$)/gi, "").split("/"), ...query.split(/[?&=+/]/)];
+  const word = parts.map((part) => stripped(part).slice(1)).find((part) => DEEDS.has(part));
+  return word === void 0 ? null : held("its address", word);
+}
+var SIGN_IN = /* @__PURE__ */ new Set([
+  "login",
+  "logon",
+  "signin",
+  "signup",
+  "sso",
+  "saml",
+  "oauth",
+  "oauth2",
+  "auth",
+  "authorize",
+  "authorise",
+  "authorization",
+  "openid"
+]);
+var HOP_DEEDS = /* @__PURE__ */ new Set([
+  ...DEEDS,
+  "activate",
+  "deactivate",
+  "verify",
+  "payment"
+]);
+var STARTS_SIGN_IN = /* @__PURE__ */ new Set(["client_id", "redirect_uri", "response_type", "samlrequest"]);
+var SIGN_IN_PARAMETERS = /* @__PURE__ */ new Set([...STARTS_SIGN_IN, "code", "token", "state", "id_token", "access_token", "nonce", "scope"]);
+var hasParameter = ({ searchParams }, names2) => [...searchParams.keys()].some((name) => names2.has(name.toLowerCase()));
+var startsSignIn = (url) => hasParameter(url, STARTS_SIGN_IN);
+var wordsOfPath = (path) => path.toLowerCase().split("/").flatMap((segment) => {
+  const words2 = segment.split(/[^\p{L}\p{N}]+/u).filter((word) => word !== "");
+  return [words2.join(""), ...words2, ...words2.slice(1).map((word, index2) => words2[index2] + word)];
+});
+function isSignIn(url) {
+  const words2 = wordsOfPath(decoded(url.pathname) ?? "");
+  return hasParameter(url, STARTS_SIGN_IN) || words2.some((word) => SIGN_IN.has(word) || word === "account" || word === "accounts");
+}
+function refusalOfHop(url) {
+  const words2 = wordsOfPath(decoded(url.pathname) ?? "");
+  if (words2.some((word) => SIGN_IN.has(word)) || hasParameter(url, SIGN_IN_PARAMETERS)) return { why: "it is a sign-in", signIn: true };
+  const deed = words2.find((word) => HOP_DEEDS.has(word));
+  const why = deed === void 0 ? refusalOfPage(url) : held("its address", deed);
+  return why === null ? null : { why, signIn: false };
+}
+var ENDS = /* @__PURE__ */ new Set(["logout", "logoff", "signout", "signoff", "delete", "remove", "unsubscribe", "deactivate", "activate", "confirm", "verify"]);
+var OF_ACCOUNT = /* @__PURE__ */ new Set(["account", "email", "user", "me", "subscription"]);
+var ACCOUNT_ACTS = new Set([...ENDS].flatMap((act) => [act, ...[...OF_ACCOUNT].map((thing) => act + thing)]));
+function refusalOfLink(url) {
+  if (hasParameter(url, SIGN_IN_PARAMETERS)) return "it is a sign-in";
+  const done = url.search === "" ? null : refusalOfPage(url);
+  if (done !== null) return done;
+  const segments = url.pathname.split("/").filter((segment) => segment !== "");
+  const last = segments.at(-1)?.replace(/(?:;|%3b).*$/i, "").replace(/\.[a-z]{2,10}$/i, "") ?? "";
+  const words2 = (decoded(last) ?? last).toLowerCase().split(/[-_./ ]+/).filter((word) => word !== "");
+  const act = [1, 2].map((count6) => ({ name: words2.slice(0, count6).join(""), next: words2[count6] })).find(({ name, next }) => ACCOUNT_ACTS.has(name) && (next === void 0 || OF_ACCOUNT.has(next) || !ENDS.has(name)));
+  return act === void 0 ? null : held("its address", act.name);
+}
+var FOREIGN = /[^\P{L}a-zA-Z]/u;
+var doneBy = (text6) => THIRD_PERSON.exec(apart(text6).replace(new RegExp("^(\\P{L}*\\p{L}+)ies(?!\\p{L})", "u"), "$1ys"))?.[1] ?? null;
+function refusalByName(operation) {
+  for (const key of ["operationId", "summary"]) {
+    const text6 = operation[key];
+    if (typeof text6 !== "string") continue;
+    if (text6.length > MOST_LENGTH) return `its ${key} is longer than ${MOST_LENGTH} characters`;
+    if (key === "operationId" && FOREIGN.test(apart(text6))) return `its ${key} holds letters that are not Latin`;
+    const word = wordOfChange(text6) ?? (key === "summary" ? doneBy(text6) : null);
+    if (word !== null) return held(`its ${key}`, word);
+  }
+  return null;
+}
+
+// src/own/access.ts
+var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
+  "login",
+  "log-in",
+  "signin",
+  "sign-in",
+  "sign_in",
+  "sso",
+  "wp-login",
+  "register",
+  "signup",
+  "sign-up",
+  "forgot-password",
+  "reset-password"
+]);
+var SIGN_IN_DOMAINS = [
+  "okta.com",
+  "oktapreview.com",
+  "auth0.com",
+  "onelogin.com",
+  "pingone.com",
+  "login.microsoftonline.com",
+  "b2clogin.com",
+  "accounts.google.com",
+  "login.salesforce.com"
+];
+var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
+var ENOUGH = 200;
+var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
+var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
+var sameHostname = (a2, b) => bare(a2) === bare(b);
+var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
+var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
+var samePage = (a2, b) => sameHostname(a2.hostname, b.hostname) && a2.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a2.search === b.search;
+var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
+var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
+function textBesideForms(root) {
+  const wrappers = /* @__PURE__ */ new Set();
+  for (const element of elements(root, unseen).reverse()) {
+    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
+  }
+  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
+}
+function gateOf(asked2, response, root) {
+  const from = new URL(asked2);
+  const to = new URL(response.finalUrl);
+  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
+  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
+  if (response.status === 403) {
+    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
+  }
+  const { unfollowed } = response;
+  if (unfollowed !== void 0) {
+    const next = new URL(unfollowed.to);
+    if (!unfollowed.signIn) return null;
+    const surely = signInPath(next) || signInHost(next) || startsSignIn(next);
+    return { kind: "maybe", why: `${asked2} redirects to ${cut(unfollowed.to)}, a sign-in address`, ...surely && { sent: true } };
+  }
+  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
+  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
+  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
+    return { kind: "gated", why: `${sent}, on a sign-in host` };
+  }
+  const password = root !== null && hasPassword(root);
+  if (redirected2) {
+    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
+    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
+    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
+  }
+  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
+}
+var CHALLENGE_HEADERS = [
+  ["cf-mitigated", /challenge/i],
+  ["x-vercel-mitigated", /challenge/i],
+  ["x-amzn-waf-action", /challenge|captcha/i]
+];
+var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
+var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
+function challengeOf({ status, headers, body }) {
+  for (const [name, value] of CHALLENGE_HEADERS) {
+    const found2 = headers.get(name);
+    if (found2 !== null && value.test(found2)) return `the header ${name}: ${found2}`;
+  }
+  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
+  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
+  return mark === void 0 ? null : `${mark} in the body`;
+}
+
+// src/own/local.ts
+import { BlockList, isIP } from "node:net";
+var LOCAL_NAME = /^localhost$|\.(localhost|local|internal)$/;
+var LOCAL = new BlockList();
+for (const [network, prefix] of [
+  ["0.0.0.0", 32],
+  ["127.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["172.16.0.0", 12],
+  ["192.168.0.0", 16],
+  ["169.254.0.0", 16]
+]) {
+  LOCAL.addSubnet(network, prefix);
+  LOCAL.addSubnet(`::${network}`, 96 + prefix, "ipv6");
+}
+LOCAL.addAddress("::1", "ipv6");
+LOCAL.addSubnet("fc00::", 7, "ipv6");
+LOCAL.addSubnet("fe80::", 10, "ipv6");
+var bare2 = (hostname) => hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+function isLocalHost(hostname) {
+  const host = bare2(hostname);
+  const family = isIP(host);
+  if (family === 0) return LOCAL_NAME.test(host);
+  return LOCAL.check(host, family === 4 ? "ipv4" : "ipv6");
+}
+var PRIVATE_NAME = /\.(lan|localdomain|corp|home|intranet|svc|consul|docker|private)$|(^|\.)home\.arpa$/;
+var PRIVATE = new BlockList();
+for (const [network, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 4],
+  ["240.0.0.0", 4],
+  // multicast, and reserved with broadcast
+  ["168.63.129.16", 32]
+  // a cloud's host, reachable from its machines
+]) {
+  PRIVATE.addSubnet(network, prefix);
+  for (const before of ["::", "::ffff:", "::ffff:0:", "64:ff9b::"]) {
+    PRIVATE.addSubnet(`${before}${network}`, 96 + prefix, "ipv6");
+  }
+  const [a2, b, c, d] = network.split(".").map(Number);
+  PRIVATE.addSubnet(`2002:${(a2 * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}::`, 16 + prefix, "ipv6");
+}
+PRIVATE.addAddress("::1", "ipv6");
+for (const [network, prefix] of [
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["fec0::", 10],
+  ["ff00::", 8],
+  ["64:ff9b:1::", 48],
+  ["2001::", 32]
+]) {
+  PRIVATE.addSubnet(network, prefix, "ipv6");
+}
+function isPrivateHost(hostname) {
+  if (isLocalHost(hostname)) return true;
+  const host = bare2(hostname);
+  const family = isIP(host);
+  if (family === 0) return !host.includes(".") || PRIVATE_NAME.test(host);
+  return PRIVATE.check(host, family === 4 ? "ipv4" : "ipv6");
+}
+function allowedFor({ site, local, pages: pages2 }) {
+  const named4 = [site, ...pages2.list, ...pages2.sitemap === null ? [] : [pages2.sitemap.url]];
+  return {
+    local: local || isPrivateHost(new URL(site).hostname),
+    trusted: [...new Set(named4.map((url) => new URL(url).host))],
+    site: new URL(site).hostname
+  };
+}
+function mayAsk(ctx, url) {
+  const parsed3 = URL.parse(String(url));
+  if (parsed3 === null || !["http:", "https:"].includes(parsed3.protocol)) return null;
+  if (parsed3.username !== "" || parsed3.password !== "") return null;
+  return isPrivateHost(parsed3.hostname) && !isPrivateHost(new URL(ctx.site).hostname) ? null : parsed3;
+}
+
+// src/own/fetcher.ts
+var AT_ONCE = 4;
+var PAUSE_MS = 100;
+var LIMIT_SECONDS = 20;
+var MAX_BYTES = 5 * 1024 * 1024;
+var START_BYTES = 64 * 1024;
+var MAX_REDIRECTS = 10;
+var REDIRECTS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
+var NotAskedError = class extends Error {
+};
+var USER_AGENT = (version2) => `agentic-rollcall/${version2} (+https://agentic-rollcall.andrewconnell.com/)`;
+function target(location, from) {
+  const url = URL.parse(location, from);
+  if (url === null) throw new Error("a redirect to a URL that cannot be read");
+  if (!["http:", "https:"].includes(url.protocol)) {
+    throw new Error("a redirect to a URL that is not http or https");
+  }
+  return url.href;
+}
+async function dropBody(response) {
+  await response.body?.cancel();
+  return { body: "", bytes: 0, truncated: false };
+}
+var decoder = new TextDecoder();
+var decode = (bytes) => bytes.length === 0 ? "" : decoder.decode(bytes);
+var LINE_FEED = 10;
+function lineReader(ends) {
+  let pieces = [];
+  return (chunk) => {
+    let start = 0;
+    for (let end = chunk.indexOf(LINE_FEED); end !== -1; end = chunk.indexOf(LINE_FEED, start)) {
+      const rest = chunk.subarray(start, end);
+      const line = decode(pieces.length === 0 ? rest : Buffer.concat([...pieces, rest])).replace(/\r$/, "");
+      pieces = [];
+      start = end + 1;
+      if (ends(line)) return true;
+    }
+    pieces.push(chunk.subarray(start));
+    return false;
+  };
+}
+async function readBody(response, limit = MAX_BYTES, unwanted = () => false, complete = () => false) {
+  const chunks = [];
+  let bytes = 0;
+  let truncated = false;
+  if (response.body !== null) {
+    const reader = response.body.getReader();
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      const room = limit - bytes;
+      const chunk = part.value.subarray(0, room);
+      chunks.push(chunk);
+      const before = bytes;
+      bytes += part.value.length;
+      if (before < START_BYTES && bytes >= START_BYTES) {
+        const start = decode(Buffer.concat(chunks).subarray(0, START_BYTES));
+        if (unwanted(start)) {
+          await reader.cancel();
+          return { body: start, bytes, truncated: false };
+        }
+      }
+      truncated = part.value.length > room;
+      if (truncated || complete(chunk)) {
+        await reader.cancel();
+        break;
+      }
+    }
+  }
+  return { body: decode(Buffer.concat(chunks)), bytes, truncated };
+}
+var readMarkdown = (response) => readBody(response, MAX_BYTES, (body) => isHtml({ headers: response.headers, body }));
+async function withinSeconds(seconds2, message, startTimer, work) {
+  const controller = new AbortController();
+  let cancel;
+  const expired = new Promise((_, reject) => {
+    cancel = startTimer(seconds2 * 1e3, () => {
+      const late = new Error(message);
+      reject(late);
+      controller.abort(late);
+    });
+  });
+  try {
+    return await Promise.race([work(controller.signal), expired]);
+  } finally {
+    cancel();
+    controller.abort();
+  }
+}
+var anyRedirect = ({ status, headers }) => REDIRECTS.has(status) ? headers.get("location") : null;
+var noRedirect = () => null;
+var SERVES = [
+  { body: void 0, by: [void 0] },
+  { body: "markdown", by: ["markdown", void 0] },
+  { body: false, by: [false, void 0, "markdown"] }
+];
+function createFetcher(deps, version2, { local, trusted, site }) {
+  const kept = /* @__PURE__ */ new Map();
+  const answers = /* @__PURE__ */ new Map();
+  const resolved2 = /* @__PURE__ */ new Map();
+  const turns = /* @__PURE__ */ new Map();
+  const waiting = [];
+  let active = 0;
+  const resolve = async (hostname) => {
+    let addresses = [];
+    try {
+      addresses = await deps.resolve(hostname);
+    } catch {
+    }
+    if (addresses.length === 0) return sameHostname(hostname, site) ? null : `the name ${hostname} could not be resolved, so it is not asked`;
+    return addresses.some((address) => isPrivateHost(address.replace(/%.*$/, ""))) ? `${hostname} resolves to a private or local address, which is not asked` : null;
+  };
+  const guard = async (url) => {
+    const { host, hostname } = new URL(url);
+    if (local) return;
+    if (trusted.includes(host) && !sameHostname(hostname, site)) return;
+    if (isPrivateHost(hostname)) throw new NotAskedError("a private or local address is not asked");
+    if (isIP2(hostname.replace(/^\[|\]$/g, "")) !== 0) return;
+    const why = resolved2.get(hostname) ?? resolve(hostname);
+    resolved2.set(hostname, why);
+    const reason = await why;
+    if (reason !== null) throw new NotAskedError(reason);
+  };
+  const pace = (url) => {
+    const { host } = new URL(url);
+    const turn = turns.get(host)?.then(() => deps.sleep(PAUSE_MS)) ?? Promise.resolve();
+    turns.set(host, turn);
+    return turn;
+  };
+  const send2 = async (url, { init, read, redirect }, signal) => {
+    await pace(url);
+    const sent = deps.idle();
+    const response = await deps.fetch(url, { ...init, redirect: "manual", signal });
+    const waited = deps.idle() - sent;
+    const { status, headers } = response;
+    const body = redirect(response, url) === null ? await read(response) : await dropBody(response);
+    return { url, finalUrl: url, status, headers, ...body, redirects: [], waited };
+  };
+  const follow3 = async (url, ask3, signal) => {
+    const redirects = [];
+    let current = url;
+    for (; ; ) {
+      await guard(current);
+      const answer2 = await (ask3.share?.(current, () => send2(current, ask3, signal)) ?? send2(current, ask3, signal));
+      const location = ask3.redirect(answer2, current);
+      if (location === null) return redirects.length === 0 ? answer2 : { ...answer2, url, redirects };
+      if (redirects.length === MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
+      const next = target(location, current);
+      const refused = samePage(new URL(current), new URL(next)) ? null : refusalOfHop(new URL(next));
+      if (refused !== null) return { ...answer2, url, redirects, unfollowed: { ...refused, to: next } };
+      redirects.push({ from: current, to: next, status: answer2.status });
+      current = next;
+    }
+  };
+  const limited = (url, ask3) => withinSeconds(
+    LIMIT_SECONDS,
+    `no answer within ${LIMIT_SECONDS} seconds`,
+    deps.startTimer,
+    (signal) => follow3(url, ask3, signal)
+  );
+  const queued = async (url, ask3) => {
+    if (active < AT_ONCE) active += 1;
+    else await new Promise((resolve2) => waiting.push(resolve2));
+    try {
+      return await limited(url, ask3);
+    } finally {
+      const next = waiting.shift();
+      if (next === void 0) active -= 1;
+      else next();
+    }
+  };
+  return {
+    get(url, { accept, userAgent, again, body, origin, redirects } = {}) {
+      const key = JSON.stringify([url, accept, userAgent, again, body, origin, redirects]);
+      let answer2 = kept.get(key);
+      if (answer2 === void 0) {
+        const headers = new Headers({ "user-agent": userAgent ?? USER_AGENT(version2) });
+        if (accept !== void 0) headers.set("accept", accept);
+        if (origin !== void 0) headers.set("origin", origin);
+        const read = body === false ? dropBody : body === "markdown" ? readMarkdown : (response) => readBody(response);
+        const share = (at, ask3) => {
+          const keyOf3 = (holds3) => JSON.stringify([at, accept, userAgent, again, origin, holds3]);
+          const { by } = SERVES.find((each) => each.body === body);
+          const found2 = by.map((holds3) => answers.get(keyOf3(holds3))).find((each) => each !== void 0) ?? ask3();
+          if (!answers.has(keyOf3(body))) answers.set(keyOf3(body), found2);
+          return body === false ? found2.then((whole) => ({ ...whole, body: "", bytes: 0, truncated: false })) : found2;
+        };
+        answer2 = queued(url, { init: { headers }, read, redirect: redirects === false ? noRedirect : anyRedirect, share });
+        kept.set(key, answer2);
+      }
+      return answer2;
+    },
+    post(url, json, { headers: given3, ends } = {}) {
+      const headers = new Headers(given3);
+      headers.set("content-type", "application/json");
+      headers.set("user-agent", USER_AGENT(version2));
+      return queued(url, {
+        init: { method: "POST", headers, body: JSON.stringify(json) },
+        read: (response) => readBody(response, void 0, void 0, ends && lineReader(ends)),
+        redirect: noRedirect
+      });
+    }
+  };
+}
+
+// src/addons/request.ts
+var LIMIT_SECONDS2 = 30;
+var MAX_MB = 2;
+var MAX_BYTES2 = MAX_MB * 1024 * 1024;
+var KEY = /^[\x21-\x7e]+$/;
+var NETWORK_CODES = [
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EPIPE",
+  "ETIMEDOUT",
+  "UND_ERR_CONNECT_TIMEOUT",
+  "UND_ERR_HEADERS_TIMEOUT",
+  "UND_ERR_BODY_TIMEOUT",
+  "UND_ERR_SOCKET",
+  "CERT_HAS_EXPIRED",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "ERR_TLS_CERT_ALTNAME_INVALID"
+];
+function readKey(name, env) {
+  const key = (env(name) ?? "").trim();
+  if (key === "") return { reason: `${name} is not set` };
+  return KEY.test(key) ? { key } : { reason: `${name} holds a character that a key cannot have` };
+}
+var inBrackets = (code) => typeof code === "string" ? ` (${code})` : "";
+function networkCode(error) {
+  const code = isObject(error) && isObject(error.cause) ? error.cause.code : void 0;
+  return NETWORK_CODES.includes(code) ? code : void 0;
+}
+var PIECE = 4;
+function tells(word, key) {
+  const [said2, secret] = [word.toLowerCase(), key.toLowerCase()];
+  if (said2.includes(secret) || secret.includes(said2)) return true;
+  for (let at = 0; at + PIECE <= said2.length; at += 1) {
+    if (secret.includes(said2.slice(at, at + PIECE))) return true;
+  }
+  return false;
+}
+async function readText2(response) {
+  try {
+    const { body, truncated } = await readBody(response, MAX_BYTES2);
+    return truncated ? { tooLarge: true } : { text: body };
+  } catch (error) {
+    return { error };
+  }
+}
+function parsed(text6) {
+  try {
+    return { data: JSON.parse(text6) };
+  } catch {
+    return { reason: "not JSON" };
+  }
+}
+function serviceCode(text6, key) {
+  const answer2 = parsed(text6);
+  if (!("data" in answer2) || !isObject(answer2.data)) return void 0;
+  const { code, error } = answer2.data;
+  const word = typeof code === "string" ? code : error;
+  return typeof word === "string" && /^[A-Za-z][A-Za-z0-9_]{2,39}$/.test(word) && !tells(word, key) ? word : void 0;
+}
+async function askJson(url, key, deps, hints) {
+  if (!KEY.test(key)) return { reason: "the key is empty or holds a character that a key cannot have" };
+  const { host } = new URL(url);
+  const unreached = (error) => ({ reason: `${host} could not be reached${inBrackets(networkCode(error))}` });
+  const ask3 = async (signal) => {
+    let response;
+    try {
+      const headers = { accept: "application/json", authorization: `Bearer ${key}` };
+      response = await deps.fetch(url, { headers, redirect: "manual", signal });
+    } catch (error) {
+      return unreached(error);
+    }
+    const { status } = response;
+    const read = await readText2(response);
+    if (status !== 200) {
+      const hint = hints[status];
+      const code = "text" in read ? serviceCode(read.text, key) : void 0;
+      return { reason: `${host} answered ${status}${inBrackets(code)}${hint === void 0 ? "" : `: ${hint}`}` };
+    }
+    if ("error" in read) return unreached(read.error);
+    if ("tooLarge" in read) return { reason: `the answer of ${host} is larger than ${MAX_MB} MB` };
+    const answer2 = parsed(read.text);
+    return "data" in answer2 ? answer2 : { reason: `the answer of ${host} is not JSON` };
+  };
+  const late = `no answer from ${host} within ${LIMIT_SECONDS2} seconds`;
+  try {
+    return await withinSeconds(LIMIT_SECONDS2, late, deps.startTimer, ask3);
+  } catch {
+    return { reason: late };
+  }
+}
+
+// src/addons/ahrefs.ts
+var HOST = "api.ahrefs.com";
+var SECRET = "AHREFS_API_KEY";
+var CATEGORY = "AI Discoverability";
+var CATEGORY_ID = addonCheckId(CATEGORY);
+var LEVELS = ["Error", "Warning", "Notice"];
+var HINTS = {
+  401: `check ${SECRET}`,
+  403: "the key, its plan or the project does not allow this",
+  404: "check the project id in the config file",
+  429: "too many requests, or no API units left"
+};
+var oneLine2 = (name) => shorten(name.replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim());
+function readEntry(entry) {
+  if (!isObject(entry) || !isText2(entry.category)) return "unreadable";
+  if (addonCheckId(entry.category) !== CATEGORY_ID) return "other category";
+  const { name, importance, crawled } = entry;
+  const message = typeof name === "string" ? oneLine2(name) : "";
+  if (message === "" || !Number.isSafeInteger(crawled) || crawled < 0) return "unreadable";
+  return {
+    id: addonCheckId(message),
+    message,
+    level: LEVELS.includes(importance) ? importance : null,
+    urls: crawled
+  };
+}
+var ahrefs = {
+  id: "ahrefs",
+  title: "Ahrefs",
+  secrets: [SECRET],
+  hosts: [HOST],
+  parseOptions(value, where) {
+    if (!isObject(value)) throw new Error(`${where} must be a mapping`);
+    checkKeys(value, ["project"], where);
+    const { project } = value;
+    if (!Number.isSafeInteger(project) || project < 1) {
+      throw new Error(`${where.replace(/'?$/, ".project$&")} must be a positive integer`);
+    }
+    return { project };
+  },
+  async run(_target, { project }, deps, env) {
+    const secret = readKey(SECRET, env);
+    if ("reason" in secret) return { available: false, reason: secret.reason };
+    const url = `https://${HOST}/v3/site-audit/issues?project_id=${project}&output=json`;
+    const answer2 = await askJson(url, secret.key, deps, HINTS);
+    if ("reason" in answer2) return { available: false, reason: answer2.reason };
+    const unexpected = (what) => ({ available: false, reason: `unexpected answer of ${HOST}: ${what}` });
+    const { data } = answer2;
+    if (!isObject(data) || !Array.isArray(data.issues)) return unexpected("no list of issues");
+    const entries = data.issues.map(readEntry);
+    const issues = entries.filter((entry) => typeof entry === "object");
+    const unreadable = entries.filter((entry) => entry === "unreadable").length;
+    if (unreadable > 0 && issues.length === 0) return unexpected("no readable issue");
+    if (unreadable > 0) deps.log(`ahrefs: ${unreadable} of ${entries.length} issues could not be read and are left out`);
+    if (entries.length > 0 && issues.length === 0) {
+      deps.log(`ahrefs: none of the ${entries.length} issues is in the category ${CATEGORY}`);
+    }
+    return { available: true, asOf: "as of Ahrefs' last crawl", findings: issues.filter(({ urls }) => urls > 0) };
+  }
+};
+
+// src/addons/index.ts
+var ADDONS2 = { ahrefs };
+var LIMIT_SECONDS3 = 60;
+var unavailable = (reason) => ({ available: false, reason });
+async function runAddon(addon, options, { site, local }, deps, readEnv) {
+  if (local || isPrivateHost(new URL(site).hostname)) return unavailable("needs the public site");
+  const secrets = /* @__PURE__ */ new Map();
+  for (const name of addon.secrets) {
+    const secret = readKey(name, readEnv);
+    if ("reason" in secret) return unavailable(secret.reason);
+    secrets.set(name, secret.key);
+  }
+  deps.log(`${addon.id}: calling ${addon.hosts.join(", ")} for ${addon.title}'s own data; no URL of the site is sent`);
+  const work = async () => {
+    try {
+      return await addon.run({ site }, options, deps, (name) => secrets.get(name));
+    } catch {
+      return unavailable("unexpected error");
+    }
+  };
+  const late = `no result within the ${LIMIT_SECONDS3} second limit`;
+  try {
+    return await withinSeconds(LIMIT_SECONDS3, late, deps.startTimer, work);
+  } catch {
+    return unavailable(late);
+  }
+}
+function runAddons(own3, deps, readEnv, addons = ADDONS2) {
+  return Promise.all(ADDON_IDS.flatMap((id) => {
+    const options = own3.addons[id];
+    if (options === void 0) return [];
+    return [runAddon(addons[id], options, own3, deps, readEnv).then((result2) => {
+      if (!result2.available) deps.log(`${id}: unavailable: ${result2.reason}`);
+      return { addon: id, ...result2 };
+    })];
+  }));
+}
 
 // src/own/dns.ts
 import { randomInt } from "node:crypto";
 import { createSocket } from "node:dgram";
 import { getServers } from "node:dns";
-import { connect, isIP } from "node:net";
+import { connect, isIP as isIP3 } from "node:net";
 var SERVERS = 2;
-var LIMIT_SECONDS = 5;
+var LIMIT_SECONDS4 = 5;
 var TYPES = { SVCB: 64, HTTPS: 65, TXT: 16 };
 var IN = 1;
 var HEADER = 12;
@@ -36201,7 +37469,7 @@ function decodeAnswer(bytes, id, name, type) {
   }
 }
 function addressOf(server) {
-  if (isIP(server) !== 0) return { host: server, port: 53 };
+  if (isIP3(server) !== 0) return { host: server, port: 53 };
   const colon = server.lastIndexOf(":");
   return { host: server.slice(0, colon).replace(/^\[|\]$/g, ""), port: Number(server.slice(colon + 1)) };
 }
@@ -36213,7 +37481,7 @@ var liveTransport = {
     const finished = new AbortController();
     return new Promise((resolve, reject) => {
       const socket = createSocket({
-        type: isIP(host) === 6 ? "udp6" : "udp4",
+        type: isIP3(host) === 6 ? "udp6" : "udp4",
         signal: AbortSignal.any([signal, finished.signal])
       });
       socket.on("message", (answer2) => {
@@ -36269,8 +37537,8 @@ function createLookup(transport, startTimer) {
     const controller = new AbortController();
     let cancel;
     const expired = new Promise((_, reject) => {
-      cancel = startTimer(LIMIT_SECONDS * 1e3, () => {
-        reject(new Error(`no answer within ${LIMIT_SECONDS} seconds`));
+      cancel = startTimer(LIMIT_SECONDS4 * 1e3, () => {
+        reject(new Error(`no answer within ${LIMIT_SECONDS4} seconds`));
         controller.abort();
       });
     });
@@ -36402,7 +37670,7 @@ function parseProfiles(value, file) {
 var MAX_HOST = 230;
 function hostName(entry, where) {
   const url = /[\s/\\?#@:]/.test(entry) ? null : URL.parse(`http://${entry}`);
-  if (url === null || isIP2(url.hostname) !== 0 || url.hostname.length > MAX_HOST || !isDnsName(url.hostname)) {
+  if (url === null || isIP4(url.hostname) !== 0 || url.hostname.length > MAX_HOST || !isDnsName(url.hostname)) {
     throw new Error(`${where} must be a host name, such as example.com`);
   }
   return url.hostname;
@@ -36429,11 +37697,20 @@ function parseExclusions(value, catalog2, file) {
     return { rule, reason };
   });
 }
+function parseAddons(value, file) {
+  if (value === void 0) return {};
+  if (!isObject(value)) throw new Error(`${file}: 'addons' must be a mapping`);
+  const unknown = Object.keys(value).find((name) => !ADDON_IDS.includes(name));
+  if (unknown !== void 0) {
+    throw new Error(`${file}: unknown add-on${quoted(unknown)}, use ${ADDON_IDS.join(", ")}`);
+  }
+  return Object.fromEntries(ADDON_IDS.filter((id) => Object.hasOwn(value, id)).map((id) => [id, ADDONS2[id].parseOptions(value[id], `${file}: 'addons.${id}'`)]));
+}
 function parseOwnConfig(path, content3, catalog2) {
   const file = `config: ${path}`;
   const data = parseYaml("config", path, content3);
   if (!isObject(data)) throw new Error(`${file} is not a mapping`);
-  checkKeys(data, ["site", "profiles", "dns", "pages", "exclude", "max-pages"], file);
+  checkKeys(data, ["site", "profiles", "dns", "pages", "exclude", "max-pages", "addons"], file);
   const site = parseSite(data.site, file);
   return {
     site,
@@ -36441,91 +37718,9 @@ function parseOwnConfig(path, content3, catalog2) {
     dns: parseDns(data.dns, file),
     pages: parsePages(data.pages, site, file),
     exclude: parseExclusions(data.exclude, catalog2, file),
-    maxPages: positiveInteger(data["max-pages"], `${file}: 'max-pages'`)
+    maxPages: positiveInteger(data["max-pages"], `${file}: 'max-pages'`),
+    addons: parseAddons(data.addons, file)
   };
-}
-
-// src/own/local.ts
-import { BlockList, isIP as isIP3 } from "node:net";
-var LOCAL_NAME = /^localhost$|\.(localhost|local|internal)$/;
-var LOCAL = new BlockList();
-for (const [network, prefix] of [
-  ["0.0.0.0", 32],
-  ["127.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["172.16.0.0", 12],
-  ["192.168.0.0", 16],
-  ["169.254.0.0", 16]
-]) {
-  LOCAL.addSubnet(network, prefix);
-  LOCAL.addSubnet(`::${network}`, 96 + prefix, "ipv6");
-}
-LOCAL.addAddress("::1", "ipv6");
-LOCAL.addSubnet("fc00::", 7, "ipv6");
-LOCAL.addSubnet("fe80::", 10, "ipv6");
-var bare = (hostname) => hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
-function isLocalHost(hostname) {
-  const host = bare(hostname);
-  const family = isIP3(host);
-  if (family === 0) return LOCAL_NAME.test(host);
-  return LOCAL.check(host, family === 4 ? "ipv4" : "ipv6");
-}
-var PRIVATE_NAME = /\.(lan|localdomain|corp|home|intranet|svc|consul|docker|private)$|(^|\.)home\.arpa$/;
-var PRIVATE = new BlockList();
-for (const [network, prefix] of [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["100.64.0.0", 10],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.0.0.0", 24],
-  ["192.168.0.0", 16],
-  ["198.18.0.0", 15],
-  ["224.0.0.0", 4],
-  ["240.0.0.0", 4],
-  // multicast, and reserved with broadcast
-  ["168.63.129.16", 32]
-  // a cloud's host, reachable from its machines
-]) {
-  PRIVATE.addSubnet(network, prefix);
-  for (const before of ["::", "::ffff:", "::ffff:0:", "64:ff9b::"]) {
-    PRIVATE.addSubnet(`${before}${network}`, 96 + prefix, "ipv6");
-  }
-  const [a2, b, c, d] = network.split(".").map(Number);
-  PRIVATE.addSubnet(`2002:${(a2 * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}::`, 16 + prefix, "ipv6");
-}
-PRIVATE.addAddress("::1", "ipv6");
-for (const [network, prefix] of [
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["fec0::", 10],
-  ["ff00::", 8],
-  ["64:ff9b:1::", 48],
-  ["2001::", 32]
-]) {
-  PRIVATE.addSubnet(network, prefix, "ipv6");
-}
-function isPrivateHost(hostname) {
-  if (isLocalHost(hostname)) return true;
-  const host = bare(hostname);
-  const family = isIP3(host);
-  if (family === 0) return !host.includes(".") || PRIVATE_NAME.test(host);
-  return PRIVATE.check(host, family === 4 ? "ipv4" : "ipv6");
-}
-function allowedFor({ site, local, pages: pages2 }) {
-  const named4 = [site, ...pages2.list, ...pages2.sitemap === null ? [] : [pages2.sitemap.url]];
-  return {
-    local: local || isPrivateHost(new URL(site).hostname),
-    trusted: [...new Set(named4.map((url) => new URL(url).host))],
-    site: new URL(site).hostname
-  };
-}
-function mayAsk(ctx, url) {
-  const parsed2 = URL.parse(String(url));
-  if (parsed2 === null || !["http:", "https:"].includes(parsed2.protocol)) return null;
-  if (parsed2.username !== "" || parsed2.password !== "") return null;
-  return isPrivateHost(parsed2.hostname) && !isPrivateHost(new URL(ctx.site).hostname) ? null : parsed2;
 }
 
 // src/inputs.ts
@@ -36629,7 +37824,8 @@ function ownOptions(urls, file, profiles) {
     pages: urls.length > 0 ? { list: urls, sitemap: null } : file?.pages ?? { list: [], sitemap: null },
     exclude: file?.exclude ?? [],
     maxPages: file?.maxPages ?? DEFAULT_MAX_PAGES,
-    local: isLocalHost(hostname)
+    local: isLocalHost(hostname),
+    addons: file?.addons ?? {}
   };
 }
 function parseInputs(raw, log) {
@@ -36960,7 +38156,7 @@ function looksLikeMarkdown(body) {
 }
 
 // node_modules/afdocs/dist/helpers/detect-rendering.js
-var import_node_html_parser = __toESM(require_dist2(), 1);
+var import_node_html_parser2 = __toESM(require_dist2(), 1);
 var SPA_MARKERS = ['id="___gatsby"', 'id="__next"', 'id="__nuxt"', 'id="root"'];
 function hasSubstantiveContent(signals) {
   const { contentHeadings, contentParagraphs, codeBlocks: codeBlocks2, hasMainContent, visibleTextLength } = signals;
@@ -36976,7 +38172,7 @@ function analyzeRendering(html) {
     }
   }
   const hasSpaMarkers = spaMarker !== null;
-  const root = (0, import_node_html_parser.parse)(html);
+  const root = (0, import_node_html_parser2.parse)(html);
   const body = root.querySelector("body") ?? root;
   for (const el of body.querySelectorAll('script, style, noscript, svg, nav, header, footer, aside, [role="navigation"], [role="banner"], [role="contentinfo"], [role="complementary"]')) {
     el.remove();
@@ -37147,10 +38343,10 @@ function summarizeRequests(records) {
 // node_modules/afdocs/dist/http.js
 var __dirname = dirname(fileURLToPath(import.meta.url));
 var pkg = { "version": "0.24.0" };
-var USER_AGENT = `afdocs/${pkg.version}`;
+var USER_AGENT2 = `afdocs/${pkg.version}`;
 var MAX_RETRIES = 2;
 var DEFAULT_HEADERS = {
-  "User-Agent": USER_AGENT,
+  "User-Agent": USER_AGENT2,
   "Accept-Encoding": "gzip, deflate, br"
 };
 function buildHeaders(overrides) {
@@ -37513,10 +38709,10 @@ function isBlockedPort(port) {
 }
 function getBlockedPort(url) {
   try {
-    const parsed2 = new URL(url);
-    if (!parsed2.port)
+    const parsed3 = new URL(url);
+    if (!parsed3.port)
       return null;
-    const port = parseInt(parsed2.port, 10);
+    const port = parseInt(parsed3.port, 10);
     return isBlockedPort(port) ? port : null;
   } catch {
     return null;
@@ -37616,8 +38812,8 @@ function normalizeUrl(url) {
   return url;
 }
 function normalizeCanonical(raw) {
-  const parsed2 = new URL(raw);
-  return `${parsed2.origin}${parsed2.pathname}`.replace(/\/+$/, "");
+  const parsed3 = new URL(raw);
+  return `${parsed3.origin}${parsed3.pathname}`.replace(/\/+$/, "");
 }
 function createContext(baseUrl, options) {
   if (options) {
@@ -37862,30 +39058,30 @@ function isCrossHostRedirect(originalUrl, finalUrl) {
   return !isSameSite(originalUrl, finalUrl);
 }
 function isNonPageUrl(url) {
-  const parsed2 = new URL(url);
-  const lastSegment3 = parsed2.pathname.split("/").pop() ?? "";
+  const parsed3 = new URL(url);
+  const lastSegment3 = parsed3.pathname.split("/").pop() ?? "";
   return /\.[a-z0-9]*[a-z][a-z0-9]*$/i.test(lastSegment3) && !/\.html?$/i.test(lastSegment3) && !lastSegment3.endsWith(".md") && !lastSegment3.endsWith(".mdx");
 }
 function toHtmlUrl(url, pattern = "clean") {
   if (pattern === "md")
     return url;
   try {
-    const parsed2 = new URL(url);
+    const parsed3 = new URL(url);
     if (pattern === "html") {
-      if (/\.mdx?$/i.test(parsed2.pathname)) {
-        const stripped2 = parsed2.pathname.replace(/\.mdx?$/i, "");
-        parsed2.pathname = /\.html?$/i.test(stripped2) ? stripped2 : stripped2 + ".html";
-        return parsed2.toString();
+      if (/\.mdx?$/i.test(parsed3.pathname)) {
+        const stripped2 = parsed3.pathname.replace(/\.mdx?$/i, "");
+        parsed3.pathname = /\.html?$/i.test(stripped2) ? stripped2 : stripped2 + ".html";
+        return parsed3.toString();
       }
       return url;
     }
-    if (parsed2.pathname.endsWith("/index.md") || parsed2.pathname.endsWith("/index.mdx")) {
-      parsed2.pathname = parsed2.pathname.replace(/\/index\.mdx?$/, "/");
-      return parsed2.toString();
+    if (parsed3.pathname.endsWith("/index.md") || parsed3.pathname.endsWith("/index.mdx")) {
+      parsed3.pathname = parsed3.pathname.replace(/\/index\.mdx?$/, "/");
+      return parsed3.toString();
     }
-    if (/\.mdx?$/i.test(parsed2.pathname)) {
-      parsed2.pathname = parsed2.pathname.replace(/\.mdx?$/i, "");
-      return parsed2.toString();
+    if (/\.mdx?$/i.test(parsed3.pathname)) {
+      parsed3.pathname = parsed3.pathname.replace(/\.mdx?$/i, "");
+      return parsed3.toString();
     }
   } catch {
   }
@@ -37893,26 +39089,26 @@ function toHtmlUrl(url, pattern = "clean") {
 }
 function isMdUrl(url) {
   try {
-    const parsed2 = new URL(url);
-    return /\.mdx?$/i.test(parsed2.pathname);
+    const parsed3 = new URL(url);
+    return /\.mdx?$/i.test(parsed3.pathname);
   } catch {
     return false;
   }
 }
 function toMdUrls(url) {
-  const parsed2 = new URL(url);
-  if (parsed2.pathname.endsWith(".md") || parsed2.pathname.endsWith(".mdx")) {
+  const parsed3 = new URL(url);
+  if (parsed3.pathname.endsWith(".md") || parsed3.pathname.endsWith(".mdx")) {
     return [url];
   }
   if (isNonPageUrl(url)) {
     return [];
   }
-  const pathname = parsed2.pathname.replace(/\/$/, "") || "";
+  const pathname = parsed3.pathname.replace(/\/$/, "") || "";
   const candidates2 = [];
-  const directMd = new URL(parsed2.toString());
+  const directMd = new URL(parsed3.toString());
   directMd.pathname = pathname.replace(/\.html?$/, "") + ".md";
   candidates2.push(directMd.toString());
-  const indexMd = new URL(parsed2.toString());
+  const indexMd = new URL(parsed3.toString());
   indexMd.pathname = pathname + "/index.md";
   candidates2.push(indexMd.toString());
   return candidates2;
@@ -44299,7 +45495,7 @@ function serializeChunks(chunks, expandTabs) {
 }
 
 // node_modules/micromark/lib/parse.js
-function parse3(options) {
+function parse4(options) {
   const settings = options || {};
   const constructs2 = (
     /** @type {FullNormalizedExtension} */
@@ -44414,9 +45610,9 @@ function preprocess() {
 // node_modules/micromark-util-decode-string/index.js
 var characterEscapeOrReference = /\\([!-/:-@[-`{-~])|&(#(?:\d{1,7}|x[\da-f]{1,6})|[\da-z]{1,31});/gi;
 function decodeString(value) {
-  return value.replace(characterEscapeOrReference, decode);
+  return value.replace(characterEscapeOrReference, decode2);
 }
-function decode($0, $1, $2) {
+function decode2($0, $1, $2) {
   if ($1) {
     return $1;
   }
@@ -44462,7 +45658,7 @@ function fromMarkdown(value, encoding, options) {
     options = encoding;
     encoding = void 0;
   }
-  return compiler(options)(postprocess(parse3(options).document().write(preprocess()(value, encoding, true))));
+  return compiler(options)(postprocess(parse4(options).document().write(preprocess()(value, encoding, true))));
 }
 function compiler(options) {
   const config = {
@@ -45838,7 +47034,7 @@ function promisesMarkdownUrl(url) {
     return false;
   }
 }
-function shorten(text6) {
+function shorten2(text6) {
   const flat = text6.replace(/\s+/g, " ").trim();
   return flat.length > MAX_TEXT ? `${flat.slice(0, MAX_TEXT - 1)}\u2026` : flat;
 }
@@ -45914,7 +47110,7 @@ function describe(rawUrl, text6, baseUrl) {
   const linkClass = classifyLink(url);
   const link3 = {
     url,
-    text: shorten(text6),
+    text: shorten2(text6),
     class: linkClass,
     unresolvable: false,
     crossOrigin: false,
@@ -46562,8 +47758,8 @@ function extractLinksFromLlmsTxtFiles(files, pattern) {
 }
 function txtUrlKey(url) {
   try {
-    const parsed2 = new URL(url);
-    return `${canonicalHost(parsed2.hostname)}:${parsed2.port}${parsed2.pathname}${parsed2.search}`;
+    const parsed3 = new URL(url);
+    return `${canonicalHost(parsed3.hostname)}:${parsed3.port}${parsed3.pathname}${parsed3.search}`;
   } catch {
     return null;
   }
@@ -46591,8 +47787,8 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
   };
   for (const entry of entries) {
     try {
-      const parsed2 = new URL(entry.url);
-      if (/\.txt$/i.test(parsed2.pathname)) {
+      const parsed3 = new URL(entry.url);
+      if (/\.txt$/i.test(parsed3.pathname)) {
         if (isAcceptedOrigin(entry.url) && firstSighting(entry.url)) {
           aggregateUrls.push(entry.url);
         }
@@ -46628,10 +47824,10 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
       const subEntries = extractLinksFromLlmsTxtFiles([subFile], ctx.options.urlPathPattern);
       for (const subEntry of subEntries) {
         try {
-          const parsed2 = new URL(subEntry.url);
+          const parsed3 = new URL(subEntry.url);
           if (!isAcceptedOrigin(subEntry.url))
             continue;
-          if (/\.txt$/i.test(parsed2.pathname)) {
+          if (/\.txt$/i.test(parsed3.pathname)) {
             if (firstSighting(subEntry.url))
               omittedTxtUrls.push(subEntry.url);
           } else if (!isNonPageUrl(subEntry.url)) {
@@ -46856,7 +48052,7 @@ function extractVersionFromUrl(url) {
 function deduplicateVersionedUrls(urls, preferredVersion) {
   if (urls.length < 2)
     return urls;
-  const parsed2 = [];
+  const parsed3 = [];
   for (const url of urls) {
     try {
       const u = new URL(url);
@@ -46871,7 +48067,7 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
       if (versionIdx >= 0) {
         const prefix = segments.slice(0, versionIdx).join("/");
         const suffix = segments.slice(versionIdx + 1).join("/");
-        parsed2.push({
+        parsed3.push({
           url,
           prefix,
           version: segments[versionIdx],
@@ -46879,7 +48075,7 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
           key: [prefix, suffix].filter(Boolean).join("/")
         });
       } else {
-        parsed2.push({
+        parsed3.push({
           url,
           prefix: segments.join("/"),
           version: null,
@@ -46888,11 +48084,11 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
         });
       }
     } catch {
-      parsed2.push({ url, prefix: "", version: null, suffix: "", key: url });
+      parsed3.push({ url, prefix: "", version: null, suffix: "", key: url });
     }
   }
   const groups = /* @__PURE__ */ new Map();
-  for (const p of parsed2) {
+  for (const p of parsed3) {
     if (!groups.has(p.key))
       groups.set(p.key, []);
     groups.get(p.key).push(p);
@@ -46902,7 +48098,7 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
     return urls;
   const result2 = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const p of parsed2) {
+  for (const p of parsed3) {
     if (seen.has(p.key))
       continue;
     seen.add(p.key);
@@ -47011,20 +48207,20 @@ async function getUrlsFromSitemap(ctx, warnings3, opts = {}) {
   sitemapWalk: for (const sitemapUrl of sitemapUrls) {
     if (urls.length >= collectLimit)
       break;
-    const parsed2 = await fetchWithinBudget(sitemapUrl);
-    if (!parsed2)
+    const parsed3 = await fetchWithinBudget(sitemapUrl);
+    if (!parsed3)
       break;
-    for (const url of parsed2.urls) {
+    for (const url of parsed3.urls) {
       if (urls.length >= collectLimit)
         break;
       if (shouldInclude(url)) {
         urls.push(url);
       }
     }
-    if (parsed2.sitemapIndexUrls.length > 0 && urls.length < collectLimit) {
+    if (parsed3.sitemapIndexUrls.length > 0 && urls.length < collectLimit) {
       const knownLocale = ctx.options.preferredLocale ?? extractLocaleFromUrl(ctx.baseUrl);
       const scopeLocales = prefixPaths.slice(1).map((p) => extractLocaleFromUrl(`${matchOrigin}${p}`)).filter((l) => l !== null);
-      const filteredSubSitemaps = skipRefinement && !knownLocale ? parsed2.sitemapIndexUrls : [knownLocale, ...scopeLocales].reduce((kept, locale) => mergeUrlSets(kept, filterLocaleSitemaps(parsed2.sitemapIndexUrls, locale)), []);
+      const filteredSubSitemaps = skipRefinement && !knownLocale ? parsed3.sitemapIndexUrls : [knownLocale, ...scopeLocales].reduce((kept, locale) => mergeUrlSets(kept, filterLocaleSitemaps(parsed3.sitemapIndexUrls, locale)), []);
       for (const subSitemapUrl of filteredSubSitemaps) {
         if (urls.length >= collectLimit)
           break;
@@ -47093,8 +48289,8 @@ function matchesPathPrefix(url, baseUrlPath) {
   if (!baseUrlPath || baseUrlPath === "")
     return true;
   try {
-    const parsed2 = new URL(url);
-    return parsed2.pathname === baseUrlPath || parsed2.pathname.startsWith(baseUrlPath + "/");
+    const parsed3 = new URL(url);
+    return parsed3.pathname === baseUrlPath || parsed3.pathname.startsWith(baseUrlPath + "/");
   } catch {
     return true;
   }
@@ -48763,11 +49959,11 @@ registerCheck({
 });
 
 // node_modules/afdocs/dist/helpers/html-to-markdown.js
-var import_node_html_parser2 = __toESM(require_dist2(), 1);
+var import_node_html_parser3 = __toESM(require_dist2(), 1);
 var import_turndown = __toESM(require_turndown_cjs(), 1);
 var import_turndown_plugin_gfm = __toESM(require_turndown_plugin_gfm_cjs(), 1);
 function htmlToMarkdown(html) {
-  const root = (0, import_node_html_parser2.parse)(html);
+  const root = (0, import_node_html_parser3.parse)(html);
   for (const el of root.querySelectorAll("script, style")) {
     el.remove();
   }
@@ -49366,7 +50562,7 @@ function safeDecode(value) {
 function parseCount(raw) {
   return Number(raw.replace(/,/g, ""));
 }
-function shorten2(text6) {
+function shorten3(text6) {
   const flat = text6.replace(/\s+/g, " ").trim();
   return flat.length > MAX_SIGNAL_TEXT ? `${flat.slice(0, MAX_SIGNAL_TEXT - 1)}\u2026` : flat;
 }
@@ -49491,7 +50687,7 @@ function detectPagination(content3, options) {
     if (explicitNext && onThisSite) {
       signals.push({
         type: "next-link",
-        text: shorten2(link3.text),
+        text: shorten3(link3.text),
         url: link3.url,
         offset: link3.offset
       });
@@ -49501,7 +50697,7 @@ function detectPagination(content3, options) {
     if (genericNext && onThisSite && resolved2 !== null && (pagedShape || sameDocumentDifferentQuery(resolved2, ...bases))) {
       signals.push({
         type: "next-link",
-        text: shorten2(link3.text),
+        text: shorten3(link3.text),
         url: link3.url,
         offset: link3.offset
       });
@@ -49511,7 +50707,7 @@ function detectPagination(content3, options) {
     if (pagedShape && onThisSite && pointsToLaterWindow(link3.url)) {
       signals.push({
         type: "pagination-param",
-        text: shorten2(link3.text || link3.url),
+        text: shorten3(link3.text || link3.url),
         url: link3.url,
         offset: link3.offset
       });
@@ -49525,7 +50721,7 @@ function detectPagination(content3, options) {
     const offset = pathMatch.index + pathMatch[0].indexOf(pathMatch[1]);
     if (!pointsToLaterWindow(url))
       continue;
-    signals.push({ type: "pagination-param", text: shorten2(url), url, offset });
+    signals.push({ type: "pagination-param", text: shorten3(url), url, offset });
     addCandidate(url, offset);
   }
   const phraseSpans = [];
@@ -49545,7 +50741,7 @@ function detectPagination(content3, options) {
         if (!NOTE_LEAD.test(block2.text.slice(0, match.index)))
           continue;
         phraseSpans.push([start, end]);
-        signals.push({ type: "n-of-m", text: shorten2(match[0]), offset: start });
+        signals.push({ type: "n-of-m", text: shorten3(match[0]), offset: start });
       }
     }
   }
@@ -49800,7 +50996,7 @@ registerCheck({
 });
 
 // node_modules/afdocs/dist/helpers/detect-tabs.js
-var import_node_html_parser3 = __toESM(require_dist2(), 1);
+var import_node_html_parser4 = __toESM(require_dist2(), 1);
 function isDescendantOf(node2, ancestor) {
   let current = node2.parentNode;
   while (current) {
@@ -50050,7 +51246,7 @@ var mdxTabs = (_root, _claimed, source) => {
 };
 var frameworkDetectors = [docusaurus, mkdocs, sphinx, msLearn, mdxTabs];
 function detectTabGroups(html) {
-  const root = (0, import_node_html_parser3.parse)(html);
+  const root = (0, import_node_html_parser4.parse)(html);
   const claimed = /* @__PURE__ */ new Set();
   const groups = [];
   for (const detector of frameworkDetectors) {
@@ -50250,7 +51446,7 @@ registerCheck({
 });
 
 // node_modules/afdocs/dist/checks/content-structure/section-header-quality.js
-var import_node_html_parser4 = __toESM(require_dist2(), 1);
+var import_node_html_parser5 = __toESM(require_dist2(), 1);
 var HTML_HEADING_TAGS = /* @__PURE__ */ new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
 var CALLOUT_ROLES = /* @__PURE__ */ new Set(["alert", "note", "status", "complementary"]);
 function isCalloutHeading(h) {
@@ -50288,7 +51484,7 @@ function extractHeaders(content3) {
   const headers = [];
   const markdownHeaders = [];
   const htmlSource = content3.split("");
-  const panel = (0, import_node_html_parser4.parse)(content3).querySelector("tab, tabitem");
+  const panel = (0, import_node_html_parser5.parse)(content3).querySelector("tab, tabitem");
   const start = panel?.firstChild?.range[0];
   const end = panel?.lastChild?.range[1];
   let markdownSource = content3;
@@ -50317,7 +51513,7 @@ function extractHeaders(content3) {
       node2.children.forEach(visit2);
   };
   visit2(tree);
-  const root = (0, import_node_html_parser4.parse)(htmlSource.join(""));
+  const root = (0, import_node_html_parser5.parse)(htmlSource.join(""));
   const htmlHeaders = root.querySelectorAll("h1, h2, h3, h4, h5, h6");
   for (const h of htmlHeaders) {
     if (isCalloutHeading(h))
@@ -51648,8 +52844,8 @@ registerCheck({
 var import_picomatch = __toESM(require_picomatch2(), 1);
 function normalizeUrlPath(url) {
   try {
-    const parsed2 = new URL(url);
-    let path = parsed2.pathname;
+    const parsed3 = new URL(url);
+    let path = parsed3.pathname;
     path = path.replace(/\/index\.(?:md|mdx|html?)$/i, "/");
     path = path.replace(/\.(?:md|mdx|html?)$/i, "");
     if (path.length > 1 && path.endsWith("/")) {
@@ -51709,8 +52905,8 @@ function extractOmittedPrefixes(omittedTxtUrls) {
   const prefixes = [];
   for (const url of omittedTxtUrls) {
     try {
-      const parsed2 = new URL(url);
-      const dir = parsed2.pathname.replace(/\/[^/]+$/, "");
+      const parsed3 = new URL(url);
+      const dir = parsed3.pathname.replace(/\/[^/]+$/, "");
       if (dir)
         prefixes.push(dir.toLowerCase());
     } catch {
@@ -51779,11 +52975,11 @@ async function fetchDocsSitemap(ctx, warnings3) {
 function scopeUrls(urls, origin, baseUrlPath) {
   return urls.filter((url) => {
     try {
-      const parsed2 = new URL(url);
+      const parsed3 = new URL(url);
       if (!isSameSite(url, origin))
         return false;
       if (baseUrlPath && baseUrlPath !== "/") {
-        if (!parsed2.pathname.startsWith(baseUrlPath + "/") && parsed2.pathname !== baseUrlPath) {
+        if (!parsed3.pathname.startsWith(baseUrlPath + "/") && parsed3.pathname !== baseUrlPath) {
           return false;
         }
       }
@@ -51922,10 +53118,10 @@ async function check18(ctx) {
   for (const url of llmsTxtUrls) {
     const norm = normalizeUrlPath(url);
     try {
-      const parsed2 = new URL(url);
-      if (parsed2.origin !== effectiveOrigin)
+      const parsed3 = new URL(url);
+      if (parsed3.origin !== effectiveOrigin)
         continue;
-      if (baseUrlPath && baseUrlPath !== "/" && !parsed2.pathname.startsWith(baseUrlPath + "/") && parsed2.pathname !== baseUrlPath) {
+      if (baseUrlPath && baseUrlPath !== "/" && !parsed3.pathname.startsWith(baseUrlPath + "/") && parsed3.pathname !== baseUrlPath) {
         continue;
       }
     } catch {
@@ -52004,7 +53200,7 @@ registerCheck({
 });
 
 // node_modules/afdocs/dist/checks/observability/markdown-content-parity.js
-var import_node_html_parser5 = __toESM(require_dist2(), 1);
+var import_node_html_parser6 = __toESM(require_dist2(), 1);
 var MIN_SEGMENT_LENGTH = 20;
 var MIN_SEGMENTS_FOR_COMPARISON = 10;
 var STRIP_TAGS = [
@@ -52100,7 +53296,7 @@ var CONTENT_SELECTORS = [
 function countHtmlItems(content3) {
   let listItems = 0;
   for (const list4 of content3.querySelectorAll("ul, ol")) {
-    const direct = list4.childNodes.filter((n) => n.nodeType === import_node_html_parser5.NodeType.ELEMENT_NODE && n.tagName?.toLowerCase() === "li").length;
+    const direct = list4.childNodes.filter((n) => n.nodeType === import_node_html_parser6.NodeType.ELEMENT_NODE && n.tagName?.toLowerCase() === "li").length;
     if (direct > listItems)
       listItems = direct;
   }
@@ -52171,7 +53367,7 @@ function compareItemCounts(html, md, paginated) {
   };
 }
 function extractHtmlText(html, parityExclusions) {
-  const root = (0, import_node_html_parser5.parse)(html);
+  const root = (0, import_node_html_parser6.parse)(html);
   const main2 = root.querySelector("main");
   const article = main2?.querySelector("article") ?? root.querySelector("article");
   let content3 = null;
@@ -52246,10 +53442,10 @@ function walkContent(node2) {
   return out;
 }
 function walkNode(node2) {
-  if (node2.nodeType === import_node_html_parser5.NodeType.TEXT_NODE) {
+  if (node2.nodeType === import_node_html_parser6.NodeType.TEXT_NODE) {
     return node2.text;
   }
-  if (node2.nodeType !== import_node_html_parser5.NodeType.ELEMENT_NODE) {
+  if (node2.nodeType !== import_node_html_parser6.NodeType.ELEMENT_NODE) {
     return "";
   }
   const el = node2;
@@ -52259,7 +53455,7 @@ function walkNode(node2) {
   if (DOM_STRIPPED_TAGS.has(tag))
     return "";
   if (tag === "pre") {
-    const reparsed = (0, import_node_html_parser5.parse)(el.rawText);
+    const reparsed = (0, import_node_html_parser6.parse)(el.rawText);
     return "\n" + walkContent(reparsed) + "\n";
   }
   if (BLOCK_TAGS.has(tag)) {
@@ -52295,7 +53491,7 @@ function markdownTextFragment(node2) {
 }
 function extractMarkdownText(node2) {
   const fragment = markdownTextFragment(node2);
-  const root = (0, import_node_html_parser5.parse)(fragment, { parseNoneClosedTags: true, lowerCaseTagName: true });
+  const root = (0, import_node_html_parser6.parse)(fragment, { parseNoneClosedTags: true, lowerCaseTagName: true });
   for (const element of root.querySelectorAll("*")) {
     if (HTML_TAG_NAMES.has(element.rawTagName))
       continue;
@@ -52577,11 +53773,11 @@ function classifyCache(result2) {
     return "warn";
   return "fail";
 }
-function getEffectiveMaxAge(parsed2, expires) {
-  if (parsed2.sMaxAge !== null)
-    return parsed2.sMaxAge;
-  if (parsed2.maxAge !== null)
-    return parsed2.maxAge;
+function getEffectiveMaxAge(parsed3, expires) {
+  if (parsed3.sMaxAge !== null)
+    return parsed3.sMaxAge;
+  if (parsed3.maxAge !== null)
+    return parsed3.maxAge;
   if (expires) {
     try {
       const expiresMs = new Date(expires).getTime();
@@ -52624,19 +53820,19 @@ async function check20(ctx) {
       try {
         const response = await ctx.http.fetch(url);
         const ccHeader = response.headers.get("cache-control");
-        const parsed2 = parseCacheControl(ccHeader);
+        const parsed3 = parseCacheControl(ccHeader);
         const etag = response.headers.get("etag");
         const lastModified = response.headers.get("last-modified");
         const expires = response.headers.get("expires");
-        const effectiveMaxAge = getEffectiveMaxAge(parsed2, expires);
+        const effectiveMaxAge = getEffectiveMaxAge(parsed3, expires);
         const partial = {
           url,
           cacheControl: ccHeader,
-          maxAge: parsed2.maxAge,
-          sMaxAge: parsed2.sMaxAge,
-          mustRevalidate: parsed2.mustRevalidate,
-          noCache: parsed2.noCache,
-          noStore: parsed2.noStore,
+          maxAge: parsed3.maxAge,
+          sMaxAge: parsed3.sMaxAge,
+          mustRevalidate: parsed3.mustRevalidate,
+          noCache: parsed3.noCache,
+          noStore: parsed3.noStore,
           etag,
           lastModified,
           expires,
@@ -55047,11 +56243,11 @@ var validateUrl2 = (input2) => {
   const target2 = input2.trim();
   const url = SCHEME2.test(target2) ? target2 : `https://${target2}`;
   try {
-    const parsed2 = new URL(url);
-    if (parsed2.protocol !== "https:" && parsed2.protocol !== "http:") {
+    const parsed3 = new URL(url);
+    if (parsed3.protocol !== "https:" && parsed3.protocol !== "http:") {
       throw new ValidationError("URL must use http:// or https://");
     }
-    return parsed2.toString();
+    return parsed3.toString();
   } catch (err) {
     if (err instanceof ValidationError)
       throw err;
@@ -55063,7 +56259,7 @@ var LEGACY_ID = /^(\d{1,2}|te)\.\d{1,2}$/;
 var STAGES = ["find", "read", "act"];
 var STRENGTHS = ["MUST", "SHOULD", "MAY"];
 var AR_PRACTICE = /^AR-(FIND|READ|ACT)-\d{2}$/;
-var CATEGORY = /^[a-z][a-z0-9_]{0,63}$/;
+var CATEGORY2 = /^[a-z][a-z0-9_]{0,63}$/;
 var METHODOLOGY_VERSION = /^\d{4}-\d{2}(-\d{2})?$/;
 var validateCheckpointId = (input2) => {
   const id = input2.trim().toLowerCase();
@@ -55091,7 +56287,7 @@ var validateArPractice = (input2) => {
 };
 var validateCategory = (input2) => {
   const category2 = input2.trim().toLowerCase();
-  if (CATEGORY.test(category2))
+  if (CATEGORY2.test(category2))
     return category2;
   throw new ValidationError(`Invalid category: ${input2}. Use a category key such as agent_protocols.`);
 };
@@ -55194,7 +56390,7 @@ var isReportShape = shape({
 });
 var isScanReport = (value) => isReportShape(value);
 var toTransportError = (error) => new ApiTransportError(error instanceof Error ? error.message : "Request failed");
-var readJson = async (response) => {
+var readJson2 = async (response) => {
   try {
     return await response.json();
   } catch (error) {
@@ -55237,7 +56433,7 @@ var createApiClient = (configuration = {}) => {
       }
       throw new ApiError(message, response.status);
     }
-    return readJson(response);
+    return readJson2(response);
   };
   const queryString = (params) => {
     const query = params.toString();
@@ -55444,16 +56640,16 @@ var createClient = (options = {}) => {
 };
 
 // src/adapters/isagentready.ts
-var HOST = "isagentready.com";
+var HOST2 = "isagentready.com";
 var STATUSES2 = /* @__PURE__ */ new Map([
   ["pass", "pass"],
   ["partial", "warn"],
   ["fail", "fail"],
   ["skip", "skip"]
 ]);
-function link(detailUrl) {
+function link2(detailUrl) {
   const url = URL.parse(text(detailUrl));
-  return url?.protocol === "https:" && url.host === HOST ? url.href : null;
+  return url?.protocol === "https:" && url.host === HOST2 ? url.href : null;
 }
 function toCheck(checkpoint2) {
   if (!isObject(checkpoint2)) return null;
@@ -55464,7 +56660,7 @@ function toCheck(checkpoint2) {
     checkId,
     status: checkpoint2.applicable === false ? "skip" : STATUSES2.get(checkpoint2.status) ?? "error",
     message: text(checkpoint2.details),
-    link: link(checkpoint2.detail_url),
+    link: link2(checkpoint2.detail_url),
     pages: []
   };
 }
@@ -55510,7 +56706,7 @@ function describeError({ status, retryAfter, message }) {
   if (status !== 429) return message;
   return retryAfter === null ? "rate limited" : `rate limited, retry after ${retryAfter} seconds`;
 }
-function unavailable(reason, deps) {
+function unavailable2(reason, deps) {
   deps.log(`isagentready: scan failed: ${reason}`);
   return { scanner: "isagentready", available: false, reason };
 }
@@ -55523,17 +56719,17 @@ function earlier(scannedAt, deps) {
 async function run2(input2, deps) {
   const client = createClient({ fetch: deps.fetch });
   const started = await client.startScan(input2.urls[0]);
-  if (!started.ok) return unavailable(describeError(started.error), deps);
+  if (!started.ok) return unavailable2(describeError(started.error), deps);
   const cached = started.data.status === "completed";
   const done = await client.pollUntilComplete(started.data.domain, void 0, {
     firstWaitSeconds: started.data.retry_after,
     sleep: deps.sleep
   });
-  if (!done.ok) return unavailable(describeError(done.error), deps);
+  if (!done.ok) return unavailable2(describeError(done.error), deps);
   const scored = categoryChecks(done.data.categories);
   const exposure = exposureChecks(done.data.training_exposure);
   if (scored === null || exposure === null) {
-    return unavailable("unexpected response: no readable checkpoints", deps);
+    return unavailable2("unexpected response: no readable checkpoints", deps);
   }
   const { scanned_at: scannedAt } = done.data;
   return {
@@ -55555,7 +56751,7 @@ function detail2(raw) {
 }
 var isagentready = {
   id: "isagentready",
-  sendsUrlsTo: HOST,
+  sendsUrlsTo: HOST2,
   run: run2,
   detail: detail2
 };
@@ -55563,7 +56759,7 @@ var isagentready = {
 // src/adapters/isitagentready.ts
 var ENDPOINT = "https://isitagentready.com/api/scan";
 var TIMEOUT_MS = 6e4;
-var PAUSE_MS = 2e3;
+var PAUSE_MS2 = 2e3;
 var BUDGET_MS = 8 * 6e4;
 var STATUSES3 = /* @__PURE__ */ new Map([["pass", "pass"], ["fail", "fail"], ["neutral", "skip"]]);
 function isResponse(value) {
@@ -55634,7 +56830,7 @@ async function run3(input2, deps) {
   });
   for (const [index2, url] of input2.urls.entries()) {
     try {
-      if (index2 > 0 && !budget.spent) await deps.sleep(PAUSE_MS);
+      if (index2 > 0 && !budget.spent) await deps.sleep(PAUSE_MS2);
       if (budget.spent) throw new Error("time limit");
       responses.set(url, await scanUrl(url, deps));
     } catch (error) {
@@ -55695,953 +56891,6 @@ var isitagentready = {
 
 // src/adapters/rollcall.ts
 import { setImmediate as nextTurn } from "node:timers/promises";
-
-// src/own/check.ts
-var import_node_html_parser6 = __toESM(require_dist2(), 1);
-var NotReadError = class extends Error {
-};
-var MISSING_PATH = "/rollcall-missing-page-check-7f3a9c";
-var isEarly = (before, all2) => before <= 5e3 || before <= all2 * 0.1;
-function reasonOf(error) {
-  if (!(error instanceof Error)) return String(error);
-  return error.cause instanceof Error && !error.message.includes(error.cause.message) ? `${error.message}: ${error.cause.message}` : error.message;
-}
-function requireAnswer({ finalUrl, status }, client) {
-  if (status !== 429 && status < 500) return;
-  throw new Error(`${finalUrl} answered ${client === void 0 ? "" : `${client} with `}${status}`);
-}
-var typeOf = ({ headers }) => headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
-function readJson2({ body }) {
-  try {
-    return { value: JSON.parse(body.replace(/^\uFEFF/, "")) };
-  } catch {
-    return null;
-  }
-}
-function isHtml(response) {
-  return (typeOf(response) === "text/html" ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(response.body.trimStart());
-}
-function notTextFile(response) {
-  if (response.status !== 200) return `answered ${response.status}`;
-  return isHtml(response) ? "is HTML, not a text file" : null;
-}
-function jsonObjectOf(response) {
-  if (response.status !== 200) return { none: `answered ${response.status}` };
-  if (isHtml(response)) return { none: "is HTML, not JSON" };
-  const json = readJson2(response);
-  if (json === null) return { none: "is not JSON" };
-  return isObject(json.value) ? { url: response.url, response, value: json.value } : { none: "is not a JSON object" };
-}
-function perRun(work) {
-  const runs2 = /* @__PURE__ */ new WeakMap();
-  return (ctx, key = "") => {
-    const kept = runs2.get(ctx) ?? /* @__PURE__ */ new Map();
-    runs2.set(ctx, kept);
-    const result2 = kept.get(key) ?? work(ctx, key);
-    kept.set(key, result2);
-    return result2;
-  };
-}
-var WORST = ["fail", "error", "warn", "pass", "skip"];
-async function worstOf(verdicts) {
-  const settled2 = await Promise.all(verdicts.map((verdict2) => verdict2.catch((error) => ({ status: "error", error }))));
-  const worst = WORST.flatMap((status) => settled2.filter((verdict2) => verdict2.status === status))[0];
-  if (worst !== void 0 && "error" in worst) throw worst.error;
-  return worst;
-}
-function unfollowedOf({ url, unfollowed }) {
-  if (unfollowed === void 0) return null;
-  const { to, signIn: signIn2, why } = unfollowed;
-  return signIn2 ? `${url} redirects to a sign-in, ${cut(to)}, which was not followed` : `${url} redirects to ${cut(to)}, which was not followed: ${why}`;
-}
-function requireFollowed(response) {
-  const why = unfollowedOf(response);
-  if (why !== null) throw new NotReadError(why);
-}
-async function homeHeaders(ctx) {
-  const response = await ctx.fetcher.get(ctx.site);
-  requireFollowed(response);
-  const { status, headers, finalUrl } = response;
-  if (status >= 400) throw new Error(`the home page answered ${status}`);
-  return { url: finalUrl, headers };
-}
-var homes = /* @__PURE__ */ new WeakMap();
-async function homePage(ctx) {
-  const response = await ctx.fetcher.get(ctx.site);
-  requireFollowed(response);
-  requireAnswer(response);
-  if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
-  if (response.truncated) throw new Error("the home page is larger than 5 MB");
-  if (!isHtml(response)) throw new Error("the home page is not HTML");
-  const root = homes.get(response) ?? parseHtml(response.body);
-  homes.set(response, root);
-  return { url: response.finalUrl, response, root };
-}
-async function homeIfPage(ctx) {
-  const response = await ctx.fetcher.get(ctx.site);
-  requireAnswer(response);
-  return response.status < 400 && !response.truncated && !isHtml(response) ? null : homePage(ctx);
-}
-var noHome = async (ctx) => unfollowedOf(await ctx.fetcher.get(ctx.site)) ?? `${ctx.site} is not a web page`;
-function headerAsFound(name, value) {
-  return `${name}: ${cut(value)}`;
-}
-var UNSEEN = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
-var BLOCKS = /* @__PURE__ */ new Set([
-  "address",
-  "article",
-  "aside",
-  "blockquote",
-  "body",
-  "br",
-  "caption",
-  "dd",
-  "details",
-  "dialog",
-  "div",
-  "dl",
-  "dt",
-  "fieldset",
-  "figcaption",
-  "figure",
-  "footer",
-  "form",
-  "h1",
-  "h2",
-  "h3",
-  "h4",
-  "h5",
-  "h6",
-  "head",
-  "header",
-  "hr",
-  "html",
-  "li",
-  "main",
-  "nav",
-  "ol",
-  "option",
-  "p",
-  "pre",
-  "section",
-  "summary",
-  "table",
-  "tbody",
-  "td",
-  "tfoot",
-  "th",
-  "thead",
-  "title",
-  "tr",
-  "ul"
-]);
-var SLASH_END = /(=[^\s"'<>=]*\/)>/g;
-var SET_APART = "/\f>";
-var OPEN_COMMENTS = 100;
-function boundComments(body) {
-  const ended = body.lastIndexOf("-->") + 1;
-  let open = 0;
-  return body.slice(0, ended) + body.slice(ended).replace(/<!--/g, (start) => (open += 1) > OPEN_COMMENTS ? "<\f!--" : start);
-}
-function onlyAdding(work) {
-  const owned = Object.hasOwn(import_node_html_parser6.TextNode.prototype, "remove");
-  const { remove } = import_node_html_parser6.TextNode.prototype;
-  import_node_html_parser6.TextNode.prototype.remove = function kept() {
-    return this;
-  };
-  try {
-    return work();
-  } finally {
-    if (owned) import_node_html_parser6.TextNode.prototype.remove = remove;
-    else Reflect.deleteProperty(import_node_html_parser6.TextNode.prototype, "remove");
-  }
-}
-function parseHtml(body) {
-  return onlyAdding(() => (0, import_node_html_parser6.parse)(boundComments(body).replace(SLASH_END, "$1\f>"), {
-    // the parser's repair of unclosed tags takes minutes for a few kilobytes of them
-    parseNoneClosedTags: true,
-    // `pre` is left to be parsed, as its content is HTML
-    blockTextElements: { script: true, style: true, noscript: true }
-  }));
-}
-function pageHtml({ url, html }) {
-  if (html === null) throw new Error(`${url} is not HTML`);
-  return html;
-}
-var tagOf = (element) => element.rawTagName?.toLowerCase() ?? "";
-var isBlock = (element) => BLOCKS.has(tagOf(element));
-var isHidden = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || element.getAttribute("aria-hidden")?.toLowerCase() === "true";
-var UNSHOWN = /(?:^|;)\s*display\s*:\s*none/i;
-var isUnshown = (element) => isHidden(element) || tagOf(element) === "dialog" && !element.hasAttribute("open") || UNSHOWN.test(element.getAttribute("style") ?? "");
-var roleOf = (element) => oneLine(element.getAttribute("role") ?? "").split(" ")[0].toLowerCase();
-var oneLine = (text6) => text6.replace(/\s+/g, " ").trim();
-var wordsOf = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
-var lengthOf = (text6) => [...oneLine(text6)].length;
-var scriptText = (script) => script.rawText.replaceAll(SET_APART, "/>");
-var HEAD_ONLY = /* @__PURE__ */ new Set(["title", "script", "style", "meta", "link", "base"]);
-function pageText(root, skips = () => false, ends) {
-  const body = elements(root).find((element) => tagOf(element) === "body");
-  return body === void 0 ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) || skips(element), ends }).replace(/<!doctype[^<>]*>/i, "") : visibleText(body, { skips, ends });
-}
-var RUNS = /^(|module|(application|text)\/(x-)?(ecma|java)script|text\/(javascript1\.[0-5]|jscript|livescript))$/;
-var runs = (element) => tagOf(element) === "script" && RUNS.test((element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase());
-var cut = (value) => value.length > 200 ? `${value.slice(0, 200)}...` : value;
-var UNJUDGED = /* @__PURE__ */ new Set(["template", "noscript"]);
-function elements(root, skips = () => false) {
-  const found2 = [];
-  const left = [root];
-  for (let element = left.pop(); element !== void 0; element = left.pop()) {
-    if (element !== root) found2.push(element);
-    for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
-      const child = element.childNodes[index2];
-      if (child instanceof import_node_html_parser6.TextNode) continue;
-      const next = child;
-      if (!UNJUDGED.has(tagOf(next)) && !skips(next)) left.push(next);
-    }
-  }
-  return found2;
-}
-function visibleText(root, reading = {}) {
-  const {
-    skips = () => false,
-    ends = () => false,
-    standsFor = () => void 0,
-    around: around2 = () => void 0,
-    apart: allApart = false
-  } = reading;
-  const { bound } = reading;
-  let characters = 0;
-  let text6 = "";
-  let apart3 = false;
-  let spaced = true;
-  const left = [root];
-  for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
-    if (bound !== void 0 && (characters >= bound.characters || bound.left <= 0)) break;
-    if (node2 === null) {
-      apart3 = true;
-    } else if (typeof node2 === "string" || node2 instanceof import_node_html_parser6.TextNode) {
-      const next = typeof node2 === "string" ? node2 : node2.text.replaceAll(SET_APART, "/>");
-      if (apart3 && !spaced && !/^\s/.test(next)) text6 += " ";
-      text6 += next;
-      if (bound !== void 0) {
-        characters += next.trim().length;
-        bound.left -= next.length;
-      }
-      spaced = /\s$/.test(next);
-      apart3 = false;
-    } else {
-      const element = node2;
-      if (bound !== void 0) bound.left -= 1 + element.childNodes.length;
-      if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
-      if (element !== root && ends(element)) break;
-      if (allApart || isBlock(element)) {
-        apart3 = true;
-        left.push(null);
-      }
-      const marks = around2(element);
-      if (marks !== void 0) left.push(marks[1]);
-      const instead = standsFor(element);
-      if (instead !== void 0) left.push(` ${instead} `);
-      else for (let index2 = node2.childNodes.length - 1; index2 >= 0; index2 -= 1) left.push(node2.childNodes[index2]);
-      if (marks !== void 0) left.push(marks[0]);
-    }
-  }
-  return text6;
-}
-
-// src/own/fetcher.ts
-import { isIP as isIP4 } from "node:net";
-
-// src/own/refusal.ts
-var MOST_LENGTH = 2e3;
-var MOST_DECODED = 3;
-var STEMS = [
-  // a cart and a checkout
-  "cart",
-  "basket",
-  "trolley",
-  "shoppingbag",
-  "warenkorb",
-  "panier",
-  "carrito",
-  "carro",
-  "cesta",
-  "carrello",
-  "winkelwagen",
-  "winkelmand",
-  "carrinho",
-  "sacola",
-  "koszyk",
-  "varukorg",
-  "kundvagn",
-  "kurv",
-  "sepet",
-  "checkout",
-  "kasse",
-  "caisse",
-  "cassa",
-  "caixa",
-  "kassa",
-  "kosik",
-  "ostoskor",
-  // an order, a purchase, a payment and a subscription
-  "order",
-  "bestel",
-  "commande",
-  "pedido",
-  "ordine",
-  "encomend",
-  "buy",
-  "kauf",
-  "achat",
-  "achet",
-  "compra",
-  "acquist",
-  "kopen",
-  "koop",
-  "purchase",
-  "acquire",
-  "pay",
-  "zahl",
-  "betal",
-  "paiement",
-  "pago",
-  "paga",
-  "afreken",
-  "regler",
-  "zamow",
-  "tramitar",
-  "finalizar",
-  "abschliess",
-  "charge",
-  "subscri",
-  "suscri",
-  "iscri",
-  "inscri",
-  "assin",
-  "abonn",
-  "donat",
-  "spend",
-  "book",
-  "buch",
-  "prenot",
-  "reserv",
-  "hire",
-  "refund",
-  "transfer",
-  "topup",
-  "withdraw",
-  "deposit",
-  "redeem",
-  "claim",
-  "fund",
-  "debit",
-  "wire",
-  "remit",
-  "settle",
-  "capture",
-  "void",
-  "mint",
-  "swap",
-  "stake",
-  "invoice",
-  "billing",
-  "renew",
-  "upgrade",
-  "downgrade",
-  "trial",
-  // another change
-  "cancel",
-  "delete",
-  "remove",
-  "destroy",
-  "purge",
-  "clear",
-  "empty",
-  "terminate",
-  "revoke",
-  "supprim",
-  "elimin",
-  "loesch",
-  "losch",
-  "kuendig",
-  "kundig",
-  "create",
-  "update",
-  "modify",
-  "change",
-  "reset",
-  "save",
-  "add",
-  "toevoeg",
-  "ajout",
-  "aggiung",
-  "adicion",
-  "anadir",
-  "hinzufueg",
-  "hinzufug",
-  "submit",
-  "send",
-  "publish",
-  "confirm",
-  "approve",
-  "activat",
-  "enable",
-  "disable",
-  "execute",
-  "trigger",
-  "vote",
-  "start",
-  "stop",
-  "verify",
-  "callback",
-  "sync",
-  "export",
-  "download",
-  "flush",
-  "erase",
-  "shutdown",
-  "install",
-  "borrar",
-  "apagar",
-  "excluir",
-  "verwijder",
-  "entfern",
-  "rimuov",
-  "reboot",
-  "rollback",
-  "reindex",
-  "toggle",
-  // an account
-  "register",
-  "signup",
-  "signin",
-  "signon",
-  "signout",
-  "login",
-  "logout",
-  "logoff",
-  "auth",
-  "join",
-  "enroll",
-  "anmeld",
-  "connexion"
-];
-var ANY_STEM = new RegExp(STEMS.join("|"));
-var STARTS = new RegExp("(?<!\\p{L})(?:rent|set(?!tings?(?!\\p{L}))|tip|bid|edit)", "u");
-var SPLIT = new RegExp("(?<!\\p{L})(?:check|sign|log|top)\\P{L}+(?:out|up|in)(?!\\p{L})", "u");
-var THINGS = [
-  "bag",
-  "new",
-  "gift",
-  "sale",
-  "ship",
-  "credit",
-  "ticket",
-  "issue",
-  "plan",
-  "now",
-  "membership",
-  "wishlist",
-  "newsletter",
-  "off",
-  "opt",
-  "optin",
-  "optout",
-  "password"
-];
-var ACTS = [
-  "accept",
-  "apply",
-  "archive",
-  "close",
-  "deploy",
-  "drop",
-  "end",
-  "follow",
-  "generate",
-  "import",
-  "increment",
-  "insert",
-  "invite",
-  "kill",
-  "leave",
-  "like",
-  "lock",
-  "message",
-  "notify",
-  "pause",
-  "process",
-  "refresh",
-  "reject",
-  "replace",
-  "restore",
-  "rotate",
-  "run",
-  "suspend",
-  "unlock",
-  "upload",
-  "wipe",
-  "write"
-];
-var WHOLE = new RegExp(`(?<!\\p{L})(?:${[...THINGS, ...ACTS].join("|")})(?!\\p{L})`, "u");
-var THIRD_PERSON = new RegExp(`^\\P{L}*(${ACTS.join("|")})e?s(?!\\p{L})`, "u");
-function decoded(path) {
-  let plain4 = path;
-  try {
-    for (let time = 0; time < MOST_DECODED && plain4.includes("%"); time += 1) plain4 = decodeURIComponent(plain4);
-  } catch {
-    return null;
-  }
-  return plain4.includes("%") ? null : plain4.replace(/[;\\]/g, "/");
-}
-var stripped = (text6) => text6.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
-var apart = (text6) => text6.normalize("NFKD").replace(new RegExp("\\p{M}+", "gu"), "").replace(new RegExp("(\\p{Ll})(?=\\p{Lu})|(\\p{Lu})(?=\\p{Lu}\\p{Ll})", "gu"), "$& ").toLowerCase();
-var held = (what, word) => `${what} holds "${word}", and asking it could change something`;
-function wordOfChange(text6) {
-  const words2 = apart(text6);
-  return (ANY_STEM.exec(words2) ?? STARTS.exec(words2) ?? SPLIT.exec(words2) ?? WHOLE.exec(words2))?.[0] ?? null;
-}
-function wordInPath(path) {
-  return ANY_STEM.exec(stripped(path))?.[0] ?? wordOfChange(path)?.replace(new RegExp("\\P{L}", "gu"), "") ?? null;
-}
-function plainPath(path) {
-  const plain4 = decoded(path);
-  return plain4 === null ? null : stripped(plain4);
-}
-function refusalOf({ href, pathname }) {
-  if (href.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
-  const path = decoded(pathname);
-  if (path === null) return "its address cannot be decoded";
-  if (/[?#]/.test(href) || /[?#]/.test(path)) return "its address holds a query or a fragment";
-  if (/[{}<>[\]]|\/:/.test(path)) return "its address holds a path template";
-  if (/[^\x00-\x7f]/.test(path)) return "its address holds a character outside ASCII";
-  const word = wordInPath(path);
-  return word === null ? null : held("its address", word);
-}
-function refusalOfFile({ origin, pathname, search: search2 }, isKnown) {
-  if (pathname.length + search2.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
-  const query = decoded(search2);
-  if (query === null) return "its query cannot be decoded";
-  const word = wordInPath(query.replace(/[?&=+]/g, "/"));
-  if (word !== null) return held("its query", word);
-  const name = pathname.slice(pathname.lastIndexOf("/") + 1);
-  const waived = isKnown?.(name) === true && !name.includes("%");
-  return refusalOf(new URL(origin + (waived ? pathname.slice(0, -name.length) : pathname)));
-}
-var DEEDS = /* @__PURE__ */ new Set([
-  "add",
-  "addtobag",
-  "addtobasket",
-  "addtocart",
-  "authorise",
-  "authorize",
-  "basket",
-  "buy",
-  "buynow",
-  "cancel",
-  "cart",
-  "checkout",
-  "confirm",
-  "create",
-  "delete",
-  "destroy",
-  "disable",
-  "donate",
-  "erase",
-  "execute",
-  "logoff",
-  "logout",
-  "optout",
-  "order",
-  "pay",
-  "purchase",
-  "purge",
-  "redeem",
-  "refund",
-  "remove",
-  "reset",
-  "revoke",
-  "shutdown",
-  "signoff",
-  "signout",
-  "submit",
-  "subscribe",
-  "terminate",
-  "transfer",
-  "trigger",
-  "unsubscribe",
-  "update",
-  "vote",
-  "withdraw"
-]);
-function refusalOfPage({ pathname, search: search2 }) {
-  if (pathname.length + search2.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
-  const [path, query] = [decoded(pathname), decoded(search2)];
-  if (path === null || query === null) return "its address cannot be decoded";
-  const parts = [...path.replace(/\.[a-z]{2,10}(?=\/|$)/gi, "").split("/"), ...query.split(/[?&=+/]/)];
-  const word = parts.map((part) => stripped(part).slice(1)).find((part) => DEEDS.has(part));
-  return word === void 0 ? null : held("its address", word);
-}
-var SIGN_IN = /* @__PURE__ */ new Set([
-  "login",
-  "logon",
-  "signin",
-  "signup",
-  "sso",
-  "saml",
-  "oauth",
-  "oauth2",
-  "auth",
-  "authorize",
-  "authorise",
-  "authorization",
-  "openid"
-]);
-var HOP_DEEDS = /* @__PURE__ */ new Set([
-  ...DEEDS,
-  "activate",
-  "deactivate",
-  "verify",
-  "payment"
-]);
-var STARTS_SIGN_IN = /* @__PURE__ */ new Set(["client_id", "redirect_uri", "response_type", "samlrequest"]);
-var SIGN_IN_PARAMETERS = /* @__PURE__ */ new Set([...STARTS_SIGN_IN, "code", "token", "state", "id_token", "access_token", "nonce", "scope"]);
-var hasParameter = ({ searchParams }, names2) => [...searchParams.keys()].some((name) => names2.has(name.toLowerCase()));
-var startsSignIn = (url) => hasParameter(url, STARTS_SIGN_IN);
-var wordsOfPath = (path) => path.toLowerCase().split("/").flatMap((segment) => {
-  const words2 = segment.split(/[^\p{L}\p{N}]+/u).filter((word) => word !== "");
-  return [words2.join(""), ...words2, ...words2.slice(1).map((word, index2) => words2[index2] + word)];
-});
-function isSignIn(url) {
-  const words2 = wordsOfPath(decoded(url.pathname) ?? "");
-  return hasParameter(url, STARTS_SIGN_IN) || words2.some((word) => SIGN_IN.has(word) || word === "account" || word === "accounts");
-}
-function refusalOfHop(url) {
-  const words2 = wordsOfPath(decoded(url.pathname) ?? "");
-  if (words2.some((word) => SIGN_IN.has(word)) || hasParameter(url, SIGN_IN_PARAMETERS)) return { why: "it is a sign-in", signIn: true };
-  const deed = words2.find((word) => HOP_DEEDS.has(word));
-  const why = deed === void 0 ? refusalOfPage(url) : held("its address", deed);
-  return why === null ? null : { why, signIn: false };
-}
-var ENDS = /* @__PURE__ */ new Set(["logout", "logoff", "signout", "signoff", "delete", "remove", "unsubscribe", "deactivate", "activate", "confirm", "verify"]);
-var OF_ACCOUNT = /* @__PURE__ */ new Set(["account", "email", "user", "me", "subscription"]);
-var ACCOUNT_ACTS = new Set([...ENDS].flatMap((act) => [act, ...[...OF_ACCOUNT].map((thing) => act + thing)]));
-function refusalOfLink(url) {
-  if (hasParameter(url, SIGN_IN_PARAMETERS)) return "it is a sign-in";
-  const done = url.search === "" ? null : refusalOfPage(url);
-  if (done !== null) return done;
-  const segments = url.pathname.split("/").filter((segment) => segment !== "");
-  const last = segments.at(-1)?.replace(/(?:;|%3b).*$/i, "").replace(/\.[a-z]{2,10}$/i, "") ?? "";
-  const words2 = (decoded(last) ?? last).toLowerCase().split(/[-_./ ]+/).filter((word) => word !== "");
-  const act = [1, 2].map((count6) => ({ name: words2.slice(0, count6).join(""), next: words2[count6] })).find(({ name, next }) => ACCOUNT_ACTS.has(name) && (next === void 0 || OF_ACCOUNT.has(next) || !ENDS.has(name)));
-  return act === void 0 ? null : held("its address", act.name);
-}
-var FOREIGN = /[^\P{L}a-zA-Z]/u;
-var doneBy = (text6) => THIRD_PERSON.exec(apart(text6).replace(new RegExp("^(\\P{L}*\\p{L}+)ies(?!\\p{L})", "u"), "$1ys"))?.[1] ?? null;
-function refusalByName(operation) {
-  for (const key of ["operationId", "summary"]) {
-    const text6 = operation[key];
-    if (typeof text6 !== "string") continue;
-    if (text6.length > MOST_LENGTH) return `its ${key} is longer than ${MOST_LENGTH} characters`;
-    if (key === "operationId" && FOREIGN.test(apart(text6))) return `its ${key} holds letters that are not Latin`;
-    const word = wordOfChange(text6) ?? (key === "summary" ? doneBy(text6) : null);
-    if (word !== null) return held(`its ${key}`, word);
-  }
-  return null;
-}
-
-// src/own/access.ts
-var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
-  "login",
-  "log-in",
-  "signin",
-  "sign-in",
-  "sign_in",
-  "sso",
-  "wp-login",
-  "register",
-  "signup",
-  "sign-up",
-  "forgot-password",
-  "reset-password"
-]);
-var SIGN_IN_DOMAINS = [
-  "okta.com",
-  "oktapreview.com",
-  "auth0.com",
-  "onelogin.com",
-  "pingone.com",
-  "login.microsoftonline.com",
-  "b2clogin.com",
-  "accounts.google.com",
-  "login.salesforce.com"
-];
-var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
-var ENOUGH = 200;
-var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
-var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
-var sameHostname = (a2, b) => bare2(a2) === bare2(b);
-var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
-var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
-var samePage = (a2, b) => sameHostname(a2.hostname, b.hostname) && a2.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a2.search === b.search;
-var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
-var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
-var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
-function textBesideForms(root) {
-  const wrappers = /* @__PURE__ */ new Set();
-  for (const element of elements(root, unseen).reverse()) {
-    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
-  }
-  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
-}
-function gateOf(asked2, response, root) {
-  const from = new URL(asked2);
-  const to = new URL(response.finalUrl);
-  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
-  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
-  if (response.status === 403) {
-    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
-  }
-  const { unfollowed } = response;
-  if (unfollowed !== void 0) {
-    const next = new URL(unfollowed.to);
-    if (!unfollowed.signIn) return null;
-    const surely = signInPath(next) || signInHost(next) || startsSignIn(next);
-    return { kind: "maybe", why: `${asked2} redirects to ${cut(unfollowed.to)}, a sign-in address`, ...surely && { sent: true } };
-  }
-  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
-  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
-    return { kind: "gated", why: `${sent}, on a sign-in host` };
-  }
-  const password = root !== null && hasPassword(root);
-  if (redirected2) {
-    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
-    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
-    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
-  }
-  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
-}
-var CHALLENGE_HEADERS = [
-  ["cf-mitigated", /challenge/i],
-  ["x-vercel-mitigated", /challenge/i],
-  ["x-amzn-waf-action", /challenge|captcha/i]
-];
-var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
-var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
-function challengeOf({ status, headers, body }) {
-  for (const [name, value] of CHALLENGE_HEADERS) {
-    const found2 = headers.get(name);
-    if (found2 !== null && value.test(found2)) return `the header ${name}: ${found2}`;
-  }
-  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
-  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
-  return mark === void 0 ? null : `${mark} in the body`;
-}
-
-// src/own/fetcher.ts
-var AT_ONCE = 4;
-var PAUSE_MS2 = 100;
-var LIMIT_SECONDS2 = 20;
-var MAX_BYTES = 5 * 1024 * 1024;
-var START_BYTES = 64 * 1024;
-var MAX_REDIRECTS = 10;
-var REDIRECTS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
-var NotAskedError = class extends Error {
-};
-var USER_AGENT2 = (version2) => `agentic-rollcall/${version2} (+https://agentic-rollcall.andrewconnell.com/)`;
-function target(location, from) {
-  const url = URL.parse(location, from);
-  if (url === null) throw new Error("a redirect to a URL that cannot be read");
-  if (!["http:", "https:"].includes(url.protocol)) {
-    throw new Error("a redirect to a URL that is not http or https");
-  }
-  return url.href;
-}
-async function dropBody(response) {
-  await response.body?.cancel();
-  return { body: "", bytes: 0, truncated: false };
-}
-var decoder = new TextDecoder();
-var decode2 = (bytes) => bytes.length === 0 ? "" : decoder.decode(bytes);
-var LINE_FEED = 10;
-function lineReader(ends) {
-  let pieces = [];
-  return (chunk) => {
-    let start = 0;
-    for (let end = chunk.indexOf(LINE_FEED); end !== -1; end = chunk.indexOf(LINE_FEED, start)) {
-      const rest = chunk.subarray(start, end);
-      const line = decode2(pieces.length === 0 ? rest : Buffer.concat([...pieces, rest])).replace(/\r$/, "");
-      pieces = [];
-      start = end + 1;
-      if (ends(line)) return true;
-    }
-    pieces.push(chunk.subarray(start));
-    return false;
-  };
-}
-async function readBody(response, limit = MAX_BYTES, unwanted = () => false, complete = () => false) {
-  const chunks = [];
-  let bytes = 0;
-  let truncated = false;
-  if (response.body !== null) {
-    const reader = response.body.getReader();
-    for (let part = await reader.read(); !part.done; part = await reader.read()) {
-      const room = limit - bytes;
-      const chunk = part.value.subarray(0, room);
-      chunks.push(chunk);
-      const before = bytes;
-      bytes += part.value.length;
-      if (before < START_BYTES && bytes >= START_BYTES) {
-        const start = decode2(Buffer.concat(chunks).subarray(0, START_BYTES));
-        if (unwanted(start)) {
-          await reader.cancel();
-          return { body: start, bytes, truncated: false };
-        }
-      }
-      truncated = part.value.length > room;
-      if (truncated || complete(chunk)) {
-        await reader.cancel();
-        break;
-      }
-    }
-  }
-  return { body: decode2(Buffer.concat(chunks)), bytes, truncated };
-}
-var readMarkdown = (response) => readBody(response, MAX_BYTES, (body) => isHtml({ headers: response.headers, body }));
-async function withinSeconds(seconds2, message, startTimer, work) {
-  const controller = new AbortController();
-  let cancel;
-  const expired = new Promise((_, reject) => {
-    cancel = startTimer(seconds2 * 1e3, () => {
-      const late = new Error(message);
-      reject(late);
-      controller.abort(late);
-    });
-  });
-  try {
-    return await Promise.race([work(controller.signal), expired]);
-  } finally {
-    cancel();
-    controller.abort();
-  }
-}
-var anyRedirect = ({ status, headers }) => REDIRECTS.has(status) ? headers.get("location") : null;
-var noRedirect = () => null;
-var SERVES = [
-  { body: void 0, by: [void 0] },
-  { body: "markdown", by: ["markdown", void 0] },
-  { body: false, by: [false, void 0, "markdown"] }
-];
-function createFetcher(deps, version2, { local, trusted, site }) {
-  const kept = /* @__PURE__ */ new Map();
-  const answers = /* @__PURE__ */ new Map();
-  const resolved2 = /* @__PURE__ */ new Map();
-  const turns = /* @__PURE__ */ new Map();
-  const waiting = [];
-  let active = 0;
-  const resolve = async (hostname) => {
-    let addresses = [];
-    try {
-      addresses = await deps.resolve(hostname);
-    } catch {
-    }
-    if (addresses.length === 0) return sameHostname(hostname, site) ? null : `the name ${hostname} could not be resolved, so it is not asked`;
-    return addresses.some((address) => isPrivateHost(address.replace(/%.*$/, ""))) ? `${hostname} resolves to a private or local address, which is not asked` : null;
-  };
-  const guard = async (url) => {
-    const { host, hostname } = new URL(url);
-    if (local) return;
-    if (trusted.includes(host) && !sameHostname(hostname, site)) return;
-    if (isPrivateHost(hostname)) throw new NotAskedError("a private or local address is not asked");
-    if (isIP4(hostname.replace(/^\[|\]$/g, "")) !== 0) return;
-    const why = resolved2.get(hostname) ?? resolve(hostname);
-    resolved2.set(hostname, why);
-    const reason = await why;
-    if (reason !== null) throw new NotAskedError(reason);
-  };
-  const pace = (url) => {
-    const { host } = new URL(url);
-    const turn = turns.get(host)?.then(() => deps.sleep(PAUSE_MS2)) ?? Promise.resolve();
-    turns.set(host, turn);
-    return turn;
-  };
-  const send2 = async (url, { init, read, redirect }, signal) => {
-    await pace(url);
-    const sent = deps.idle();
-    const response = await deps.fetch(url, { ...init, redirect: "manual", signal });
-    const waited = deps.idle() - sent;
-    const { status, headers } = response;
-    const body = redirect(response, url) === null ? await read(response) : await dropBody(response);
-    return { url, finalUrl: url, status, headers, ...body, redirects: [], waited };
-  };
-  const follow3 = async (url, ask3, signal) => {
-    const redirects = [];
-    let current = url;
-    for (; ; ) {
-      await guard(current);
-      const answer2 = await (ask3.share?.(current, () => send2(current, ask3, signal)) ?? send2(current, ask3, signal));
-      const location = ask3.redirect(answer2, current);
-      if (location === null) return redirects.length === 0 ? answer2 : { ...answer2, url, redirects };
-      if (redirects.length === MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
-      const next = target(location, current);
-      const refused = samePage(new URL(current), new URL(next)) ? null : refusalOfHop(new URL(next));
-      if (refused !== null) return { ...answer2, url, redirects, unfollowed: { ...refused, to: next } };
-      redirects.push({ from: current, to: next, status: answer2.status });
-      current = next;
-    }
-  };
-  const limited = (url, ask3) => withinSeconds(
-    LIMIT_SECONDS2,
-    `no answer within ${LIMIT_SECONDS2} seconds`,
-    deps.startTimer,
-    (signal) => follow3(url, ask3, signal)
-  );
-  const queued = async (url, ask3) => {
-    if (active < AT_ONCE) active += 1;
-    else await new Promise((resolve2) => waiting.push(resolve2));
-    try {
-      return await limited(url, ask3);
-    } finally {
-      const next = waiting.shift();
-      if (next === void 0) active -= 1;
-      else next();
-    }
-  };
-  return {
-    get(url, { accept, userAgent, again, body, origin, redirects } = {}) {
-      const key = JSON.stringify([url, accept, userAgent, again, body, origin, redirects]);
-      let answer2 = kept.get(key);
-      if (answer2 === void 0) {
-        const headers = new Headers({ "user-agent": userAgent ?? USER_AGENT2(version2) });
-        if (accept !== void 0) headers.set("accept", accept);
-        if (origin !== void 0) headers.set("origin", origin);
-        const read = body === false ? dropBody : body === "markdown" ? readMarkdown : (response) => readBody(response);
-        const share = (at, ask3) => {
-          const keyOf3 = (holds3) => JSON.stringify([at, accept, userAgent, again, origin, holds3]);
-          const { by } = SERVES.find((each) => each.body === body);
-          const found2 = by.map((holds3) => answers.get(keyOf3(holds3))).find((each) => each !== void 0) ?? ask3();
-          if (!answers.has(keyOf3(body))) answers.set(keyOf3(body), found2);
-          return body === false ? found2.then((whole) => ({ ...whole, body: "", bytes: 0, truncated: false })) : found2;
-        };
-        answer2 = queued(url, { init: { headers }, read, redirect: redirects === false ? noRedirect : anyRedirect, share });
-        kept.set(key, answer2);
-      }
-      return answer2;
-    },
-    post(url, json, { headers: given3, ends } = {}) {
-      const headers = new Headers(given3);
-      headers.set("content-type", "application/json");
-      headers.set("user-agent", USER_AGENT2(version2));
-      return queued(url, {
-        init: { method: "POST", headers, body: JSON.stringify(json) },
-        read: (response) => readBody(response, void 0, void 0, ends && lineReader(ends)),
-        redirect: noRedirect
-      });
-    }
-  };
-}
 
 // src/own/docs-address.ts
 var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
@@ -56786,10 +57035,10 @@ var DEPTH = 2;
 var CHILDREN = 50;
 var LOC = /<loc\s*>(?:\s*<!\[CDATA\[([^<]*?)\]\]>\s*|([^<]*))<\/loc\s*>/g;
 var COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
-var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+var ENTITIES2 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 function decodeXml(text6) {
   return text6.replace(/&(?:#(\d+)|#x([0-9a-fA-F]+)|(amp|lt|gt|quot|apos));/g, (whole, decimal, hex, name) => {
-    if (name !== void 0) return ENTITIES[name];
+    if (name !== void 0) return ENTITIES2[name];
     const code = decimal === void 0 ? parseInt(hex, 16) : parseInt(decimal, 10);
     return code <= 1114111 ? String.fromCodePoint(code) : whole;
   });
@@ -56799,7 +57048,7 @@ function sitemapLocations(text6) {
   const locs = Array.from(xml.matchAll(LOC), (match) => match[1]?.trim() ?? decodeXml(match[2].trim()));
   return { xml, locs };
 }
-function webUrl(text6) {
+function webUrl2(text6) {
   const url = URL.parse(text6);
   if (url === null || !["http:", "https:"].includes(url.protocol)) return null;
   return url.username === "" && url.password === "" ? url : null;
@@ -56832,7 +57081,7 @@ async function sitemapPages(roots, fetcher, held3) {
     }
     if (depth === DEPTH) throw new Error(`the sitemap ${url} is nested too deeply`);
     for (const loc of locs) {
-      const next = webUrl(loc)?.href;
+      const next = webUrl2(loc)?.href;
       if (next === void 0 || seen.has(next)) continue;
       if (seen.size - named4 >= CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
       seen.add(next);
@@ -56876,7 +57125,7 @@ function spread(urls, size) {
 async function fromSitemap(source, site, fetcher, alone, held3) {
   const { host } = new URL(source.url);
   const get = (url) => url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host);
-  const entries = (await sitemapPages([source.url], { get }, held3)).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
+  const entries = (await sitemapPages([source.url], { get }, held3)).map(webUrl2).filter((url) => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
   if (alone && entries.length === 0 && held3.length > 0) throw new Error(held3[0]);
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
@@ -57233,30 +57482,6 @@ details::details-content{content-visibility:visible;block-size:auto}
 }
 `;
 
-// src/render/markdown.ts
-var ENTITIES2 = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
-var MESSAGE_CAP = 1e3;
-function shorten3(text6) {
-  if (text6.length <= MESSAGE_CAP) return text6;
-  return `${text6.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
-}
-function inline(text6) {
-  return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES2[found2]);
-}
-function cell(text6) {
-  return inline(text6).replaceAll("|", "\\|");
-}
-function webUrl2(url) {
-  const parsed2 = URL.parse(url);
-  if (parsed2?.protocol !== "https:" && parsed2?.protocol !== "http:") return null;
-  return parsed2.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found2) => `%${found2.charCodeAt(0).toString(16).toUpperCase()}`);
-}
-function link2(text6, url) {
-  const href = webUrl2(url);
-  if (href === null) return inline(text6);
-  return `[${cell(text6)}](${href})`;
-}
-
 // src/render/words.ts
 function sourceOf(sources, id) {
   return sources.find((source) => source.id === id);
@@ -57346,11 +57571,11 @@ function failedChecks({ rows }) {
 
 // src/render/detail.ts
 function text4(value) {
-  return inline(shorten3(value));
+  return inline(shorten(value));
 }
 function tableCell(value) {
-  if (typeof value === "string") return cell(shorten3(value));
-  return value.filter(({ url }) => webUrl2(url) !== null).map(({ label, url }) => link2(label, url)).join(", ");
+  if (typeof value === "string") return cell(shorten(value));
+  return value.filter(({ url }) => webUrl(url) !== null).map(({ label, url }) => link(label, url)).join(", ");
 }
 function tableRow(cells) {
   return `| ${cells.join(" | ")} |`;
@@ -57415,7 +57640,7 @@ function scopeWords(report, { scanner, scope, scopeCount, headline: headline4 })
 }
 function headlineWords(headline4) {
   if (headline4 === null) return "no score";
-  return headline4.kind === "level" ? `Level ${headline4.level} \u2014 ${inline(shorten3(headline4.name))}` : `${inline(shorten3(headline4.grade))} \xB7 ${headline4.score}`;
+  return headline4.kind === "level" ? `Level ${headline4.level} \u2014 ${inline(shorten(headline4.name))}` : `${inline(shorten(headline4.grade))} \xB7 ${headline4.score}`;
 }
 function firstUrlMissing(report, { unanswered = [] }) {
   return unanswered.some(({ url }) => url === report.target.primary);
@@ -57429,12 +57654,12 @@ function scannerLine(report, scanner, sources) {
   const own3 = scanner.scanner === "rollcall";
   const { title, link: site } = sourceOf(sources, scanner.scanner);
   if (own3 && scanner.available) {
-    return `- ${link2(OWN_NAME, site)}: ${scopeWords(report, scanner)}; ${OWN_PLACE}`;
+    return `- ${link(OWN_NAME, site)}: ${scopeWords(report, scanner)}; ${OWN_PLACE}`;
   }
   const score = firstUrlMissing(report, scanner) ? "no score; the first URL did not answer" : headlineWords(scanner.headline);
-  const found2 = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten3(scanner.reason))}`;
+  const found2 = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten(scanner.reason))}`;
   const earlier2 = earlierWords(scanner);
-  return `- ${link2(own3 ? OWN_NAME : title, site)}: ${found2}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
+  return `- ${link(own3 ? OWN_NAME : title, site)}: ${found2}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
 }
 function block(heading, lines) {
   return lines.length === 0 ? [] : [heading, "", ...lines, ""];
@@ -57467,13 +57692,13 @@ var PROBLEMS = {
   warn: { word: "Warning", pages: warnCount }
 };
 function quoted2(text6) {
-  return text6.trim() === "" ? "(no message)" : cell(shorten3(text6));
+  return text6.trim() === "" ? "(no message)" : cell(shorten(text6));
 }
 function severityWords({ severity: severity2 }) {
   return severity2 === null ? "" : ` (${severity2})`;
 }
 function messageLine(lead, { message }) {
-  return `  - ${lead}${message === "" ? "" : `: ${inline(shorten3(message))}`}`;
+  return `  - ${lead}${message === "" ? "" : `: ${inline(shorten(message))}`}`;
 }
 function linksOf(row, cells, sources) {
   const named4 = [
@@ -57482,13 +57707,13 @@ function linksOf(row, cells, sources) {
   ];
   const links3 = /* @__PURE__ */ new Map();
   for (const [label, url] of named4) {
-    const href = webUrl2(url);
+    const href = webUrl(url);
     if (href !== null && !links3.has(href)) links3.set(href, label);
   }
   return [...links3].map(([href, label]) => ({ label, href }));
 }
 function linkLines(row, cells, sources) {
-  const links3 = linksOf(row, cells, sources).map(({ label, href }) => link2(label, href));
+  const links3 = linksOf(row, cells, sources).map(({ label, href }) => link(label, href));
   return links3.length === 0 ? [] : [`  - Links: ${links3.join(", ")}`];
 }
 function brokenPins2({ acceptList }, { ruleId }) {
@@ -57606,7 +57831,7 @@ function disagreements(all2) {
   const rows = all2.filter((row) => row.flag === "disagreement");
   const lines = rows.flatMap((row) => cellsOf(row).map(([id, found2], index2) => {
     const title = index2 === 0 ? cell(row.title) : "";
-    return `| ${title} | ${id} | ${DOTS[found2.status]} | ${cell(shorten3(found2.message))} |`;
+    return `| ${title} | ${id} | ${DOTS[found2.status]} | ${cell(shorten(found2.message))} |`;
   }));
   return collapsed2("Scanners disagree", rows.length, lines.length === 0 ? [] : ["| Rule | Scanner | Result | Message |", "| --- | --- | --- | --- |", ...lines]);
 }
@@ -57658,7 +57883,7 @@ function pageLists(report, heading, cap) {
   return [...report.rows, ...report.unmapped].flatMap((row) => {
     const pages2 = badPages(row);
     const items = pages2.slice(0, cap).map(
-      ({ url, status, scanners, reason }) => `- ${DOTS[status]} ${link2(url, url)} (${scanners.join(", ")}${status === "error" ? `, could not be checked${reason === void 0 ? "" : `: ${inline(shorten3(reason))}`}` : ""})`
+      ({ url, status, scanners, reason }) => `- ${DOTS[status]} ${link(url, url)} (${scanners.join(", ")}${status === "error" ? `, could not be checked${reason === void 0 ? "" : `: ${inline(shorten(reason))}`}` : ""})`
     );
     if (pages2.length > cap) items.push(`- and ${pages2.length - cap} more`);
     return block(`${heading} ${inline(row.title)}`, items);
@@ -57667,7 +57892,7 @@ function pageLists(report, heading, cap) {
 function unansweredList({ scanners }, id) {
   const unanswered = scanners.find(({ scanner }) => scanner === id)?.unanswered ?? [];
   return block("#### URLs that did not answer", unanswered.map(
-    ({ url, reason }) => `- ${link2(url, url)}: ${inline(shorten3(reason))}`
+    ({ url, reason }) => `- ${link(url, url)}: ${inline(shorten(reason))}`
   ));
 }
 function details(report, detail4) {
@@ -57710,7 +57935,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     ...report.own?.mixed ? [MIXED_NOTE, ""] : [],
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip2} skipped${accepted2 > 0 ? ` \xB7 \u2611\uFE0F ${accepted2} accepted` : ""}`,
     "",
-    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [inline(shorten3(words2)), ""]),
+    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [inline(shorten(words2)), ""]),
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner, catalog2.sources)),
@@ -57782,13 +58007,13 @@ function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (found2) => ENTITIES3[found2]);
 }
 function text5(value) {
-  return escapeHtml(shorten3(value));
+  return escapeHtml(shorten(value));
 }
 function quoted3(message) {
   return message.trim() === "" ? "(no message)" : text5(message);
 }
 function anchor(label, url) {
-  const href = webUrl2(url);
+  const href = webUrl(url);
   return href === null ? text5(label) : `<a href="${escapeHtml(href)}">${text5(label)}</a>`;
 }
 function symbol(sign, word, title = "") {
@@ -57948,7 +58173,7 @@ ${jobs.join("\n")}
 function pageLabel(report, url) {
   const page = URL.parse(url);
   const home = URL.parse(report.target.primary);
-  if (webUrl2(url) === null || page.origin !== home?.origin) return url;
+  if (webUrl(url) === null || page.origin !== home?.origin) return url;
   const path = `${page.pathname}${page.search}${page.hash}`;
   return path === "/" ? url : path;
 }
@@ -58112,7 +58337,7 @@ ${list3(unused)}`]
 }
 function detailCell(value) {
   if (typeof value === "string") return text5(value);
-  return value.filter(({ url }) => webUrl2(url) !== null).map(({ label, url }) => anchor(label, url)).join(" ");
+  return value.filter(({ url }) => webUrl(url) !== null).map(({ label, url }) => anchor(label, url)).join(" ");
 }
 function detailBlock(block2) {
   if (block2.kind === "note") return `<p>${text5(block2.text)}</p>`;
@@ -58527,11 +58752,11 @@ function splitLines2(text6) {
     start = ends.lastIndex;
   }
 }
-var KEY = /^(?:"[^"]*"|'[^']*'|[\p{L}\p{N}_$@]\S*):(?:\s|$)/u;
+var KEY2 = /^(?:"[^"]*"|'[^']*'|[\p{L}\p{N}_$@]\S*):(?:\s|$)/u;
 function frontLines(lines) {
   if (lines[0].text.trimEnd() !== "---") return 0;
   const end = lines.slice(1, FRONT_LINES + 1).findIndex(({ text: text6 }) => /^(?:---|\.\.\.)\s*$/.test(text6));
-  return end !== -1 && lines.slice(1, end + 1).some(({ text: text6 }) => KEY.test(text6)) ? end + 2 : 0;
+  return end !== -1 && lines.slice(1, end + 1).some(({ text: text6 }) => KEY2.test(text6)) ? end + 2 : 0;
 }
 var MARKER = /(?:[-*+]|\d{1,9}[.)])(?=[ \t])/y;
 function leadOf(text6) {
@@ -59010,7 +59235,7 @@ function unwrapped(text6) {
   }
   return rest;
 }
-function parsed(text6) {
+function parsed2(text6) {
   let value;
   try {
     value = JSON.parse(unwrapped(text6));
@@ -59040,7 +59265,7 @@ function readJsonLd(root, url) {
     if (text6 === "") continue;
     data.blocks += 1;
     const block2 = data.blocks;
-    const read = parsed(text6);
+    const read = parsed2(text6);
     if ("reason" in read) {
       data.broken.push({ block: block2, reason: read.reason });
       continue;
@@ -59507,7 +59732,7 @@ async function publishedJson(ctx, path, isKind) {
   const none = (why, unsure = false, broken = false) => ({ url, none: why, unsure, broken });
   if (status !== 200) return none(`answered ${status}`, status === 401 || status === 403);
   if (isHtml(response)) return none("is HTML, not a JSON file");
-  const read = readJson2(response);
+  const read = readJson(response);
   if (read === null) {
     const text6 = body.trim();
     const opens = text6.startsWith("{");
@@ -59580,7 +59805,7 @@ var hasAp2Mandate = (ucp2) => ucpCapabilities(ucp2).some((name) => name.slice(na
 function onSite2(url, site) {
   if (!["http:", "https:"].includes(url.protocol)) return false;
   const host = new URL(site).hostname;
-  return sameHostname(url.hostname, host) || url.hostname.endsWith(`.${bare2(host)}`);
+  return sameHostname(url.hostname, host) || url.hostname.endsWith(`.${bare(host)}`);
 }
 var NO_STORE = "no sign of a store: that takes a product with an offer and a cart on the scanned pages";
 var MOST_PAGES = 50;
@@ -59778,7 +60003,7 @@ var PAST_LIMIT = `was not asked: the limit of ${MOST_ASKED} was reached`;
 var MOST_OPERATIONS = 1e4;
 var MOST_OF_BASE = 500;
 function termsOf(body) {
-  const value = readJson2({ body })?.value;
+  const value = readJson({ body })?.value;
   if (!isObject(value) || typeof value["x402Version"] !== "number") return null;
   const accepts = Array.isArray(value["accepts"]) ? value["accepts"] : [];
   return accepts.some((each) => isObject(each) && ["scheme", "network", "payTo"].every((key) => typeof each[key] === "string") && ["amount", "maxAmountRequired"].some((key) => typeof each[key] === "string")) ? "terms" : "incomplete";
@@ -59787,7 +60012,7 @@ function x402Of({ headers, body }) {
   const header = headers.get("payment-required");
   if (header === null) return termsOf(body);
   const decoded4 = Buffer.from(header, "base64").toString("utf8");
-  return termsOf(decoded4) ?? termsOf(body) ?? (readJson2({ body: decoded4 }) === null ? "incomplete" : null);
+  return termsOf(decoded4) ?? termsOf(body) ?? (readJson({ body: decoded4 }) === null ? "incomplete" : null);
 }
 var MPP_CHALLENGE = /(?:^|,)\s*Payment +[\w.-]+\s*=/i;
 function paywallOf(response) {
@@ -60271,7 +60496,7 @@ async function readIndex(ctx, path) {
   const response = await readFile(ctx, path);
   const { url, finalUrl, status } = response;
   if (status !== 200) return `${url} answered ${status}`;
-  const value = readJson2(response)?.value;
+  const value = readJson(response)?.value;
   if (isObject(value) && Array.isArray(value.skills)) {
     return { url, finalUrl, skills: value.skills, bare: false, schema: isText6(value.$schema) };
   }
@@ -60955,7 +61180,7 @@ function eventReader(id) {
       return false;
     }
     if (data.length === 0) return false;
-    const value = readJson2({ body: data.join("\n") })?.value;
+    const value = readJson({ body: data.join("\n") })?.value;
     data = [];
     if (isObject(value) && value["id"] === id && (value["result"] ?? value["error"]) !== void 0) found2 = value;
     return found2 !== null;
@@ -61001,7 +61226,7 @@ async function send(ctx, line, message, headers = {}) {
   if (response.status === 401) {
     return { ...none, response, ends: { kind: "sign-in", challenge: response.headers.get("www-authenticate") ?? "" } };
   }
-  const value = typeOf(response) === "text/event-stream" ? events.last(response.body) : readJson2(response)?.value;
+  const value = typeOf(response) === "text/event-stream" ? events.last(response.body) : readJson(response)?.value;
   const { result: result2, error } = isObject(value) ? value : {};
   return { method, response, result: isObject(result2) ? result2 : null, error: isObject(error) ? error : null, ends: null };
 }
@@ -61194,7 +61419,7 @@ async function entryServers(ctx, { url, data }, catalog2) {
   }
   return "none" in card ? without2(card.none) : serversOf2(ctx, card, "the AI catalog");
 }
-var siteLink = (site, { hostname, pathname }) => (bare2(hostname) === site || hostname.endsWith(`.${site}`)) && (/\/mcp\/?$/i.test(pathname) || hostname.startsWith("mcp."));
+var siteLink = (site, { hostname, pathname }) => (bare(hostname) === site || hostname.endsWith(`.${site}`)) && (/\/mcp\/?$/i.test(pathname) || hostname.startsWith("mcp."));
 var bareAddress = (address) => plainAddress(address).replace(/^https?:/, "");
 async function endpointBehind(ctx, link3) {
   let response = await getAt(ctx, link3);
@@ -61271,7 +61496,7 @@ var mcpServers = perRun(async (ctx) => {
     const file = await readFile(ctx, "/llms.txt");
     if (notTextFile(file) === null) links3.push(...webAddresses(markdownLinks(file.body), file.finalUrl));
   });
-  const site = bare2(new URL(ctx.site).hostname);
+  const site = bare(new URL(ctx.site).hostname);
   const candidates2 = [...new Set(links3)].filter((link3) => siteLink(site, new URL(link3)) && !isKnown(link3) && placeAt(ctx, link3, link3).endpoint !== null);
   for (const link3 of candidates2.slice(0, MOST - servers.length)) {
     await attempt3(async () => {
@@ -61314,8 +61539,8 @@ function leadsTo(within2, address) {
   return outer !== null && inner !== null && (outer === inner || inner.startsWith(`${outer}/`));
 }
 function ownHost(ctx, { hostname }) {
-  const site = bare2(new URL(ctx.site).hostname);
-  return bare2(hostname) === site || hostname.endsWith(`.${site}`);
+  const site = bare(new URL(ctx.site).hostname);
+  return bare(hostname) === site || hostname.endsWith(`.${site}`);
 }
 var partsOf2 = ({ pathname }) => {
   const end = pathname.lastIndexOf("/") + 1;
@@ -61372,11 +61597,11 @@ var Budget = class {
   #hosts = /* @__PURE__ */ new Set();
   #site;
   constructor(site) {
-    this.#site = bare2(new URL(site).hostname);
+    this.#site = bare(new URL(site).hostname);
   }
   /** Why the host is one too many, or null when it is one of those that may be asked from now on. */
   host({ hostname }) {
-    const host = bare2(hostname);
+    const host = bare(hostname);
     if (host === this.#site || this.#hosts.has(host)) return null;
     if (this.#hosts.size === HOSTS2) return FULL;
     this.#hosts.add(host);
@@ -61672,7 +61897,7 @@ async function authFile(ctx, address) {
   if (status !== 200) return none(`answered ${status}`);
   if (isHtml(response)) return none("is HTML, not a text file");
   if (body.trim() === "") return none("is empty");
-  if (readJson2(response) !== null) return none("is JSON, not a text file");
+  if (readJson(response) !== null) return none("is JSON, not a text file");
   const missing2 = await missingAt(ctx, response.finalUrl);
   if (missing2 === "spent") return { none: `${cut(address)} could not be told from an address that does not exist: ${SPENT}`, sure: false };
   return missing2?.status === 200 && missing2.body === body ? none("answers as an address that does not exist") : { url: response.finalUrl, body };
@@ -62349,7 +62574,7 @@ var apiErrors = {
     }
     if (body.trim() === "") return say("warn", " without a body");
     const type = typeOf(response);
-    const json = readJson2(response);
+    const json = readJson(response);
     const value = json !== null && isObject(json.value) ? json.value : null;
     if (type === PROBLEM && value === null) return say("warn", ` with ${PROBLEM}, but its body is not a JSON object`);
     if (type === PROBLEM || value !== null && MEMBERS.filter((member) => value[member] !== void 0).length >= ENOUGH2) {
@@ -62656,7 +62881,7 @@ function isEvenTable({ cells, code }) {
 }
 function isJson(text6) {
   if (!/^\s*[{[]/.test(text6)) return false;
-  if (readJson2({ body: text6 }) !== null) return true;
+  if (readJson({ body: text6 }) !== null) return true;
   const keys = text6.match(/"[^"\\\n]*"[ \t]*:/g)?.length ?? 0;
   return keys >= KEYS && keys * KEY_SPACE >= text6.length;
 }
@@ -63257,8 +63482,8 @@ var LABELS3 = ["_index._agents", "_agents", "_mcp._agents", "_a2a._agents"];
 var TYPES4 = ["SVCB", "TXT"];
 var CONTROL = "cloudflare.com";
 var NO_SUCH_HOST = "_rollcall-none";
-var KEY2 = /^(proto|path|well-known|alpn|port|desc-ref)=./i;
-var counts = (record2) => record2.type !== "TXT" || record2.text.split(/[\s;]+/).some((part) => KEY2.test(part));
+var KEY3 = /^(proto|path|well-known|alpn|port|desc-ref)=./i;
+var counts = (record2) => record2.type !== "TXT" || record2.text.split(/[\s;]+/).some((part) => KEY3.test(part));
 var valueOf2 = (record2) => record2.type === "TXT" ? record2.text : `${record2.priority} ${record2.target}`;
 async function recordsOf(ctx, host) {
   const bare4 = host.replace(/^www\./, "");
@@ -64271,7 +64496,7 @@ var listingStructuredData = {
 var NAMED5 = 50;
 async function namedByRobots(ctx) {
   const robots = await readFile(ctx, "/robots.txt");
-  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED5);
+  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl2(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED5);
 }
 function listsUrls(body) {
   const { xml, locs } = sitemapLocations(body);
@@ -64366,7 +64591,7 @@ async function sitePages(ctx) {
   const docs = /* @__PURE__ */ new Set();
   const sure = /* @__PURE__ */ new Set();
   for (const location of evenly(listed2, COMPARED)) {
-    const url = webUrl(location);
+    const url = webUrl2(location);
     if (url === null || !onSite3(ctx, url)) continue;
     const segments = segmentsOf3(url);
     const key = keyOf2(segments);
@@ -65355,7 +65580,7 @@ var nlwebAsk = {
     }
     if (html) return { status: "fail", message: `${url} answered ${status} with an HTML page` };
     if (status !== 200) return { status: "fail", message: `${url} answered ${status}` };
-    const json = readJson2(response);
+    const json = readJson(response);
     const answer2 = json?.value;
     if (isObject(answer2) && (Array.isArray(answer2.results) || answer2.query_id !== void 0) || typeOf(response) === "text/event-stream" && /^data:/m.test(body)) {
       return { status: "pass", message: `${url} answers the question` };
@@ -66518,7 +66743,7 @@ function entryFault(entry) {
 function readDeclaration(file) {
   const why = notTextFile(file);
   if (why !== null) return { none: why };
-  const json = readJson2(file);
+  const json = readJson(file);
   if (json === null) return { none: "is not JSON" };
   const entries = json.value;
   if (!Array.isArray(entries)) return { fault: "is not a JSON array" };
@@ -66803,7 +67028,7 @@ var webBotAuth = {
       return { status: "skip", message: "no key directory, which only a site that sends bots needs" };
     }
     const { url } = response;
-    const directory = readJson2(response)?.value;
+    const directory = readJson(response)?.value;
     if (!isObject(directory) || !Array.isArray(directory.keys)) {
       return { status: "warn", message: `${url} is not a JSON object with a keys array` };
     }
@@ -67088,6 +67313,7 @@ function liveEnv(log) {
     now: /* @__PURE__ */ new Date(),
     font: readFileSync2(FONT, "base64"),
     runUrl: null,
+    readEnv: (name) => process.env[name],
     writeFile: async (path, data) => {
       await mkdir(dirname2(path), { recursive: true });
       await writeFile(path, data);
@@ -67136,7 +67362,7 @@ function ownRun(own3, runs2, catalog2) {
 }
 function reportPlace(runUrl) {
   const artifacts = "this run's artifacts";
-  const place = runUrl === null ? artifacts : link2(artifacts, `${runUrl}#artifacts`);
+  const place = runUrl === null ? artifacts : link(artifacts, `${runUrl}#artifacts`);
   return `Full report: \`report.html\`, in ${place} if your workflow keeps it.`;
 }
 function detailOf(adapter, raw, primary, log) {
@@ -67175,15 +67401,17 @@ async function run5(options, env) {
     env.deps.log(`rollcall: checking ${own3.site} from this machine; no URL is sent to a scanning service`);
     if (adapters.length > 1) env.deps.log(MIXED_NOTE);
   }
-  const runs2 = await Promise.all(
-    adapters.map((adapter) => scan(adapter, { urls, afdocsConfig, own: own3 }, env))
-  );
+  const [runs2, addons] = await Promise.all([
+    Promise.all(adapters.map((adapter) => scan(adapter, { urls, afdocsConfig, own: own3 }, env))),
+    own3 === null ? [] : runAddons(own3, env.deps, env.readEnv)
+  ]);
   const consolidated = consolidate({
     catalog: env.catalog,
     runs: runs2,
     urls,
     tool: env.tool,
     now: env.now,
+    addons,
     ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
   if (consolidated.own !== void 0) {

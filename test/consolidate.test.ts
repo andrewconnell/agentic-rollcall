@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { AddonResult } from '../src/addons/index.ts';
 import { parseCatalog } from '../src/catalog.ts';
 import { catalogDrift, consolidate, reportDrift, sameUrl, type OwnRun } from '../src/consolidate.ts';
-import type { CheckResult, PageStatus, Report, ScannerRun, Status } from '../src/types.ts';
+import { MESSAGE_CAP } from '../src/render/markdown.ts';
+import type { AddonReport, CheckResult, PageStatus, Report, ScannerRun, Status } from '../src/types.ts';
 import { availableRun as available, catalogRule as rule, checkResult as check, JOBS, SOURCES } from './stubs.ts';
 
 // 'llms-txt' is listed first but its category comes second; afdocs has no
@@ -545,5 +547,81 @@ describe('consolidate: the own scanner', () => {
     expect(catalogDrift(catalog, runs)).toEqual({ unmapped: [], stale: [] });
     expect(report(runs).unmapped).toEqual([]);
     expect(reportDrift(catalog, consolidated([scan]))).toEqual({ unmapped: [], stale: [] });
+  });
+});
+
+describe('consolidate: add-ons', () => {
+  const mapping = parseCatalog({
+    ...catalog,
+    rules: [
+      rule('markdown', 'content', 'page', { ahrefs: ['no markdown', 'bad markdown'] }),
+      rule('llms-txt', 'content', 'page', { ahrefs: ['no llms.txt'] }),
+      rule('robots-txt', 'discovery', 'site', { ahrefs: ['no robots.txt'], afdocs: ['robots'] }),
+    ],
+  });
+  const own: OwnRun = {
+    run: ['robots-txt'], profiles: ['docs'], leftOut: 0, pages: 1,
+    excluded: [{ rule: 'markdown', reason: 'On purpose.' }], notChecked: [], unusedExclusions: [],
+  };
+  const scan = available('rollcall', check('rollcall', 'robots-txt', 'pass'));
+  const finding = (id: string, urls = 1) => ({ id, message: id.toUpperCase(), level: 'Error', urls });
+  const found = (...ids: string[]): AddonResult => (
+    { addon: 'ahrefs', available: true, asOf: 'as of then', findings: ids.map((id, at) => finding(id, at + 1)) });
+  const consolidated = (addons?: AddonResult[]) => consolidate({
+    catalog: mapping, runs: [scan], urls: ['https://x.test/'], own,
+    tool: { name: 'agentic-rollcall', version: '1.2.3' }, now: new Date(0), ...(addons && { addons }),
+  });
+
+  it('joins each finding to its rule, also one that the run has no row for', () => {
+    const result = consolidated([found('no robots.txt', 'no markdown', 'other')]);
+    expect(result.addons).toEqual([{
+      addon: 'ahrefs', available: true, reason: null, asOf: 'as of then',
+      findings: [
+        { ...finding('no markdown', 2), rule: 'markdown' },
+        { ...finding('no robots.txt', 1), rule: 'robots-txt' },
+        { ...finding('other', 3), rule: null },
+      ],
+    }]);
+    expect(result.rows.map(({ ruleId }) => ruleId)).toEqual(['robots-txt']);
+  });
+
+  it('orders them by the rules of the catalog, then by id, and keeps the order of equal places', () => {
+    const [{ findings }] = consolidated([
+      found('zeta', 'robots', 'no robots.txt', 'Beta', 'bad markdown', 'alpha', 'no llms.txt', 'no markdown', 'bad markdown', 'alpha'),
+    ]).addons as [AddonReport];
+    expect(findings.map(({ id, urls }) => `${id} ${urls}`)).toEqual([
+      'bad markdown 5', 'no markdown 8', 'bad markdown 9', 'no llms.txt 7', 'no robots.txt 3',
+      'Beta 4', 'alpha 6', 'alpha 10', 'robots 2', 'zeta 1',
+    ]);
+  });
+
+  it('changes nothing else of the report', () => {
+    const { addons, ...rest } = consolidated([found('no robots.txt', 'other')]);
+    expect(addons).toHaveLength(1);
+    expect(rest).toEqual(consolidated());
+  });
+
+  it('says why one is unavailable', () => {
+    expect(consolidated([{ addon: 'ahrefs', available: false, reason: 'no key' }]).addons)
+      .toEqual([{ addon: 'ahrefs', available: false, reason: 'no key', asOf: null, findings: [] }]);
+  });
+
+  it('cuts the text of an add-on, after it is joined to its rule', () => {
+    const long = 'x'.repeat(MESSAGE_CAP + 1);
+    const cut = `${'x'.repeat(MESSAGE_CAP)}…`;
+    const [{ findings }] = consolidated([{
+      addon: 'ahrefs', available: true, asOf: 'as of then',
+      findings: [{ id: long, message: long, level: long, urls: 1 }, { id: 'no markdown', message: long, level: null, urls: 1 }],
+    }]).addons as [AddonReport];
+    expect(findings).toEqual([
+      { id: 'no markdown', message: cut, level: null, urls: 1, rule: 'markdown' },
+      { id: cut, message: cut, level: cut, urls: 1, rule: null },
+    ]);
+  });
+
+  it('writes no block when the config file names none', () => {
+    expect(consolidated([])).not.toHaveProperty('addons');
+    expect(consolidated()).not.toHaveProperty('addons');
+    expect(report([])).not.toHaveProperty('addons');
   });
 });

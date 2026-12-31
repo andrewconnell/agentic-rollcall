@@ -27,7 +27,7 @@ async function scan(files: Record<string, Page>, elsewhere: (url: string) => Pag
   };
   const run = await rollcallAdapter(CHECKS, loadCatalog(), '1.0.0').run({
     urls: [SITE], afdocsConfig: null,
-    own: { site: SITE, profiles: 'all', dns: [], exclude: [], maxPages: 10, local: false, pages: { list: [], sitemap: null } },
+    own: { site: SITE, profiles: 'all', dns: [], exclude: [], addons: {}, maxPages: 10, local: false, pages: { list: [], sitemap: null } },
   }, deps);
   if (!run.available) throw new Error(run.reason);
   return { asked, of: Object.fromEntries(run.checks.map(({ checkId, status }) => [checkId, status])) };

@@ -5,8 +5,10 @@
 import { isIP } from 'node:net';
 import { checkKeys, isText, quoted } from '../accept.ts';
 import { isObject } from '../adapters/shared.ts';
+import type { AddonChoices } from '../addons/addon.ts';
+import { ADDONS } from '../addons/index.ts';
 import { parseYaml } from '../files.ts';
-import { PROFILE_IDS, type Catalog, type Profile } from '../types.ts';
+import { ADDON_IDS, PROFILE_IDS, type Catalog, type Profile } from '../types.ts';
 import { isDnsName } from './dns.ts';
 import { compilePattern } from './patterns.ts';
 
@@ -20,6 +22,7 @@ export interface OwnOptions {
   exclude: Exclusion[];
   maxPages: number;
   local: boolean;                      // `site` is a private or local address
+  addons: AddonChoices;                // {} when the file names none
 }
 // the file as written, checked; null is a key that the file leaves out
 export interface RawOwnConfig {
@@ -29,6 +32,7 @@ export interface RawOwnConfig {
   pages: OwnOptions['pages'] | null;
   exclude: Exclusion[];
   maxPages: number | null;
+  addons: AddonChoices;
 }
 
 const PROFILE_NAMES: readonly string[] = [...PROFILE_IDS, 'all'];
@@ -178,12 +182,25 @@ function parseExclusions(value: unknown, catalog: Catalog, file: string): Exclus
   });
 }
 
+// Each add-on reads its own options. None takes a secret, so a key written
+// here is an unknown key or a wrong value, which stops the run.
+function parseAddons(value: unknown, file: string): AddonChoices {
+  if (value === undefined) return {};
+  if (!isObject(value)) throw new Error(`${file}: 'addons' must be a mapping`);
+  const unknown = Object.keys(value).find((name) => !(ADDON_IDS as readonly string[]).includes(name));
+  if (unknown !== undefined) {
+    throw new Error(`${file}: unknown add-on${quoted(unknown)}, use ${ADDON_IDS.join(', ')}`);
+  }
+  return Object.fromEntries(ADDON_IDS.filter((id) => Object.hasOwn(value, id))
+    .map((id) => [id, ADDONS[id].parseOptions(value[id], `${file}: 'addons.${id}'`)]));
+}
+
 /** Throws Error naming `path` and the key. Never echoes file content. */
 export function parseOwnConfig(path: string, content: string, catalog: Catalog): RawOwnConfig {
   const file = `config: ${path}`;
   const data = parseYaml('config', path, content);
   if (!isObject(data)) throw new Error(`${file} is not a mapping`);
-  checkKeys(data, ['site', 'profiles', 'dns', 'pages', 'exclude', 'max-pages'], file);
+  checkKeys(data, ['site', 'profiles', 'dns', 'pages', 'exclude', 'max-pages', 'addons'], file);
   const site = parseSite(data.site, file);
   return {
     site,
@@ -192,5 +209,6 @@ export function parseOwnConfig(path: string, content: string, catalog: Catalog):
     pages: parsePages(data.pages, site, file),
     exclude: parseExclusions(data.exclude, catalog, file),
     maxPages: positiveInteger(data['max-pages'], `${file}: 'max-pages'`),
+    addons: parseAddons(data.addons, file),
   };
 }

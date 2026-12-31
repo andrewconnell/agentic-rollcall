@@ -159,6 +159,7 @@ function ownOptions(
     exclude: file?.exclude ?? [],
     maxPages: file?.maxPages ?? DEFAULT_MAX_PAGES,
     local: isLocalHost(hostname),
+    addons: file?.addons ?? {},
   };
 }
 

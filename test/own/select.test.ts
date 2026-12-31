@@ -27,7 +27,7 @@ const hasCheck = (id: string): boolean => !UNBUILT.has(id);
 
 function options(over: Partial<OwnOptions> = {}): OwnOptions {
   return {
-    site: 'https://a.test/', profiles: [], dns: [], pages: { list: [], sitemap: null }, exclude: [],
+    site: 'https://a.test/', profiles: [], dns: [], pages: { list: [], sitemap: null }, exclude: [], addons: {},
     maxPages: 100, local: false, ...over,
   };
 }

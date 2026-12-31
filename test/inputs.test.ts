@@ -310,6 +310,7 @@ describe('parseInputs: the own scanner', () => {
       dns: ['a.test'],
       pages: { list: ['https://a.test/b', 'https://a.test/c'], sitemap: null },
       exclude: [],
+      addons: {},
       maxPages: 200,
       local: false,
     });
@@ -349,9 +350,19 @@ describe('parseInputs: the own scanner', () => {
         sitemap: { url: 'https://a.test/sitemap.xml', include: [], exclude: [], sample: null },
       },
       exclude: [],
+      addons: {},
       maxPages: 7,
       local: false,
     });
+  });
+
+  it.each(['', 'https://a.test/changed'])('takes the add-ons from the file, with the URLs %j', (given) => {
+    const config = file(`${FULL}\naddons: { ahrefs: { project: 1234567 } }`);
+    expect(own({ urls: given, config }).own!.addons).toEqual({ ahrefs: { project: 1234567 } });
+  });
+
+  it('refuses an unknown add-on', () => {
+    expect(() => own({ config: file('addons: { other: {} }') })).toThrow("unknown add-on 'other', use ahrefs");
   });
 
   it('has no page of its own to add when the file names the site alone', () => {

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AcceptEntry } from '../src/accept.ts';
+import { ADDONS } from '../src/addons/index.ts';
 import { isitagentready } from '../src/adapters/isitagentready.ts';
 import { loadCatalog } from '../src/catalog.ts';
 import { consolidate } from '../src/consolidate.ts';
@@ -175,7 +176,7 @@ describe('run: the own scanner', () => {
   const SITE = 'http://localhost:8787/';
   const CHECKING = `rollcall: checking ${SITE} from this machine; no URL is sent to a scanning service`;
   const own: OwnOptions = {
-    site: SITE, profiles: 'all', dns: ['localhost'], exclude: [], maxPages: 200, local: true,
+    site: SITE, profiles: 'all', dns: ['localhost'], exclude: [], addons: {}, maxPages: 200, local: true,
     pages: { list: [SITE], sitemap: null },
   };
   const options: Options = { ...OPTIONS, urls: [SITE], scanners: ['rollcall'], own };
@@ -325,6 +326,205 @@ describe('run: the own scanner', () => {
     expect(report.rows.map((row) => row.ruleId)).not.toContain('robots-txt');
     expect(report.acceptList!.unused).toEqual(['robots-txt']);
     expect(lines).toContain("accept-file: 'robots-txt' was not judged this run, so its entry was not used");
+  });
+});
+
+// The real own scanner and the real Ahrefs add-on, against a public site and an API that are both stubs.
+describe('run: add-ons', () => {
+  const SITE = 'https://a.test/';
+  const KEY = 'test-key-0000';
+  const API = 'https://api.ahrefs.com/';
+  const NAMED = { ahrefs: { project: 1234567 } };
+  // one rule of the catalog for each state that a finding's rule can have
+  const RULES = {
+    passes: 'robots-txt', fails: 'llms-txt', excluded: 'content-dates', outside: 'agent-checkout', hosted: 'ai-citations',
+  };
+  const mapped = loadCatalog();
+  const catalog = {
+    ...mapped,
+    rules: mapped.rules.map((rule) => {
+      const [state] = Object.entries(RULES).find(([, id]) => id === rule.id) ?? [];
+      return state === undefined ? rule : { ...rule, checks: { ...rule.checks, ahrefs: [state] } };
+    }),
+  };
+  const own: OwnOptions = {
+    site: SITE, profiles: ['content'], dns: ['a.test'], maxPages: 200, local: false, addons: NAMED,
+    exclude: [{ rule: RULES.excluded, reason: 'No dates here.' }], pages: { list: [SITE], sitemap: null },
+  };
+  const issues = (...names: string[]) => () => Response.json({
+    issues: names.map((name) => ({ name, category: 'AI Discoverability', importance: 'Error', crawled: 3 })),
+  });
+  const everyState = issues(...Object.keys(RULES), 'mapped by no rule');
+
+  afterEach(() => vi.restoreAllMocks());
+
+  async function scanning({ api = everyState, key = KEY, over = {}, env = {}, site }: {
+    api?: () => Response | Promise<Response>; key?: string; over?: Partial<Options>;
+    env?: Parameters<typeof stubEnv>[0]; site?: () => Response;
+  } = {}) {
+    const lines: string[] = [];
+    const asked: string[] = [];
+    const written = new Map<string, string>();
+    const stubbed = stubEnv({
+      catalog, writeFile: async (path, data) => { written.set(path, data); },
+      readEnv: (name) => (name === 'AHREFS_API_KEY' ? key : undefined), ...env,
+    }, (line) => lines.push(line));
+    stubbed.deps.fetch = (async (url: string) => {
+      asked.push(url);
+      if (url.startsWith(API)) return api();
+      if (site !== undefined) return site();
+      const [type, body] = {
+        [SITE]: ['text/html', '<title>T</title><h1>T</h1><p>Text.</p>'], [`${SITE}robots.txt`]: ['text/plain', 'User-agent: *\nAllow: /\n'],
+      }[url] ?? [];
+      return new Response(body ?? 'not found', { status: body === undefined ? 404 : 200, headers: { 'content-type': type ?? 'text/plain' } });
+    }) as typeof fetch;
+    const options: Options = { ...OPTIONS, urls: [SITE], scanners: ['rollcall'], own, ...over };
+    const result = await run(options, stubbed);
+    return { ...result, lines, asked, written, toApi: asked.filter((url) => url.startsWith(API)) };
+  }
+  type Scan = Awaited<ReturnType<typeof scanning>>;
+
+  // everything that a finding must not reach
+  const judged = ({ report, exitCode, failure, written, files }: Scan) => {
+    const { addons: _addons, ...rest } = report;
+    const named = new Set([files.json, files.scorecard, files.html]);     // these show the findings
+    return {
+      report: JSON.stringify(rest), exitCode, failure,
+      files: Object.fromEntries([...written].filter(([path]) => !named.has(path))),
+    };
+  };
+
+  it('puts the findings in a block of their own, each with its rule', async () => {
+    const { report, lines, toApi, written, files } = await scanning();
+
+    expect(toApi).toHaveLength(1);
+    expect(lines).toContain("ahrefs: calling api.ahrefs.com for Ahrefs's own data; no URL of the site is sent");
+    expect(report.schemaVersion).toBe(1);
+    expect(report.addons).toMatchObject([{ addon: 'ahrefs', available: true, reason: null, asOf: "as of Ahrefs' last crawl" }]);
+    expect(Object.fromEntries(report.addons![0]!.findings.map(({ id, rule }) => [id, rule])))
+      .toEqual({ ...RULES, 'mapped by no rule': null });
+    expect(JSON.parse(written.get(files.json)!)).toEqual(report);
+    // the states are what their names say
+    const verdicts = Object.fromEntries(report.rows.map(({ ruleId, verdict }) => [ruleId, verdict]));
+    expect(verdicts).toMatchObject({ [RULES.passes]: 'pass', [RULES.fails]: 'fail' });
+    for (const id of [RULES.excluded, RULES.outside, RULES.hosted]) expect(verdicts).not.toHaveProperty(id);
+    expect(report.own!.excluded.map(({ rule }) => rule)).toEqual([RULES.excluded]);
+    expect(report.own!.notChecked).toContainEqual({ rule: RULES.hosted, why: 'hosted' });
+  });
+
+  it.each<[string, Partial<Options>, (() => Response) | undefined]>([
+    ['a run', {}, undefined],
+    ['a run with fail-on fail', { failOn: 'fail' }, undefined],
+    ['a run with an accept list', { failOn: 'fail', acceptList: [{ rule: RULES.fails, reason: 'x', pin: null }] }, undefined],
+    ['a mixed run', { failOn: 'fail', scanners: ['afdocs', 'rollcall'] }, undefined],
+    ['a run whose own scanner is unavailable', {
+      failOn: 'fail', own: { ...own, pages: { list: [], sitemap: { url: `${SITE}sitemap.xml`, include: [], exclude: [], sample: null } } },
+    }, () => new Response('', { status: 500 })],
+  ])('changes no verdict, count, file or exit code of %s', async (_name, over, site) => {
+    const start = (addons: OwnOptions['addons'], api?: () => Response) =>
+      scanning({ over: { ...over, own: { ...(over.own ?? own), addons } }, ...(site && { site }), ...(api && { api }) });
+    const without = await start({});
+    const found = await start(NAMED);
+
+    expect(without.report).not.toHaveProperty('addons');
+    expect(without.toApi).toEqual([]);
+    expect(found.report.addons![0]!.findings).toHaveLength(6);
+    expect(judged(found)).toEqual(judged(without));
+    expect(Object.keys(judged(found).files)).toEqual(expect.arrayContaining([found.files.badge, found.files.failingPages]));
+    expect(judged(await start(NAMED, () => new Response('', { status: 503 })))).toEqual(judged(without));
+  });
+
+  it('does not make a run fail in which no rule fails', async () => {
+    const { report, exitCode } = await scanning({
+      site: () => new Response('', { status: 500 }),
+      over: { failOn: 'fail', own: { ...own, pages: { list: [], sitemap: { url: `${SITE}sitemap.xml`, include: [], exclude: [], sample: null } } } },
+    });
+    expect(report.scanners[0]!.available).toBe(false);
+    expect(report.addons![0]!.available).toBe(true);
+    expect(exitCode).toBe(0);
+  });
+
+  it.each(['http://localhost:8787/', 'http://192.168.0.9/'])('asks nothing of the API for %s', async (site) => {
+    const readEnv = vi.fn(() => KEY);
+    const { report, toApi, asked, lines, exitCode } = await scanning({
+      env: { readEnv }, over: { urls: [site], own: { ...own, site, local: true, pages: { list: [site], sitemap: null } } },
+    });
+    expect(asked.length).toBeGreaterThan(0);
+    expect(toApi).toEqual([]);
+    expect(readEnv).not.toHaveBeenCalled();
+    expect(report.addons).toEqual([{ addon: 'ahrefs', available: false, reason: 'needs the public site', asOf: null, findings: [] }]);
+    expect(lines).toContain('ahrefs: unavailable: needs the public site');
+    expect(exitCode).toBe(0);
+  });
+
+  it('starts beside the scanners, and not after them', async () => {
+    let answer!: () => void;
+    const adapters = stubs({ rollcall: stub('rollcall', () => new Promise<ScannerRun>((resolve) => {
+      answer = () => resolve({ scanner: 'rollcall', available: false, reason: 'x' });
+    }), null) });
+    const { report } = await scanning({ env: { adapters }, api: () => { answer(); return everyState(); } });
+    expect(report.addons![0]!.available).toBe(true);
+  });
+
+  it.each<[string, () => Promise<never>, string]>([
+    ['throws what is no error', () => Promise.reject(KEY), 'unexpected error'],
+    ['never settles', () => new Promise(() => {}), 'no result within the 60 second limit'],
+  ])('ends, and writes every file, with an add-on that %s', async (_name, broken, reason) => {
+    vi.spyOn(ADDONS.ahrefs, 'run').mockImplementation(broken);
+    const { report, exitCode, written, files, lines } = await scanning({
+      env: { startTimer: (ms, expire) => {
+        if (ms === 60_000) setImmediate(expire);
+        return () => {};
+      } },
+    });
+    expect(report.addons).toMatchObject([{ available: false, reason }]);
+    expect(report.scanners[0]!.available).toBe(true);
+    expect([...written.keys()].sort()).toEqual(Object.values(files).sort());
+    expect(exitCode).toBe(0);
+    expect(lines.join('\n')).not.toContain(KEY);
+  });
+
+  it('is not part of an aggregate run', async () => {
+    const readEnv = vi.fn(() => KEY);
+    const { report, asked } = await scanning({ env: { readEnv }, over: { scanners: OPTIONS.scanners, own: null } });
+    expect(readEnv).not.toHaveBeenCalled();
+    expect(asked).toEqual([]);
+    expect(report).not.toHaveProperty('addons');
+  });
+
+  describe('the key', () => {
+    const told = `Headers.append: "Bearer ${KEY}" is an invalid header value.`;
+    const UNFIT = 'AHREFS_API_KEY holds a character that a key cannot have';
+    const everything = ({ lines, written, brief, summary, scorecard, failure, report }: Scan) =>
+      [...lines, ...written.keys(), ...written.values(), brief, summary, scorecard, failure, JSON.stringify(report)].join('\n');
+
+    it.each<[string, string | null, { api?: () => Response | Promise<Response>; key?: string; late?: boolean }]>([
+      ['an answer', null, {}],
+      ['a refusal that repeats it', 'api.ahrefs.com answered 401: check AHREFS_API_KEY', { api: () => Response.json({ error: KEY, message: told }, { status: 401 }) }],
+      ['a rejection that quotes it', 'api.ahrefs.com could not be reached', { api: () => Promise.reject(new TypeError(told, { cause: Object.assign(new Error(told), { code: KEY }) })) }],
+      ['a timeout', 'no answer from api.ahrefs.com within 30 seconds', { api: () => new Promise<Response>(() => {}), late: true }],
+      ['a key with a line break', UNFIT, { key: 'test-key-0000\ntest-key-0000' }],
+      ['a key with a typographic quote', UNFIT, { key: '“test-key-0000”' }],
+    ])('is in no line, file or text after %s', async (_name, reason, { api, key, late = false }) => {
+      const scan = await scanning({
+        ...(api && { api }), ...(key && { key }), over: { failOn: 'fail' },
+        env: { startTimer: (ms, expire) => {
+          // of the timers, only the one of the add-on's request is of 30 seconds
+          if (late && ms === 30_000) setImmediate(expire);
+          return () => {};
+        } },
+      });
+      expect(scan.report.addons![0]!.reason).toBe(reason);
+      expect(everything(scan)).not.toContain('test-key');
+      expect(everything(scan)).not.toContain('Bearer');
+    });
+
+    it('is in the report only as the text of a finding, when the API itself sends it as one', async () => {
+      const { report, lines } = await scanning({ api: issues(KEY) });
+      const [{ findings, ...block }] = report.addons as [NonNullable<typeof report.addons>[0]];
+      expect(findings).toEqual([{ id: KEY, message: KEY, level: 'Error', urls: 3, rule: null }]);
+      expect(JSON.stringify([{ ...report, addons: [] }, block, lines])).not.toContain('test-key');
+    });
   });
 });
 
@@ -605,6 +805,10 @@ describe('liveEnv', () => {
     expect(env.tool).toBe(TOOL);
     expect(Buffer.from(env.font, 'base64').subarray(0, 4).toString()).toBe('wOF2');
     expect(env.runUrl).toBeNull();
+    vi.stubEnv('ROLLCALL_TEST_SECRET', 'a value');
+    expect(env.readEnv('ROLLCALL_TEST_SECRET')).toBe('a value');
+    vi.unstubAllEnvs();
+    expect(env.readEnv('ROLLCALL_TEST_SECRET')).toBeUndefined();
     expect(env.deps.fetch).toBe(globalThis.fetch);
     expect(env.deps.lookup).toBeTypeOf('function');
     // an address is its own, without a question to a resolver

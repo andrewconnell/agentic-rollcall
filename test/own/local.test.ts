@@ -36,7 +36,7 @@ describe('isPrivateHost', () => {
 
 describe('allowedFor', () => {
   const own = (site: string, list: string[], sitemap: string | null, local = false): OwnOptions => ({
-    site, profiles: 'all', dns: [], exclude: [], maxPages: 1, local,
+    site, profiles: 'all', dns: [], exclude: [], addons: {}, maxPages: 1, local,
     pages: { list, sitemap: sitemap === null ? null : { url: sitemap, include: [], exclude: [], sample: null } },
   });
 

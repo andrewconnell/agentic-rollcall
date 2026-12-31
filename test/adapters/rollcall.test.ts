@@ -51,7 +51,7 @@ function input(list: string[] = [], over: Partial<OwnOptions> = {}): ScanInput {
     urls: [SITE],
     afdocsConfig: null,
     own: {
-      site: SITE, profiles: 'all', dns: [], exclude: [], maxPages: 100, local: false,
+      site: SITE, profiles: 'all', dns: [], exclude: [], addons: {}, maxPages: 100, local: false,
       pages: { list, sitemap: null }, ...over,
     },
   };

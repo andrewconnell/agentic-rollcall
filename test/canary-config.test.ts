@@ -43,7 +43,7 @@ async function requests(exclude: Exclusion[]): Promise<string[]> {
     urls: [SITE],
     afdocsConfig: null,
     own: {
-      site: SITE, profiles: 'all', dns: ['a.test'], exclude, maxPages: 10, local: false,
+      site: SITE, profiles: 'all', dns: ['a.test'], exclude, addons: {}, maxPages: 10, local: false,
       pages: { list: [], sitemap: null },
     },
   }, deps);

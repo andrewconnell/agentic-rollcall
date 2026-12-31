@@ -25,7 +25,8 @@ Options:
   --quiet                  do not print the summary
 
 A scan sends the URLs to the hosted scanners it runs. rollcall, this
-project's own scanner, sends no URL to a scanning service.
+project's own scanner, sends no URL to a scanning service. An add-on that
+the config file names calls its own service.
 `;
 
 export interface CliIo {

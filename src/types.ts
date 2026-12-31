@@ -83,6 +83,14 @@ export interface AddonFinding {
   level: string | null;    // the source's own word for how bad it is
   urls: number;            // affected URLs, at least 1
 }
+// what one add-on gave to a run, in a block that no count reads
+export interface AddonReport {
+  addon: AddonId;
+  available: boolean;
+  reason: string | null;   // null when available
+  asOf: string | null;     // null when unavailable
+  findings: Array<AddonFinding & { rule: string | null }>;   // null when no rule maps it
+}
 export interface Adapter {
   id: ScannerId;
   sendsUrlsTo: string | null;     // host named in the run log; null when local
@@ -181,4 +189,5 @@ export interface Report {
     }>;
   };
   own?: OwnReport;         // present only when the own scanner was named
+  addons?: AddonReport[];  // present only when the config file names an add-on
 }

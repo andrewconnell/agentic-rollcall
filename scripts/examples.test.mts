@@ -165,3 +165,13 @@ test('rollcall.yml parses against the bundled catalog, with every key', () => {
   assert.ok(config.pages!.sitemap!.include.length > 0);
   assert.ok(config.exclude.length > 0);
 });
+
+// the block is a comment because a copy without a key names an add-on that cannot run
+test('the add-ons block of rollcall.yml parses once it is no comment', () => {
+  const lines = read('examples/rollcall.yml').trimEnd().split('\n');
+  const block = lines.slice(lines.indexOf('# addons:'));
+  assert.ok(block.length > 1 && block.every((line) => line.startsWith('# ')), block.join('\n'));
+  const content = ['site: https://example.com', ...block.map((line) => line.slice(2))].join('\n');
+  const { addons } = parseOwnConfig('examples/rollcall.yml', content, loadCatalog());
+  assert.deepEqual(Object.keys(addons), ['ahrefs']);
+});
