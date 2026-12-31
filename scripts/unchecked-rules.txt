@@ -1,14 +1,8 @@
-acp
-agent-checkout
 agent-task-access
-ap2
 auth-md
 mcp-server-card
 mcp-server-card-complete
 mcp-server-responds
-mpp
 oauth-chain-complete
 oauth-protected-resource
 oauth-server-metadata
-ucp
-x402

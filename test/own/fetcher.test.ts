@@ -379,14 +379,15 @@ describe('createFetcher', () => {
     expect(asked.map(({ headers }) => headers.get('origin'))).toEqual([null, 'https://b.test']);
   });
 
-  it('gives a redirect as the answer for `follow: false`, apart from the answer it leads to', async () => {
-    const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('/logout', 302) : new Response('ok')));
-    const still = await fetcher.get(URL_A, { follow: false });
-    expect(still).toMatchObject({ status: 302, finalUrl: URL_A, body: 'moved', redirects: [] });
+  it('gives a redirect itself when the variant follows none, apart from the followed answer', async () => {
+    const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('https://b.test/cart', 302) : new Response('there')));
+    const unfollowed = await fetcher.get(URL_A, { redirects: false });
+    expect(unfollowed).toMatchObject({ url: URL_A, finalUrl: URL_A, status: 302, body: 'moved', redirects: [] });
+    expect(unfollowed.headers.get('location')).toBe('https://b.test/cart');
     expect(asked.map(({ url }) => url)).toEqual([URL_A]);
-    expect((await fetcher.get(URL_A)).finalUrl).toBe(`${URL_A}logout`);
-    await expect(fetcher.get(URL_A, { follow: false })).resolves.toBe(still);
-    expect(asked).toHaveLength(3);
+    expect(await fetcher.get(URL_A, { redirects: false })).toBe(unfollowed);
+    expect(await fetcher.get(URL_A)).toMatchObject({ finalUrl: 'https://b.test/cart', body: 'there' });
+    expect(asked.map(({ url }) => url)).toEqual([URL_A, URL_A, 'https://b.test/cart']);
   });
 
   describe('post', () => {

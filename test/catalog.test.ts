@@ -222,6 +222,13 @@ describe('the bundled catalog', () => {
     expect(missing.map((entry) => entry.id)).toEqual([]);
   });
 
+  it('has a check for every rule about payments that can run without a browser or a service', () => {
+    const rules = loadCatalog().rules
+      .filter((entry) => entry.job === 'payments' && ['local', 'public'].includes(entry.reach));
+    expect(rules.length).toBeGreaterThan(0);
+    expect(rules.filter((entry) => !CHECKS.has(entry.id)).map((entry) => entry.id)).toEqual([]);
+  });
+
   // the licence rule of docs/catalog.md: a phrase afdocs uses
   it('does not share a run of words with a scanner in its keyboard rule', () => {
     const found = loadCatalog().rules.find((entry) => entry.id === 'keyboard-access');

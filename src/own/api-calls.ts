@@ -99,7 +99,7 @@ export const callApi = perRun(async (ctx): Promise<{ called: Called[]; redirecte
   let failed: Failed = null;
   for (const { operation, url } of document === null ? [] : operationsToAsk(ctx.site, document).chosen) {
     try {
-      const response = await ctx.fetcher.get(url, { accept: acceptOf(document!, operation), body: false, follow: false });
+      const response = await ctx.fetcher.get(url, { accept: acceptOf(document!, operation), body: false, redirects: false });
       requireAnswer(response);
       if (isRedirect(response)) redirected.push(url);
       else called.push({ operation, url, response });
@@ -118,7 +118,7 @@ export const missingCall = perRun(async (ctx): Promise<{ apart: boolean; respons
   const base = bases.find(({ apart }) => apart) ?? bases[0];
   if (base === undefined) return null;
   const response = await ctx.fetcher.get(base.url + MISSING_PATH, {
-    accept: PROBLEMS, follow: false,
+    accept: PROBLEMS, redirects: false,
   });
   requireAnswer(response);
   return { apart: base.apart, response };
@@ -134,7 +134,7 @@ export async function crossOriginCall(ctx: SiteContext, origin: string): Promise
   const url = worked?.url ?? (await missingCall(ctx))?.response.url;
   if (url === undefined) return null;
   const accept = worked === undefined ? PROBLEMS : acceptOf(document!, worked.operation);
-  const response = await ctx.fetcher.get(url, { accept, origin, body: false, follow: false });
+  const response = await ctx.fetcher.get(url, { accept, origin, body: false, redirects: false });
   requireAnswer(response);
   return response;
 }
