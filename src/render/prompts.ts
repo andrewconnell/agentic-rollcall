@@ -12,9 +12,9 @@ import { isProblem } from '../adapters/shared.ts';
 import type { FixEntries, FixEntry } from '../fixes.ts';
 import { jobsOf } from '../jobs.ts';
 import { neutralise } from '../neutralise.ts';
-import type { Catalog, Cell, Report, Row } from '../types.ts';
+import type { Catalog, Report, Row } from '../types.ts';
 import { inline, MESSAGE_CAP, shorten } from './markdown.ts';
-import { badPages, cellsOf } from './scorecard.ts';
+import { badPages, cellsOf, pageCounts } from './scorecard.ts';
 import { SCANNERS } from './words.ts';
 
 export const PROMPT_PAGES_CAP = 20;
@@ -43,10 +43,11 @@ interface Subject {
 //
 // White space, control characters, and characters that only look blank: a
 // long run of them would wrap what follows onto what seems a line of ours.
-const BLANK = /[\s\p{Cc}\p{Zl}\p{Zp}\u2800\u3164\u115F\u1160\uFFA0\u{16FE4}\u{13441}\u{13443}\u{1D159}]/gu;
+export const BLANK = /[\s\p{Cc}\p{Zl}\p{Zp}\u2800\u3164\u115F\u1160\uFFA0\u{16FE4}\u{13441}\u{13443}\u{1D159}]/gu;
 // Characters that show nothing or turn the direction of the text: they can
-// hide words from the person who reads the prompt.
-const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+// hide words from the person who reads the prompt. U+FFFC stands for an
+// object that is not there.
+export const INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}\uFFFC]/gu;
 
 /** Text that is not ours as one safe line. Nothing is escaped, because it goes in a code block. */
 export function dataLine(value: string, cap = MESSAGE_CAP): string {
@@ -110,20 +111,11 @@ function asks({ row, description }: Subject): { goal: string[]; severity: string
   };
 }
 
-function pageCounts({ pages, failingPages, testedPages }: Cell): string {
-  if (testedPages <= 1) return '';
-  const counts: Array<[number, string]> = [
-    [failingPages, 'fail'], [pages.filter(({ status }) => status === 'warn').length, 'warn'],
-  ];
-  return counts.filter(([total]) => total > 0)
-    .map(([total, word]) => `, ${total} of ${testedPages} pages ${word}`).join('');
-}
-
 // The data block, and what to say about it.
 function findings({ row }: Subject, siteLines: string[]): string {
   const cells = cellsOf(row);
   const messages = cells.filter(([, { status }]) => isProblem(status)).map(([id, cell]) =>
-    `${SCANNERS[id].name}, ${cell.status}${pageCounts(cell)}: ${dataLine(cell.message) || '(no message)'}`);
+    `${SCANNERS[id].name}, ${[cell.status, ...pageCounts(cell)].join(', ')}: ${dataLine(cell.message) || '(no message)'}`);
   const pages = badPages(row).filter(({ status }) => isProblem(status));
   const listed = pages.slice(0, PROMPT_PAGES_CAP).map(({ url, status, scanners }) =>
     `- ${status} (${scanners.map((id) => SCANNERS[id].name).join(', ')}): ${addressLine(url)}`);

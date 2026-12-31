@@ -206,7 +206,13 @@ needs: headers
 - They do not name `agentic-rollcall`.
 - Together they are at most 3,000 characters (`PARTS_CAP` in [`scripts/fix-registry.mts`](../scripts/fix-registry.mts)). The generated file, with the parts of all entries, is at most 300,000 bytes. When it gets too long, shorten the longest entries.
 
-An entry has no heading of level 3 or deeper, no indented heading and no heading underlined with `=` or `-`. Its code blocks are fenced with three backticks, on a line of their own (not the line of a list marker), and closed.
+A prompt gives these parts to an agent as instructions, so a reviewer must be able to see all of an entry:
+
+- **Headings:** none of level 3 or deeper, none without text, none indented, none in a quote or a list item, and none underlined with `=` or `-`.
+- **Code blocks:** fenced with three backticks, on a line of their own (not the line of a list marker), and closed.
+- **Inline code:** closed on the line where it opens.
+- **HTML:** only in code. This includes comments, and a placeholder such as `<name>`.
+- **Characters:** no tab, no lone carriage return, no space other than the ordinary one, and no character that is invisible or turns the direction of the text. This is also true in code.
 
 `npm run build` writes the two parts of every entry to [`catalog/fixes.generated.json`](../catalog/fixes.generated.json). Commit it with the entry, and never edit it by hand. [`scripts/fix-entries.test.mts`](../scripts/fix-entries.test.mts) fails when a rule has no entry, and when the file is older than the entries.
 

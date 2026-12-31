@@ -1,6 +1,7 @@
 // Checks the entries of the fix registry, catalog/fixes/<rule-id>.md.
 // The format is in docs/catalog.md, "Fix entries".
 import { load as yamlLoad } from 'js-yaml';
+import { BLANK, INVISIBLE } from '../src/render/prompts.ts';
 
 /** What a fix takes: pages, a static file, control of the responses, something that runs, or a choice by the owner. */
 export const NEEDS: readonly string[] = ['content', 'files', 'headers', 'server', 'decision'];
@@ -39,6 +40,10 @@ interface Walk {
   deeper: boolean;
   indented: boolean;
   underlined: boolean;
+  nested: boolean;
+  untitled: boolean;
+  html: boolean;
+  openCode: boolean;
   listFence: boolean;
   otherFence: boolean;
   unclosed: boolean;
@@ -47,6 +52,28 @@ interface Walk {
 // Text that a line of = or - under it would turn into a heading: not a
 // blank line, a heading, a list item, a quote or another line of those
 const isParagraph = (line: string) => line.trim() !== '' && !/^\s*(#|>|[-*+]\s|\d{1,9}[.)]\s|(=+|-+)\s*$)/.test(line);
+
+// The markers of quotes and list items that a line starts with, and the
+// indentation around them
+const MARKERS = /^\s*(?:>\s*|(?:[-*+]|\d{1,9}[.)])\s+)*/;
+
+// Whether a line of = or - makes a heading of the line before it. In a list
+// item or a quote the text can stand after a marker; at the start of a line,
+// a line of dashes under a list item is a rule and ends the list.
+function underlines(line: string, before: string): boolean {
+  const start = /^(\s*(?:>\s*)*)(?:=+|-+)\s*$/.exec(line)?.[1];
+  if (start === undefined) return false;
+  return isParagraph(start === '' ? before : before.replace(MARKERS, ''));
+}
+
+// A line of prose without its inline code and escaped characters. It keeps
+// a run of backticks that no equal run on the line closes.
+function withoutCode(line: string): string {
+  return line.replace(/\\.|(`+)(?!`).*?(?<!`)\1(?!`)|(`+)/g, (_, __, unclosed?: string) => unclosed ?? '');
+}
+
+// A tag, a comment, a declaration or an instruction, but no <scheme:address>
+const HTML = /<(?![a-z][a-z0-9+.-]+:)[a-z/!?]/i;
 
 // The one reading of an entry's markdown. It knows fences of three
 // backticks, and checkEntry turns every other kind away.
@@ -58,6 +85,10 @@ function walk(body: string): Walk {
   let deeper = false;
   let indented = false;
   let underlined = false;
+  let nested = false;
+  let untitled = false;
+  let html = false;
+  let openCode = false;
   let listFence = false;
   let otherFence = false;
   for (const [index, line] of lines.entries()) {
@@ -71,19 +102,35 @@ function walk(body: string): Walk {
     if (fence) fenced = !fenced;
     const heading = code.has(index) ? null : /^(#{1,2}) (.+)$/.exec(line);
     if (!code.has(index)) {
-      if (/^ {0,3}#{3,6}(\s|$)/.test(line)) deeper = true;
-      if (/^ {1,3}#{1,2}(\s|$)/.test(line)) indented = true;
-      if (/^ {0,3}(=+|-+)\s*$/.test(line) && !code.has(index - 1) && isParagraph(lines[index - 1] ?? '')) underlined = true;
+      if (/^\s*#{3,6}(\s|$)/.test(line)) deeper = true;
+      if (/^\s+#{1,2}(\s|$)/.test(line)) indented = true;
+      if (/^#{1,2}\s*$/.test(line)) untitled = true;
+      if (/^\s*[^\s#]/.test(line) && /^#{1,6}(\s|$)/.test(line.replace(MARKERS, ''))) nested = true;
+      if (!code.has(index - 1) && underlines(line, lines[index - 1] ?? '')) underlined = true;
+      const prose = withoutCode(line);
+      if (HTML.test(prose)) html = true;
+      if (prose.includes('`')) openCode = true;
     }
     if (heading) headings.push({ level: heading[1]!.length, title: heading[2]!.trim(), line: index, empty: true });
     else if (line.trim() && headings.length > 0) headings.at(-1)!.empty = false;
   }
-  return { lines, headings, code, deeper, indented, underlined, listFence, otherFence, unclosed: fenced };
+  return { lines, headings, code, deeper, indented, underlined, nested, untitled, html, openCode, listFence, otherFence, unclosed: fenced };
 }
 
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
-// every reader of an entry goes through here, so CRLF line ends change nothing
-const frontAndBody = (text: string) => FRONT_MATTER.exec(text.replaceAll('\r\n', '\n'));
+// every reader of an entry reads it through this, so CRLF line ends change nothing
+const unixLines = (text: string) => text.replaceAll('\r\n', '\n');
+const frontAndBody = (text: string) => FRONT_MATTER.exec(unixLines(text));
+
+// The first character that a reviewer cannot see, or cannot tell from a
+// space or a line end: what a prompt removes from the text of a site.
+function hiddenCharacter(text: string): string | null {
+  for (const [index, line] of unixLines(text).split('\n').entries()) {
+    const found = [...line.matchAll(BLANK), ...line.matchAll(INVISIBLE)].map(([character]) => character).find((character) => character !== ' ');
+    if (found !== undefined) return `the hidden character U+${found.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')} on line ${index + 1} is not allowed`;
+  }
+  return null;
+}
 
 // Of a body whose ## sections are SECTIONS. The numbers are those of the
 // lines of the two parts, the heading between them left out.
@@ -104,7 +151,7 @@ export function entryParts(text: string): { fix: string; check: string } {
 
 /** The targets of the links in one line of markdown, what is inside backticks left out. */
 function linkTargets(line: string): string[] {
-  const prose = line.replace(/`[^`]*`/g, '');
+  const prose = withoutCode(line);
   // [text](target), <scheme:target> and [label]: target
   const forms = [/\]\(\s*<?([^)\s>]*)/g, /<([a-z][a-z0-9+.-]+:[^>\s]*)>/gi, /^\s*\[[^\]]+\]:\s*<?([^\s>]+)/g];
   return forms.flatMap((form) => [...prose.matchAll(form)].map((match) => match[1]!));
@@ -136,6 +183,8 @@ export function checkEntry(file: string, text: string, titles: ReadonlyMap<strin
 
   const problems: string[] = [];
   const say = (problem: string) => problems.push(`${file}: ${problem}`);
+  const hidden = hiddenCharacter(text);
+  if (hidden !== null) say(hidden);
   const missing = new Set(FIELDS.filter((field) => typeof data[field] !== 'string' || !data[field].trim()));
   for (const field of missing) say(`${field} must be a non-empty string`);
   for (const field of Object.keys(data)) if (!FIELDS.includes(field)) say(`unknown field ${field}`);
@@ -146,6 +195,10 @@ export function checkEntry(file: string, text: string, titles: ReadonlyMap<strin
   if (read.deeper) say('a heading of level 3 or deeper is not allowed');
   if (read.indented) say('a heading must not be indented');
   if (read.underlined) say('a heading must start with #, not be underlined with = or -');
+  if (read.nested) say('a heading must not be in a quote or a list item');
+  if (read.untitled) say('a heading must have text');
+  if (read.html) say('HTML is only allowed in code');
+  if (read.openCode) say('inline code must close on the line where it opens');
   if (read.listFence) say('a code block must not start on the line of a list marker');
   if (read.otherFence && !read.listFence) say('a code block must be fenced with three backticks');
   if (read.unclosed) say('a code block is not closed');

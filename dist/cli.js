@@ -54166,9 +54166,9 @@ var RESOLUTION_TEMPLATES = {
   },
   "markdown-url-support": {
     warn: (d) => {
-      const warnCount2 = countStatus(d, "warn");
+      const warnCount = countStatus(d, "warn");
       const tested = d.testedPages ?? 0;
-      return `${warnCount2} of ${tested} pages support .md URLs inconsistently. Ensure all documentation pages serve markdown when .md is appended to the URL.`;
+      return `${warnCount} of ${tested} pages support .md URLs inconsistently. Ensure all documentation pages serve markdown when .md is appended to the URL.`;
     },
     fail: () => "Your pages don't return markdown when .md is appended to the URL. Configure your docs platform to serve .md variants for all documentation pages."
   },
@@ -54178,9 +54178,9 @@ var RESOLUTION_TEMPLATES = {
   },
   "rendering-strategy": {
     warn: (d) => {
-      const warnCount2 = d.sparseContent ?? 0;
+      const warnCount = d.sparseContent ?? 0;
       const tested = d.testedPages ?? 0;
-      return `${warnCount2} of ${tested} pages have sparse content that may rely on client-side JavaScript to populate. Verify that key content is present in the server-rendered HTML response.`;
+      return `${warnCount} of ${tested} pages have sparse content that may rely on client-side JavaScript to populate. Verify that key content is present in the server-rendered HTML response.`;
     },
     fail: (d) => {
       const failCount = d.spaShells ?? 0;
@@ -54190,9 +54190,9 @@ var RESOLUTION_TEMPLATES = {
   },
   "page-size-markdown": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
+      const warnCount = d.warnBucket ?? 0;
       const tested = d.testedPages ?? 0;
-      return `${warnCount2} of ${tested} markdown pages are between 50K and 100K characters. These may be truncated on some agent platforms or routed through summarization. Consider splitting large pages.`;
+      return `${warnCount} of ${tested} markdown pages are between 50K and 100K characters. These may be truncated on some agent platforms or routed through summarization. Consider splitting large pages.`;
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -54202,9 +54202,9 @@ var RESOLUTION_TEMPLATES = {
   },
   "page-size-html": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
+      const warnCount = d.warnBucket ?? 0;
       const tested = d.testedPages ?? 0;
-      return `${warnCount2} of ${tested} pages convert to 50K-100K characters of markdown. Review pages for reducible boilerplate (navigation, serialized tabbed content). Consider providing markdown versions as a smaller alternative path for agents.`;
+      return `${warnCount} of ${tested} pages convert to 50K-100K characters of markdown. Review pages for reducible boilerplate (navigation, serialized tabbed content). Consider providing markdown versions as a smaller alternative path for agents.`;
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -54214,10 +54214,10 @@ var RESOLUTION_TEMPLATES = {
   },
   "page-size-transfer": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
+      const warnCount = d.warnBucket ?? 0;
       const tested = d.testedPages ?? 0;
       const t = transferThresholds(d);
-      return `${warnCount2} of ${tested} pages serve ${t.pass}-${t.fail} of HTML. Truncate-first and raw-ingestion agents consume mostly non-content bytes on these pages. Identify what the non-content bytes are (usually inline serialization: framework hydration payloads, embedded duplicate page source, resolved data objects visible in the page source). Avoid shipping the same content twice in different formats, load large data payloads on demand, and confirm markdown variants are available and discoverable so agents have a cheaper path.` + architectureNote(d);
+      return `${warnCount} of ${tested} pages serve ${t.pass}-${t.fail} of HTML. Truncate-first and raw-ingestion agents consume mostly non-content bytes on these pages. Identify what the non-content bytes are (usually inline serialization: framework hydration payloads, embedded duplicate page source, resolved data objects visible in the page source). Avoid shipping the same content twice in different formats, load large data payloads on demand, and confirm markdown variants are available and discoverable so agents have a cheaper path.` + architectureNote(d);
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -54228,9 +54228,9 @@ var RESOLUTION_TEMPLATES = {
   },
   "single-fetch-completeness": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
+      const warnCount = d.warnBucket ?? 0;
       const tested = d.testedPages ?? 0;
-      return `${warnCount2} of ${tested} markdown pages paginate with a continuation that works but is fragile${completenessReasons(d, "warn")}. Move the pagination declaration to the top of the content, before anything truncation could remove, and link the continuation with an absolute URL. A trailing note is the first thing platform truncation removes, summarization pipelines may drop it, and a relative URL loses its base once the content leaves the fetch.`;
+      return `${warnCount} of ${tested} markdown pages paginate with a continuation that works but is fragile${completenessReasons(d, "warn")}. Move the pagination declaration to the top of the content, before anything truncation could remove, and link the continuation with an absolute URL. A trailing note is the first thing platform truncation removes, summarization pipelines may drop it, and a relative URL loses its base once the content leaves the fetch.`;
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -54241,9 +54241,9 @@ var RESOLUTION_TEMPLATES = {
   },
   "markdown-link-portability": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
+      const warnCount = d.warnBucket ?? 0;
       const tested = d.testedPages ?? 0;
-      return `${warnCount2} of ${tested} markdown pages link in a way that depends on the base URL${portabilityReasons(d, "warn")}. Emit absolute URLs when generating markdown: the canonical host is known at build time, so absolute links cost nothing to produce. Root-relative links resolve only while the fetch URL is still around, and agent pipelines lose it routinely, to summarization, to RAG chunking, or to content being pasted somewhere else.` + redirectNote(d);
+      return `${warnCount} of ${tested} markdown pages link in a way that depends on the base URL${portabilityReasons(d, "warn")}. Emit absolute URLs when generating markdown: the canonical host is known at build time, so absolute links cost nothing to produce. Root-relative links resolve only while the fetch URL is still around, and agent pipelines lose it routinely, to summarization, to RAG chunking, or to content being pasted somewhere else.` + redirectNote(d);
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -54253,9 +54253,9 @@ var RESOLUTION_TEMPLATES = {
   },
   "content-start-position": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
+      const warnCount = d.warnBucket ?? 0;
       const tested = d.testedPages ?? 0;
-      return `${warnCount2} of ${tested} pages have documentation content starting 10-50% into the converted output. Reduce navigation, breadcrumb, and sidebar markup that precedes the content area.`;
+      return `${warnCount} of ${tested} pages have documentation content starting 10-50% into the converted output. Reduce navigation, breadcrumb, and sidebar markup that precedes the content area.`;
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -54265,10 +54265,10 @@ var RESOLUTION_TEMPLATES = {
   },
   "embedded-data-serialization": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
+      const warnCount = d.warnBucket ?? 0;
       const tested = d.testedPages ?? 0;
       const t = sizeThresholds(d);
-      return `${warnCount2} of ${tested} pages convert to ${t.pass}-${t.fail} characters mainly because of embedded data${bulkReasons(d)}. ` + BULK_STRUCTURE_ADVICE + " Report the attribution to the page owners: a page an author experiences as two paragraphs and a widget should not ship as tens of thousands of characters without them knowing.";
+      return `${warnCount} of ${tested} pages convert to ${t.pass}-${t.fail} characters mainly because of embedded data${bulkReasons(d)}. ` + BULK_STRUCTURE_ADVICE + " Report the attribution to the page owners: a page an author experiences as two paragraphs and a widget should not ship as tens of thousands of characters without them knowing.";
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -54280,8 +54280,8 @@ var RESOLUTION_TEMPLATES = {
   "tabbed-content-serialization": {
     warn: (d) => {
       const pages2 = d.tabbedPages;
-      const warnCount2 = pages2?.filter((p) => p.status === "warn").length ?? 0;
-      return `Tabbed content on ${warnCount2} pages serializes to 50K-100K characters. Consider breaking tab variants into separate pages or providing a mechanism for agents to request specific variants.`;
+      const warnCount = pages2?.filter((p) => p.status === "warn").length ?? 0;
+      return `Tabbed content on ${warnCount} pages serializes to 50K-100K characters. Consider breaking tab variants into separate pages or providing a mechanism for agents to request specific variants.`;
     },
     fail: (d) => {
       const pages2 = d.tabbedPages;
@@ -54304,8 +54304,8 @@ var RESOLUTION_TEMPLATES = {
   },
   "redirect-behavior": {
     warn: (d) => {
-      const warnCount2 = d.crossHostCount ?? 0;
-      return `${warnCount2} pages use cross-host HTTP redirects, which some agents don't follow. Where possible, use same-host redirects or update URLs to point directly to the final destination.`;
+      const warnCount = d.crossHostCount ?? 0;
+      return `${warnCount} pages use cross-host HTTP redirects, which some agents don't follow. Where possible, use same-host redirects or update URLs to point directly to the final destination.`;
     },
     fail: (d) => {
       const failCount = d.jsRedirectCount ?? 0;
@@ -54329,8 +54329,8 @@ var RESOLUTION_TEMPLATES = {
   },
   "markdown-content-parity": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
-      return `${warnCount2} pages have minor content differences between their markdown and HTML versions. If this is intentional audience segmentation, adjust --parity-pass-threshold and --parity-warn-threshold (set both to 0 for informational mode).`;
+      const warnCount = d.warnBucket ?? 0;
+      return `${warnCount} pages have minor content differences between their markdown and HTML versions. If this is intentional audience segmentation, adjust --parity-pass-threshold and --parity-warn-threshold (set both to 0 for informational mode).`;
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -54340,8 +54340,8 @@ var RESOLUTION_TEMPLATES = {
   },
   "cache-header-hygiene": {
     warn: (d) => {
-      const warnCount2 = d.warnBucket ?? 0;
-      return `${warnCount2} endpoints have moderate cache lifetimes (1-24 hours). Updates to llms.txt or markdown content may take hours to propagate. Consider reducing cache lifetimes for these resources.`;
+      const warnCount = d.warnBucket ?? 0;
+      return `${warnCount} endpoints have moderate cache lifetimes (1-24 hours). Updates to llms.txt or markdown content may take hours to propagate. Consider reducing cache lifetimes for these resources.`;
     },
     fail: (d) => {
       const failCount = d.failBucket ?? 0;
@@ -57931,18 +57931,21 @@ function collapsed2(title, total, lines) {
 function pageCount({ failingPages, testedPages }) {
   return failingPages > 0 && testedPages > 1 ? ` (${failingPages}/${testedPages} pages)` : "";
 }
-function warnCount({ pages: pages2, failingPages, testedPages }) {
-  if (testedPages <= 1) return "";
+function pageCounts({ pages: pages2, failingPages, testedPages }, of = " of ") {
+  if (testedPages <= 1) return [];
   const warned = pages2.filter((page) => page.status === "warn").length;
-  const counts3 = [
-    ...failingPages > 0 ? [`${failingPages}/${testedPages} pages fail`] : [],
-    ...warned > 0 ? [`${warned}/${testedPages} pages warn`] : []
+  return [
+    ...failingPages > 0 ? [`${failingPages}${of}${testedPages} pages fail`] : [],
+    ...warned > 0 ? [`${warned}${of}${testedPages} pages warn`] : []
   ];
+}
+function bracketed(counts3) {
   return counts3.length === 0 ? "" : ` (${counts3.join(", ")})`;
 }
 var PROBLEMS = {
   fail: { word: "Failing", pages: pageCount },
-  warn: { word: "Warning", pages: warnCount }
+  // the count under a warning must say which pages it means
+  warn: { word: "Warning", pages: (found2) => bracketed(pageCounts(found2, "/")) }
 };
 function quoted2(text6) {
   return text6.trim() === "" ? "(no message)" : cell(shorten3(text6));
@@ -58367,27 +58370,17 @@ function links2(row, cells) {
   const found2 = linksOf(row, cells).map(({ label, href }) => anchor(label, href));
   return found2.length === 0 ? [] : [`<p class="links">Links: ${found2.join(" ")}</p>`];
 }
-function pageCounts({ pages: pages2, testedPages, failingPages }) {
-  if (testedPages <= 1) return "";
-  const warned = pages2.filter((page) => page.status === "warn").length;
-  const counts3 = [
-    ...failingPages > 0 ? [`${failingPages} of ${testedPages} pages fail`] : [],
-    ...warned > 0 ? [`${warned} of ${testedPages} pages warn`] : []
-  ];
-  return counts3.length === 0 ? "" : ` (${counts3.join(", ")})`;
-}
 function said(id, message, counts3 = "") {
   const lead = `${SCANNERS[id].name}${counts3}`;
   return message.trim() === "" ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text5(message)}`;
 }
 function promptBlock(label, prompt, subject) {
-  const name = subject === void 0 ? "" : ` aria-label="${label}: ${text5(subject)}"`;
-  return `<details class="prompt"><summary${name}>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
+  return `<details class="prompt"><summary aria-label="${label}: ${text5(subject)}">${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
 }
 function jobBlock(job) {
   if (job === void 0 || job.text === null) return [];
   const warned = job.rules.some(({ verdict: verdict2 }) => verdict2 === "warn") ? ", warnings included" : "";
-  return [promptBlock(`Prompt to fix the whole job (${count(job.rules.length, "rule")}${warned})`, job.text)];
+  return [promptBlock(`Prompt to fix the whole job (${count(job.rules.length, "rule")}${warned})`, job.text, job.title)];
 }
 function item(sign, row, lines) {
   return [
@@ -58406,7 +58399,7 @@ function problem(report, row, verdict2, rules, texts) {
   return item(dot(verdict2), row, [
     ...goal === void 0 ? [] : [`<p class="goal">${text5(goal)}</p>`],
     ...judging === null ? [] : [`<p class="goal">${JUDGING}: ${text5(judging)}</p>`],
-    ...cells.map(([id, found2]) => `<p>${said(id, found2.message, pageCounts(found2))}</p>`),
+    ...cells.map(([id, found2]) => `<p>${said(id, found2.message, bracketed(pageCounts(found2)))}</p>`),
     ...brokenPins2(report, row).map(({ why, pinned, current }) => `<p>${text5(why)}</p>
 ${list3([
       ...pinned.map((message) => `Pinned: ${quoted3(message)}`),
@@ -58485,7 +58478,7 @@ function acceptedItem(row) {
     `<p>Reason: ${quoted3(row.accepted.reason)}</p>`,
     ...cells.map(([id, found2]) => {
       const messages2 = row.accepted.messages?.[id] ?? [found2.message];
-      const counts3 = pageCounts(found2);
+      const counts3 = bracketed(pageCounts(found2));
       return messages2.length === 1 ? `<p>${dot(found2.status)} ${said(id, messages2[0], counts3)}</p>` : `<p>${dot(found2.status)} <b>${SCANNERS[id].name}${counts3}:</b></p>
 ${list3(messages2.map(quoted3))}`;
     }),
@@ -58676,7 +58669,7 @@ var PROMPT_PAGES_CAP = 20;
 var URL_CAP = 500;
 var PROMPTS_CAP_BYTES = 1e6;
 var BLANK = /[\s\p{Cc}\p{Zl}\p{Zp}\u2800\u3164\u115F\u1160\uFFA0\u{16FE4}\u{13441}\u{13443}\u{1D159}]/gu;
-var INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
+var INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}\uFFFC]/gu;
 function dataLine(value, cap = MESSAGE_CAP) {
   const line = value.replace(new RegExp("\\p{Cs}", "gu"), "\uFFFD").replace(BLANK, " ").replace(INVISIBLE, "").replace(/ +/g, " ");
   return shorten3(neutralise(line).trim(), cap);
@@ -58713,17 +58706,9 @@ function asks({ row, description }) {
     severity: `Severity: ${row.severity}`
   };
 }
-function pageCounts2({ pages: pages2, failingPages, testedPages }) {
-  if (testedPages <= 1) return "";
-  const counts3 = [
-    [failingPages, "fail"],
-    [pages2.filter(({ status }) => status === "warn").length, "warn"]
-  ];
-  return counts3.filter(([total]) => total > 0).map(([total, word]) => `, ${total} of ${testedPages} pages ${word}`).join("");
-}
 function findings({ row }, siteLines) {
   const cells = cellsOf(row);
-  const messages2 = cells.filter(([, { status }]) => isProblem(status)).map(([id, cell2]) => `${SCANNERS[id].name}, ${cell2.status}${pageCounts2(cell2)}: ${dataLine(cell2.message) || "(no message)"}`);
+  const messages2 = cells.filter(([, { status }]) => isProblem(status)).map(([id, cell2]) => `${SCANNERS[id].name}, ${[cell2.status, ...pageCounts(cell2)].join(", ")}: ${dataLine(cell2.message) || "(no message)"}`);
   const pages2 = badPages(row).filter(({ status }) => isProblem(status));
   const listed2 = pages2.slice(0, PROMPT_PAGES_CAP).map(({ url, status, scanners }) => `- ${status} (${scanners.map((id) => SCANNERS[id].name).join(", ")}): ${addressLine(url)}`);
   const more = pages2.length - listed2.length;
@@ -59477,8 +59462,8 @@ function trimmedAddress(address) {
 function linksOfLine({ line, markup: markup2 }) {
   const definition2 = DEFINITION.exec(markup2);
   if (definition2 !== null) {
-    const [, name, bracketed, plain4] = definition2;
-    const address = bracketed ?? plain4;
+    const [, name, bracketed2, plain4] = definition2;
+    const address = bracketed2 ?? plain4;
     return [{ text: name, address, start: line.start + markup2.indexOf("["), form: "reference" }];
   }
   const found2 = [];

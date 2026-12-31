@@ -390,6 +390,10 @@ describe('dataLine', () => {
     expect(dataLine(`a${' \u200B'.repeat(50)}b\u200Bc\u200B d`)).toBe('a bc d');
   });
 
+  it('removes the object replacement character, which draws nothing', () => {
+    expect(dataLine('a\uFFFCb \uFFFC c')).toBe('ab c');
+  });
+
   it('takes a run of millions of such characters', () => {
     for (const pair of [' \u200B', '\u{1D159}\u{E0041}']) {
       expect(dataLine(`a${pair.repeat(2_500_000)}b`)).toBe('a b');

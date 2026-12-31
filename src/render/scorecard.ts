@@ -135,20 +135,26 @@ function pageCount({ failingPages, testedPages }: Cell): string {
   return failingPages > 0 && testedPages > 1 ? ` (${failingPages}/${testedPages} pages)` : '';
 }
 
-// The same under a warning, where the count must say which pages it means.
-function warnCount({ pages, failingPages, testedPages }: Cell): string {
-  if (testedPages <= 1) return '';
+// How many of the pages a scanner tested fail, and how many warn, when it
+// tested several. `of` stands between the count and the number tested.
+export function pageCounts({ pages, failingPages, testedPages }: Cell, of = ' of '): string[] {
+  if (testedPages <= 1) return [];
   const warned = pages.filter((page) => page.status === 'warn').length;
-  const counts = [
-    ...(failingPages > 0 ? [`${failingPages}/${testedPages} pages fail`] : []),
-    ...(warned > 0 ? [`${warned}/${testedPages} pages warn`] : []),
+  return [
+    ...(failingPages > 0 ? [`${failingPages}${of}${testedPages} pages fail`] : []),
+    ...(warned > 0 ? [`${warned}${of}${testedPages} pages warn`] : []),
   ];
+}
+
+// The counts in brackets after a name, or nothing.
+export function bracketed(counts: string[]): string {
   return counts.length === 0 ? '' : ` (${counts.join(', ')})`;
 }
 
 const PROBLEMS = {
   fail: { word: 'Failing', pages: pageCount },
-  warn: { word: 'Warning', pages: warnCount },
+  // the count under a warning must say which pages it means
+  warn: { word: 'Warning', pages: (found: Cell) => bracketed(pageCounts(found, '/')) },
 };
 
 // text from the accept file, or from a scanner beside it

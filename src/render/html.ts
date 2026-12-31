@@ -18,8 +18,8 @@ import {
 } from './own.ts';
 import type { JobPrompts } from './prompts.ts';
 import {
-  badPages, brokenPins, cellsOf, DOTS, earlierWords, firstUrlMissing, headingWords, legend,
-  linksOf, marked, scopeWords, SEVERITY_WORDS, unusedEntries,
+  badPages, bracketed, brokenPins, cellsOf, DOTS, earlierWords, firstUrlMissing, headingWords, legend,
+  linksOf, marked, pageCounts, scopeWords, SEVERITY_WORDS, unusedEntries,
 } from './scorecard.ts';
 import { count, SCANNERS } from './words.ts';
 
@@ -163,17 +163,6 @@ function links(row: Row, cells: Array<[ScannerId, Cell]>): string[] {
   return found.length === 0 ? [] : [`<p class="links">Links: ${found.join(' ')}</p>`];
 }
 
-// which of the pages a scanner tested are bad, when it tested several
-function pageCounts({ pages, testedPages, failingPages }: Cell): string {
-  if (testedPages <= 1) return '';
-  const warned = pages.filter((page) => page.status === 'warn').length;
-  const counts = [
-    ...(failingPages > 0 ? [`${failingPages} of ${testedPages} pages fail`] : []),
-    ...(warned > 0 ? [`${warned} of ${testedPages} pages warn`] : []),
-  ];
-  return counts.length === 0 ? '' : ` (${counts.join(', ')})`;
-}
-
 // a scanner's name and what it said; `counts` is ours
 function said(id: ScannerId, message: string, counts = ''): string {
   const lead = `${SCANNERS[id].name}${counts}`;
@@ -183,9 +172,8 @@ function said(id: ScannerId, message: string, counts = ''): string {
 // A prompt, closed. Not `text`, which would cut it: its own limits are in
 // prompts.ts. `subject` tells blocks with the same label apart for a screen
 // reader; the name starts with the label, as a person who speaks it expects.
-function promptBlock(label: string, prompt: string, subject?: string): string {
-  const name = subject === undefined ? '' : ` aria-label="${label}: ${text(subject)}"`;
-  return `<details class="prompt"><summary${name}>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
+function promptBlock(label: string, prompt: string, subject: string): string {
+  return `<details class="prompt"><summary aria-label="${label}: ${text(subject)}">${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
 }
 
 /** The prompt of each rule, by rule id. */
@@ -195,7 +183,7 @@ function jobBlock(job: JobPrompts | undefined): string[] {
   if (job === undefined || job.text === null) return [];
   // Fix first counts failing rules only, so say what else the prompt covers
   const warned = job.rules.some(({ verdict }) => verdict === 'warn') ? ', warnings included' : '';
-  return [promptBlock(`Prompt to fix the whole job (${count(job.rules.length, 'rule')}${warned})`, job.text)];
+  return [promptBlock(`Prompt to fix the whole job (${count(job.rules.length, 'rule')}${warned})`, job.text, job.title)];
 }
 
 function item(sign: string, row: Row, lines: string[]): string {
@@ -219,7 +207,7 @@ function problem(
   return item(dot(verdict), row, [
     ...(goal === undefined ? [] : [`<p class="goal">${text(goal)}</p>`]),
     ...(judging === null ? [] : [`<p class="goal">${JUDGING}: ${text(judging)}</p>`]),
-    ...cells.map(([id, found]) => `<p>${said(id, found.message, pageCounts(found))}</p>`),
+    ...cells.map(([id, found]) => `<p>${said(id, found.message, bracketed(pageCounts(found)))}</p>`),
     ...brokenPins(report, row).map(({ why, pinned, current }) => `<p>${text(why)}</p>\n${list([
       ...pinned.map((message) => `Pinned: ${quoted(message)}`),
       ...current.map((message) => `Now: ${quoted(message)}`),
@@ -310,7 +298,7 @@ function acceptedItem(row: Row): string {
     `<p>Reason: ${quoted(row.accepted!.reason)}</p>`,
     ...cells.map(([id, found]) => {
       const messages = row.accepted!.messages?.[id] ?? [found.message];
-      const counts = pageCounts(found);
+      const counts = bracketed(pageCounts(found));
       return messages.length === 1
         ? `<p>${dot(found.status)} ${said(id, messages[0]!, counts)}</p>`
         : `<p>${dot(found.status)} <b>${SCANNERS[id].name}${counts}:</b></p>\n${list(messages.map(quoted))}`;

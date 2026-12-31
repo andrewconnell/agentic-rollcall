@@ -53,6 +53,15 @@ test('a link to an https address is fine, and so is anything inside code', () =>
   assert.deepEqual(check(edit('Add the pages.', fix)), []);
 });
 
+test('HTML in inline code, an escaped bracket and a comparison are not HTML', () => {
+  const fix = 'Use `<h2>`, `` <a> ` <b> ``, \\<i> and 1 < 2.\n\n- `<!-- x -->` in a list\n> `</p>` in a quote';
+  assert.deepEqual(check(edit('Add the pages.', fix)), []);
+});
+
+test('a line that starts with # and no space, and a quote or a list with #1 in it, are not headings', () => {
+  assert.deepEqual(check(edit('Add the pages.', 'See\n#12.\n\n- #1\n\n> #2')), []);
+});
+
 test('the story of this project may link anywhere and name it', () => {
   assert.deepEqual(check(edit('Added them.', 'Added them in [agentic-rollcall](../x.md).')), []);
 });
@@ -103,6 +112,32 @@ const bad: Array<[name: string, text: string, problem: RegExp]> = [
   ['a longer fence after a bullet', edit('Add the pages.', '- ````sh\n  ls\n  ```'), /list marker/],
   ['a fence of tildes', edit('Add the pages.', '~~~\nls\n~~~'), /three backticks/],
   ['a fence of four backticks', edit('Add the pages.', '````\nls\n````'), /three backticks/],
+  ['a zero-width space', edit('Add the pages.', 'Add\u200B the pages.'), /hidden character U\+200B on line 12/],
+  ['a character that turns the direction of the text', edit('Added them.', 'Added\u202E them.'), /U\+202E/],
+  ['a tag character inside a code block', edit('Fetch them.', '```sh\nls\u{E0041}\n```'), /U\+E0041/],
+  ['an object replacement character', edit('Fetch them.', 'Fetch\uFFFC them.'), /U\+FFFC/],
+  ['a character that only looks blank, in the front matter', edit('Every public', 'Every\u3164public'), /U\+3164 on line 4/],
+  ['a no-break space', edit('Add the pages.', 'Add\u00A0the pages.'), /U\+00A0/],
+  ['a line separator', edit('Add the pages.', 'Add.\u2028## Done'), /U\+2028/],
+  ['a carriage return alone', edit('Add the pages.', 'Add.\r## Done'), /U\+000D/],
+  ['a tab after #', edit('Add the pages.', 'Add.\n\n##\tDone'), /U\+0009/],
+  ['a heading without text', edit('Add the pages.', 'Add.\n\n##\n\nMore.'), /must have text/],
+  ['a heading in a quote', edit('Add the pages.', '> ## Done'), /quote or a list item/],
+  ['a heading in a quote, without spaces', edit('Add the pages.', '>## Done'), /quote or a list item/],
+  ['a heading in a list item', edit('Add the pages.', '- ## Done'), /quote or a list item/],
+  ['a heading of level 3 in a quote in a numbered list', edit('Add the pages.', '1. > ### Done'), /quote or a list item/],
+  ['a heading below the first line of a list item', edit('Add the pages.', '1. Add.\n   - More.\n\n     ## Done'), /indented/],
+  ['a heading of level 3 below the first line of a list item', edit('Add the pages.', '1. Add.\n   - More.\n\n     ### Done'), /level 3/],
+  ['an underlined heading in a list item', edit('Add the pages.', '- Done\n  ---'), /underlined/],
+  ['an underlined heading in a quote', edit('Add the pages.', '> Done\n> ==='), /underlined/],
+  ['an underlined heading in a quote in a list item', edit('Add the pages.', '- > Done\n  > ---'), /underlined/],
+  ['an HTML tag', edit('Add the pages.', '<h2>Done</h2>'), /HTML/],
+  ['a closing HTML tag', edit('Add the pages.', 'Add.\n</div>'), /HTML/],
+  ['an HTML tag that goes on in the next line', edit('Add the pages.', 'Add <a\nid="x">.'), /HTML/],
+  ['an HTML comment that is not closed', edit('Add the pages.', 'Add. <!-- and'), /HTML/],
+  ['an HTML tag between backticks that open no code', edit('Add the pages.', 'Add \\`<h2>\\`.'), /HTML/],
+  ['an HTML tag between runs of backticks of other lengths', edit('Add the pages.', 'Use ` a `` b ` <h2> `c`.'), /HTML/],
+  ['code that does not close on its line', edit('Add the pages.', 'Use `a\nb` here.'), /inline code/],
   ['a link that is relative', edit('Add the pages.', 'See [the docs](../catalog.md).'), /https:\/\//],
   ['a link over plain http', edit('Fetch them.', 'See [this](http://example.org/).'), /https:\/\//],
   ['an autolink over plain http', edit('Fetch them.', 'See <http://example.org/>.'), /https:\/\//],

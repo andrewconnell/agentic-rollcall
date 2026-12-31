@@ -647,16 +647,26 @@ describe('renderHtml: the prompts', () => {
     const prompts = promptsOf(given, jobs);
     const html = section(renderHtml(given, { ...OPTIONS, catalog: { jobs, rules: [] }, prompts }), 'fix-first');
     const [, first, second] = html.split('<details class="job"');
-    expect(first).toMatch(/<\/summary>\n<details class="prompt"><summary>Prompt to fix the whole job \(2 rules\)<\/summary>/);
+    expect(first).toMatch(/<\/summary>\n<details class="prompt"><summary aria-label="Prompt to fix the whole job \(2 rules\): Do a">Prompt to fix the whole job \(2 rules\)<\/summary>/);
     expect(blocks(first!)).toHaveLength(3);
     expect(blocks(first!)[0]!.prompt).toBe(prompts[0]!.text);
     expect(blocks(second!).map(({ label }) => label)).toEqual(['Prompt to fix this rule']);
   });
 
+  it('gives no two blocks of the same kind and size the same accessible name', () => {
+    const jobs = [{ id: 'a', title: 'Do "a"' }, { id: 'b', title: 'Do b' }];
+    const given = report(['a', 'b'].flatMap((job) => [failing(`${job}-one`, { job }), failing(`${job}-two`, { job })]));
+    const html = renderHtml(given, { ...OPTIONS, catalog: { jobs, rules: [] }, prompts: promptsOf(given, jobs) });
+    const names = [...html.matchAll(/<details class="prompt"><summary aria-label="([^"]*)">/g)].map(([, name]) => name);
+    expect(names).toHaveLength(6);
+    expect(new Set(names).size).toBe(6);
+    expect(names).toContain('Prompt to fix the whole job (2 rules): Do &quot;a&quot;');
+  });
+
   it('says that a job block includes warnings, which Fix first does not count', () => {
     const given = report([failing('one'), row('two', 'warn', { afdocs: found('warn') })]);
     const html = section(render(given, { prompts: promptsOf(given) }), 'fix-first');
-    expect(html).toContain('<summary>Prompt to fix the whole job (2 rules, warnings included)</summary>');
+    expect(html).toContain('>Prompt to fix the whole job (2 rules, warnings included)</summary>');
     expect(html).toContain('<span class="tag">1 rule</span>');
   });
 
