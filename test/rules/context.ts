@@ -10,6 +10,7 @@ export const SITE = 'https://a.test/';
 export interface Answer {
   body?: string; type?: string; status?: number; to?: string; headers?: Record<string, string>;
   open?: true;                     // the body does not end after `body`
+  wait?: number;                   // the idle clock moves on by this when the request is made
 }
 export interface Asked { method: string; body: string }
 // one request as it was sent; `body` is null for none
@@ -42,6 +43,7 @@ export function context(
 ): { ctx: SiteContext; asked: string[]; sent: Sent[] } {
   const asked: string[] = [];
   const sent: Sent[] = [];
+  let idle = 0;
   const answers = new Map(Object.entries(files).map(([key, value]) => [new URL(key, SITE).href, value]));
   const fetch = (async (url: string, init: RequestInit) => {
     asked.push(url);
@@ -52,6 +54,7 @@ export function context(
       method: init.method ?? 'GET', body: String(init.body ?? ''),
     }) : canned;
     if (answer instanceof Error) throw answer;
+    idle += answer.wait ?? 0;
     if (answer.to !== undefined) return new Response(null, { status: 302, headers: { location: answer.to } });
     return new Response(answer.open ? openBody(answer.body ?? '') : answer.body ?? '', {
       status: answer.status ?? 200, headers: { 'content-type': answer.type ?? 'text/plain', ...answer.headers },
@@ -62,7 +65,7 @@ export function context(
     if (records instanceof Error) throw records;
     return records;
   };
-  const deps: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: expires ? soon : () => () => {}, lookup };
+  const deps: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: expires ? soon : () => () => {}, lookup, idle: () => idle };
   const version = '1.0.0';
   const rules = new Set([...CHECKS.keys()].filter((rule) => !without.includes(rule)));
   // as the adapter makes it: a public site is guarded, a local one is not
@@ -84,7 +87,7 @@ function fetched(over: Partial<Fetched>): Fetched {
   const { url = SITE, body = '' } = over;
   return {
     url, finalUrl: url, status: 200, headers: new Headers(), body, bytes: Buffer.byteLength(body),
-    truncated: false, redirects: [], ...over,
+    truncated: false, redirects: [], waited: 0, ...over,
   };
 }
 

@@ -4,7 +4,8 @@
 import { TextNode, type HTMLElement } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
 import { bylineOf, ownElements } from './article.ts';
-import { elements, isHidden, pageHtml, tagOf, type Page } from './check.ts';
+import { sameUrl } from '../consolidate.ts';
+import { cut, elements, isHidden, isUnshown, pageHtml, roleOf, tagOf, wordsOf, type Page } from './check.ts';
 import { ARTICLE_TYPES, itemTypes, type JsonLd } from './json-ld.ts';
 
 export type PageKind = { kind: 'article' | 'product'; why: string };
@@ -39,13 +40,17 @@ function around(article: HTMLElement): HTMLElement[] {
 const isDated = (element: HTMLElement): boolean =>
   tagOf(element) === 'time' && (element.getAttribute('datetime') ?? '').trim() !== '';
 
-export function pageKind(page: Page): PageKind | null {
-  if (atRoot(page)) return null;
-  const found = elements(pageHtml(page), isHidden);
-  const meta = new Map(found.filter((element) => tagOf(element) === 'meta').map((element) => [
+// the meta elements by their property or name, with their content, both in lower case
+const metaOf = (found: HTMLElement[]): Map<string, string> => new Map(
+  found.filter((element) => tagOf(element) === 'meta').map((element) => [
     (element.getAttribute('property') ?? element.getAttribute('name') ?? '').trim().toLowerCase(),
     (element.getAttribute('content') ?? '').trim().toLowerCase(),
   ]));
+
+export function pageKind(page: Page): PageKind | null {
+  if (atRoot(page)) return null;
+  const found = elements(pageHtml(page), isHidden);
+  const meta = metaOf(found);
   if (PRODUCT_OG.has(meta.get('og:type') ?? '') || meta.has('product:price:amount')) {
     return { kind: 'product', why: 'its markup names a product' };
   }
@@ -121,4 +126,123 @@ export function editorial(page: Page, data: JsonLd): Editorial | null {
   if (found.some(({ all }) => all > 1)) return null;
   const kind = pageKind(page);
   return kind?.kind === 'article' ? { why: kind.why, declared: false } : null;
+}
+
+/** A page that lists entries. `sure` is false when only its address says so. */
+export interface Listing { why: string; sure: boolean }
+
+// the body classes of WordPress that name an archive of entries, beside `archive`
+const ARCHIVES = new Set(['category', 'tag', 'post-type-archive']);
+// those of a category page in Magento and in Shopify themes
+const CATEGORY_CLASSES = new Set(['catalog-category-view', 'template-collection']);
+const LIST_PARTS = new Set(['category', 'categories', 'collections', 'tag', 'tags', 'product-category', 'product-tag']);
+const CARD_TAGS = new Set(['li', 'article', 'div', 'section']);
+const CARD_HEADINGS = new Set(['h2', 'h3', 'h4', 'h5', 'h6']);
+const BESIDE = new Set(['nav', 'aside']);
+const FRAME = new Set(['header', 'footer']);
+const MIN_CARDS = 5;
+
+// what the content system of the page says it is
+function sureMark(found: HTMLElement[]): string | null {
+  const body = found.find((element) => tagOf(element) === 'body');
+  const classes = body === undefined ? [] : wordsOf(body, 'class');
+  const kind = classes.includes('archive') ? classes.find((word) => ARCHIVES.has(word) || word.startsWith('tax-')) : undefined;
+  const mark = kind ?? classes.find((word) => CATEGORY_CLASSES.has(word));
+  if (mark !== undefined) return `its body has the class ${cut(mark)}`;
+  return metaOf(found).get('og:type') === 'product.group' ? 'its markup has the og:type product.group' : null;
+}
+
+// as `/category/news` and `/category/news/page/2` do
+function addressMark(address: string): string | null {
+  const parts = new URL(address).pathname.split('/').filter((part) => part !== '');
+  if (parts.at(-2)?.toLowerCase() === 'page' && /^\d+$/.test(parts.at(-1)!)) parts.splice(-2);
+  const before = parts.at(-2)?.toLowerCase();
+  return before !== undefined && LIST_PARTS.has(before) ? `its address has the part /${before}/` : null;
+}
+
+// where a link leads when that is another page of the same origin, else ''
+function cardAddress(href: string, page: string): string {
+  const url = URL.parse(href.trim(), page);
+  if (url === null || url.origin !== new URL(page).origin) return '';
+  url.hash = '';
+  return sameUrl(url.href, page) ? '' : url.href;
+}
+
+// what an element holds; an address is null when there is no link for it
+interface Held { heading: boolean; byHeading: string | null; first: string | null }
+
+const heldBy = (held: Map<HTMLElement, Held>, element: HTMLElement): Held => {
+  const found = held.get(element) ?? { heading: false, byHeading: null, first: null };
+  held.set(element, found);
+  return found;
+};
+
+/**
+ * How many cards the largest set has: elements of one name under one parent, each with a heading and
+ * a link to another page, which together lead to 5 or more of them. 0 when there is no such set.
+ */
+function cardsOf(root: HTMLElement, page: string): number {
+  const shown = elements(root, isUnshown);
+  const main = shown.find((element) => tagOf(element) === 'main' || roleOf(element) === 'main');
+  // without a main, the header and footer of the page are not its content
+  const scope = main ?? shown.find((element) => tagOf(element) === 'body') ?? root;
+  const content = elements(scope, (element) => isUnshown(element) || BESIDE.has(tagOf(element))
+    || main === undefined && FRAME.has(tagOf(element)) && tagOf(element.parentNode) !== 'article');
+  const held = new Map<HTMLElement, Held>();
+  const sets = new Map<HTMLElement, Map<string, { cards: number; addresses: Set<string> }>>();
+  // from the end: all that an element holds is read before it, and what comes first is written last
+  for (let index = content.length - 1; index >= 0; index -= 1) {
+    const element = content[index]!;
+    const tag = tagOf(element);
+    const own = heldBy(held, element);
+    if (CARD_HEADINGS.has(tag)) {
+      own.heading = true;
+      own.byHeading = own.first;
+    }
+    const href = tag === 'a' ? element.getAttribute('href') : undefined;
+    if (href !== undefined) {
+      own.first = cardAddress(href, page);
+      // a link around the heading
+      if (own.heading) own.byHeading ??= own.first;
+    }
+    const parent = element.parentNode;
+    const address = own.byHeading ?? own.first;
+    if (CARD_TAGS.has(tag) && own.heading && address) {
+      const named = sets.get(parent) ?? new Map<string, { cards: number; addresses: Set<string> }>();
+      sets.set(parent, named);
+      const set = named.get(tag) ?? { cards: 0, addresses: new Set<string>() };
+      named.set(tag, set);
+      set.cards += 1;
+      set.addresses.add(address);
+    }
+    const above = heldBy(held, parent);
+    if (own.heading) {
+      above.heading = true;
+      above.byHeading = own.byHeading;
+    }
+    if (own.first !== null) above.first = own.first;
+  }
+  let most = 0;
+  for (const named of sets.values()) {
+    for (const { cards, addresses } of named.values()) {
+      if (addresses.size >= MIN_CARDS) most = Math.max(most, cards);
+    }
+  }
+  return most;
+}
+
+/**
+ * Why the page lists entries, or null. It takes a mark, of the content system or of the address, and
+ * cards that show the list. A page of another kind is none.
+ */
+export function listing(page: Page, data: JsonLd): Listing | null {
+  if (atRoot(page)) return null;
+  const root = pageHtml(page);
+  const { finalUrl } = page.response;
+  const sure = sureMark(elements(root, isHidden));
+  const mark = sure ?? addressMark(finalUrl);
+  if (mark === null) return null;
+  const cards = cardsOf(root, finalUrl);
+  if (cards === 0 || pageKind(page) !== null || editorial(page, data) !== null) return null;
+  return { why: `${mark}, and it shows ${cards} cards`, sure: sure !== null };
 }

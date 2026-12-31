@@ -40,7 +40,7 @@ function deps(site: Record<string, Answer | Error>) {
     if (type !== null) response.headers.set('content-type', type);
     return response;
   }) as typeof globalThis.fetch;
-  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [] };
+  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [], idle: () => 0 };
   return { asked, agents, deps: stubbed };
 }
 

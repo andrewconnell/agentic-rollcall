@@ -36,6 +36,12 @@ export interface Fetched {
   bytes: number;                    // received, decompressed; above 5 MB when truncated
   truncated: boolean;               // the body is larger than 5 MB
   redirects: Array<{ from: string; to: string; status: number }>;
+  /**
+   * Milliseconds that the thread was idle from sending the final request to its headers. The queue,
+   * the pause, the redirects, the body and the scanner's own work are not in it, so it can only be
+   * less than the time that the server took.
+   */
+  waited: number;
 }
 export interface PostOptions {
   headers?: Record<string, string>;
@@ -192,11 +198,13 @@ export function createFetcher(deps: Deps, version: string, { local, trusted }: A
     for (;;) {
       guard(current);
       await pace(current);
+      const sent = deps.idle();
       const response = await deps.fetch(current, { ...init, redirect: 'manual', signal });
+      const waited = deps.idle() - sent;
       const location = redirect(response, current);
       if (location === null) {
         const { status, headers } = response;
-        return { url, finalUrl: current, status, headers, ...await read(response), redirects };
+        return { url, finalUrl: current, status, headers, ...await read(response), redirects, waited };
       }
       await response.body?.cancel();
       if (redirects.length === MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);

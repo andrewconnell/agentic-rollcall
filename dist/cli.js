@@ -3414,7 +3414,7 @@ var require_Document = __commonJS({
     var anchors = require_anchors();
     var applyReviver = require_applyReviver();
     var createNode = require_createNode();
-    var directives3 = require_directives();
+    var directives4 = require_directives();
     var Document = class _Document {
       constructor(value, replacer, options) {
         this.commentBefore = null;
@@ -3446,7 +3446,7 @@ var require_Document = __commonJS({
           if (this.directives.yaml.explicit)
             version2 = this.directives.yaml.version;
         } else
-          this.directives = new directives3.Directives({ version: version2 });
+          this.directives = new directives4.Directives({ version: version2 });
         this.setSchema(version2, options);
         this.contents = value === void 0 ? null : this.createNode(value, _replacer, options);
       }
@@ -3636,7 +3636,7 @@ var require_Document = __commonJS({
             if (this.directives)
               this.directives.yaml.version = "1.1";
             else
-              this.directives = new directives3.Directives({ version: "1.1" });
+              this.directives = new directives4.Directives({ version: "1.1" });
             opt = { resolveKnownTags: false, schema: "yaml-1.1" };
             break;
           case "1.2":
@@ -3644,7 +3644,7 @@ var require_Document = __commonJS({
             if (this.directives)
               this.directives.yaml.version = version2;
             else
-              this.directives = new directives3.Directives({ version: version2 });
+              this.directives = new directives4.Directives({ version: version2 });
             opt = { resolveKnownTags: true, schema: "core" };
             break;
           case null:
@@ -4913,13 +4913,13 @@ var require_compose_scalar = __commonJS({
       onError(tagToken, "TAG_RESOLVE_FAILED", `Unresolved tag: ${tagName}`, tagName !== "tag:yaml.org,2002:str");
       return schema[identity.SCALAR];
     }
-    function findScalarTagByTest({ atKey, directives: directives3, schema }, value, token, onError) {
+    function findScalarTagByTest({ atKey, directives: directives4, schema }, value, token, onError) {
       const tag = schema.tags.find((tag2) => (tag2.default === true || atKey && tag2.default === "key") && tag2.test?.test(value)) || schema[identity.SCALAR];
       if (schema.compat) {
         const compat = schema.compat.find((tag2) => tag2.default && tag2.test?.test(value)) ?? schema[identity.SCALAR];
         if (tag.tag !== compat.tag) {
-          const ts = directives3.tagString(tag.tag);
-          const cs = directives3.tagString(compat.tag);
+          const ts = directives4.tagString(tag.tag);
+          const cs = directives4.tagString(compat.tag);
           const msg = `Value may be parsed as either ${ts} or ${cs}`;
           onError(token, "TAG_RESOLVE_FAILED", msg, true);
         }
@@ -5074,8 +5074,8 @@ var require_compose_doc = __commonJS({
     var composeNode = require_compose_node();
     var resolveEnd = require_resolve_end();
     var resolveProps = require_resolve_props();
-    function composeDoc(options, directives3, { offset, start, value, end }, onError) {
-      const opts = Object.assign({ _directives: directives3 }, options);
+    function composeDoc(options, directives4, { offset, start, value, end }, onError) {
+      const opts = Object.assign({ _directives: directives4 }, options);
       const doc = new Document.Document(void 0, opts);
       const ctx = {
         atKey: false,
@@ -5114,7 +5114,7 @@ var require_composer = __commonJS({
   "node_modules/yaml/dist/compose/composer.js"(exports) {
     "use strict";
     var node_process = __require("process");
-    var directives3 = require_directives();
+    var directives4 = require_directives();
     var Document = require_Document();
     var errors = require_errors();
     var identity = require_identity();
@@ -5167,7 +5167,7 @@ var require_composer = __commonJS({
           else
             this.errors.push(new errors.YAMLParseError(pos, code, message));
         };
-        this.directives = new directives3.Directives({ version: options.version || "1.2" });
+        this.directives = new directives4.Directives({ version: options.version || "1.2" });
         this.options = options;
       }
       decorate(doc, afterDoc) {
@@ -36580,6 +36580,7 @@ function link(text6, url) {
 import { readFileSync as readFileSync2 } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname as dirname2, join as join2 } from "node:path";
+import { performance } from "node:perf_hooks";
 import { setTimeout as sleep } from "node:timers/promises";
 
 // node_modules/afdocs/dist/constants.js
@@ -46603,9 +46604,9 @@ async function discoverSitemapUrls(ctx, originOverride) {
     const robotsResponse = await ctx.http.fetch(`${ctx.origin}/robots.txt`);
     if (robotsResponse.ok) {
       const body = await robotsResponse.text();
-      const directives3 = parseSitemapDirectives(body);
-      if (directives3.length > 0)
-        return directives3;
+      const directives4 = parseSitemapDirectives(body);
+      if (directives4.length > 0)
+        return directives4;
     }
   } catch {
   }
@@ -46614,9 +46615,9 @@ async function discoverSitemapUrls(ctx, originOverride) {
       const robotsResponse = await ctx.http.fetch(`${originOverride}/robots.txt`);
       if (robotsResponse.ok) {
         const body = await robotsResponse.text();
-        const directives3 = parseSitemapDirectives(body);
-        if (directives3.length > 0)
-          return directives3;
+        const directives4 = parseSitemapDirectives(body);
+        if (directives4.length > 0)
+          return directives4;
       }
     } catch {
     }
@@ -52435,13 +52436,13 @@ registerCheck({
 function parseCacheControl(header) {
   if (!header)
     return { maxAge: null, sMaxAge: null, mustRevalidate: false, noCache: false, noStore: false };
-  const directives3 = header.toLowerCase().split(",").map((d) => d.trim());
+  const directives4 = header.toLowerCase().split(",").map((d) => d.trim());
   let maxAge = null;
   let sMaxAge = null;
   let mustRevalidate = false;
   let noCache = false;
   let noStore = false;
-  for (const d of directives3) {
+  for (const d of directives4) {
     if (d.startsWith("max-age=")) {
       maxAge = parseInt(d.split("=")[1], 10);
       if (isNaN(maxAge))
@@ -55981,11 +55982,13 @@ function createFetcher(deps, version2, { local, trusted }) {
     for (; ; ) {
       guard(current);
       await pace(current);
+      const sent = deps.idle();
       const response = await deps.fetch(current, { ...init, redirect: "manual", signal });
+      const waited = deps.idle() - sent;
       const location = redirect(response, current);
       if (location === null) {
         const { status, headers } = response;
-        return { url, finalUrl: current, status, headers, ...await read(response), redirects };
+        return { url, finalUrl: current, status, headers, ...await read(response), redirects, waited };
       }
       await response.body?.cancel();
       if (redirects.length === MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
@@ -58611,13 +58614,16 @@ function around(article) {
   return [...siblings.slice(Math.max(0, at - BEFORE), at), article].filter((element) => !isHidden(element)).flatMap((element) => [element, ...ownElements(element)]);
 }
 var isDated = (element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "";
+var metaOf = (found2) => new Map(
+  found2.filter((element) => tagOf(element) === "meta").map((element) => [
+    (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
+    (element.getAttribute("content") ?? "").trim().toLowerCase()
+  ])
+);
 function pageKind(page) {
   if (atRoot(page)) return null;
   const found2 = elements(pageHtml(page), isHidden);
-  const meta = new Map(found2.filter((element) => tagOf(element) === "meta").map((element) => [
-    (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
-    (element.getAttribute("content") ?? "").trim().toLowerCase()
-  ]));
+  const meta = metaOf(found2);
   if (PRODUCT_OG.has(meta.get("og:type") ?? "") || meta.has("product:price:amount")) {
     return { kind: "product", why: "its markup names a product" };
   }
@@ -59513,6 +59519,7 @@ var TRAINING_CRAWLERS = [
   "Bytespider",
   "meta-externalagent"
 ];
+var ANSWERING_CRAWLERS = AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent));
 var OTHER_TRAINING_AGENTS = [
   "anthropic-ai",
   "claude-web",
@@ -59633,17 +59640,21 @@ function matches(pattern, path) {
   return !anchored || end === path.length;
 }
 var productToken = (agent) => /^(\*|[a-z_-]*)/i.exec(agent)[0].toLowerCase();
-function isAllowed(robots, agent, path) {
-  if (path === "/robots.txt") return true;
+function rulesFor(robots, agent) {
   const named4 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
   let groups = named4(agent.toLowerCase());
   if (groups.length === 0) groups = named4("*");
+  return { allow: groups.flatMap((group) => group.allow), disallow: groups.flatMap((group) => group.disallow) };
+}
+function allows({ allow, disallow }, path) {
+  if (path === "/robots.txt") return true;
   const longest = (patterns) => patterns.reduce(
     (length, pattern) => matches(pattern, path) ? Math.max(length, pattern.length) : length,
     0
   );
-  return longest(groups.flatMap((group) => group.allow)) >= longest(groups.flatMap((group) => group.disallow));
+  return longest(allow) >= longest(disallow);
 }
+var isAllowed = (robots, agent, path) => allows(rulesFor(robots, agent), path);
 
 // src/rules/ai-crawler-rules.ts
 var KNOWN = [...AI_CRAWLERS, ...OTHER_AI_AGENTS];
@@ -61440,7 +61451,6 @@ var agentTaskAccess = {
 };
 
 // src/rules/ai-crawlers-allowed.ts
-var JUDGED = AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent));
 var aiCrawlersAllowed = {
   rule: "ai-crawlers-allowed",
   judges: "site",
@@ -61450,8 +61460,8 @@ var aiCrawlersAllowed = {
     const why = notTextFile(response);
     if (why !== null) return { status: "pass", message: `no rule shuts a crawler out: ${url} ${why}` };
     const robots = parseRobots(body);
-    const shut = JUDGED.filter((agent) => !isAllowed(robots, agent, "/"));
-    return shut.length === 0 ? { status: "pass", message: `${url} allows ${JUDGED.join(", ")} to fetch /` } : { status: "fail", message: `${url} does not allow ${shut.join(", ")} to fetch /` };
+    const shut = ANSWERING_CRAWLERS.filter((agent) => !isAllowed(robots, agent, "/"));
+    return shut.length === 0 ? { status: "pass", message: `${url} allows ${ANSWERING_CRAWLERS.join(", ")} to fetch /` } : { status: "fail", message: `${url} does not allow ${shut.join(", ")} to fetch /` };
   }
 };
 
@@ -62231,29 +62241,17 @@ var cacheHeaders = {
   }
 };
 
-// src/rules/content-dates.ts
+// src/own/dates.ts
 var PROPERTIES = ["datePublished", "dateModified"];
 var METAS = /* @__PURE__ */ new Set(["article:published_time", "article:modified_time"]);
 var DATE = /^(\d{4})-(\d{2})(?:-(\d{2})(?:[T ]\d.*)?)?$/;
-var MONTHS = [
-  "january|february|march|april|may|june|july|august|september|october|november|december",
-  "jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec",
-  "januar|j\xE4nner|februar|m\xE4rz|m\xE4r|mai|juni|juli|oktober|okt|dezember|dez",
-  "janvier|janv|f\xE9vrier|f\xE9vr|mars|avril|avr|juin|juillet|juil|ao\xFBt|septembre|octobre|novembre|d\xE9cembre|d\xE9c",
-  "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre",
-  "janeiro|fevereiro|mar\xE7o|maio|junho|julho|setembro|outubro|novembro|dezembro",
-  "gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|dicembre",
-  "januari|februari|maart|mei|augustus"
-].join("|");
-var MONTH = `(?:${MONTHS})(?![\\p{L}])\\.?`;
-var DAY2 = "\\d{1,2}(?:\\.|st|nd|rd|th|er|\xBA)?";
-var IN_TEXT = new RegExp(`(?<![\\p{L}\\p{N}])(?:${MONTH} ${DAY2},? \\d{4}|${DAY2} (?:de )?${MONTH},?(?: del?)? \\d{4}|\\d{1,2}([./-])\\d{1,2}\\1\\d{4}|\\d{4}([./-])\\d{1,2}\\2\\d{1,2})(?!\\p{N})|\\d{4}\u5E74\\d{1,2}\u6708\\d{1,2}\u65E5`, "iu");
-function isDate2(value) {
+function lastMoment(value) {
   const found2 = DATE.exec(value);
-  if (found2 === null) return false;
+  if (found2 === null) return null;
   const [year, month, day] = [Number(found2[1]), Number(found2[2]), Number(found2[3] ?? 1)];
   const date = new Date(Date.UTC(year, month - 1, day));
-  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+  if (date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return null;
+  return (found2[3] === void 0 ? Date.UTC(year, month, 1) : Date.UTC(year, month - 1, day + 1)) - 1;
 }
 function inData({ entities }) {
   return entities.filter(({ types }) => types.some((type) => ARTICLE_TYPES.has(type))).flatMap(({ properties }) => PROPERTIES.flatMap((place) => [properties[place]].flat().flatMap((written) => {
@@ -62284,6 +62282,21 @@ function datesOf(root, data) {
   const items = PROPERTIES.map((name) => ({ place: `itemprop="${name}"`, value: microdataValue(root, name, own3) ?? "" }));
   return [...inData(data), ...metas, ...items, ...times(own3)].map(({ place, value }) => ({ place, value: oneLine(value) })).filter(({ value }) => value !== "");
 }
+
+// src/rules/content-dates.ts
+var MONTHS = [
+  "january|february|march|april|may|june|july|august|september|october|november|december",
+  "jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec",
+  "januar|j\xE4nner|februar|m\xE4rz|m\xE4r|mai|juni|juli|oktober|okt|dezember|dez",
+  "janvier|janv|f\xE9vrier|f\xE9vr|mars|avril|avr|juin|juillet|juil|ao\xFBt|septembre|octobre|novembre|d\xE9cembre|d\xE9c",
+  "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre",
+  "janeiro|fevereiro|mar\xE7o|maio|junho|julho|setembro|outubro|novembro|dezembro",
+  "gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|dicembre",
+  "januari|februari|maart|mei|augustus"
+].join("|");
+var MONTH = `(?:${MONTHS})(?![\\p{L}])\\.?`;
+var DAY2 = "\\d{1,2}(?:\\.|st|nd|rd|th|er|\xBA)?";
+var IN_TEXT = new RegExp(`(?<![\\p{L}\\p{N}])(?:${MONTH} ${DAY2},? \\d{4}|${DAY2} (?:de )?${MONTH},?(?: del?)? \\d{4}|\\d{1,2}([./-])\\d{1,2}\\1\\d{4}|\\d{4}([./-])\\d{1,2}\\2\\d{1,2})(?!\\p{N})|\\d{4}\u5E74\\d{1,2}\u6708\\d{1,2}\u65E5`, "iu");
 var contentDates = {
   rule: "content-dates",
   judges: "page",
@@ -62293,7 +62306,7 @@ var contentDates = {
     const article = editorial(page, data);
     if (article === null) return { status: "skip", message: "the page is not clearly an article" };
     const dates = datesOf(root, data);
-    const valid = dates.find(({ value }) => isDate2(value));
+    const valid = dates.find(({ value }) => lastMoment(value) !== null);
     if (valid !== void 0) return { status: "pass", message: `${valid.place} gives the date ${cut(valid.value)}` };
     const [first] = dates;
     if (first !== void 0) {
@@ -63231,26 +63244,33 @@ var imageAltText = {
   }
 };
 
-// src/rules/indexing-allowed.ts
+// src/own/indexing.ts
 var NAMES = /* @__PURE__ */ new Set(["robots", "googlebot", "googlebot-news", "bingbot"]);
-var BARS = /^(noindex|none|nosnippet|max-snippet\s*:\s*0)$/;
-var bars = (value) => value.split(",").some((part) => BARS.test(
+var directives3 = (place, value) => ({
+  place,
+  value,
   // these two directives have a colon of their own
-  part.trim().toLowerCase().replace(/^(?!max-|unavailable_after)[^:]*:\s*/, "")
-));
+  names: value.split(",").map((part) => part.trim().toLowerCase().replace(/^(?!max-|unavailable_after)[^:]*:\s*/, ""))
+});
+function robotsDirectives(page) {
+  const found2 = elements(pageHtml(page)).filter((element) => tagOf(element) === "meta").flatMap((element) => {
+    const name = element.getAttribute("name")?.toLowerCase() ?? "";
+    return NAMES.has(name) ? [directives3(`<meta name="${name}">`, element.getAttribute("content") ?? "")] : [];
+  });
+  const header = page.response.headers.get("x-robots-tag");
+  return header === null ? found2 : [...found2, directives3("X-Robots-Tag", header)];
+}
+
+// src/rules/indexing-allowed.ts
+var BARS = /^(noindex|none|nosnippet|max-snippet\s*:\s*0)$/;
 var indexingAllowed = {
   rule: "indexing-allowed",
   judges: "page",
   async run(page) {
-    const meta = elements(pageHtml(page)).filter((element) => tagOf(element) === "meta").map((element) => ({
-      name: element.getAttribute("name")?.toLowerCase() ?? "",
-      content: element.getAttribute("content") ?? ""
-    })).find(({ name, content: content3 }) => NAMES.has(name) && bars(content3));
-    const header = page.response.headers.get("x-robots-tag") ?? "";
-    const found2 = [
-      ...meta === void 0 ? [] : [`<meta name="${meta.name}"> says ${cut(meta.content)}`],
-      ...bars(header) ? [`X-Robots-Tag says ${cut(header)}`] : []
-    ];
+    const barred2 = robotsDirectives(page).filter(({ names: names2 }) => names2.some((name) => BARS.test(name)));
+    const meta = barred2.find(({ place }) => place !== "X-Robots-Tag");
+    const header = barred2.find(({ place }) => place === "X-Robots-Tag");
+    const found2 = [meta, header].flatMap((each) => each === void 0 ? [] : [`${each.place} says ${cut(each.value)}`]);
     return found2.length === 0 ? { status: "pass", message: "no robots directive hides the page or bars quoting it" } : { status: "fail", message: found2.join(" and ") };
   }
 };
@@ -65126,8 +65146,8 @@ var sharedTrainingToken = {
     if (why !== null) return { status: "fail", message: `no group for ${TRAINING_TOKEN}: ${url} ${why}` };
     const { named: named4, ruled } = namedAgents(lines);
     if (ruled.has(TRAINING_TOKEN)) {
-      const allows = isAllowed(robots, TRAINING_TOKEN, "/") ? "allows /" : "does not allow /";
-      return { status: "pass", message: `${url} has a group for ${TRAINING_TOKEN} that ${allows}` };
+      const allows2 = isAllowed(robots, TRAINING_TOKEN, "/") ? "allows /" : "does not allow /";
+      return { status: "pass", message: `${url} has a group for ${TRAINING_TOKEN} that ${allows2}` };
     }
     return named4.has(TRAINING_TOKEN) ? { status: "warn", message: `${url} names ${TRAINING_TOKEN}, but its group has no Allow or Disallow line` } : { status: "fail", message: `${url} does not name ${TRAINING_TOKEN}` };
   }
@@ -66079,6 +66099,7 @@ function liveEnv(log) {
       sleep: (ms) => sleep(ms),
       log,
       startTimer,
+      idle: () => performance.eventLoopUtilization().idle,
       lookup: createLookup(liveTransport, startTimer)
     },
     catalog: catalog2,

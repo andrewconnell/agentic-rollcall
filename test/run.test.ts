@@ -624,4 +624,15 @@ describe('liveEnv', () => {
       await rm(folder, { recursive: true });
     }
   });
+
+  it('counts the time the thread is idle, which only grows', async () => {
+    const env = liveEnv(() => {});
+    // the loop has to run before there is idle time
+    await new Promise((resolve) => setTimeout(resolve, 1));
+    const before = env.deps.idle();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    const after = env.deps.idle();
+    expect(after).toBeGreaterThan(before);
+    expect(env.deps.idle()).toBeGreaterThanOrEqual(after);
+  });
 });

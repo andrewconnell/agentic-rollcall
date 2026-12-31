@@ -165,7 +165,7 @@ describe('scriptText', () => {
 
 const answered = (body: string, type?: string) => ({
   url: SITE, finalUrl: SITE, status: 200, headers: new Headers(type === undefined ? {} : { 'content-type': type }),
-  body, bytes: body.length, truncated: false, redirects: [],
+  body, bytes: body.length, truncated: false, redirects: [], waited: 0,
 });
 
 describe('readJson', () => {

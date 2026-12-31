@@ -1,9 +1,7 @@
 // The rule is about AI search crawlers and agents that act for a user, so
 // shutting out a crawler that only collects for training does not fail it.
 import { notTextFile, readFile, type Check } from '../own/check.ts';
-import { AI_CRAWLERS, isAllowed, parseRobots, TRAINING_CRAWLERS } from '../own/robots.ts';
-
-const JUDGED = AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent));
+import { ANSWERING_CRAWLERS, isAllowed, parseRobots } from '../own/robots.ts';
 
 export const aiCrawlersAllowed: Check = {
   rule: 'ai-crawlers-allowed',
@@ -14,9 +12,9 @@ export const aiCrawlersAllowed: Check = {
     const why = notTextFile(response);
     if (why !== null) return { status: 'pass', message: `no rule shuts a crawler out: ${url} ${why}` };
     const robots = parseRobots(body);
-    const shut = JUDGED.filter((agent) => !isAllowed(robots, agent, '/'));
+    const shut = ANSWERING_CRAWLERS.filter((agent) => !isAllowed(robots, agent, '/'));
     return shut.length === 0
-      ? { status: 'pass', message: `${url} allows ${JUDGED.join(', ')} to fetch /` }
+      ? { status: 'pass', message: `${url} allows ${ANSWERING_CRAWLERS.join(', ')} to fetch /` }
       : { status: 'fail', message: `${url} does not allow ${shut.join(', ')} to fetch /` };
   },
 };

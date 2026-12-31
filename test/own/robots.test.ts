@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AI_CRAWLERS, isAllowed, OTHER_AI_AGENTS, parseRobots, robotsLines, signalsOf, TRAINING_CRAWLERS, TRAINING_TOKEN, usageOf,
+  AI_CRAWLERS, allows, ANSWERING_CRAWLERS, isAllowed, OTHER_AI_AGENTS, rulesFor, parseRobots, robotsLines, signalsOf, TRAINING_CRAWLERS, TRAINING_TOKEN, usageOf,
 } from '../../src/own/robots.ts';
 
 const may = (text: string, agent = 'GPTBot', path = '/'): boolean => isAllowed(parseRobots(text), agent, path);
@@ -148,4 +148,40 @@ it('names the crawlers that collect for training and the other AI agents', () =>
     'meta-externalfetcher',
   ]);
   expect(TRAINING_TOKEN).toBe('__usage_ai-training');
+});
+
+describe('the rules of one crawler', () => {
+  const robots = parseRobots([
+    'User-agent: GPTBot', 'Disallow: /a', 'User-agent: other', 'Disallow: /o',
+    'User-agent: gptbot/1.0', 'Allow: /a/open', 'User-agent: *', 'Disallow: /all',
+  ].join('\n'));
+
+  it('gathers the rules of every group that names the crawler', () => {
+    expect(rulesFor(robots, 'GPTBot')).toEqual({ allow: ['/a/open'], disallow: ['/a'] });
+  });
+
+  it('takes the groups for * when no group names the crawler', () => {
+    expect(rulesFor(robots, 'ClaudeBot')).toEqual({ allow: [], disallow: ['/all'] });
+  });
+
+  it('has no rules for an empty file', () => {
+    expect(rulesFor(parseRobots(''), 'GPTBot')).toEqual({ allow: [], disallow: [] });
+  });
+
+  it('lets Allow win a tie, and never keeps robots.txt away', () => {
+    expect(allows({ allow: ['/a'], disallow: ['/a'] }, '/a')).toBe(true);
+    expect(allows({ allow: [], disallow: ['/'] }, '/robots.txt')).toBe(true);
+  });
+
+  it('opens only the root with Allow: /$ and Disallow: /', () => {
+    const rules = { allow: ['/$'], disallow: ['/'] };
+    expect(allows(rules, '/')).toBe(true);
+    expect(allows(rules, '/x')).toBe(false);
+  });
+
+  it('counts the crawlers that do not only collect for training', () => {
+    expect(ANSWERING_CRAWLERS).toEqual(AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent)));
+    expect(ANSWERING_CRAWLERS).toContain('OAI-SearchBot');
+    expect(ANSWERING_CRAWLERS).not.toContain('GPTBot');
+  });
 });

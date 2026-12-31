@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+import { performance } from 'node:perf_hooks';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { applyAcceptList, problemMessages } from './accept.ts';
 import { afdocs } from './adapters/afdocs.ts';
@@ -91,6 +92,7 @@ export function liveEnv(log: (line: string) => void): RunEnv {
       sleep: (ms) => sleep(ms),
       log,
       startTimer,
+      idle: () => performance.eventLoopUtilization().idle,
       lookup: createLookup(liveTransport, startTimer),
     },
     catalog,

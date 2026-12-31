@@ -52,7 +52,7 @@ describe('relLinks', () => {
   const read = (html: string, headers: Record<string, string> = {}) => relLinks({
     url, root: parseHtml(html),
     response: {
-      url, finalUrl: url, status: 200, headers: new Headers(headers), body: html, bytes: 0, truncated: false, redirects: [],
+      url, finalUrl: url, status: 200, headers: new Headers(headers), body: html, bytes: 0, truncated: false, redirects: [], waited: 0,
     },
   });
 
