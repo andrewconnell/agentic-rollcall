@@ -16,7 +16,8 @@ describe('page checks on malformed HTML', () => {
   it('covers each rule that judges a page', () => {
     expect(PAGE_CHECKS).toEqual([
       'link-headers', 'indexing-allowed', 'server-rendered-content', 'document-title', 'heading-order', 'semantic-landmarks',
-      'page-language', 'image-alt-text', 'link-text', 'markdown-negotiation', 'markdown-urls',
+      'page-language', 'image-alt-text', 'link-text', 'form-labels', 'form-autocomplete', 'button-names',
+      'webmcp-form-descriptions', 'webmcp-safe-submit', 'markdown-negotiation', 'markdown-urls',
       'markdown-size', 'markdown-code-fences', 'markdown-links-portable', 'markdown-complete',
       'markdown-parity', 'bulk-data-kept-out', 'tabbed-content-size', 'tabbed-content-headings',
       'llms-txt-pointer-markdown', 'llms-txt-pointer-html',

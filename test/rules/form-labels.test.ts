@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest';
+import { judgePage } from './context.ts';
+
+const run = (html: string) => judgePage('form-labels', html);
+
+describe('form-labels', () => {
+  it('skips a page with no field', async () => {
+    await expect(run('<input type="hidden" name="a"><button>Go</button>')).resolves.toEqual({
+      status: 'skip', message: 'the page has no form field',
+    });
+  });
+
+  it('passes when every field has a label', async () => {
+    await expect(run('<label>Name <input></label><input aria-label="Q">')).resolves.toEqual({
+      status: 'pass', message: 'every form field has a label',
+    });
+  });
+
+  it.each(['<input placeholder="Name">', '<input class="sr-only">'])('warns on %s', async (html) => {
+    await expect(run(`${html}<input title="t">`)).resolves.toEqual({
+      status: 'warn',
+      message: '1 field without a label that has a placeholder or may be hidden by a style sheet, the first of type "text" without a name',
+    });
+  });
+
+  it('counts several warned fields', async () => {
+    await expect(run('<textarea placeholder="a" name="n"></textarea><input placeholder="b">')).resolves.toMatchObject({
+      status: 'warn', message: expect.stringContaining('2 fields without a label') as string,
+    });
+  });
+
+  it('fails a field with no label and no placeholder, giving the count and the first', async () => {
+    const html = '<input placeholder="p"><select name="size"></select><input placeholder=" ">';
+    await expect(run(html)).resolves.toEqual({
+      status: 'fail', message: '2 fields without a label, the first of type "select" with name="size"',
+    });
+    await expect(run('<input>')).resolves.toEqual({
+      status: 'fail', message: '1 field without a label, the first of type "text" without a name',
+    });
+  });
+});

@@ -39,9 +39,9 @@ var __toESM = (mod, isNodeMode, target2) => (target2 = mod != null ? __create(__
   mod
 ));
 
-// ../../../node_modules/yaml/dist/nodes/identity.js
+// node_modules/yaml/dist/nodes/identity.js
 var require_identity = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/identity.js"(exports) {
+  "node_modules/yaml/dist/nodes/identity.js"(exports) {
     "use strict";
     var ALIAS = /* @__PURE__ */ Symbol.for("yaml.alias");
     var DOC = /* @__PURE__ */ Symbol.for("yaml.document");
@@ -96,9 +96,9 @@ var require_identity = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/visit.js
+// node_modules/yaml/dist/visit.js
 var require_visit = __commonJS({
-  "../../../node_modules/yaml/dist/visit.js"(exports) {
+  "node_modules/yaml/dist/visit.js"(exports) {
     "use strict";
     var identity = require_identity();
     var BREAK = /* @__PURE__ */ Symbol("break visit");
@@ -254,9 +254,9 @@ var require_visit = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/doc/directives.js
+// node_modules/yaml/dist/doc/directives.js
 var require_directives = __commonJS({
-  "../../../node_modules/yaml/dist/doc/directives.js"(exports) {
+  "node_modules/yaml/dist/doc/directives.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit = require_visit();
@@ -336,8 +336,8 @@ var require_directives = __commonJS({
               this.yaml.version = version2;
               return true;
             } else {
-              const isValid = /^\d+\.\d+$/.test(version2);
-              onError(6, `Unsupported YAML version ${version2}`, isValid);
+              const isValid2 = /^\d+\.\d+$/.test(version2);
+              onError(6, `Unsupported YAML version ${version2}`, isValid2);
               return false;
             }
           }
@@ -425,9 +425,9 @@ var require_directives = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/doc/anchors.js
+// node_modules/yaml/dist/doc/anchors.js
 var require_anchors = __commonJS({
-  "../../../node_modules/yaml/dist/doc/anchors.js"(exports) {
+  "node_modules/yaml/dist/doc/anchors.js"(exports) {
     "use strict";
     var identity = require_identity();
     var visit = require_visit();
@@ -495,9 +495,9 @@ var require_anchors = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/doc/applyReviver.js
+// node_modules/yaml/dist/doc/applyReviver.js
 var require_applyReviver = __commonJS({
-  "../../../node_modules/yaml/dist/doc/applyReviver.js"(exports) {
+  "node_modules/yaml/dist/doc/applyReviver.js"(exports) {
     "use strict";
     function applyReviver(reviver, obj, key, val) {
       if (val && typeof val === "object") {
@@ -545,9 +545,9 @@ var require_applyReviver = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/toJS.js
+// node_modules/yaml/dist/nodes/toJS.js
 var require_toJS = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/toJS.js"(exports) {
+  "node_modules/yaml/dist/nodes/toJS.js"(exports) {
     "use strict";
     var identity = require_identity();
     function toJS(value, arg, ctx) {
@@ -575,9 +575,9 @@ var require_toJS = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/Node.js
+// node_modules/yaml/dist/nodes/Node.js
 var require_Node = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/Node.js"(exports) {
+  "node_modules/yaml/dist/nodes/Node.js"(exports) {
     "use strict";
     var applyReviver = require_applyReviver();
     var identity = require_identity();
@@ -607,8 +607,8 @@ var require_Node = __commonJS({
         };
         const res = toJS.toJS(this, "", ctx);
         if (typeof onAnchor === "function")
-          for (const { count: count4, res: res2 } of ctx.anchors.values())
-            onAnchor(res2, count4);
+          for (const { count: count6, res: res2 } of ctx.anchors.values())
+            onAnchor(res2, count6);
         return typeof reviver === "function" ? applyReviver.applyReviver(reviver, { "": res }, "", res) : res;
       }
     };
@@ -616,9 +616,9 @@ var require_Node = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/Alias.js
+// node_modules/yaml/dist/nodes/Alias.js
 var require_Alias = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/Alias.js"(exports) {
+  "node_modules/yaml/dist/nodes/Alias.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var visit = require_visit();
@@ -716,13 +716,13 @@ var require_Alias = __commonJS({
         const anchor2 = anchors2 && source && anchors2.get(source);
         return anchor2 ? anchor2.count * anchor2.aliasCount : 0;
       } else if (identity.isCollection(node2)) {
-        let count4 = 0;
+        let count6 = 0;
         for (const item2 of node2.items) {
           const c = getAliasCount(doc, item2, anchors2);
-          if (c > count4)
-            count4 = c;
+          if (c > count6)
+            count6 = c;
         }
-        return count4;
+        return count6;
       } else if (identity.isPair(node2)) {
         const kc = getAliasCount(doc, node2.key, anchors2);
         const vc = getAliasCount(doc, node2.value, anchors2);
@@ -734,9 +734,9 @@ var require_Alias = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/Scalar.js
+// node_modules/yaml/dist/nodes/Scalar.js
 var require_Scalar = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/Scalar.js"(exports) {
+  "node_modules/yaml/dist/nodes/Scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Node = require_Node();
@@ -764,9 +764,9 @@ var require_Scalar = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/doc/createNode.js
+// node_modules/yaml/dist/doc/createNode.js
 var require_createNode = __commonJS({
-  "../../../node_modules/yaml/dist/doc/createNode.js"(exports) {
+  "node_modules/yaml/dist/doc/createNode.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -839,9 +839,9 @@ var require_createNode = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/Collection.js
+// node_modules/yaml/dist/nodes/Collection.js
 var require_Collection = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/Collection.js"(exports) {
+  "node_modules/yaml/dist/nodes/Collection.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var identity = require_identity();
@@ -982,9 +982,9 @@ var require_Collection = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/stringify/stringifyComment.js
+// node_modules/yaml/dist/stringify/stringifyComment.js
 var require_stringifyComment = __commonJS({
-  "../../../node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyComment.js"(exports) {
     "use strict";
     var stringifyComment = (str) => str.replace(/^(?!$)(?: $)?/gm, "#");
     function indentComment(comment, indent) {
@@ -999,9 +999,9 @@ var require_stringifyComment = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/stringify/foldFlowLines.js
+// node_modules/yaml/dist/stringify/foldFlowLines.js
 var require_foldFlowLines = __commonJS({
-  "../../../node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
+  "node_modules/yaml/dist/stringify/foldFlowLines.js"(exports) {
     "use strict";
     var FOLD_FLOW = "flow";
     var FOLD_BLOCK = "block";
@@ -1135,9 +1135,9 @@ ${indent}${text6.slice(fold + 1, end2)}`;
   }
 });
 
-// ../../../node_modules/yaml/dist/stringify/stringifyString.js
+// node_modules/yaml/dist/stringify/stringifyString.js
 var require_stringifyString = __commonJS({
-  "../../../node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyString.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var foldFlowLines = require_foldFlowLines();
@@ -1418,9 +1418,9 @@ ${indent}`);
   }
 });
 
-// ../../../node_modules/yaml/dist/stringify/stringify.js
+// node_modules/yaml/dist/stringify/stringify.js
 var require_stringify = __commonJS({
-  "../../../node_modules/yaml/dist/stringify/stringify.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringify.js"(exports) {
     "use strict";
     var anchors = require_anchors();
     var identity = require_identity();
@@ -1542,9 +1542,9 @@ ${ctx.indent}${str}`;
   }
 });
 
-// ../../../node_modules/yaml/dist/stringify/stringifyPair.js
+// node_modules/yaml/dist/stringify/stringifyPair.js
 var require_stringifyPair = __commonJS({
-  "../../../node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyPair.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1675,9 +1675,9 @@ ${ctx.indent}`;
   }
 });
 
-// ../../../node_modules/yaml/dist/log.js
+// node_modules/yaml/dist/log.js
 var require_log = __commonJS({
-  "../../../node_modules/yaml/dist/log.js"(exports) {
+  "node_modules/yaml/dist/log.js"(exports) {
     "use strict";
     var node_process = __require("process");
     function debug(logLevel, ...messages) {
@@ -1697,9 +1697,9 @@ var require_log = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/merge.js
+// node_modules/yaml/dist/schema/yaml-1.1/merge.js
 var require_merge = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/merge.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -1757,9 +1757,9 @@ var require_merge = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/addPairToJSMap.js
+// node_modules/yaml/dist/nodes/addPairToJSMap.js
 var require_addPairToJSMap = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
+  "node_modules/yaml/dist/nodes/addPairToJSMap.js"(exports) {
     "use strict";
     var log = require_log();
     var merge = require_merge();
@@ -1821,9 +1821,9 @@ var require_addPairToJSMap = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/Pair.js
+// node_modules/yaml/dist/nodes/Pair.js
 var require_Pair = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/Pair.js"(exports) {
+  "node_modules/yaml/dist/nodes/Pair.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var stringifyPair = require_stringifyPair();
@@ -1861,9 +1861,9 @@ var require_Pair = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/stringify/stringifyCollection.js
+// node_modules/yaml/dist/stringify/stringifyCollection.js
 var require_stringifyCollection = __commonJS({
-  "../../../node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyCollection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -2012,9 +2012,9 @@ ${indent}${end}`;
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/YAMLMap.js
+// node_modules/yaml/dist/nodes/YAMLMap.js
 var require_YAMLMap = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
+  "node_modules/yaml/dist/nodes/YAMLMap.js"(exports) {
     "use strict";
     var stringifyCollection = require_stringifyCollection();
     var addPairToJSMap = require_addPairToJSMap();
@@ -2156,9 +2156,9 @@ var require_YAMLMap = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/common/map.js
+// node_modules/yaml/dist/schema/common/map.js
 var require_map = __commonJS({
-  "../../../node_modules/yaml/dist/schema/common/map.js"(exports) {
+  "node_modules/yaml/dist/schema/common/map.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLMap = require_YAMLMap();
@@ -2178,9 +2178,9 @@ var require_map = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/nodes/YAMLSeq.js
+// node_modules/yaml/dist/nodes/YAMLSeq.js
 var require_YAMLSeq = __commonJS({
-  "../../../node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
+  "node_modules/yaml/dist/nodes/YAMLSeq.js"(exports) {
     "use strict";
     var createNode = require_createNode();
     var stringifyCollection = require_stringifyCollection();
@@ -2294,9 +2294,9 @@ var require_YAMLSeq = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/common/seq.js
+// node_modules/yaml/dist/schema/common/seq.js
 var require_seq = __commonJS({
-  "../../../node_modules/yaml/dist/schema/common/seq.js"(exports) {
+  "node_modules/yaml/dist/schema/common/seq.js"(exports) {
     "use strict";
     var identity = require_identity();
     var YAMLSeq = require_YAMLSeq();
@@ -2316,9 +2316,9 @@ var require_seq = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/common/string.js
+// node_modules/yaml/dist/schema/common/string.js
 var require_string = __commonJS({
-  "../../../node_modules/yaml/dist/schema/common/string.js"(exports) {
+  "node_modules/yaml/dist/schema/common/string.js"(exports) {
     "use strict";
     var stringifyString = require_stringifyString();
     var string3 = {
@@ -2335,9 +2335,9 @@ var require_string = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/common/null.js
+// node_modules/yaml/dist/schema/common/null.js
 var require_null = __commonJS({
-  "../../../node_modules/yaml/dist/schema/common/null.js"(exports) {
+  "node_modules/yaml/dist/schema/common/null.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var nullTag = {
@@ -2353,9 +2353,9 @@ var require_null = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/core/bool.js
+// node_modules/yaml/dist/schema/core/bool.js
 var require_bool = __commonJS({
-  "../../../node_modules/yaml/dist/schema/core/bool.js"(exports) {
+  "node_modules/yaml/dist/schema/core/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var boolTag = {
@@ -2377,9 +2377,9 @@ var require_bool = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/stringify/stringifyNumber.js
+// node_modules/yaml/dist/stringify/stringifyNumber.js
 var require_stringifyNumber = __commonJS({
-  "../../../node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyNumber.js"(exports) {
     "use strict";
     function stringifyNumber({ format, minFractionDigits, tag, value }) {
       if (typeof value === "bigint")
@@ -2404,9 +2404,9 @@ var require_stringifyNumber = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/core/float.js
+// node_modules/yaml/dist/schema/core/float.js
 var require_float = __commonJS({
-  "../../../node_modules/yaml/dist/schema/core/float.js"(exports) {
+  "node_modules/yaml/dist/schema/core/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2450,9 +2450,9 @@ var require_float = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/core/int.js
+// node_modules/yaml/dist/schema/core/int.js
 var require_int = __commonJS({
-  "../../../node_modules/yaml/dist/schema/core/int.js"(exports) {
+  "node_modules/yaml/dist/schema/core/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2495,9 +2495,9 @@ var require_int = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/core/schema.js
+// node_modules/yaml/dist/schema/core/schema.js
 var require_schema = __commonJS({
-  "../../../node_modules/yaml/dist/schema/core/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/core/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -2523,9 +2523,9 @@ var require_schema = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/json/schema.js
+// node_modules/yaml/dist/schema/json/schema.js
 var require_schema2 = __commonJS({
-  "../../../node_modules/yaml/dist/schema/json/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/json/schema.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var map = require_map();
@@ -2590,9 +2590,9 @@ var require_schema2 = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/binary.js
+// node_modules/yaml/dist/schema/yaml-1.1/binary.js
 var require_binary = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/binary.js"(exports) {
     "use strict";
     var node_buffer = __require("buffer");
     var Scalar = require_Scalar();
@@ -2656,9 +2656,9 @@ var require_binary = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/pairs.js
+// node_modules/yaml/dist/schema/yaml-1.1/pairs.js
 var require_pairs = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/pairs.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -2734,9 +2734,9 @@ ${cn.comment}` : item2.comment;
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/omap.js
+// node_modules/yaml/dist/schema/yaml-1.1/omap.js
 var require_omap = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/omap.js"(exports) {
     "use strict";
     var identity = require_identity();
     var toJS = require_toJS();
@@ -2812,9 +2812,9 @@ var require_omap = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/bool.js
+// node_modules/yaml/dist/schema/yaml-1.1/bool.js
 var require_bool2 = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/bool.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function boolStringify({ value, source }, ctx) {
@@ -2844,9 +2844,9 @@ var require_bool2 = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/float.js
+// node_modules/yaml/dist/schema/yaml-1.1/float.js
 var require_float2 = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/float.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var stringifyNumber = require_stringifyNumber();
@@ -2893,9 +2893,9 @@ var require_float2 = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/int.js
+// node_modules/yaml/dist/schema/yaml-1.1/int.js
 var require_int2 = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/int.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     var intIdentify = (value) => typeof value === "bigint" || Number.isInteger(value);
@@ -2972,9 +2972,9 @@ var require_int2 = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/set.js
+// node_modules/yaml/dist/schema/yaml-1.1/set.js
 var require_set = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/set.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -3061,9 +3061,9 @@ var require_set = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
+// node_modules/yaml/dist/schema/yaml-1.1/timestamp.js
 var require_timestamp = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/timestamp.js"(exports) {
     "use strict";
     var stringifyNumber = require_stringifyNumber();
     function parseSexagesimal(str, asBigInt) {
@@ -3149,9 +3149,9 @@ var require_timestamp = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/yaml-1.1/schema.js
+// node_modules/yaml/dist/schema/yaml-1.1/schema.js
 var require_schema3 = __commonJS({
-  "../../../node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
+  "node_modules/yaml/dist/schema/yaml-1.1/schema.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3193,9 +3193,9 @@ var require_schema3 = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/tags.js
+// node_modules/yaml/dist/schema/tags.js
 var require_tags = __commonJS({
-  "../../../node_modules/yaml/dist/schema/tags.js"(exports) {
+  "node_modules/yaml/dist/schema/tags.js"(exports) {
     "use strict";
     var map = require_map();
     var _null = require_null();
@@ -3287,9 +3287,9 @@ var require_tags = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/schema/Schema.js
+// node_modules/yaml/dist/schema/Schema.js
 var require_Schema = __commonJS({
-  "../../../node_modules/yaml/dist/schema/Schema.js"(exports) {
+  "node_modules/yaml/dist/schema/Schema.js"(exports) {
     "use strict";
     var identity = require_identity();
     var map = require_map();
@@ -3319,9 +3319,9 @@ var require_Schema = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/stringify/stringifyDocument.js
+// node_modules/yaml/dist/stringify/stringifyDocument.js
 var require_stringifyDocument = __commonJS({
-  "../../../node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
+  "node_modules/yaml/dist/stringify/stringifyDocument.js"(exports) {
     "use strict";
     var identity = require_identity();
     var stringify = require_stringify();
@@ -3399,9 +3399,9 @@ var require_stringifyDocument = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/doc/Document.js
+// node_modules/yaml/dist/doc/Document.js
 var require_Document = __commonJS({
-  "../../../node_modules/yaml/dist/doc/Document.js"(exports) {
+  "node_modules/yaml/dist/doc/Document.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var Collection = require_Collection();
@@ -3675,8 +3675,8 @@ var require_Document = __commonJS({
         };
         const res = toJS.toJS(this.contents, jsonArg ?? "", ctx);
         if (typeof onAnchor === "function")
-          for (const { count: count4, res: res2 } of ctx.anchors.values())
-            onAnchor(res2, count4);
+          for (const { count: count6, res: res2 } of ctx.anchors.values())
+            onAnchor(res2, count6);
         return typeof reviver === "function" ? applyReviver.applyReviver(reviver, { "": res }, "", res) : res;
       }
       /**
@@ -3708,9 +3708,9 @@ var require_Document = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/errors.js
+// node_modules/yaml/dist/errors.js
 var require_errors = __commonJS({
-  "../../../node_modules/yaml/dist/errors.js"(exports) {
+  "node_modules/yaml/dist/errors.js"(exports) {
     "use strict";
     var YAMLError = class extends Error {
       constructor(name, pos, code, message) {
@@ -3753,12 +3753,12 @@ var require_errors = __commonJS({
         lineStr = prev + lineStr;
       }
       if (/[^ ]/.test(lineStr)) {
-        let count4 = 1;
+        let count6 = 1;
         const end = error.linePos[1];
         if (end?.line === line && end.col > col) {
-          count4 = Math.max(1, Math.min(end.col - col, 80 - ci));
+          count6 = Math.max(1, Math.min(end.col - col, 80 - ci));
         }
-        const pointer = " ".repeat(ci) + "^".repeat(count4);
+        const pointer = " ".repeat(ci) + "^".repeat(count6);
         error.message += `:
 
 ${lineStr}
@@ -3773,9 +3773,9 @@ ${pointer}
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/resolve-props.js
+// node_modules/yaml/dist/compose/resolve-props.js
 var require_resolve_props = __commonJS({
-  "../../../node_modules/yaml/dist/compose/resolve-props.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-props.js"(exports) {
     "use strict";
     function resolveProps(tokens, { flow: flow3, indicator, next, offset, onError, parentIndent, startOnNewline }) {
       let spaceBefore = false;
@@ -3907,9 +3907,9 @@ var require_resolve_props = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/util-contains-newline.js
+// node_modules/yaml/dist/compose/util-contains-newline.js
 var require_util_contains_newline = __commonJS({
-  "../../../node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
+  "node_modules/yaml/dist/compose/util-contains-newline.js"(exports) {
     "use strict";
     function containsNewline(key) {
       if (!key)
@@ -3949,9 +3949,9 @@ var require_util_contains_newline = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/util-flow-indent-check.js
+// node_modules/yaml/dist/compose/util-flow-indent-check.js
 var require_util_flow_indent_check = __commonJS({
-  "../../../node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
+  "node_modules/yaml/dist/compose/util-flow-indent-check.js"(exports) {
     "use strict";
     var utilContainsNewline = require_util_contains_newline();
     function flowIndentCheck(indent, fc, onError) {
@@ -3967,9 +3967,9 @@ var require_util_flow_indent_check = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/util-map-includes.js
+// node_modules/yaml/dist/compose/util-map-includes.js
 var require_util_map_includes = __commonJS({
-  "../../../node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
+  "node_modules/yaml/dist/compose/util-map-includes.js"(exports) {
     "use strict";
     var identity = require_identity();
     function mapIncludes(ctx, items, search2) {
@@ -3983,9 +3983,9 @@ var require_util_map_includes = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/resolve-block-map.js
+// node_modules/yaml/dist/compose/resolve-block-map.js
 var require_resolve_block_map = __commonJS({
-  "../../../node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-map.js"(exports) {
     "use strict";
     var Pair = require_Pair();
     var YAMLMap = require_YAMLMap();
@@ -4091,9 +4091,9 @@ var require_resolve_block_map = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/resolve-block-seq.js
+// node_modules/yaml/dist/compose/resolve-block-seq.js
 var require_resolve_block_seq = __commonJS({
-  "../../../node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-seq.js"(exports) {
     "use strict";
     var YAMLSeq = require_YAMLSeq();
     var resolveProps = require_resolve_props();
@@ -4142,9 +4142,9 @@ var require_resolve_block_seq = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/resolve-end.js
+// node_modules/yaml/dist/compose/resolve-end.js
 var require_resolve_end = __commonJS({
-  "../../../node_modules/yaml/dist/compose/resolve-end.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-end.js"(exports) {
     "use strict";
     function resolveEnd(end, offset, reqSpace, onError) {
       let comment = "";
@@ -4185,9 +4185,9 @@ var require_resolve_end = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/resolve-flow-collection.js
+// node_modules/yaml/dist/compose/resolve-flow-collection.js
 var require_resolve_flow_collection = __commonJS({
-  "../../../node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-flow-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Pair = require_Pair();
@@ -4379,9 +4379,9 @@ var require_resolve_flow_collection = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/compose-collection.js
+// node_modules/yaml/dist/compose/compose-collection.js
 var require_compose_collection = __commonJS({
-  "../../../node_modules/yaml/dist/compose/compose-collection.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-collection.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4444,9 +4444,9 @@ var require_compose_collection = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/resolve-block-scalar.js
+// node_modules/yaml/dist/compose/resolve-block-scalar.js
 var require_resolve_block_scalar = __commonJS({
-  "../../../node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-block-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     function resolveBlockScalar(ctx, scalar, onError) {
@@ -4627,9 +4627,9 @@ var require_resolve_block_scalar = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/resolve-flow-scalar.js
+// node_modules/yaml/dist/compose/resolve-flow-scalar.js
 var require_resolve_flow_scalar = __commonJS({
-  "../../../node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/resolve-flow-scalar.js"(exports) {
     "use strict";
     var Scalar = require_Scalar();
     var resolveEnd = require_resolve_end();
@@ -4848,9 +4848,9 @@ var require_resolve_flow_scalar = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/compose-scalar.js
+// node_modules/yaml/dist/compose/compose-scalar.js
 var require_compose_scalar = __commonJS({
-  "../../../node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-scalar.js"(exports) {
     "use strict";
     var identity = require_identity();
     var Scalar = require_Scalar();
@@ -4929,9 +4929,9 @@ var require_compose_scalar = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/util-empty-scalar-position.js
+// node_modules/yaml/dist/compose/util-empty-scalar-position.js
 var require_util_empty_scalar_position = __commonJS({
-  "../../../node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
+  "node_modules/yaml/dist/compose/util-empty-scalar-position.js"(exports) {
     "use strict";
     function emptyScalarPosition(offset, before, pos) {
       if (before) {
@@ -4959,9 +4959,9 @@ var require_util_empty_scalar_position = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/compose-node.js
+// node_modules/yaml/dist/compose/compose-node.js
 var require_compose_node = __commonJS({
-  "../../../node_modules/yaml/dist/compose/compose-node.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-node.js"(exports) {
     "use strict";
     var Alias = require_Alias();
     var identity = require_identity();
@@ -5065,9 +5065,9 @@ var require_compose_node = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/compose-doc.js
+// node_modules/yaml/dist/compose/compose-doc.js
 var require_compose_doc = __commonJS({
-  "../../../node_modules/yaml/dist/compose/compose-doc.js"(exports) {
+  "node_modules/yaml/dist/compose/compose-doc.js"(exports) {
     "use strict";
     var Document = require_Document();
     var composeNode = require_compose_node();
@@ -5108,9 +5108,9 @@ var require_compose_doc = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/compose/composer.js
+// node_modules/yaml/dist/compose/composer.js
 var require_composer = __commonJS({
-  "../../../node_modules/yaml/dist/compose/composer.js"(exports) {
+  "node_modules/yaml/dist/compose/composer.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var directives3 = require_directives();
@@ -5316,9 +5316,9 @@ ${end.comment}` : end.comment;
   }
 });
 
-// ../../../node_modules/yaml/dist/parse/cst-scalar.js
+// node_modules/yaml/dist/parse/cst-scalar.js
 var require_cst_scalar = __commonJS({
-  "../../../node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-scalar.js"(exports) {
     "use strict";
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
@@ -5501,9 +5501,9 @@ var require_cst_scalar = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/parse/cst-stringify.js
+// node_modules/yaml/dist/parse/cst-stringify.js
 var require_cst_stringify = __commonJS({
-  "../../../node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
     "use strict";
     var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
     function stringifyToken(token) {
@@ -5562,9 +5562,9 @@ var require_cst_stringify = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/parse/cst-visit.js
+// node_modules/yaml/dist/parse/cst-visit.js
 var require_cst_visit = __commonJS({
-  "../../../node_modules/yaml/dist/parse/cst-visit.js"(exports) {
+  "node_modules/yaml/dist/parse/cst-visit.js"(exports) {
     "use strict";
     var BREAK = /* @__PURE__ */ Symbol("break visit");
     var SKIP = /* @__PURE__ */ Symbol("skip children");
@@ -5624,9 +5624,9 @@ var require_cst_visit = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/parse/cst.js
+// node_modules/yaml/dist/parse/cst.js
 var require_cst = __commonJS({
-  "../../../node_modules/yaml/dist/parse/cst.js"(exports) {
+  "node_modules/yaml/dist/parse/cst.js"(exports) {
     "use strict";
     var cstScalar = require_cst_scalar();
     var cstStringify = require_cst_stringify();
@@ -5726,9 +5726,9 @@ var require_cst = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/parse/lexer.js
+// node_modules/yaml/dist/parse/lexer.js
 var require_lexer = __commonJS({
-  "../../../node_modules/yaml/dist/parse/lexer.js"(exports) {
+  "node_modules/yaml/dist/parse/lexer.js"(exports) {
     "use strict";
     var cst = require_cst();
     function isEmpty(ch) {
@@ -6315,9 +6315,9 @@ var require_lexer = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/parse/line-counter.js
+// node_modules/yaml/dist/parse/line-counter.js
 var require_line_counter = __commonJS({
-  "../../../node_modules/yaml/dist/parse/line-counter.js"(exports) {
+  "node_modules/yaml/dist/parse/line-counter.js"(exports) {
     "use strict";
     var LineCounter = class {
       constructor() {
@@ -6346,9 +6346,9 @@ var require_line_counter = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/parse/parser.js
+// node_modules/yaml/dist/parse/parser.js
 var require_parser = __commonJS({
-  "../../../node_modules/yaml/dist/parse/parser.js"(exports) {
+  "node_modules/yaml/dist/parse/parser.js"(exports) {
     "use strict";
     var node_process = __require("process");
     var cst = require_cst();
@@ -7220,9 +7220,9 @@ var require_parser = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/public-api.js
+// node_modules/yaml/dist/public-api.js
 var require_public_api = __commonJS({
-  "../../../node_modules/yaml/dist/public-api.js"(exports) {
+  "node_modules/yaml/dist/public-api.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7317,9 +7317,9 @@ var require_public_api = __commonJS({
   }
 });
 
-// ../../../node_modules/yaml/dist/index.js
+// node_modules/yaml/dist/index.js
 var require_dist = __commonJS({
-  "../../../node_modules/yaml/dist/index.js"(exports) {
+  "node_modules/yaml/dist/index.js"(exports) {
     "use strict";
     var composer = require_composer();
     var Document = require_Document();
@@ -7369,9 +7369,9 @@ var require_dist = __commonJS({
   }
 });
 
-// ../../../node_modules/he/he.js
+// node_modules/he/he.js
 var require_he = __commonJS({
-  "../../../node_modules/he/he.js"(exports, module) {
+  "node_modules/he/he.js"(exports, module) {
     (function(root) {
       var freeExports = typeof exports == "object" && exports;
       var freeModule = typeof module == "object" && module && module.exports == freeExports && module;
@@ -7619,9 +7619,9 @@ var require_he = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/nodes/node.js
+// node_modules/node-html-parser/dist/nodes/node.js
 var require_node = __commonJS({
-  "../../../node_modules/node-html-parser/dist/nodes/node.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/node.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var he_1 = require_he();
@@ -7663,9 +7663,9 @@ var require_node = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/nodes/type.js
+// node_modules/node-html-parser/dist/nodes/type.js
 var require_type = __commonJS({
-  "../../../node_modules/node-html-parser/dist/nodes/type.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/type.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var NodeType2;
@@ -7678,9 +7678,9 @@ var require_type = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/nodes/comment.js
+// node_modules/node-html-parser/dist/nodes/comment.js
 var require_comment = __commonJS({
-  "../../../node_modules/node-html-parser/dist/nodes/comment.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/comment.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -7713,9 +7713,9 @@ var require_comment = __commonJS({
   }
 });
 
-// ../../../node_modules/domelementtype/lib/index.js
+// node_modules/domelementtype/lib/index.js
 var require_lib = __commonJS({
-  "../../../node_modules/domelementtype/lib/index.js"(exports) {
+  "node_modules/domelementtype/lib/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.Doctype = exports.CDATA = exports.Tag = exports.Style = exports.Script = exports.Comment = exports.Directive = exports.Text = exports.Root = exports.isTag = exports.ElementType = void 0;
@@ -7747,9 +7747,9 @@ var require_lib = __commonJS({
   }
 });
 
-// ../../../node_modules/domhandler/lib/node.js
+// node_modules/domhandler/lib/node.js
 var require_node2 = __commonJS({
-  "../../../node_modules/domhandler/lib/node.js"(exports) {
+  "node_modules/domhandler/lib/node.js"(exports) {
     "use strict";
     var __extends = exports && exports.__extends || /* @__PURE__ */ (function() {
       var extendStatics = function(d, b) {
@@ -8181,9 +8181,9 @@ var require_node2 = __commonJS({
   }
 });
 
-// ../../../node_modules/domhandler/lib/index.js
+// node_modules/domhandler/lib/index.js
 var require_lib2 = __commonJS({
-  "../../../node_modules/domhandler/lib/index.js"(exports) {
+  "node_modules/domhandler/lib/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -8340,9 +8340,9 @@ var require_lib2 = __commonJS({
   }
 });
 
-// ../../../node_modules/entities/lib/generated/decode-data-html.js
+// node_modules/entities/lib/generated/decode-data-html.js
 var require_decode_data_html = __commonJS({
-  "../../../node_modules/entities/lib/generated/decode-data-html.js"(exports) {
+  "node_modules/entities/lib/generated/decode-data-html.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = new Uint16Array(
@@ -8354,9 +8354,9 @@ var require_decode_data_html = __commonJS({
   }
 });
 
-// ../../../node_modules/entities/lib/generated/decode-data-xml.js
+// node_modules/entities/lib/generated/decode-data-xml.js
 var require_decode_data_xml = __commonJS({
-  "../../../node_modules/entities/lib/generated/decode-data-xml.js"(exports) {
+  "node_modules/entities/lib/generated/decode-data-xml.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = new Uint16Array(
@@ -8368,9 +8368,9 @@ var require_decode_data_xml = __commonJS({
   }
 });
 
-// ../../../node_modules/entities/lib/decode_codepoint.js
+// node_modules/entities/lib/decode_codepoint.js
 var require_decode_codepoint = __commonJS({
-  "../../../node_modules/entities/lib/decode_codepoint.js"(exports) {
+  "node_modules/entities/lib/decode_codepoint.js"(exports) {
     "use strict";
     var _a;
     Object.defineProperty(exports, "__esModule", { value: true });
@@ -8432,9 +8432,9 @@ var require_decode_codepoint = __commonJS({
   }
 });
 
-// ../../../node_modules/entities/lib/decode.js
+// node_modules/entities/lib/decode.js
 var require_decode = __commonJS({
-  "../../../node_modules/entities/lib/decode.js"(exports) {
+  "node_modules/entities/lib/decode.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -8791,9 +8791,9 @@ var require_decode = __commonJS({
   }
 });
 
-// ../../../node_modules/entities/lib/generated/encode-html.js
+// node_modules/entities/lib/generated/encode-html.js
 var require_encode_html = __commonJS({
-  "../../../node_modules/entities/lib/generated/encode-html.js"(exports) {
+  "node_modules/entities/lib/generated/encode-html.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function restoreDiff(arr) {
@@ -8806,9 +8806,9 @@ var require_encode_html = __commonJS({
   }
 });
 
-// ../../../node_modules/entities/lib/escape.js
+// node_modules/entities/lib/escape.js
 var require_escape = __commonJS({
-  "../../../node_modules/entities/lib/escape.js"(exports) {
+  "node_modules/entities/lib/escape.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.escapeText = exports.escapeAttribute = exports.escapeUTF8 = exports.escape = exports.encodeXML = exports.getCodePoint = exports.xmlReplacer = void 0;
@@ -8879,9 +8879,9 @@ var require_escape = __commonJS({
   }
 });
 
-// ../../../node_modules/entities/lib/encode.js
+// node_modules/entities/lib/encode.js
 var require_encode = __commonJS({
-  "../../../node_modules/entities/lib/encode.js"(exports) {
+  "node_modules/entities/lib/encode.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -8934,9 +8934,9 @@ var require_encode = __commonJS({
   }
 });
 
-// ../../../node_modules/entities/lib/index.js
+// node_modules/entities/lib/index.js
 var require_lib3 = __commonJS({
-  "../../../node_modules/entities/lib/index.js"(exports) {
+  "node_modules/entities/lib/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.decodeXMLStrict = exports.decodeHTML5Strict = exports.decodeHTML4Strict = exports.decodeHTML5 = exports.decodeHTML4 = exports.decodeHTMLAttribute = exports.decodeHTMLStrict = exports.decodeHTML = exports.decodeXML = exports.DecodingMode = exports.EntityDecoder = exports.encodeHTML5 = exports.encodeHTML4 = exports.encodeNonAsciiHTML = exports.encodeHTML = exports.escapeText = exports.escapeAttribute = exports.escapeUTF8 = exports.escape = exports.encodeXML = exports.encode = exports.decodeStrict = exports.decode = exports.EncodingMode = exports.EntityLevel = void 0;
@@ -9064,9 +9064,9 @@ var require_lib3 = __commonJS({
   }
 });
 
-// ../../../node_modules/dom-serializer/lib/foreignNames.js
+// node_modules/dom-serializer/lib/foreignNames.js
 var require_foreignNames = __commonJS({
-  "../../../node_modules/dom-serializer/lib/foreignNames.js"(exports) {
+  "node_modules/dom-serializer/lib/foreignNames.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.attributeNames = exports.elementNames = void 0;
@@ -9177,9 +9177,9 @@ var require_foreignNames = __commonJS({
   }
 });
 
-// ../../../node_modules/dom-serializer/lib/index.js
+// node_modules/dom-serializer/lib/index.js
 var require_lib4 = __commonJS({
-  "../../../node_modules/dom-serializer/lib/index.js"(exports) {
+  "node_modules/dom-serializer/lib/index.js"(exports) {
     "use strict";
     var __assign = exports && exports.__assign || function() {
       __assign = Object.assign || function(t) {
@@ -9377,9 +9377,9 @@ var require_lib4 = __commonJS({
   }
 });
 
-// ../../../node_modules/domutils/lib/stringify.js
+// node_modules/domutils/lib/stringify.js
 var require_stringify2 = __commonJS({
-  "../../../node_modules/domutils/lib/stringify.js"(exports) {
+  "node_modules/domutils/lib/stringify.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -9435,9 +9435,9 @@ var require_stringify2 = __commonJS({
   }
 });
 
-// ../../../node_modules/domutils/lib/traversal.js
+// node_modules/domutils/lib/traversal.js
 var require_traversal = __commonJS({
-  "../../../node_modules/domutils/lib/traversal.js"(exports) {
+  "node_modules/domutils/lib/traversal.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getChildren = getChildren;
@@ -9499,9 +9499,9 @@ var require_traversal = __commonJS({
   }
 });
 
-// ../../../node_modules/domutils/lib/manipulation.js
+// node_modules/domutils/lib/manipulation.js
 var require_manipulation = __commonJS({
-  "../../../node_modules/domutils/lib/manipulation.js"(exports) {
+  "node_modules/domutils/lib/manipulation.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.removeElement = removeElement;
@@ -9602,9 +9602,9 @@ var require_manipulation = __commonJS({
   }
 });
 
-// ../../../node_modules/domutils/lib/querying.js
+// node_modules/domutils/lib/querying.js
 var require_querying = __commonJS({
-  "../../../node_modules/domutils/lib/querying.js"(exports) {
+  "node_modules/domutils/lib/querying.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.filter = filter;
@@ -9699,9 +9699,9 @@ var require_querying = __commonJS({
   }
 });
 
-// ../../../node_modules/domutils/lib/legacy.js
+// node_modules/domutils/lib/legacy.js
 var require_legacy = __commonJS({
-  "../../../node_modules/domutils/lib/legacy.js"(exports) {
+  "node_modules/domutils/lib/legacy.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.testElement = testElement;
@@ -9817,9 +9817,9 @@ var require_legacy = __commonJS({
   }
 });
 
-// ../../../node_modules/domutils/lib/helpers.js
+// node_modules/domutils/lib/helpers.js
 var require_helpers = __commonJS({
-  "../../../node_modules/domutils/lib/helpers.js"(exports) {
+  "node_modules/domutils/lib/helpers.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.DocumentPosition = void 0;
@@ -9909,9 +9909,9 @@ var require_helpers = __commonJS({
   }
 });
 
-// ../../../node_modules/domutils/lib/feeds.js
+// node_modules/domutils/lib/feeds.js
 var require_feeds = __commonJS({
-  "../../../node_modules/domutils/lib/feeds.js"(exports) {
+  "node_modules/domutils/lib/feeds.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.getFeed = getFeed;
@@ -10049,9 +10049,9 @@ var require_feeds = __commonJS({
   }
 });
 
-// ../../../node_modules/domutils/lib/index.js
+// node_modules/domutils/lib/index.js
 var require_lib5 = __commonJS({
-  "../../../node_modules/domutils/lib/index.js"(exports) {
+  "node_modules/domutils/lib/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -10100,9 +10100,9 @@ var require_lib5 = __commonJS({
   }
 });
 
-// ../../../node_modules/boolbase/index.js
+// node_modules/boolbase/index.js
 var require_boolbase = __commonJS({
-  "../../../node_modules/boolbase/index.js"(exports, module) {
+  "node_modules/boolbase/index.js"(exports, module) {
     module.exports = {
       trueFunc: function trueFunc() {
         return true;
@@ -10114,9 +10114,9 @@ var require_boolbase = __commonJS({
   }
 });
 
-// ../../../node_modules/css-what/lib/commonjs/types.js
+// node_modules/css-what/lib/commonjs/types.js
 var require_types = __commonJS({
-  "../../../node_modules/css-what/lib/commonjs/types.js"(exports) {
+  "node_modules/css-what/lib/commonjs/types.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.AttributeAction = exports.IgnoreCaseMode = exports.SelectorType = void 0;
@@ -10154,9 +10154,9 @@ var require_types = __commonJS({
   }
 });
 
-// ../../../node_modules/css-what/lib/commonjs/parse.js
+// node_modules/css-what/lib/commonjs/parse.js
 var require_parse = __commonJS({
-  "../../../node_modules/css-what/lib/commonjs/parse.js"(exports) {
+  "node_modules/css-what/lib/commonjs/parse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.parse = exports.isTraversal = void 0;
@@ -10509,9 +10509,9 @@ var require_parse = __commonJS({
   }
 });
 
-// ../../../node_modules/css-what/lib/commonjs/stringify.js
+// node_modules/css-what/lib/commonjs/stringify.js
 var require_stringify3 = __commonJS({
-  "../../../node_modules/css-what/lib/commonjs/stringify.js"(exports) {
+  "node_modules/css-what/lib/commonjs/stringify.js"(exports) {
     "use strict";
     var __spreadArray = exports && exports.__spreadArray || function(to, from, pack) {
       if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
@@ -10633,9 +10633,9 @@ var require_stringify3 = __commonJS({
   }
 });
 
-// ../../../node_modules/css-what/lib/commonjs/index.js
+// node_modules/css-what/lib/commonjs/index.js
 var require_commonjs = __commonJS({
-  "../../../node_modules/css-what/lib/commonjs/index.js"(exports) {
+  "node_modules/css-what/lib/commonjs/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -10670,9 +10670,9 @@ var require_commonjs = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/sort.js
+// node_modules/css-select/lib/sort.js
 var require_sort = __commonJS({
-  "../../../node_modules/css-select/lib/sort.js"(exports) {
+  "node_modules/css-select/lib/sort.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.isTraversal = void 0;
@@ -10743,9 +10743,9 @@ var require_sort = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/attributes.js
+// node_modules/css-select/lib/attributes.js
 var require_attributes = __commonJS({
-  "../../../node_modules/css-select/lib/attributes.js"(exports) {
+  "node_modules/css-select/lib/attributes.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -10941,9 +10941,9 @@ var require_attributes = __commonJS({
   }
 });
 
-// ../../../node_modules/nth-check/lib/parse.js
+// node_modules/nth-check/lib/parse.js
 var require_parse2 = __commonJS({
-  "../../../node_modules/nth-check/lib/parse.js"(exports) {
+  "node_modules/nth-check/lib/parse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.parse = void 0;
@@ -11006,9 +11006,9 @@ var require_parse2 = __commonJS({
   }
 });
 
-// ../../../node_modules/nth-check/lib/compile.js
+// node_modules/nth-check/lib/compile.js
 var require_compile = __commonJS({
-  "../../../node_modules/nth-check/lib/compile.js"(exports) {
+  "node_modules/nth-check/lib/compile.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -11077,9 +11077,9 @@ var require_compile = __commonJS({
   }
 });
 
-// ../../../node_modules/nth-check/lib/index.js
+// node_modules/nth-check/lib/index.js
 var require_lib6 = __commonJS({
-  "../../../node_modules/nth-check/lib/index.js"(exports) {
+  "node_modules/nth-check/lib/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.sequence = exports.generate = exports.compile = exports.parse = void 0;
@@ -11105,9 +11105,9 @@ var require_lib6 = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/pseudo-selectors/filters.js
+// node_modules/css-select/lib/pseudo-selectors/filters.js
 var require_filters = __commonJS({
-  "../../../node_modules/css-select/lib/pseudo-selectors/filters.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/filters.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -11260,9 +11260,9 @@ var require_filters = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/pseudo-selectors/pseudos.js
+// node_modules/css-select/lib/pseudo-selectors/pseudos.js
 var require_pseudos = __commonJS({
-  "../../../node_modules/css-select/lib/pseudo-selectors/pseudos.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/pseudos.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.verifyPseudoArgs = exports.pseudos = void 0;
@@ -11349,9 +11349,9 @@ var require_pseudos = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/pseudo-selectors/aliases.js
+// node_modules/css-select/lib/pseudo-selectors/aliases.js
 var require_aliases = __commonJS({
-  "../../../node_modules/css-select/lib/pseudo-selectors/aliases.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/aliases.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.aliases = void 0;
@@ -11385,9 +11385,9 @@ var require_aliases = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/pseudo-selectors/subselects.js
+// node_modules/css-select/lib/pseudo-selectors/subselects.js
 var require_subselects = __commonJS({
-  "../../../node_modules/css-select/lib/pseudo-selectors/subselects.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/subselects.js"(exports) {
     "use strict";
     var __spreadArray = exports && exports.__spreadArray || function(to, from, pack) {
       if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
@@ -11488,9 +11488,9 @@ var require_subselects = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/pseudo-selectors/index.js
+// node_modules/css-select/lib/pseudo-selectors/index.js
 var require_pseudo_selectors = __commonJS({
-  "../../../node_modules/css-select/lib/pseudo-selectors/index.js"(exports) {
+  "node_modules/css-select/lib/pseudo-selectors/index.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.compilePseudoSelector = exports.aliases = exports.pseudos = exports.filters = void 0;
@@ -11548,9 +11548,9 @@ var require_pseudo_selectors = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/general.js
+// node_modules/css-select/lib/general.js
 var require_general = __commonJS({
-  "../../../node_modules/css-select/lib/general.js"(exports) {
+  "node_modules/css-select/lib/general.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.compileGeneralSelector = void 0;
@@ -11695,9 +11695,9 @@ var require_general = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/compile.js
+// node_modules/css-select/lib/compile.js
 var require_compile2 = __commonJS({
-  "../../../node_modules/css-select/lib/compile.js"(exports) {
+  "node_modules/css-select/lib/compile.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -11827,9 +11827,9 @@ var require_compile2 = __commonJS({
   }
 });
 
-// ../../../node_modules/css-select/lib/index.js
+// node_modules/css-select/lib/index.js
 var require_lib7 = __commonJS({
-  "../../../node_modules/css-select/lib/index.js"(exports) {
+  "node_modules/css-select/lib/index.js"(exports) {
     "use strict";
     var __createBinding = exports && exports.__createBinding || (Object.create ? (function(o, m, k, k2) {
       if (k2 === void 0) k2 = k;
@@ -11944,9 +11944,9 @@ var require_lib7 = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/back.js
+// node_modules/node-html-parser/dist/back.js
 var require_back = __commonJS({
-  "../../../node_modules/node-html-parser/dist/back.js"(exports) {
+  "node_modules/node-html-parser/dist/back.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     function arr_back(arr) {
@@ -11956,9 +11956,9 @@ var require_back = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/matcher.js
+// node_modules/node-html-parser/dist/matcher.js
 var require_matcher = __commonJS({
-  "../../../node_modules/node-html-parser/dist/matcher.js"(exports) {
+  "node_modules/node-html-parser/dist/matcher.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -12063,9 +12063,9 @@ var require_matcher = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/void-tag.js
+// node_modules/node-html-parser/dist/void-tag.js
 var require_void_tag = __commonJS({
-  "../../../node_modules/node-html-parser/dist/void-tag.js"(exports) {
+  "node_modules/node-html-parser/dist/void-tag.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var VoidTag = class {
@@ -12095,9 +12095,9 @@ var require_void_tag = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/nodes/text.js
+// node_modules/node-html-parser/dist/nodes/text.js
 var require_text = __commonJS({
-  "../../../node_modules/node-html-parser/dist/nodes/text.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/text.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -12194,9 +12194,9 @@ var require_text = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/nodes/html.js
+// node_modules/node-html-parser/dist/nodes/html.js
 var require_html = __commonJS({
-  "../../../node_modules/node-html-parser/dist/nodes/html.js"(exports) {
+  "node_modules/node-html-parser/dist/nodes/html.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -13256,9 +13256,9 @@ var require_html = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/parse.js
+// node_modules/node-html-parser/dist/parse.js
 var require_parse3 = __commonJS({
-  "../../../node_modules/node-html-parser/dist/parse.js"(exports) {
+  "node_modules/node-html-parser/dist/parse.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.default = void 0;
@@ -13269,9 +13269,9 @@ var require_parse3 = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/valid.js
+// node_modules/node-html-parser/dist/valid.js
 var require_valid = __commonJS({
-  "../../../node_modules/node-html-parser/dist/valid.js"(exports) {
+  "node_modules/node-html-parser/dist/valid.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var html_1 = require_html();
@@ -13283,9 +13283,9 @@ var require_valid = __commonJS({
   }
 });
 
-// ../../../node_modules/node-html-parser/dist/index.js
+// node_modules/node-html-parser/dist/index.js
 var require_dist2 = __commonJS({
-  "../../../node_modules/node-html-parser/dist/index.js"(exports) {
+  "node_modules/node-html-parser/dist/index.js"(exports) {
     "use strict";
     var __importDefault = exports && exports.__importDefault || function(mod) {
       return mod && mod.__esModule ? mod : { "default": mod };
@@ -13320,9 +13320,9 @@ var require_dist2 = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Event.js
+// node_modules/@mixmark-io/domino/lib/Event.js
 var require_Event = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Event.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Event.js"(exports, module) {
     "use strict";
     module.exports = Event;
     Event.CAPTURING_PHASE = 1;
@@ -13377,9 +13377,9 @@ var require_Event = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/UIEvent.js
+// node_modules/@mixmark-io/domino/lib/UIEvent.js
 var require_UIEvent = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/UIEvent.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/UIEvent.js"(exports, module) {
     "use strict";
     var Event = typeof globalThis !== "undefined" && globalThis.Event ? globalThis.Event : require_Event();
     module.exports = UIEvent;
@@ -13415,9 +13415,9 @@ var require_UIEvent = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/MouseEvent.js
+// node_modules/@mixmark-io/domino/lib/MouseEvent.js
 var require_MouseEvent = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/MouseEvent.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/MouseEvent.js"(exports, module) {
     "use strict";
     var UIEvent = require_UIEvent();
     var Event = typeof globalThis !== "undefined" && globalThis.Event ? globalThis.Event : require_Event();
@@ -13503,9 +13503,9 @@ var require_MouseEvent = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/KeyboardEvent.js
+// node_modules/@mixmark-io/domino/lib/KeyboardEvent.js
 var require_KeyboardEvent = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/KeyboardEvent.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/KeyboardEvent.js"(exports, module) {
     "use strict";
     var UIEvent = require_UIEvent();
     var Event = typeof globalThis !== "undefined" && globalThis.Event ? globalThis.Event : require_Event();
@@ -13581,9 +13581,9 @@ var require_KeyboardEvent = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/CustomEvent.js
+// node_modules/@mixmark-io/domino/lib/CustomEvent.js
 var require_CustomEvent = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/CustomEvent.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/CustomEvent.js"(exports, module) {
     "use strict";
     module.exports = CustomEvent;
     var Event = require_Event();
@@ -13596,9 +13596,9 @@ var require_CustomEvent = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/events.js
+// node_modules/@mixmark-io/domino/lib/events.js
 var require_events = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/events.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/events.js"(exports, module) {
     "use strict";
     module.exports = {
       Event: typeof globalThis !== "undefined" && globalThis.Event ? globalThis.Event : require_Event(),
@@ -13610,16 +13610,16 @@ var require_events = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/config.js
+// node_modules/@mixmark-io/domino/lib/config.js
 var require_config = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/config.js"(exports) {
+  "node_modules/@mixmark-io/domino/lib/config.js"(exports) {
     exports.isApiWritable = !globalThis.__domino_frozen__;
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/utils.js
+// node_modules/@mixmark-io/domino/lib/utils.js
 var require_utils = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/utils.js"(exports) {
+  "node_modules/@mixmark-io/domino/lib/utils.js"(exports) {
     "use strict";
     var isApiWritable = require_config().isApiWritable;
     exports.NAMESPACE = {
@@ -13742,9 +13742,9 @@ var require_utils = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/EventTarget.js
+// node_modules/@mixmark-io/domino/lib/EventTarget.js
 var require_EventTarget = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/EventTarget.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/EventTarget.js"(exports, module) {
     "use strict";
     var events = require_events();
     var Event = events.Event;
@@ -14026,9 +14026,9 @@ var require_EventTarget = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/LinkedList.js
+// node_modules/@mixmark-io/domino/lib/LinkedList.js
 var require_LinkedList = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/LinkedList.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/LinkedList.js"(exports, module) {
     "use strict";
     var utils = require_utils();
     var LinkedList = module.exports = {
@@ -14076,9 +14076,9 @@ var require_LinkedList = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/xmlnames.js
+// node_modules/@mixmark-io/domino/lib/xmlnames.js
 var require_xmlnames = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/xmlnames.js"(exports) {
+  "node_modules/@mixmark-io/domino/lib/xmlnames.js"(exports) {
     "use strict";
     exports.isValidName = isValidName;
     exports.isValidQName = isValidQName;
@@ -14120,9 +14120,9 @@ var require_xmlnames = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/attributes.js
+// node_modules/@mixmark-io/domino/lib/attributes.js
 var require_attributes2 = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/attributes.js"(exports) {
+  "node_modules/@mixmark-io/domino/lib/attributes.js"(exports) {
     "use strict";
     var utils = require_utils();
     exports.property = function(attr) {
@@ -14260,9 +14260,9 @@ var require_attributes2 = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NodeList.es6.js
+// node_modules/@mixmark-io/domino/lib/NodeList.es6.js
 var require_NodeList_es6 = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NodeList.es6.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NodeList.es6.js"(exports, module) {
     "use strict";
     module.exports = class NodeList extends Array {
       constructor(a) {
@@ -14280,9 +14280,9 @@ var require_NodeList_es6 = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NodeList.es5.js
+// node_modules/@mixmark-io/domino/lib/NodeList.es5.js
 var require_NodeList_es5 = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NodeList.es5.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NodeList.es5.js"(exports, module) {
     "use strict";
     function item2(i) {
       return this[i] || null;
@@ -14296,9 +14296,9 @@ var require_NodeList_es5 = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NodeList.js
+// node_modules/@mixmark-io/domino/lib/NodeList.js
 var require_NodeList = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NodeList.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NodeList.js"(exports, module) {
     "use strict";
     var NodeList;
     try {
@@ -14310,9 +14310,9 @@ var require_NodeList = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/FilteredElementList.js
+// node_modules/@mixmark-io/domino/lib/FilteredElementList.js
 var require_FilteredElementList = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/FilteredElementList.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/FilteredElementList.js"(exports, module) {
     "use strict";
     module.exports = FilteredElementList;
     var Node = require_Node2();
@@ -14382,9 +14382,9 @@ var require_FilteredElementList = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/DOMTokenList.js
+// node_modules/@mixmark-io/domino/lib/DOMTokenList.js
 var require_DOMTokenList = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/DOMTokenList.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/DOMTokenList.js"(exports, module) {
     "use strict";
     var utils = require_utils();
     module.exports = DOMTokenList;
@@ -14548,9 +14548,9 @@ var require_DOMTokenList = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/select.js
+// node_modules/@mixmark-io/domino/lib/select.js
 var require_select = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/select.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/select.js"(exports, module) {
     "use strict";
     var window2 = Object.create(null, {
       location: { get: function() {
@@ -15302,9 +15302,9 @@ var require_select = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/ContainerNode.js
+// node_modules/@mixmark-io/domino/lib/ContainerNode.js
 var require_ContainerNode = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/ContainerNode.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/ContainerNode.js"(exports, module) {
     "use strict";
     module.exports = ContainerNode;
     var Node = require_Node2();
@@ -15373,9 +15373,9 @@ var require_ContainerNode = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/ChildNode.js
+// node_modules/@mixmark-io/domino/lib/ChildNode.js
 var require_ChildNode = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/ChildNode.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/ChildNode.js"(exports, module) {
     "use strict";
     var Node = require_Node2();
     var LinkedList = require_LinkedList();
@@ -15474,9 +15474,9 @@ var require_ChildNode = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NonDocumentTypeChildNode.js
+// node_modules/@mixmark-io/domino/lib/NonDocumentTypeChildNode.js
 var require_NonDocumentTypeChildNode = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NonDocumentTypeChildNode.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NonDocumentTypeChildNode.js"(exports, module) {
     "use strict";
     var Node = require_Node2();
     var NonDocumentTypeChildNode = {
@@ -15501,9 +15501,9 @@ var require_NonDocumentTypeChildNode = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NamedNodeMap.js
+// node_modules/@mixmark-io/domino/lib/NamedNodeMap.js
 var require_NamedNodeMap = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NamedNodeMap.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NamedNodeMap.js"(exports, module) {
     "use strict";
     module.exports = NamedNodeMap;
     var utils = require_utils();
@@ -15541,9 +15541,9 @@ var require_NamedNodeMap = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Element.js
+// node_modules/@mixmark-io/domino/lib/Element.js
 var require_Element = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Element.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Element.js"(exports, module) {
     "use strict";
     module.exports = Element;
     var xml = require_xmlnames();
@@ -16617,9 +16617,9 @@ var require_Element = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/style_parser.js
+// node_modules/@mixmark-io/domino/lib/style_parser.js
 var require_style_parser = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/style_parser.js"(exports) {
+  "node_modules/@mixmark-io/domino/lib/style_parser.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.hyphenate = exports.parse = void 0;
@@ -16657,10 +16657,10 @@ var require_style_parser = __commonJS({
             if (i < len) {
               const next = value.charCodeAt(i++);
               if (isHexDigit(next)) {
-                let count4 = 1;
-                while (count4 < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
+                let count6 = 1;
+                while (count6 < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
                   i++;
-                  count4++;
+                  count6++;
                 }
                 if (i < len) {
                   const ws = value.charCodeAt(i);
@@ -16803,9 +16803,9 @@ var require_style_parser = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/CSSStyleDeclaration.js
+// node_modules/@mixmark-io/domino/lib/CSSStyleDeclaration.js
 var require_CSSStyleDeclaration = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/CSSStyleDeclaration.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/CSSStyleDeclaration.js"(exports, module) {
     "use strict";
     var { parse: parse9 } = require_style_parser();
     module.exports = function(elt) {
@@ -16927,10 +16927,10 @@ var require_CSSStyleDeclaration = __commonJS({
       return i;
     }
     function consumeHexEscapeTail(value, i, len) {
-      let count4 = 1;
-      while (count4 < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
+      let count6 = 1;
+      while (count6 < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
         i++;
-        count4++;
+        count6++;
       }
       if (i < len) {
         const ws = value.charCodeAt(i);
@@ -17403,9 +17403,9 @@ var require_CSSStyleDeclaration = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/URL.js
+// node_modules/@mixmark-io/domino/lib/URL.js
 var require_URL = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/URL.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/URL.js"(exports, module) {
     "use strict";
     module.exports = URL2;
     function URL2(url) {
@@ -17569,9 +17569,9 @@ var require_URL = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/URLUtils.js
+// node_modules/@mixmark-io/domino/lib/URLUtils.js
 var require_URLUtils = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/URLUtils.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/URLUtils.js"(exports, module) {
     "use strict";
     var URL2 = require_URL();
     module.exports = URLUtils;
@@ -17816,9 +17816,9 @@ var require_URLUtils = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/defineElement.js
+// node_modules/@mixmark-io/domino/lib/defineElement.js
 var require_defineElement = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/defineElement.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/defineElement.js"(exports, module) {
     "use strict";
     var attributes = require_attributes2();
     var isApiWritable = require_config().isApiWritable;
@@ -17880,9 +17880,9 @@ var require_defineElement = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/htmlelts.js
+// node_modules/@mixmark-io/domino/lib/htmlelts.js
 var require_htmlelts = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/htmlelts.js"(exports) {
+  "node_modules/@mixmark-io/domino/lib/htmlelts.js"(exports) {
     "use strict";
     var Node = require_Node2();
     var Element = require_Element();
@@ -19547,9 +19547,9 @@ var require_htmlelts = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NodeUtils.js
+// node_modules/@mixmark-io/domino/lib/NodeUtils.js
 var require_NodeUtils = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NodeUtils.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NodeUtils.js"(exports, module) {
     "use strict";
     module.exports = {
       // NOTE: The `serializeOne()` function used to live on the `Node.prototype`
@@ -19899,9 +19899,9 @@ var require_NodeUtils = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Node.js
+// node_modules/@mixmark-io/domino/lib/Node.js
 var require_Node2 = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Node.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Node.js"(exports, module) {
     "use strict";
     module.exports = Node;
     var EventTarget = require_EventTarget();
@@ -20492,9 +20492,9 @@ var require_Node2 = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Leaf.js
+// node_modules/@mixmark-io/domino/lib/Leaf.js
 var require_Leaf = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Leaf.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Leaf.js"(exports, module) {
     "use strict";
     module.exports = Leaf;
     var Node = require_Node2();
@@ -20533,9 +20533,9 @@ var require_Leaf = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/CharacterData.js
+// node_modules/@mixmark-io/domino/lib/CharacterData.js
 var require_CharacterData = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/CharacterData.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/CharacterData.js"(exports, module) {
     "use strict";
     module.exports = CharacterData;
     var Leaf = require_Leaf();
@@ -20562,16 +20562,16 @@ var require_CharacterData = __commonJS({
       //     Return a DOMString whose value is the UTF-16 code
       //     units from the offsetth UTF-16 code unit to the
       //     offset+countth UTF-16 code unit in data.
-      substringData: { value: function substringData(offset, count4) {
+      substringData: { value: function substringData(offset, count6) {
         if (arguments.length < 2) {
           throw new TypeError("Not enough arguments");
         }
         offset = offset >>> 0;
-        count4 = count4 >>> 0;
-        if (offset > this.data.length || offset < 0 || count4 < 0) {
+        count6 = count6 >>> 0;
+        if (offset > this.data.length || offset < 0 || count6 < 0) {
           utils.IndexSizeError();
         }
-        return this.data.substring(offset, offset + count4);
+        return this.data.substring(offset, offset + count6);
       } },
       // void appendData(DOMString data);
       // The appendData(data) method must append data to the context
@@ -20607,8 +20607,8 @@ var require_CharacterData = __commonJS({
       //
       //     Starting from offset UTF-16 code units remove count
       //     UTF-16 code units from the context object's data.
-      deleteData: { value: function deleteData(offset, count4) {
-        return this.replaceData(offset, count4, "");
+      deleteData: { value: function deleteData(offset, count6) {
+        return this.replaceData(offset, count6, "");
       } },
       // void replaceData(unsigned long offset, unsigned long count,
       //          DOMString data);
@@ -20618,15 +20618,15 @@ var require_CharacterData = __commonJS({
       // count as arguments followed by the insertData() method
       // with offset and data as arguments and re-throw any
       // exceptions these methods might have thrown.
-      replaceData: { value: function replaceData(offset, count4, data) {
+      replaceData: { value: function replaceData(offset, count6, data) {
         var curtext = this.data, len = curtext.length;
         offset = offset >>> 0;
-        count4 = count4 >>> 0;
+        count6 = count6 >>> 0;
         data = String(data);
         if (offset > len || offset < 0) utils.IndexSizeError();
-        if (offset + count4 > len)
-          count4 = len - offset;
-        var prefix = curtext.substring(0, offset), suffix = curtext.substring(offset + count4);
+        if (offset + count6 > len)
+          count6 = len - offset;
+        var prefix = curtext.substring(0, offset), suffix = curtext.substring(offset + count6);
         this.data = prefix + data + suffix;
       } },
       // Utility method that Node.isEqualNode() calls to test Text and
@@ -20644,9 +20644,9 @@ var require_CharacterData = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Text.js
+// node_modules/@mixmark-io/domino/lib/Text.js
 var require_Text = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Text.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Text.js"(exports, module) {
     "use strict";
     module.exports = Text;
     var utils = require_utils();
@@ -20720,9 +20720,9 @@ var require_Text = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Comment.js
+// node_modules/@mixmark-io/domino/lib/Comment.js
 var require_Comment = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Comment.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Comment.js"(exports, module) {
     "use strict";
     module.exports = Comment;
     var Node = require_Node2();
@@ -20767,9 +20767,9 @@ var require_Comment = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/DocumentFragment.js
+// node_modules/@mixmark-io/domino/lib/DocumentFragment.js
 var require_DocumentFragment = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/DocumentFragment.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/DocumentFragment.js"(exports, module) {
     "use strict";
     module.exports = DocumentFragment;
     var Node = require_Node2();
@@ -20832,9 +20832,9 @@ var require_DocumentFragment = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/ProcessingInstruction.js
+// node_modules/@mixmark-io/domino/lib/ProcessingInstruction.js
 var require_ProcessingInstruction = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/ProcessingInstruction.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/ProcessingInstruction.js"(exports, module) {
     "use strict";
     module.exports = ProcessingInstruction;
     var Node = require_Node2();
@@ -20891,9 +20891,9 @@ var require_ProcessingInstruction = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NodeFilter.js
+// node_modules/@mixmark-io/domino/lib/NodeFilter.js
 var require_NodeFilter = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NodeFilter.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NodeFilter.js"(exports, module) {
     "use strict";
     var NodeFilter = {
       // Constants for acceptNode()
@@ -20924,9 +20924,9 @@ var require_NodeFilter = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NodeTraversal.js
+// node_modules/@mixmark-io/domino/lib/NodeTraversal.js
 var require_NodeTraversal = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NodeTraversal.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NodeTraversal.js"(exports, module) {
     "use strict";
     var NodeTraversal = module.exports = {
       nextSkippingChildren,
@@ -20991,9 +20991,9 @@ var require_NodeTraversal = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/TreeWalker.js
+// node_modules/@mixmark-io/domino/lib/TreeWalker.js
 var require_TreeWalker = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/TreeWalker.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/TreeWalker.js"(exports, module) {
     "use strict";
     module.exports = TreeWalker;
     var Node = require_Node2();
@@ -21272,9 +21272,9 @@ var require_TreeWalker = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NodeIterator.js
+// node_modules/@mixmark-io/domino/lib/NodeIterator.js
 var require_NodeIterator = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NodeIterator.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NodeIterator.js"(exports, module) {
     "use strict";
     module.exports = NodeIterator;
     var NodeFilter = require_NodeFilter();
@@ -21444,9 +21444,9 @@ var require_NodeIterator = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/svg.js
+// node_modules/@mixmark-io/domino/lib/svg.js
 var require_svg = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/svg.js"(exports) {
+  "node_modules/@mixmark-io/domino/lib/svg.js"(exports) {
     "use strict";
     var Element = require_Element();
     var defineElement = require_defineElement();
@@ -21573,9 +21573,9 @@ var require_svg = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/MutationConstants.js
+// node_modules/@mixmark-io/domino/lib/MutationConstants.js
 var require_MutationConstants = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/MutationConstants.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/MutationConstants.js"(exports, module) {
     "use strict";
     module.exports = {
       VALUE: 1,
@@ -21594,9 +21594,9 @@ var require_MutationConstants = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Document.js
+// node_modules/@mixmark-io/domino/lib/Document.js
 var require_Document2 = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Document.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Document.js"(exports, module) {
     "use strict";
     module.exports = Document;
     var Node = require_Node2();
@@ -22411,9 +22411,9 @@ var require_Document2 = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/DocumentType.js
+// node_modules/@mixmark-io/domino/lib/DocumentType.js
 var require_DocumentType = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/DocumentType.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/DocumentType.js"(exports, module) {
     "use strict";
     module.exports = DocumentType;
     var Node = require_Node2();
@@ -22457,9 +22457,9 @@ var require_DocumentType = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/HTMLParser.js
+// node_modules/@mixmark-io/domino/lib/HTMLParser.js
 var require_HTMLParser = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/HTMLParser.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/HTMLParser.js"(exports, module) {
     "use strict";
     module.exports = HTMLParser;
     var Document = require_Document2();
@@ -25376,12 +25376,12 @@ var require_HTMLParser = __commonJS({
       this.attrs.push(this.MARKER);
     };
     HTMLParser.ActiveFormattingElements.prototype.push = function(elt, attrs) {
-      var count4 = 0;
+      var count6 = 0;
       for (var i = this.list.length - 1; i >= 0; i--) {
         if (this.list[i] === this.MARKER) break;
         if (equal(elt, this.list[i], this.attrs[i])) {
-          count4++;
-          if (count4 === 3) {
+          count6++;
+          if (count6 === 3) {
             this.list.splice(i, 1);
             this.attrs.splice(i, 1);
             break;
@@ -30681,9 +30681,9 @@ var require_HTMLParser = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/DOMImplementation.js
+// node_modules/@mixmark-io/domino/lib/DOMImplementation.js
 var require_DOMImplementation = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/DOMImplementation.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/DOMImplementation.js"(exports, module) {
     "use strict";
     module.exports = DOMImplementation;
     var Document = require_Document2();
@@ -30760,9 +30760,9 @@ var require_DOMImplementation = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Location.js
+// node_modules/@mixmark-io/domino/lib/Location.js
 var require_Location = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Location.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Location.js"(exports, module) {
     "use strict";
     var URL2 = require_URL();
     var URLUtils = require_URLUtils();
@@ -30800,9 +30800,9 @@ var require_Location = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/NavigatorID.js
+// node_modules/@mixmark-io/domino/lib/NavigatorID.js
 var require_NavigatorID = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/NavigatorID.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/NavigatorID.js"(exports, module) {
     "use strict";
     var NavigatorID = Object.create(null, {
       appCodeName: { value: "Mozilla" },
@@ -30822,9 +30822,9 @@ var require_NavigatorID = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/WindowTimers.js
+// node_modules/@mixmark-io/domino/lib/WindowTimers.js
 var require_WindowTimers = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/WindowTimers.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/WindowTimers.js"(exports, module) {
     "use strict";
     var WindowTimers = {
       setTimeout,
@@ -30836,9 +30836,9 @@ var require_WindowTimers = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/impl.js
+// node_modules/@mixmark-io/domino/lib/impl.js
 var require_impl = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/impl.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/impl.js"(exports, module) {
     "use strict";
     var utils = require_utils();
     exports = module.exports = {
@@ -30866,9 +30866,9 @@ var require_impl = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/Window.js
+// node_modules/@mixmark-io/domino/lib/Window.js
 var require_Window = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/Window.js"(exports, module) {
+  "node_modules/@mixmark-io/domino/lib/Window.js"(exports, module) {
     "use strict";
     var DOMImplementation = require_DOMImplementation();
     var EventTarget = require_EventTarget();
@@ -30934,9 +30934,9 @@ var require_Window = __commonJS({
   }
 });
 
-// ../../../node_modules/@mixmark-io/domino/lib/index.js
+// node_modules/@mixmark-io/domino/lib/index.js
 var require_lib8 = __commonJS({
-  "../../../node_modules/@mixmark-io/domino/lib/index.js"(exports) {
+  "node_modules/@mixmark-io/domino/lib/index.js"(exports) {
     "use strict";
     var DOMImplementation = require_DOMImplementation();
     var HTMLParser = require_HTMLParser();
@@ -31017,9 +31017,9 @@ var require_lib8 = __commonJS({
   }
 });
 
-// ../../../node_modules/turndown/lib/turndown.cjs.js
+// node_modules/turndown/lib/turndown.cjs.js
 var require_turndown_cjs = __commonJS({
-  "../../../node_modules/turndown/lib/turndown.cjs.js"(exports, module) {
+  "node_modules/turndown/lib/turndown.cjs.js"(exports, module) {
     "use strict";
     function extend(destination) {
       for (var i = 1; i < arguments.length; i++) {
@@ -31030,8 +31030,8 @@ var require_turndown_cjs = __commonJS({
       }
       return destination;
     }
-    function repeat2(character, count4) {
-      return Array(count4 + 1).join(character);
+    function repeat2(character, count6) {
+      return Array(count6 + 1).join(character);
     }
     function trimLeadingNewlines(string3) {
       return string3.replace(/^\n*/, "");
@@ -31666,9 +31666,9 @@ var require_turndown_cjs = __commonJS({
   }
 });
 
-// ../../../node_modules/turndown-plugin-gfm/lib/turndown-plugin-gfm.cjs.js
+// node_modules/turndown-plugin-gfm/lib/turndown-plugin-gfm.cjs.js
 var require_turndown_plugin_gfm_cjs = __commonJS({
-  "../../../node_modules/turndown-plugin-gfm/lib/turndown-plugin-gfm.cjs.js"(exports) {
+  "node_modules/turndown-plugin-gfm/lib/turndown-plugin-gfm.cjs.js"(exports) {
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     var highlightRegExp = /highlight-(?:text|source)-([a-z0-9]+)/;
@@ -31783,9 +31783,9 @@ var require_turndown_plugin_gfm_cjs = __commonJS({
   }
 });
 
-// ../../../node_modules/picomatch/lib/constants.js
+// node_modules/picomatch/lib/constants.js
 var require_constants = __commonJS({
-  "../../../node_modules/picomatch/lib/constants.js"(exports, module) {
+  "node_modules/picomatch/lib/constants.js"(exports, module) {
     "use strict";
     var WIN_SLASH = "\\\\/";
     var WIN_NO_SLASH = `[^${WIN_SLASH}]`;
@@ -31985,9 +31985,9 @@ var require_constants = __commonJS({
   }
 });
 
-// ../../../node_modules/picomatch/lib/utils.js
+// node_modules/picomatch/lib/utils.js
 var require_utils2 = __commonJS({
-  "../../../node_modules/picomatch/lib/utils.js"(exports) {
+  "node_modules/picomatch/lib/utils.js"(exports) {
     "use strict";
     var {
       REGEX_BACKSLASH,
@@ -32049,9 +32049,9 @@ var require_utils2 = __commonJS({
   }
 });
 
-// ../../../node_modules/picomatch/lib/scan.js
+// node_modules/picomatch/lib/scan.js
 var require_scan = __commonJS({
-  "../../../node_modules/picomatch/lib/scan.js"(exports, module) {
+  "node_modules/picomatch/lib/scan.js"(exports, module) {
     "use strict";
     var utils = require_utils2();
     var {
@@ -32387,9 +32387,9 @@ var require_scan = __commonJS({
   }
 });
 
-// ../../../node_modules/picomatch/lib/parse.js
+// node_modules/picomatch/lib/parse.js
 var require_parse4 = __commonJS({
-  "../../../node_modules/picomatch/lib/parse.js"(exports, module) {
+  "node_modules/picomatch/lib/parse.js"(exports, module) {
     "use strict";
     var constants = require_constants();
     var utils = require_utils2();
@@ -32719,13 +32719,13 @@ var require_parse4 = __commonJS({
         consume(token.value);
       };
       const negate = () => {
-        let count4 = 1;
+        let count6 = 1;
         while (peek() === "!" && (peek(2) !== "(" || peek(3) === "?")) {
           advance();
           state.start++;
-          count4++;
+          count6++;
         }
-        if (count4 % 2 === 0) {
+        if (count6 % 2 === 0) {
           return false;
         }
         state.negated = true;
@@ -33402,9 +33402,9 @@ var require_parse4 = __commonJS({
   }
 });
 
-// ../../../node_modules/picomatch/lib/picomatch.js
+// node_modules/picomatch/lib/picomatch.js
 var require_picomatch = __commonJS({
-  "../../../node_modules/picomatch/lib/picomatch.js"(exports, module) {
+  "node_modules/picomatch/lib/picomatch.js"(exports, module) {
     "use strict";
     var scan2 = require_scan();
     var parse9 = require_parse4();
@@ -33542,9 +33542,9 @@ var require_picomatch = __commonJS({
   }
 });
 
-// ../../../node_modules/picomatch/index.js
+// node_modules/picomatch/index.js
 var require_picomatch2 = __commonJS({
-  "../../../node_modules/picomatch/index.js"(exports, module) {
+  "node_modules/picomatch/index.js"(exports, module) {
     "use strict";
     var pico = require_picomatch();
     var utils = require_utils2();
@@ -34705,6 +34705,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
+      judging: "Rollcall's own check warns when a placeholder is all that names a field, or when a style sheet may hide the field.",
       checks: {
         isagentready: ["ia.form-labels"]
       }
@@ -34721,6 +34722,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
+      judging: "Rollcall's own check fails a page with at least 3 such fields when none has the attribute, and warns when only some lack it or fewer are there. It knows the fields by their type, their name or id, or a whole label in English, German, French, Spanish, Portuguese, Italian or Dutch: an email address, a phone number, a person's name, a street or postal code, a payment card, a user name, a password or a one-time code.",
       checks: {
         isagentready: ["ia.form-autocomplete"]
       }
@@ -34737,6 +34739,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
+      judging: "A button that a style sheet may hide gives a warning only.",
       checks: {
         isagentready: ["ia.button-names"]
       }
@@ -34986,6 +34989,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://webmachinelearning.github.io/webmcp/"],
+      judging: "Rollcall's own check reads the form attributes in the HTML as served. A field's visible label counts as its description.",
       checks: {
         isagentready: ["ia.webmcp-form-quality"]
       }
@@ -35002,6 +35006,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://webmachinelearning.github.io/webmcp/"],
+      judging: "Rollcall's own check fails such a form when it has a password or card field, or when its tool name starts with a word such as pay or delete. A word on its button alone, or at the end of its address, gives a warning.",
       checks: {
         isagentready: ["ia.auto-submit-risk"]
       }
@@ -35425,17 +35430,17 @@ function isProfileList(value) {
 function checkProblems(checks) {
   if (!isObject2(checks)) return ["checks must be an object"];
   const problems = [];
-  let count4 = 0;
+  let count6 = 0;
   for (const [scanner, ids] of Object.entries(checks)) {
     if (!DEFAULT_SCANNERS.includes(scanner)) {
       problems.push(`checks has unknown scanner '${scanner}'`);
     } else if (!isTextList(ids)) {
       problems.push(`checks.${scanner} must be a list of check ids`);
     } else {
-      count4 += ids.length;
+      count6 += ids.length;
     }
   }
-  if (problems.length === 0 && count4 === 0 && Object.keys(checks).length > 0) {
+  if (problems.length === 0 && count6 === 0 && Object.keys(checks).length > 0) {
     problems.push("checks has no check ids");
   }
   return problems;
@@ -36199,7 +36204,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { dirname as dirname2, join as join2 } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-// ../../../node_modules/afdocs/dist/constants.js
+// node_modules/afdocs/dist/constants.js
 var VALID_SAMPLING_STRATEGIES = [
   "random",
   "deterministic",
@@ -36258,12 +36263,12 @@ function specCheckUrl(category2, checkId) {
 var SPEC_VERSION = "v0.6.0";
 var SCORING_VERSION = "0.2.0";
 
-// ../../../node_modules/afdocs/dist/version.js
+// node_modules/afdocs/dist/version.js
 import { createRequire } from "node:module";
 var require2 = createRequire(import.meta.url);
 var AFDOCS_VERSION = "0.24.0";
 
-// ../../../node_modules/afdocs/dist/checks/registry.js
+// node_modules/afdocs/dist/checks/registry.js
 var registry = /* @__PURE__ */ new Map();
 function registerCheck(def) {
   registry.set(def.id, def);
@@ -36279,7 +36284,7 @@ function getChecksSorted() {
   });
 }
 
-// ../../../node_modules/afdocs/dist/validation.js
+// node_modules/afdocs/dist/validation.js
 function validateNumber(value, field, constraints) {
   if (value === void 0 || value === null)
     return null;
@@ -36446,12 +36451,12 @@ function validateRunnerOptions(options) {
   };
 }
 
-// ../../../node_modules/afdocs/dist/http.js
+// node_modules/afdocs/dist/http.js
 import { fileURLToPath } from "url";
 import { dirname, join } from "path";
 import { TextDecoder as TextDecoder2 } from "node:util";
 
-// ../../../node_modules/afdocs/dist/helpers/detect-markdown.js
+// node_modules/afdocs/dist/helpers/detect-markdown.js
 var HTML_PATTERNS = [/<!doctype\s/i, /<html[\s>]/i, /<head[\s>]/i, /<body[\s>]/i];
 var MD_HEADING = /^#{1,6}\s+\S/m;
 var MD_LINK = /\[[^\]]+\]\([^)]+\)/;
@@ -36479,7 +36484,7 @@ function looksLikeMarkdown(body) {
   return signals >= 1;
 }
 
-// ../../../node_modules/afdocs/dist/helpers/detect-rendering.js
+// node_modules/afdocs/dist/helpers/detect-rendering.js
 var import_node_html_parser = __toESM(require_dist2(), 1);
 var SPA_MARKERS = ['id="___gatsby"', 'id="__next"', 'id="__nuxt"', 'id="root"'];
 function hasSubstantiveContent(signals) {
@@ -36550,7 +36555,7 @@ function analyzeRendering(html) {
   };
 }
 
-// ../../../node_modules/afdocs/dist/helpers/fetch-ledger.js
+// node_modules/afdocs/dist/helpers/fetch-ledger.js
 var ARTIFACT_SIGNATURES = [
   {
     label: "Cloudflare challenge",
@@ -36664,7 +36669,7 @@ function summarizeRequests(records) {
   };
 }
 
-// ../../../node_modules/afdocs/dist/http.js
+// node_modules/afdocs/dist/http.js
 var __dirname = dirname(fileURLToPath(import.meta.url));
 var pkg = { "version": "0.24.0" };
 var USER_AGENT = `afdocs/${pkg.version}`;
@@ -36943,7 +36948,7 @@ function createHttpClient(options) {
   };
 }
 
-// ../../../node_modules/afdocs/dist/helpers/blocked-ports.js
+// node_modules/afdocs/dist/helpers/blocked-ports.js
 var BLOCKED_PORTS = /* @__PURE__ */ new Set([
   1,
   7,
@@ -37046,7 +37051,7 @@ function blockedPortMessage(port) {
   return `Port ${port} is on the WHATWG fetch blocked-port list (https://fetch.spec.whatwg.org/#port-blocking); Node's fetch refuses to connect to it, so every check would fail with "fetch failed". Restart your dev server on a different port (1313, 3000, and 5173 are all safe) and re-run.`;
 }
 
-// ../../../node_modules/afdocs/dist/helpers/network-context.js
+// node_modules/afdocs/dist/helpers/network-context.js
 var CI_INDICATORS = [
   "GITHUB_ACTIONS",
   "GITLAB_CI",
@@ -37108,7 +37113,7 @@ function describeNetworkContext(ctx) {
   }
 }
 
-// ../../../node_modules/afdocs/dist/runner.js
+// node_modules/afdocs/dist/runner.js
 function normalizeDeps(deps) {
   if (deps.length === 0)
     return [];
@@ -37302,7 +37307,7 @@ async function runChecks(baseUrl, options) {
   };
 }
 
-// ../../../node_modules/afdocs/dist/helpers/llms-txt.js
+// node_modules/afdocs/dist/helpers/llms-txt.js
 function getFileDir(fileUrl) {
   try {
     const path = new URL(fileUrl).pathname;
@@ -37357,7 +37362,7 @@ function getLlmsTxtFilesForAnalysis(existsResult) {
   return existsResult.details.discoveredFiles ?? [];
 }
 
-// ../../../node_modules/afdocs/dist/helpers/host-equivalence.js
+// node_modules/afdocs/dist/helpers/host-equivalence.js
 function canonicalHost(host) {
   return host.startsWith("www.") ? host.slice(4) : host;
 }
@@ -37371,7 +37376,7 @@ function isSameSite(url1, url2) {
   }
 }
 
-// ../../../node_modules/afdocs/dist/helpers/to-md-urls.js
+// node_modules/afdocs/dist/helpers/to-md-urls.js
 function isCrossHostRedirect(originalUrl, finalUrl) {
   try {
     new URL(originalUrl);
@@ -37438,7 +37443,7 @@ function toMdUrls(url) {
   return candidates2;
 }
 
-// ../../../node_modules/afdocs/dist/checks/content-discoverability/llms-txt-exists.js
+// node_modules/afdocs/dist/checks/content-discoverability/llms-txt-exists.js
 function getCandidateUrls(baseUrl, origin) {
   const candidates2 = /* @__PURE__ */ new Set();
   candidates2.add(`${baseUrl}/llms.txt`);
@@ -37631,7 +37636,7 @@ registerCheck({
   run: checkLlmsTxtExists
 });
 
-// ../../../node_modules/mdast-util-to-string/lib/index.js
+// node_modules/mdast-util-to-string/lib/index.js
 var emptyOptions = {};
 function toString(value, options) {
   const settings = options || emptyOptions;
@@ -37668,7 +37673,7 @@ function node(value) {
   return Boolean(value && typeof value === "object");
 }
 
-// ../../../node_modules/character-entities/index.js
+// node_modules/character-entities/index.js
 var characterEntities = {
   AElig: "\xC6",
   AMP: "&",
@@ -39797,13 +39802,13 @@ var characterEntities = {
   zwnj: "\u200C"
 };
 
-// ../../../node_modules/decode-named-character-reference/index.js
+// node_modules/decode-named-character-reference/index.js
 var own = {}.hasOwnProperty;
 function decodeNamedCharacterReference(value) {
   return own.call(characterEntities, value) ? characterEntities[value] : false;
 }
 
-// ../../../node_modules/micromark-util-chunked/index.js
+// node_modules/micromark-util-chunked/index.js
 function splice(list4, start, remove, items) {
   const end = list4.length;
   let chunkStart = 0;
@@ -39837,7 +39842,7 @@ function push(list4, items) {
   return items;
 }
 
-// ../../../node_modules/micromark-util-combine-extensions/index.js
+// node_modules/micromark-util-combine-extensions/index.js
 var hasOwnProperty = {}.hasOwnProperty;
 function combineExtensions(extensions) {
   const all2 = {};
@@ -39877,7 +39882,7 @@ function constructs(existing, list4) {
   splice(existing, 0, 0, before);
 }
 
-// ../../../node_modules/micromark-util-decode-numeric-character-reference/index.js
+// node_modules/micromark-util-decode-numeric-character-reference/index.js
 function decodeNumericCharacterReference(value, base) {
   const code = Number.parseInt(value, base);
   if (
@@ -39895,12 +39900,12 @@ function decodeNumericCharacterReference(value, base) {
   return String.fromCodePoint(code);
 }
 
-// ../../../node_modules/micromark-util-normalize-identifier/index.js
+// node_modules/micromark-util-normalize-identifier/index.js
 function normalizeIdentifier(value) {
   return value.replace(/[\t\n\r ]+/g, " ").replace(/^ | $/g, "").toLowerCase().toUpperCase();
 }
 
-// ../../../node_modules/micromark-util-character/index.js
+// node_modules/micromark-util-character/index.js
 var asciiAlpha = regexCheck(/[A-Za-z]/);
 var asciiAlphanumeric = regexCheck(/[\dA-Za-z]/);
 var asciiAtext = regexCheck(/[#-'*+\--9=?A-Z^-~]/);
@@ -39932,7 +39937,7 @@ function regexCheck(regex) {
   }
 }
 
-// ../../../node_modules/micromark-factory-space/index.js
+// node_modules/micromark-factory-space/index.js
 function factorySpace(effects, ok2, type, max) {
   const limit = max ? max - 1 : Infinity;
   let size = 0;
@@ -39977,7 +39982,7 @@ function factorySpaceMinMax(effects, ok2, nok, type, min, max) {
   }
 }
 
-// ../../../node_modules/micromark/lib/initialize/content.js
+// node_modules/micromark/lib/initialize/content.js
 var content = {
   tokenize: initializeContent
 };
@@ -40027,7 +40032,7 @@ function initializeContent(effects) {
   }
 }
 
-// ../../../node_modules/micromark-util-edit-map/index.js
+// node_modules/micromark-util-edit-map/index.js
 var EditMap = class {
   /**
    * Create a new edit map.
@@ -40125,7 +40130,7 @@ function addImplementation(editMap, at, remove, add, before) {
   editMap.index.set(at, change);
 }
 
-// ../../../node_modules/micromark/lib/initialize/document.js
+// node_modules/micromark/lib/initialize/document.js
 var document = {
   tokenize: initializeDocument
 };
@@ -40319,7 +40324,7 @@ function tokenizeContainer(effects, ok2, nok) {
   return factorySpace(effects, effects.attempt(this.parser.constructs.document, ok2, nok), "linePrefix", this.parser.constructs.disable.null.includes("codeIndented") ? void 0 : 4);
 }
 
-// ../../../node_modules/micromark-util-classify-character/index.js
+// node_modules/micromark-util-classify-character/index.js
 function classifyCharacter(code) {
   if (code === null || markdownLineEndingOrSpace(code) || unicodeWhitespace(code)) {
     return 1;
@@ -40329,7 +40334,7 @@ function classifyCharacter(code) {
   }
 }
 
-// ../../../node_modules/micromark-util-resolve-all/index.js
+// node_modules/micromark-util-resolve-all/index.js
 function resolveAll(constructs2, events, context) {
   const called = [];
   let index2 = -1;
@@ -40343,7 +40348,7 @@ function resolveAll(constructs2, events, context) {
   return events;
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/attention.js
+// node_modules/micromark-core-commonmark/lib/attention.js
 var attention = {
   name: "attention",
   resolveAll: resolveAllAttention,
@@ -40466,7 +40471,7 @@ function movePoint(point3, offset) {
   point3._bufferIndex += offset;
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/autolink.js
+// node_modules/micromark-core-commonmark/lib/autolink.js
 var autolink = {
   name: "autolink",
   tokenize: tokenizeAutolink
@@ -40567,7 +40572,7 @@ function tokenizeAutolink(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/blank-line.js
+// node_modules/micromark-core-commonmark/lib/blank-line.js
 var blankLine = {
   partial: true,
   tokenize: tokenizeBlankLine
@@ -40582,7 +40587,7 @@ function tokenizeBlankLine(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/block-quote.js
+// node_modules/micromark-core-commonmark/lib/block-quote.js
 var blockQuote = {
   continuation: {
     tokenize: tokenizeBlockQuoteContinuation
@@ -40640,7 +40645,7 @@ function exit(effects) {
   effects.exit("blockQuote");
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/character-escape.js
+// node_modules/micromark-core-commonmark/lib/character-escape.js
 var characterEscape = {
   name: "characterEscape",
   tokenize: tokenizeCharacterEscape
@@ -40666,7 +40671,7 @@ function tokenizeCharacterEscape(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/character-reference.js
+// node_modules/micromark-core-commonmark/lib/character-reference.js
 var characterReference = {
   name: "characterReference",
   tokenize: tokenizeCharacterReference
@@ -40731,7 +40736,7 @@ function tokenizeCharacterReference(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/partial-non-lazy-continuation.js
+// node_modules/micromark-core-commonmark/lib/partial-non-lazy-continuation.js
 var nonLazyContinuation = {
   partial: true,
   tokenize: tokenizeNonLazyContinuation
@@ -40753,7 +40758,7 @@ function tokenizeNonLazyContinuation(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/code-fenced.js
+// node_modules/micromark-core-commonmark/lib/code-fenced.js
 var codeFenced = {
   concrete: true,
   name: "codeFenced",
@@ -40916,7 +40921,7 @@ function tokenizeCodeFenced(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/code-indented.js
+// node_modules/micromark-core-commonmark/lib/code-indented.js
 var codeIndented = {
   name: "codeIndented",
   tokenize: tokenizeCodeIndented
@@ -40974,7 +40979,7 @@ function tokenizeFurtherStart(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/code-text.js
+// node_modules/micromark-core-commonmark/lib/code-text.js
 var codeText = {
   name: "codeText",
   previous,
@@ -41089,7 +41094,7 @@ function tokenizeCodeText(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-util-subtokenize/lib/splice-buffer.js
+// node_modules/micromark-util-subtokenize/lib/splice-buffer.js
 var SpliceBuffer = class {
   /**
    * @param {ReadonlyArray<T> | null | undefined} [initial]
@@ -41177,9 +41182,9 @@ var SpliceBuffer = class {
    *   Any removed items.
    */
   splice(start, deleteCount, items) {
-    const count4 = deleteCount || 0;
+    const count6 = deleteCount || 0;
     this.setCursor(Math.trunc(start));
-    const removed = this.right.splice(this.right.length - count4, Number.POSITIVE_INFINITY);
+    const removed = this.right.splice(this.right.length - count6, Number.POSITIVE_INFINITY);
     if (items) chunkedPush(this.left, items);
     return removed.reverse();
   }
@@ -41282,7 +41287,7 @@ function chunkedPush(list4, right) {
   }
 }
 
-// ../../../node_modules/micromark-util-subtokenize/index.js
+// node_modules/micromark-util-subtokenize/index.js
 function subtokenize(eventsArray) {
   const jumps = {};
   let index2 = -1;
@@ -41435,7 +41440,7 @@ function subcontent(events, eventIndex) {
   return gaps;
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/content.js
+// node_modules/micromark-core-commonmark/lib/content.js
 var content2 = {
   resolve: resolveContent,
   tokenize: tokenizeContent
@@ -41506,7 +41511,7 @@ function tokenizeContinuation(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-factory-destination/index.js
+// node_modules/micromark-factory-destination/index.js
 function factoryDestination(effects, ok2, nok, type, literalType, literalMarkerType, rawType, stringType, max) {
   const limit = max || Number.POSITIVE_INFINITY;
   let balance = 0;
@@ -41598,7 +41603,7 @@ function factoryDestination(effects, ok2, nok, type, literalType, literalMarkerT
   }
 }
 
-// ../../../node_modules/micromark-factory-label/index.js
+// node_modules/micromark-factory-label/index.js
 function factoryLabel(effects, ok2, nok, type, markerType, stringType) {
   const self = this;
   let size = 0;
@@ -41659,7 +41664,7 @@ function factoryLabel(effects, ok2, nok, type, markerType, stringType) {
   }
 }
 
-// ../../../node_modules/micromark-factory-title/index.js
+// node_modules/micromark-factory-title/index.js
 function factoryTitle(effects, ok2, nok, type, markerType, stringType) {
   let marker;
   return start;
@@ -41721,7 +41726,7 @@ function factoryTitle(effects, ok2, nok, type, markerType, stringType) {
   }
 }
 
-// ../../../node_modules/micromark-factory-whitespace/index.js
+// node_modules/micromark-factory-whitespace/index.js
 function factoryWhitespace(effects, ok2) {
   let seen;
   return start;
@@ -41740,7 +41745,7 @@ function factoryWhitespace(effects, ok2) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/definition.js
+// node_modules/micromark-core-commonmark/lib/definition.js
 var definition = {
   name: "definition",
   tokenize: tokenizeDefinition
@@ -41826,7 +41831,7 @@ function tokenizeTitleBefore(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/hard-break-escape.js
+// node_modules/micromark-core-commonmark/lib/hard-break-escape.js
 var hardBreakEscape = {
   name: "hardBreakEscape",
   tokenize: tokenizeHardBreakEscape
@@ -41847,7 +41852,7 @@ function tokenizeHardBreakEscape(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/heading-atx.js
+// node_modules/micromark-core-commonmark/lib/heading-atx.js
 var headingAtx = {
   name: "headingAtx",
   resolve: resolveHeadingAtx,
@@ -41936,7 +41941,7 @@ function tokenizeHeadingAtx(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-util-html-tag-name/index.js
+// node_modules/micromark-util-html-tag-name/index.js
 var htmlBlockNames = [
   "address",
   "article",
@@ -42003,7 +42008,7 @@ var htmlBlockNames = [
 ];
 var htmlRawNames = ["pre", "script", "style", "textarea"];
 
-// ../../../node_modules/micromark-core-commonmark/lib/html-flow.js
+// node_modules/micromark-core-commonmark/lib/html-flow.js
 var htmlFlow = {
   concrete: true,
   name: "htmlFlow",
@@ -42362,7 +42367,7 @@ function tokenizeBlankLineBefore(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/html-text.js
+// node_modules/micromark-core-commonmark/lib/html-text.js
 var htmlText = {
   name: "htmlText",
   tokenize: tokenizeHtmlText
@@ -42668,7 +42673,7 @@ function tokenizeHtmlText(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/label-end.js
+// node_modules/micromark-core-commonmark/lib/label-end.js
 var labelEnd = {
   name: "labelEnd",
   resolveAll: resolveAllLabelEnd,
@@ -42894,7 +42899,7 @@ function tokenizeReferenceCollapsed(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/label-start-image.js
+// node_modules/micromark-core-commonmark/lib/label-start-image.js
 var labelStartImage = {
   name: "labelStartImage",
   resolveAll: labelEnd.resolveAll,
@@ -42931,7 +42936,7 @@ function tokenizeLabelStartImage(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/label-start-link.js
+// node_modules/micromark-core-commonmark/lib/label-start-link.js
 var labelStartLink = {
   name: "labelStartLink",
   resolveAll: labelEnd.resolveAll,
@@ -42959,7 +42964,7 @@ function tokenizeLabelStartLink(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/line-ending.js
+// node_modules/micromark-core-commonmark/lib/line-ending.js
 var lineEnding = {
   name: "lineEnding",
   tokenize: tokenizeLineEnding
@@ -42974,7 +42979,7 @@ function tokenizeLineEnding(effects, ok2) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/thematic-break.js
+// node_modules/micromark-core-commonmark/lib/thematic-break.js
 var thematicBreak = {
   name: "thematicBreak",
   tokenize: tokenizeThematicBreak
@@ -43013,7 +43018,7 @@ function tokenizeThematicBreak(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/list.js
+// node_modules/micromark-core-commonmark/lib/list.js
 var list2 = {
   continuation: {
     tokenize: tokenizeListContinuation
@@ -43143,7 +43148,7 @@ function tokenizeListItemPrefixWhitespace(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark-core-commonmark/lib/setext-underline.js
+// node_modules/micromark-core-commonmark/lib/setext-underline.js
 var setextUnderline = {
   name: "setextUnderline",
   resolveTo: resolveToSetextUnderline,
@@ -43237,7 +43242,7 @@ function tokenizeSetextUnderline(effects, ok2, nok) {
   }
 }
 
-// ../../../node_modules/micromark/lib/initialize/flow.js
+// node_modules/micromark/lib/initialize/flow.js
 var flow = {
   tokenize: initializeFlow
 };
@@ -43275,7 +43280,7 @@ function initializeFlow(effects) {
   }
 }
 
-// ../../../node_modules/micromark/lib/initialize/text.js
+// node_modules/micromark/lib/initialize/text.js
 var resolver = {
   resolveAll: createResolver()
 };
@@ -43417,7 +43422,7 @@ function resolveAllLineSuffixes(events, context) {
   return events;
 }
 
-// ../../../node_modules/micromark/lib/constructs.js
+// node_modules/micromark/lib/constructs.js
 var constructs_exports = {};
 __export(constructs_exports, {
   attentionMarkers: () => attentionMarkers,
@@ -43492,7 +43497,7 @@ var disable = {
   null: []
 };
 
-// ../../../node_modules/micromark/lib/create-tokenizer.js
+// node_modules/micromark/lib/create-tokenizer.js
 function createTokenizer(parser, initialize, from) {
   let point3 = {
     _bufferIndex: -1,
@@ -43818,7 +43823,7 @@ function serializeChunks(chunks, expandTabs) {
   return result2.join("");
 }
 
-// ../../../node_modules/micromark/lib/parse.js
+// node_modules/micromark/lib/parse.js
 function parse3(options) {
   const settings = options || {};
   const constructs2 = (
@@ -43844,14 +43849,14 @@ function parse3(options) {
   }
 }
 
-// ../../../node_modules/micromark/lib/postprocess.js
+// node_modules/micromark/lib/postprocess.js
 function postprocess(events) {
   while (!subtokenize(events)) {
   }
   return events;
 }
 
-// ../../../node_modules/micromark/lib/preprocess.js
+// node_modules/micromark/lib/preprocess.js
 var search = /[\0\t\n\r]/g;
 function preprocess() {
   let column = 1;
@@ -43931,7 +43936,7 @@ function preprocess() {
   }
 }
 
-// ../../../node_modules/micromark-util-decode-string/index.js
+// node_modules/micromark-util-decode-string/index.js
 var characterEscapeOrReference = /\\([!-/:-@[-`{-~])|&(#(?:\d{1,7}|x[\da-f]{1,6})|[\da-z]{1,31});/gi;
 function decodeString(value) {
   return value.replace(characterEscapeOrReference, decode);
@@ -43949,7 +43954,7 @@ function decode($0, $1, $2) {
   return decodeNamedCharacterReference($2) || $0;
 }
 
-// ../../../node_modules/unist-util-stringify-position/lib/index.js
+// node_modules/unist-util-stringify-position/lib/index.js
 function stringifyPosition(value) {
   if (!value || typeof value !== "object") {
     return "";
@@ -43975,7 +43980,7 @@ function index(value) {
   return value && typeof value === "number" ? value : 1;
 }
 
-// ../../../node_modules/mdast-util-from-markdown/lib/index.js
+// node_modules/mdast-util-from-markdown/lib/index.js
 var own2 = {}.hasOwnProperty;
 function fromMarkdown(value, encoding, options) {
   if (encoding && typeof encoding === "object") {
@@ -44745,11 +44750,11 @@ function defaultOnError(left, right) {
   }) + ") is still open");
 }
 
-// ../../../node_modules/devlop/lib/default.js
+// node_modules/devlop/lib/default.js
 function ok() {
 }
 
-// ../../../node_modules/mdast-util-gfm-table/lib/index.js
+// node_modules/mdast-util-gfm-table/lib/index.js
 function gfmTableFromMarkdown() {
   return {
     enter: {
@@ -44810,7 +44815,7 @@ function replace($0, $1) {
   return $1 === "|" ? $1 : $0;
 }
 
-// ../../../node_modules/micromark-extension-gfm-table/lib/edit-map.js
+// node_modules/micromark-extension-gfm-table/lib/edit-map.js
 var EditMap2 = class {
   /**
    * Create a new edit map.
@@ -44896,7 +44901,7 @@ function addImplementation2(editMap, at, remove, add) {
   editMap.index.set(at, change);
 }
 
-// ../../../node_modules/micromark-extension-gfm-table/lib/infer.js
+// node_modules/micromark-extension-gfm-table/lib/infer.js
 function gfmTableAlign(events, index2) {
   let inDelimiterRow = false;
   const align = [];
@@ -44923,7 +44928,7 @@ function gfmTableAlign(events, index2) {
   return align;
 }
 
-// ../../../node_modules/micromark-extension-gfm-table/lib/syntax.js
+// node_modules/micromark-extension-gfm-table/lib/syntax.js
 function gfmTable() {
   return {
     flow: {
@@ -45314,7 +45319,7 @@ function getPoint(events, index2) {
   return event[1][side];
 }
 
-// ../../../node_modules/afdocs/dist/helpers/parse-markdown.js
+// node_modules/afdocs/dist/helpers/parse-markdown.js
 function parseMarkdown(content3, { normalizeVendorFences = true } = {}) {
   let source = content3;
   while (true) {
@@ -45346,7 +45351,7 @@ function parseMarkdown(content3, { normalizeVendorFences = true } = {}) {
   }
 }
 
-// ../../../node_modules/afdocs/dist/helpers/classify-markdown-links.js
+// node_modules/afdocs/dist/helpers/classify-markdown-links.js
 var MAX_TEXT = 60;
 var SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 var MARKDOWN_EXTENSION = /\.mdx?$/i;
@@ -45512,7 +45517,7 @@ function countByClass(links3) {
   return counts2;
 }
 
-// ../../../node_modules/afdocs/dist/checks/content-discoverability/llms-txt-valid.js
+// node_modules/afdocs/dist/checks/content-discoverability/llms-txt-valid.js
 function extractMarkdownLinks(content3) {
   return scanRawLinks(content3).links.filter((link3) => !link3.isImage && link3.destination !== "").map((link3) => ({ name: link3.text, url: link3.destination }));
 }
@@ -45586,7 +45591,7 @@ registerCheck({
   run: checkLlmsTxtValid
 });
 
-// ../../../node_modules/afdocs/dist/checks/content-discoverability/llms-txt-size.js
+// node_modules/afdocs/dist/checks/content-discoverability/llms-txt-size.js
 async function checkLlmsTxtSize(ctx) {
   const existsResult = ctx.previousResults.get("llms-txt-exists");
   const discovered = getLlmsTxtFilesForAnalysis(existsResult);
@@ -45641,7 +45646,7 @@ registerCheck({
   run: checkLlmsTxtSize
 });
 
-// ../../../node_modules/afdocs/dist/helpers/fetch-page.js
+// node_modules/afdocs/dist/helpers/fetch-page.js
 async function fetchPage(ctx, url) {
   const cached = ctx.htmlCache.get(url);
   if (cached)
@@ -45663,7 +45668,7 @@ async function fetchPage(ctx, url) {
   return result2;
 }
 
-// ../../../node_modules/afdocs/dist/helpers/locale-codes.js
+// node_modules/afdocs/dist/helpers/locale-codes.js
 var ISO_639_1 = /* @__PURE__ */ new Set([
   "aa",
   "ab",
@@ -45995,7 +46000,7 @@ function detectLocalePosition(urls) {
   return null;
 }
 
-// ../../../node_modules/afdocs/dist/helpers/get-page-urls.js
+// node_modules/afdocs/dist/helpers/get-page-urls.js
 function parseSitemapUrls(xml) {
   const urls = [];
   const sitemapIndexUrls = [];
@@ -46847,7 +46852,7 @@ async function pageExists(ctx, url) {
   }
 }
 
-// ../../../node_modules/afdocs/dist/checks/content-discoverability/llms-txt-links-resolve.js
+// node_modules/afdocs/dist/checks/content-discoverability/llms-txt-links-resolve.js
 async function checkLlmsTxtLinksResolve(ctx) {
   const existsResult = ctx.previousResults.get("llms-txt-exists");
   const discovered = getLlmsTxtFilesForAnalysis(existsResult);
@@ -46966,9 +46971,9 @@ async function checkLlmsTxtLinksResolve(ctx) {
       }
     }
     let maxCount = 0;
-    for (const [origin, count4] of originCounts) {
-      if (count4 > maxCount) {
-        maxCount = count4;
+    for (const [origin, count6] of originCounts) {
+      if (count6 > maxCount) {
+        maxCount = count6;
         dominantCrossOrigin = origin;
       }
     }
@@ -47051,7 +47056,7 @@ registerCheck({
   run: checkLlmsTxtLinksResolve
 });
 
-// ../../../node_modules/afdocs/dist/checks/content-discoverability/llms-txt-links-markdown.js
+// node_modules/afdocs/dist/checks/content-discoverability/llms-txt-links-markdown.js
 function hasMarkdownExtension(url) {
   try {
     const pathname = new URL(url).pathname;
@@ -47259,7 +47264,7 @@ registerCheck({
   run: checkLlmsTxtLinksMarkdown
 });
 
-// ../../../node_modules/afdocs/dist/checks/content-discoverability/llms-txt-directive-html.js
+// node_modules/afdocs/dist/checks/content-discoverability/llms-txt-directive-html.js
 var LINK_PATTERN = /<a\s[^>]*href\s*=\s*["']([^"']*\/llms\.txt(?:[?#][^"']*)?)["'][^>]*>[\s\S]*?<\/a>/gi;
 var TEXT_PATTERN = /\/llms\.txt/gi;
 var TOP_THRESHOLD = 0.1;
@@ -47400,7 +47405,7 @@ registerCheck({
   run: check
 });
 
-// ../../../node_modules/afdocs/dist/checks/content-discoverability/llms-txt-directive-md.js
+// node_modules/afdocs/dist/checks/content-discoverability/llms-txt-directive-md.js
 var DIRECTIVE_PATTERN = /\/llms\.txt/gi;
 var TOP_THRESHOLD2 = 0.1;
 var DEEP_THRESHOLD2 = 0.5;
@@ -47554,7 +47559,7 @@ registerCheck({
   run: check2
 });
 
-// ../../../node_modules/afdocs/dist/checks/markdown-availability/markdown-url-support.js
+// node_modules/afdocs/dist/checks/markdown-availability/markdown-url-support.js
 function detectPreferredMdForm(results) {
   let directWins = 0;
   let indexWins = 0;
@@ -47733,7 +47738,7 @@ registerCheck({
   run: check3
 });
 
-// ../../../node_modules/afdocs/dist/helpers/detect-soft-404.js
+// node_modules/afdocs/dist/helpers/detect-soft-404.js
 var SOFT_404_PATTERNS = /not\s*found|page\s*not\s*found|404|does\s*not\s*exist/i;
 function isSoft404Body(body) {
   const headingMatch = /^#{1,6}\s+(.+)/m.exec(body.slice(0, 500));
@@ -47746,7 +47751,7 @@ function isSoft404Body(body) {
   return false;
 }
 
-// ../../../node_modules/afdocs/dist/checks/markdown-availability/content-negotiation.js
+// node_modules/afdocs/dist/checks/markdown-availability/content-negotiation.js
 async function check4(ctx) {
   const id = "content-negotiation";
   const category2 = "markdown-availability";
@@ -47881,7 +47886,7 @@ registerCheck({
   run: check4
 });
 
-// ../../../node_modules/afdocs/dist/checks/page-size/rendering-strategy.js
+// node_modules/afdocs/dist/checks/page-size/rendering-strategy.js
 function pageStatus(analysis) {
   if (!analysis.hasSpaMarkers)
     return "pass";
@@ -48016,7 +48021,7 @@ registerCheck({
   run: check5
 });
 
-// ../../../node_modules/afdocs/dist/helpers/get-markdown-content.js
+// node_modules/afdocs/dist/helpers/get-markdown-content.js
 async function getMarkdownContent(ctx) {
   const mdUrlResult = ctx.previousResults.get("markdown-url-support");
   const cnResult = ctx.previousResults.get("content-negotiation");
@@ -48178,7 +48183,7 @@ async function fetchLlmsTxtLinkedMarkdownUncached(ctx) {
   return pages2;
 }
 
-// ../../../node_modules/afdocs/dist/checks/page-size/page-size-markdown.js
+// node_modules/afdocs/dist/checks/page-size/page-size-markdown.js
 function sizeStatus(chars, pass, fail) {
   if (chars < pass)
     return "pass";
@@ -48282,7 +48287,7 @@ registerCheck({
   run: check6
 });
 
-// ../../../node_modules/afdocs/dist/helpers/html-to-markdown.js
+// node_modules/afdocs/dist/helpers/html-to-markdown.js
 var import_node_html_parser2 = __toESM(require_dist2(), 1);
 var import_turndown = __toESM(require_turndown_cjs(), 1);
 var import_turndown_plugin_gfm = __toESM(require_turndown_plugin_gfm_cjs(), 1);
@@ -48305,7 +48310,7 @@ function htmlToMarkdown(html) {
   return turndown.turndown(root.toString());
 }
 
-// ../../../node_modules/afdocs/dist/checks/page-size/page-size-html.js
+// node_modules/afdocs/dist/checks/page-size/page-size-html.js
 function sizeStatus2(chars, pass, fail) {
   if (chars < pass)
     return "pass";
@@ -48435,7 +48440,7 @@ registerCheck({
   run: check7
 });
 
-// ../../../node_modules/afdocs/dist/helpers/format-bytes.js
+// node_modules/afdocs/dist/helpers/format-bytes.js
 function formatBytes(n) {
   if (n >= 999500) {
     const mb = n / 1e6;
@@ -48450,7 +48455,7 @@ function describeTransfer(servedBytes, contentCharacters, ratio) {
   return ratio === void 0 ? base : `${base} (~${ratio}:1)`;
 }
 
-// ../../../node_modules/afdocs/dist/checks/page-size/page-size-transfer.js
+// node_modules/afdocs/dist/checks/page-size/page-size-transfer.js
 var ARCHITECTURE_SIGNATURE_RATIO = 20;
 function sizeStatus3(bytes, pass, fail) {
   if (bytes < pass)
@@ -48597,7 +48602,7 @@ registerCheck({
   run: check8
 });
 
-// ../../../node_modules/afdocs/dist/checks/page-size/content-start-position.js
+// node_modules/afdocs/dist/checks/page-size/content-start-position.js
 var CSS_PATTERN = /[{}\s]*[a-z0-9_-]+\s*:\s*[^;]+;/;
 var JS_PATTERNS = [/^\s*(function|var|const|let|import|export)\b/, /^\s*\/\//, /[{};]\s*$/];
 var INLINE_SCRIPT_MIN_LENGTH = 200;
@@ -48812,7 +48817,7 @@ registerCheck({
   run: check9
 });
 
-// ../../../node_modules/afdocs/dist/helpers/detect-pagination.js
+// node_modules/afdocs/dist/helpers/detect-pagination.js
 var PAGINATION_PARAM = /[?&](page|offset|cursor|page_token|pageToken)=([^&#\s]*)/i;
 var PAGINATION_PATH = /\/page\/(\d+)(?=[/?#]|$)/i;
 var N_OF_M_PATTERNS = [
@@ -49088,7 +49093,7 @@ function detectPagination(content3, options) {
   return { signals, continuation };
 }
 
-// ../../../node_modules/afdocs/dist/checks/page-size/single-fetch-completeness.js
+// node_modules/afdocs/dist/checks/page-size/single-fetch-completeness.js
 var TOP_DECLARATION_PERCENT = 10;
 var TOP_DECLARATION_MIN_CHARS = 1e3;
 var TOP_DECLARATION_MAX_CHARS = 5e3;
@@ -49319,7 +49324,7 @@ registerCheck({
   run: check10
 });
 
-// ../../../node_modules/afdocs/dist/helpers/detect-tabs.js
+// node_modules/afdocs/dist/helpers/detect-tabs.js
 var import_node_html_parser3 = __toESM(require_dist2(), 1);
 function isDescendantOf(node2, ancestor) {
   let current = node2.parentNode;
@@ -49396,8 +49401,8 @@ var mkdocs = (root, claimed) => {
     if (labels.length === 0 && panels.length === 0)
       continue;
     const panelData = [];
-    const count4 = Math.max(labels.length, panels.length);
-    for (let i = 0; i < count4; i++) {
+    const count6 = Math.max(labels.length, panels.length);
+    for (let i = 0; i < count6; i++) {
       panelData.push({
         label: labels[i] ? textOf(labels[i]) : null,
         html: panels[i] ? panels[i].outerHTML : ""
@@ -49406,7 +49411,7 @@ var mkdocs = (root, claimed) => {
     claimed.add(el);
     groups.push({
       framework: "mkdocs",
-      tabCount: count4,
+      tabCount: count6,
       htmlSlice: el.outerHTML,
       panels: panelData
     });
@@ -49425,8 +49430,8 @@ var sphinx = (root, claimed) => {
     if (tabs.length === 0 && panels.length === 0)
       continue;
     const panelData = [];
-    const count4 = Math.max(tabs.length, panels.length);
-    for (let i = 0; i < count4; i++) {
+    const count6 = Math.max(tabs.length, panels.length);
+    for (let i = 0; i < count6; i++) {
       panelData.push({
         label: tabs[i] ? textOf(tabs[i]) : null,
         html: panels[i] ? panels[i].outerHTML : ""
@@ -49435,7 +49440,7 @@ var sphinx = (root, claimed) => {
     claimed.add(el);
     groups.push({
       framework: "sphinx",
-      tabCount: count4,
+      tabCount: count6,
       htmlSlice: el.outerHTML,
       panels: panelData
     });
@@ -49454,8 +49459,8 @@ var msLearn = (root, claimed) => {
     if (tabs.length === 0 || panels.length === 0)
       continue;
     const panelData = [];
-    const count4 = Math.max(tabs.length, panels.length);
-    for (let i = 0; i < count4; i++) {
+    const count6 = Math.max(tabs.length, panels.length);
+    for (let i = 0; i < count6; i++) {
       panelData.push({
         label: tabs[i] ? textOf(tabs[i]) : null,
         html: panels[i] ? panels[i].outerHTML : ""
@@ -49464,7 +49469,7 @@ var msLearn = (root, claimed) => {
     claimed.add(el);
     groups.push({
       framework: "microsoft-learn",
-      tabCount: count4,
+      tabCount: count6,
       htmlSlice: el.outerHTML,
       panels: panelData
     });
@@ -49485,8 +49490,8 @@ var genericAria = (root, claimed) => {
     }
     const { container, panels } = found;
     const panelData = [];
-    const count4 = tabs.length > 0 ? tabs.length : panels.length;
-    for (let i = 0; i < count4; i++) {
+    const count6 = tabs.length > 0 ? tabs.length : panels.length;
+    for (let i = 0; i < count6; i++) {
       panelData.push({
         label: tabs[i] ? textOf(tabs[i]) : null,
         html: panels[i] ? panels[i].outerHTML : ""
@@ -49495,7 +49500,7 @@ var genericAria = (root, claimed) => {
     claimed.add(container);
     groups.push({
       framework: "generic-aria",
-      tabCount: count4,
+      tabCount: count6,
       htmlSlice: container.outerHTML,
       panels: panelData
     });
@@ -49584,7 +49589,7 @@ function detectTabGroups(html) {
   return groups;
 }
 
-// ../../../node_modules/afdocs/dist/checks/content-structure/tabbed-content-serialization.js
+// node_modules/afdocs/dist/checks/content-structure/tabbed-content-serialization.js
 function sizeStatus4(chars) {
   if (chars <= 5e4)
     return "pass";
@@ -49769,7 +49774,7 @@ registerCheck({
   run: check11
 });
 
-// ../../../node_modules/afdocs/dist/checks/content-structure/section-header-quality.js
+// node_modules/afdocs/dist/checks/content-structure/section-header-quality.js
 var import_node_html_parser4 = __toESM(require_dist2(), 1);
 var HTML_HEADING_TAGS = /* @__PURE__ */ new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
 var CALLOUT_ROLES = /* @__PURE__ */ new Set(["alert", "note", "status", "complementary"]);
@@ -49949,10 +49954,10 @@ async function check12(ctx) {
         headerGroupCount.set(h, (headerGroupCount.get(h) ?? 0) + 1);
     }
     const crossGenericSet = /* @__PURE__ */ new Set();
-    for (const [header, count4] of headerGroupCount) {
-      if (count4 >= 2 && ![...allLabels].some((l) => header.includes(l))) {
+    for (const [header, count6] of headerGroupCount) {
+      if (count6 >= 2 && ![...allLabels].some((l) => header.includes(l))) {
         crossGenericSet.add(header);
-        crossGroupRepeatedHeaders.push({ url: page.url, header, groupCount: count4 });
+        crossGroupRepeatedHeaders.push({ url: page.url, header, groupCount: count6 });
       }
     }
     for (const hs of perGroup) {
@@ -50052,7 +50057,7 @@ registerCheck({
   run: check12
 });
 
-// ../../../node_modules/afdocs/dist/checks/content-structure/markdown-code-fence-validity.js
+// node_modules/afdocs/dist/checks/content-structure/markdown-code-fence-validity.js
 function stripBlockquotePrefix(line) {
   return line.replace(/^(?:\s{0,3}> ?)+/, "");
 }
@@ -50188,7 +50193,7 @@ registerCheck({
   run: check13
 });
 
-// ../../../node_modules/afdocs/dist/checks/content-structure/markdown-link-portability.js
+// node_modules/afdocs/dist/checks/content-structure/markdown-link-portability.js
 var BROKEN_OUTCOMES = /* @__PURE__ */ new Set([
   "http-error",
   "empty",
@@ -50458,7 +50463,7 @@ registerCheck({
   run: check14
 });
 
-// ../../../node_modules/afdocs/dist/helpers/detect-bulk-data.js
+// node_modules/afdocs/dist/helpers/detect-bulk-data.js
 var UNIFORMITY_THRESHOLD = 0.8;
 var JSON_LANGS = /* @__PURE__ */ new Set(["json", "jsonc", "json5", "jsonl", "ndjson", "geojson", "json-ld"]);
 var JSON_KEY_DENSITY = 1 / 150;
@@ -50521,9 +50526,9 @@ function uniformity(cellCounts) {
   for (const n of cellCounts)
     tally.set(n, (tally.get(n) ?? 0) + 1);
   let modal = 0;
-  for (const count4 of tally.values())
-    if (count4 > modal)
-      modal = count4;
+  for (const count6 of tally.values())
+    if (count6 > modal)
+      modal = count6;
   return modal / cellCounts.length;
 }
 function htmlTableStats(html) {
@@ -50724,7 +50729,7 @@ function describeBulkElement(el) {
   return el.kind === "json" ? `${size} JSON blob` : `${size} base64 run`;
 }
 
-// ../../../node_modules/afdocs/dist/checks/content-structure/embedded-data-serialization.js
+// node_modules/afdocs/dist/checks/content-structure/embedded-data-serialization.js
 var MAX_ELEMENTS_LISTED = 10;
 function sizeStatus5(chars, pass, fail) {
   if (chars < pass)
@@ -50875,8 +50880,8 @@ async function check15(ctx) {
   } else {
     const worst = flagged.reduce((a, b) => b.convertedCharacters > a.convertedCharacters ? b : a);
     const band = overallStatus === "warn" ? `convert to ${formatSize4(passThreshold)}\u2013${formatSize4(failThreshold)} chars` : `convert to over ${formatSize4(failThreshold)} chars`;
-    const count4 = overallStatus === "warn" ? warnBucket : failBucket;
-    message = `${count4} of ${successful.length} ${pageLabel2} ${band} mainly because of embedded data (worst: ${describeWorst(worst)})${suffix}`;
+    const count6 = overallStatus === "warn" ? warnBucket : failBucket;
+    message = `${count6} of ${successful.length} ${pageLabel2} ${band} mainly because of embedded data (worst: ${describeWorst(worst)})${suffix}`;
   }
   return {
     id,
@@ -50909,7 +50914,7 @@ registerCheck({
   run: check15
 });
 
-// ../../../node_modules/afdocs/dist/checks/url-stability/http-status-codes.js
+// node_modules/afdocs/dist/checks/url-stability/http-status-codes.js
 function makeBadUrl(pageUrl) {
   const u = new URL(pageUrl);
   u.hash = "";
@@ -51039,7 +51044,7 @@ registerCheck({
   run: check16
 });
 
-// ../../../node_modules/afdocs/dist/checks/url-stability/redirect-behavior.js
+// node_modules/afdocs/dist/checks/url-stability/redirect-behavior.js
 var JS_REDIRECT_PATTERNS = /(?:window|document)\.location\s*=(?!=)|location\.href\s*=(?!=)|location\.(?:replace|assign)\s*\(|<meta[^>]+http-equiv\s*=\s*["']?refresh["']?/i;
 var CODE_BLOCK_RE = /<(pre|code)\b[^>]*>[\s\S]*?<\/\1>/gi;
 async function check17(ctx) {
@@ -51164,7 +51169,7 @@ registerCheck({
   run: check17
 });
 
-// ../../../node_modules/afdocs/dist/checks/observability/llms-txt-coverage.js
+// node_modules/afdocs/dist/checks/observability/llms-txt-coverage.js
 var import_picomatch = __toESM(require_picomatch2(), 1);
 function normalizeUrlPath(url) {
   try {
@@ -51254,10 +51259,10 @@ function getDominantSegment(urls, position2) {
   }
   let dominant = "";
   let dominantCount = 0;
-  for (const [seg, count4] of counts2) {
-    if (count4 > dominantCount) {
+  for (const [seg, count6] of counts2) {
+    if (count6 > dominantCount) {
       dominant = seg;
-      dominantCount = count4;
+      dominantCount = count6;
     }
   }
   return dominantCount > urls.length * 0.5 ? dominant : null;
@@ -51523,7 +51528,7 @@ registerCheck({
   run: check18
 });
 
-// ../../../node_modules/afdocs/dist/checks/observability/markdown-content-parity.js
+// node_modules/afdocs/dist/checks/observability/markdown-content-parity.js
 var import_node_html_parser5 = __toESM(require_dist2(), 1);
 var MIN_SEGMENT_LENGTH = 20;
 var MIN_SEGMENTS_FOR_COMPARISON = 10;
@@ -52048,7 +52053,7 @@ registerCheck({
   run: check19
 });
 
-// ../../../node_modules/afdocs/dist/checks/observability/cache-header-hygiene.js
+// node_modules/afdocs/dist/checks/observability/cache-header-hygiene.js
 function parseCacheControl(header) {
   if (!header)
     return { maxAge: null, sMaxAge: null, mustRevalidate: false, noCache: false, noStore: false };
@@ -52238,7 +52243,7 @@ registerCheck({
   run: check20
 });
 
-// ../../../node_modules/afdocs/dist/checks/authentication/auth-gate-detection.js
+// node_modules/afdocs/dist/checks/authentication/auth-gate-detection.js
 var SSO_DOMAINS = [
   "okta.com",
   "auth0.com",
@@ -52398,7 +52403,7 @@ registerCheck({
   run: check21
 });
 
-// ../../../node_modules/afdocs/dist/checks/authentication/auth-alternative-access.js
+// node_modules/afdocs/dist/checks/authentication/auth-alternative-access.js
 async function check22(ctx) {
   const id = "auth-alternative-access";
   const category2 = "authentication";
@@ -52511,7 +52516,7 @@ registerCheck({
   run: check22
 });
 
-// ../../../node_modules/afdocs/dist/checks/authentication/bot-protection-interference.js
+// node_modules/afdocs/dist/checks/authentication/bot-protection-interference.js
 var MIN_REQUESTS_FOR_EVIDENCE = 5;
 var LIMITED_EVIDENCE_REQUESTS = 50;
 var SUSTAINED_FAILURE_RATE = 0.5;
@@ -52719,7 +52724,7 @@ registerCheck({
   run: check23
 });
 
-// ../../../node_modules/afdocs/dist/scoring/weights.js
+// node_modules/afdocs/dist/scoring/weights.js
 var AGENT_TRUNCATION_LIMIT = 1e5;
 var TIER_WEIGHTS = {
   critical: 10,
@@ -52768,7 +52773,7 @@ function getCheckWeight(checkId) {
   return CHECK_WEIGHTS[checkId];
 }
 
-// ../../../node_modules/afdocs/dist/scoring/proportions.js
+// node_modules/afdocs/dist/scoring/proportions.js
 function getCheckProportion(result2, weight) {
   if (result2.status === "skip" || result2.status === "error") {
     return void 0;
@@ -53124,7 +53129,7 @@ function botProtectionExtractor(result2, weight) {
   };
 }
 
-// ../../../node_modules/afdocs/dist/scoring/coefficients.js
+// node_modules/afdocs/dist/scoring/coefficients.js
 function getCoefficient(checkId, results) {
   if (DISCOVERY_CHECKS.has(checkId)) {
     return getDiscoveryCoefficient(results);
@@ -53211,7 +53216,7 @@ function getIndexTruncationCoefficient(results) {
   }
 }
 
-// ../../../node_modules/afdocs/dist/scoring/diagnostics.js
+// node_modules/afdocs/dist/scoring/diagnostics.js
 var PARTIAL_SAMPLE_FAILURE_RATE = 0.2;
 var MIN_REQUESTS_FOR_RATE_TRIGGER = 20;
 function isScanDegradedByBotProtection(results, report) {
@@ -53682,7 +53687,7 @@ function evaluateDiagnostics(results, report) {
   return diagnostics;
 }
 
-// ../../../node_modules/afdocs/dist/scoring/resolutions.js
+// node_modules/afdocs/dist/scoring/resolutions.js
 var RESOLUTION_TEMPLATES = {
   "llms-txt-exists": {
     warn: () => "Your llms.txt is only reachable via a cross-host redirect, which some agents don't follow. Serve llms.txt directly from the same host as your documentation, or add a same-host redirect.",
@@ -53924,12 +53929,12 @@ var RESOLUTION_TEMPLATES = {
   }
 };
 function architectureNote(d) {
-  const count4 = d.architectureSignaturePages ?? 0;
+  const count6 = d.architectureSignaturePages ?? 0;
   const maxRatio = d.architectureSignatureMaxRatio;
-  if (count4 === 0 || maxRatio === void 0)
+  if (count6 === 0 || maxRatio === void 0)
     return "";
-  const pages2 = count4 === 1 ? "page ships" : "pages ship";
-  return ` ${count4} of the oversized ${pages2} many times more bytes than content (up to ~${maxRatio}:1). That ratio is an architecture signature (hydration payloads, embedded duplicate content), so the fix lives in framework configuration, not in the docs themselves.`;
+  const pages2 = count6 === 1 ? "page ships" : "pages ship";
+  return ` ${count6} of the oversized ${pages2} many times more bytes than content (up to ~${maxRatio}:1). That ratio is an architecture signature (hydration payloads, embedded duplicate content), so the fix lives in framework configuration, not in the docs themselves.`;
 }
 function completenessReasons(d, kind) {
   const r = d.reasons;
@@ -54039,7 +54044,7 @@ function getResolution(result2) {
   return fn(result2.details ?? {});
 }
 
-// ../../../node_modules/afdocs/dist/scoring/tag-scores.js
+// node_modules/afdocs/dist/scoring/tag-scores.js
 function getPageItems(details2, checkId) {
   const arrayField = PAGE_ARRAY_FIELDS[checkId] ?? "pageResults";
   const arr = details2[arrayField];
@@ -54222,7 +54227,7 @@ function computeTagScores(report, checkScores) {
   return Object.keys(tagScores).length > 0 ? tagScores : void 0;
 }
 
-// ../../../node_modules/afdocs/dist/scoring/score.js
+// node_modules/afdocs/dist/scoring/score.js
 var PAGE_LEVEL_CHECKS = /* @__PURE__ */ new Set([
   "llms-txt-directive-html",
   "llms-txt-directive-md",
@@ -54523,7 +54528,7 @@ function createAfdocs(runner) {
 }
 var afdocs = createAfdocs(runChecks);
 
-// ../../../node_modules/isagentready/dist/validate.js
+// node_modules/isagentready/dist/validate.js
 var CONTROL_CHARS = /[\x00-\x1f]/;
 var PATH_TRAVERSAL = /\.\.\//;
 var EMBEDDED_QUERY = /[?#]/;
@@ -54622,7 +54627,7 @@ var validateMethodologyVersion = (input2) => {
   throw new ValidationError(`Invalid methodology version: ${input2}. Use a version such as 2027-01 or 2026-10-30.`);
 };
 
-// ../../../node_modules/isagentready/dist/api.js
+// node_modules/isagentready/dist/api.js
 var BASE_URL = "https://isagentready.com";
 var ApiError = class extends Error {
   status;
@@ -54898,7 +54903,7 @@ var startScan = defaultClient.startScan;
 var getRankings = defaultClient.getRankings;
 var pollUntilComplete = defaultClient.pollUntilComplete;
 
-// ../../../node_modules/isagentready/dist/sdk.js
+// node_modules/isagentready/dist/sdk.js
 var record = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
 var methodology = (value) => record(value) && typeof value.version === "string" && Array.isArray(value.checkpoints);
 var checkpoint = (value) => record(value) && typeof value.id === "string" && typeof value.name === "string" && typeof value.legacy_id === "string";
@@ -57193,7 +57198,7 @@ var TRAINING_TOKEN = "__usage_ai-training";
 function robotsLines(text6) {
   const lines = [];
   let agents = [];
-  let naming = false;
+  let naming2 = false;
   for (const line of text6.split(/\r\n|\r|\n/)) {
     const content3 = line.split("#")[0];
     const colon = content3.indexOf(":");
@@ -57201,11 +57206,11 @@ function robotsLines(text6) {
     const key = content3.slice(0, colon).trim().toLowerCase();
     const value = content3.slice(colon + 1).trim();
     if (key === "user-agent" && value !== "") {
-      if (!naming) agents = [];
+      if (!naming2) agents = [];
       agents.push(productToken(value));
-      naming = true;
+      naming2 = true;
     } else if (["allow", "disallow", "content-signal", "content-usage"].includes(key)) {
-      naming = false;
+      naming2 = false;
     }
     lines.push({ key, value, agents });
   }
@@ -57990,7 +57995,7 @@ var ariaHiddenUse = {
     }
     const hidden = /* @__PURE__ */ new Set();
     const disabled = /* @__PURE__ */ new Set();
-    let count4 = 0;
+    let count6 = 0;
     let first = "";
     for (const element of elements(root, outOfReach)) {
       const under = hidden.has(element) || ariaHidden(element);
@@ -58000,14 +58005,14 @@ var ariaHiddenUse = {
         if (off) disabled.add(child);
       }
       if (under && takesFocus(element, off)) {
-        if (count4 === 0) first = named(element);
-        count4 += 1;
+        if (count6 === 0) first = named(element);
+        count6 += 1;
       }
     }
-    if (count4 === 0) return { status: "pass", message: 'no element that can take focus is under aria-hidden="true"' };
+    if (count6 === 0) return { status: "pass", message: 'no element that can take focus is under aria-hidden="true"' };
     return {
       status: "warn",
-      message: count4 === 1 ? `1 element that can take focus is, or is under, aria-hidden="true": ${first}` : `${count4} elements that can take focus are, or are under, aria-hidden="true", the first ${first}`
+      message: count6 === 1 ? `1 element that can take focus is, or is under, aria-hidden="true": ${first}` : `${count6} elements that can take focus are, or are under, aria-hidden="true", the first ${first}`
     };
   }
 };
@@ -58081,7 +58086,7 @@ function candidates(root) {
 function isEvenTable({ cells, code }) {
   if (code || cells.length < ROWS) return false;
   const counts2 = /* @__PURE__ */ new Map();
-  for (const count4 of cells) counts2.set(count4, (counts2.get(count4) ?? 0) + 1);
+  for (const count6 of cells) counts2.set(count6, (counts2.get(count6) ?? 0) + 1);
   return [...counts2.values()].some((rows) => rows >= cells.length * EVEN);
 }
 function isJson(text6) {
@@ -58137,6 +58142,179 @@ var bulkDataKeptOut = {
     return {
       status: all2 > TOO_MANY ? "fail" : "warn",
       message: `data makes up ${share(total)}% of the ${all2} characters of text; the largest is ${largest.name}, ${share(largest.length)}%`
+    };
+  }
+};
+
+// src/own/labels.ts
+var IDS = 10;
+function altOf(element) {
+  const label = element.getAttribute("aria-label");
+  if (label !== void 0 && oneLine(label) !== "") return label;
+  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
+}
+var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
+var titled = (element) => oneLine(element.getAttribute("title") ?? "");
+function labelReader(all2) {
+  const byId = /* @__PURE__ */ new Map();
+  for (const element of all2) {
+    const id = element.getAttribute("id");
+    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
+  }
+  const read = /* @__PURE__ */ new Map();
+  const labelOf = (id) => {
+    const element = byId.get(id);
+    if (element === void 0) return "";
+    const text6 = read.get(id) ?? cut(textOf2(element));
+    read.set(id, text6);
+    return text6;
+  };
+  return (element) => {
+    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
+    return oneLine(ids.map(labelOf).join(" "));
+  };
+}
+
+// src/own/controls.ts
+var NOT_FIELDS = /* @__PURE__ */ new Set(["hidden", "submit", "button", "reset", "image"]);
+var BUTTON_TYPES = /* @__PURE__ */ new Set(["submit", "reset", "button", "image"]);
+var NAMED_BY_BROWSER = /* @__PURE__ */ new Map([["submit", "Submit"], ["reset", "Reset"]]);
+var NOT_IN_A_LABEL = /* @__PURE__ */ new Set(["select", "textarea", "button"]);
+var UNSURE = /hidden|sr-only|visually|honeypot|hp-|captcha/i;
+var INVISIBLE = /(?:^|;)\s*visibility\s*:\s*hidden/i;
+var isGone = (element) => isUnshown(element) || INVISIBLE.test(element.getAttribute("style") ?? "") || tagOf(element) === "fieldset" && element.hasAttribute("disabled");
+var isUsed = (element) => !element.hasAttribute("disabled") && element.getAttribute("tabindex")?.trim() !== "-1";
+var isUnsure = (element) => UNSURE.test(element.getAttribute("class") ?? "");
+var inputType = (element) => element.getAttribute("type")?.trim().toLowerCase() || "text";
+var typeOfControl = (element) => tagOf(element) === "input" ? inputType(element) : tagOf(element);
+var isField = (element) => tagOf(element) === "input" ? !NOT_FIELDS.has(inputType(element)) : ["select", "textarea"].includes(tagOf(element));
+var isButton = (element) => tagOf(element) === "button" || roleOf(element) === "button" || tagOf(element) === "input" && BUTTON_TYPES.has(inputType(element));
+function naming(root) {
+  const all2 = elements(root);
+  const read = /* @__PURE__ */ new Map();
+  const textOfLabel = (label) => {
+    const text6 = read.get(label) ?? cut(textOf2(label, {
+      skips: (element) => NOT_IN_A_LABEL.has(tagOf(element)) || element !== label && tagOf(element) === "label"
+    }));
+    read.set(label, text6);
+    return text6;
+  };
+  const byFor = /* @__PURE__ */ new Map();
+  const around2 = /* @__PURE__ */ new Map();
+  for (const element of all2) {
+    if (tagOf(element) !== "label") continue;
+    const id = element.getAttribute("for");
+    if (id !== void 0 && id !== "" && !byFor.has(id)) byFor.set(id, element);
+    if (around2.has(element)) continue;
+    for (const under of elements(element)) around2.set(under, element);
+  }
+  return {
+    labelledBy: labelReader(all2),
+    labelled(element) {
+      const own3 = byFor.get(element.getAttribute("id") ?? "");
+      const wrapping = around2.get(element);
+      return (own3 === void 0 ? "" : textOfLabel(own3)) || (wrapping === void 0 ? "" : textOfLabel(wrapping));
+    }
+  };
+}
+function fieldOf(element, { labelledBy, labelled: labelled2 }) {
+  return {
+    element,
+    type: typeOfControl(element),
+    name: element.getAttribute("name") ?? "",
+    label: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled2(element) || titled(element),
+    placeholder: oneLine(element.getAttribute("placeholder") ?? ""),
+    unsure: isUnsure(element)
+  };
+}
+function ownText(button) {
+  return textOf2(button, {
+    skips: (element) => isUnshown(element) || element !== button && (tagOf(element) === "button" || tagOf(button) !== "button" && roleOf(element) === "button")
+  });
+}
+function buttonOf(element, { labelledBy, labelled: labelled2 }) {
+  const type = tagOf(element) === "input" ? inputType(element) : "";
+  const own3 = type === "image" ? element.getAttribute("alt") : BUTTON_TYPES.has(type) ? element.getAttribute("value") ?? NAMED_BY_BROWSER.get(type) : void 0;
+  return {
+    element,
+    name: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled2(element) || ownText(element) || oneLine(own3 ?? "") || titled(element),
+    unsure: isUnsure(element)
+  };
+}
+var controls = (root, is) => elements(root, isGone).filter((element) => is(element) && isUsed(element));
+function fieldsOf(root) {
+  const names2 = naming(root);
+  return controls(root, isField).map((element) => fieldOf(element, names2));
+}
+function buttonsOf(root) {
+  const names2 = naming(root);
+  return controls(root, isButton).map((element) => buttonOf(element, names2));
+}
+var isSubmit = (element) => tagOf(element) === "button" ? !["button", "reset"].includes(element.getAttribute("type")?.trim().toLowerCase() ?? "") : tagOf(element) === "input" && ["submit", "image"].includes(inputType(element));
+var WEBMCP = ["toolname", "tooldescription", "toolautosubmit"];
+function toolForms(root) {
+  const found = elements(root, isGone);
+  const owner = /* @__PURE__ */ new Map();
+  const forms = [];
+  for (const element of found) {
+    if (tagOf(element) !== "form" || owner.has(element)) continue;
+    forms.push(element);
+    for (const under of elements(element, isGone)) owner.set(under, element);
+  }
+  const byId = new Map(forms.flatMap((form) => {
+    const id = form.getAttribute("id");
+    return id ? [[id, form]] : [];
+  }));
+  const tools = /* @__PURE__ */ new Map();
+  for (const form of forms) {
+    if (!WEBMCP.some((attribute2) => form.hasAttribute(attribute2))) continue;
+    tools.set(form, {
+      form,
+      tool: oneLine(form.getAttribute("toolname") ?? ""),
+      description: oneLine(form.getAttribute("tooldescription") ?? ""),
+      fields: [],
+      submits: []
+    });
+  }
+  if (tools.size === 0) return [];
+  const names2 = naming(root);
+  for (const element of found) {
+    if (!isUsed(element) || !(isField(element) || isSubmit(element))) continue;
+    const named3 = element.getAttribute("form");
+    const form = named3 === void 0 ? owner.get(element) : byId.get(named3);
+    const tool = form === void 0 ? void 0 : tools.get(form);
+    if (tool === void 0) continue;
+    if (isField(element)) tool.fields.push(fieldOf(element, names2));
+    else tool.submits.push(buttonOf(element, names2).name);
+  }
+  return [...tools.values()];
+}
+var wordsIn = (name) => name.replace(new RegExp("(\\p{Ll})(\\p{Lu})", "gu"), "$1 $2").replace(new RegExp("(\\p{Lu})(\\p{Lu}\\p{Ll})", "gu"), "$1 $2").toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
+
+// src/rules/button-names.ts
+var count2 = (buttons) => `${buttons} button${buttons === 1 ? "" : "s"}`;
+function marked2({ element }) {
+  for (const attribute2 of ["id", "class"]) {
+    const value = element.getAttribute(attribute2);
+    if (value !== void 0 && value !== "") return `with ${attribute2}="${cut(value)}"`;
+  }
+  return "with no id or class";
+}
+var buttonNames = {
+  rule: "button-names",
+  judges: "page",
+  async run(page) {
+    const buttons = buttonsOf(pageHtml(page));
+    if (buttons.length === 0) return { status: "skip", message: "the page has no button" };
+    const unnamed = buttons.filter(({ name }) => name === "");
+    if (unnamed.length === 0) return { status: "pass", message: "every button has a name" };
+    const sure = unnamed.filter(({ unsure }) => !unsure);
+    if (sure.length > 0) {
+      return { status: "fail", message: `${count2(sure.length)} without a name, the first ${marked2(sure[0])}` };
+    }
+    return {
+      status: "warn",
+      message: `${count2(unnamed.length)} without a name that a style sheet may hide, the first ${marked2(unnamed[0])}`
     };
   }
 };
@@ -58515,37 +58693,6 @@ function challengeOf({ status, headers, body }) {
 
 // src/own/developer.ts
 var import_node_html_parser10 = __toESM(require_dist2(), 1);
-
-// src/own/labels.ts
-var IDS = 10;
-function altOf(element) {
-  const label = element.getAttribute("aria-label");
-  if (label !== void 0 && oneLine(label) !== "") return label;
-  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
-}
-var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
-var titled = (element) => oneLine(element.getAttribute("title") ?? "");
-function labelReader(all2) {
-  const byId = /* @__PURE__ */ new Map();
-  for (const element of all2) {
-    const id = element.getAttribute("id");
-    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
-  }
-  const read = /* @__PURE__ */ new Map();
-  const labelOf = (id) => {
-    const element = byId.get(id);
-    if (element === void 0) return "";
-    const text6 = read.get(id) ?? cut(textOf2(element));
-    read.set(id, text6);
-    return text6;
-  };
-  return (element) => {
-    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
-    return oneLine(ids.map(labelOf).join(" "));
-  };
-}
-
-// src/own/developer.ts
 var ADDRESSES = /* @__PURE__ */ new Set([
   "docs",
   "doc",
@@ -58882,9 +59029,9 @@ function markup(root, data) {
   const isQuestion = (node2) => isObject(node2) && (questions.has(node2["@id"]) || [node2["@type"]].flat().some(isQuestionType));
   const pages2 = data.entities.filter(({ types }) => types.some((type) => FAQ_PAGES.includes(type)));
   const written = /* @__PURE__ */ new Set([...microdataTypes(root), ...rdfaTypes(root)]);
-  const marked2 = FAQ_PAGES.some((type) => written.has(type));
-  if (pages2.some(({ properties }) => [properties["mainEntity"]].flat().some(isQuestion)) || marked2 && written.has("Question")) return "question";
-  return pages2.length > 0 || marked2 ? "empty" : "none";
+  const marked3 = FAQ_PAGES.some((type) => written.has(type));
+  if (pages2.some(({ properties }) => [properties["mainEntity"]].flat().some(isQuestion)) || marked3 && written.has("Question")) return "question";
+  return pages2.length > 0 || marked3 ? "empty" : "none";
 }
 var faqStructuredData = {
   rule: "faq-structured-data",
@@ -58905,6 +59052,295 @@ var faqStructuredData = {
     }
     const is = `the page shows an FAQ (first question: ${cut(shown.first)})`;
     return data.broken.length > 0 ? { status: "warn", message: `${is} and no FAQ markup was read; fix structured-data-valid first, as a block is broken` } : { status: "fail", message: `${is} and has no FAQPage or QAPage markup` };
+  }
+};
+
+// src/rules/form-autocomplete.ts
+var TOKENS = /* @__PURE__ */ new Set([
+  "name",
+  "honorific-prefix",
+  "given-name",
+  "additional-name",
+  "family-name",
+  "honorific-suffix",
+  "nickname",
+  "username",
+  "new-password",
+  "current-password",
+  "one-time-code",
+  "organization-title",
+  "organization",
+  "street-address",
+  "address-line1",
+  "address-line2",
+  "address-line3",
+  "address-level4",
+  "address-level3",
+  "address-level2",
+  "address-level1",
+  "country",
+  "country-name",
+  "postal-code",
+  "cc-name",
+  "cc-given-name",
+  "cc-additional-name",
+  "cc-family-name",
+  "cc-number",
+  "cc-exp",
+  "cc-exp-month",
+  "cc-exp-year",
+  "cc-csc",
+  "cc-type",
+  "transaction-currency",
+  "transaction-amount",
+  "language",
+  "bday",
+  "bday-day",
+  "bday-month",
+  "bday-year",
+  "sex",
+  "url",
+  "photo",
+  "tel",
+  "tel-country-code",
+  "tel-national",
+  "tel-area-code",
+  "tel-local",
+  "tel-local-prefix",
+  "tel-local-suffix",
+  "tel-extension",
+  "email",
+  "impp"
+]);
+var ADDRESS_WORDS = ["street", "address line", "postcode", "postal code", "postalcode", "zip code", "zipcode", "zip"];
+var OTHER_WORDS = [
+  "email",
+  "e mail",
+  "phone",
+  "phone number",
+  "phonenumber",
+  "first name",
+  "firstname",
+  "last name",
+  "lastname",
+  "full name",
+  "fullname",
+  "given name",
+  "family name",
+  "username",
+  "user name",
+  "card number",
+  "cardnumber",
+  "cc number",
+  "ccnumber",
+  "cc num",
+  "cc exp",
+  "card expiry",
+  "card holder",
+  "cardholder",
+  "name on card",
+  "cvc",
+  "cvv",
+  "otp",
+  "totp",
+  "one time code",
+  "one time password"
+];
+var ABOUT = /* @__PURE__ */ new Set([
+  "type",
+  "model",
+  "format",
+  "frequency",
+  "subject",
+  "body",
+  "message",
+  "template",
+  "notification",
+  "notifications",
+  "preference",
+  "preferences",
+  "search",
+  "query",
+  "filter"
+]);
+var PASSWORD_WORDS = /* @__PURE__ */ new Set(["password", "passwd", "pwd", "pass"]);
+var ADDRESS_LABELS = [
+  "street",
+  "street address",
+  "address line 1",
+  "address line 2",
+  "postcode",
+  "postal code",
+  "zip",
+  "zip code",
+  "stra\xDFe",
+  "strasse",
+  "postleitzahl",
+  "plz",
+  "rue",
+  "code postal",
+  "calle",
+  "c\xF3digo postal",
+  "rua",
+  "cep",
+  "codice postale",
+  "straat"
+];
+var OTHER_LABELS = [
+  "email",
+  "e-mail",
+  "email address",
+  "e-mail address",
+  "phone",
+  "phone number",
+  "telephone",
+  "telephone number",
+  "first name",
+  "last name",
+  "full name",
+  "given name",
+  "family name",
+  "surname",
+  "your name",
+  "username",
+  "user name",
+  "card number",
+  "name on card",
+  "cvc",
+  "cvv",
+  "one-time code",
+  "e-mail-adresse",
+  "telefon",
+  "telefonnummer",
+  "vorname",
+  "nachname",
+  "benutzername",
+  "kartennummer",
+  "adresse e-mail",
+  "courriel",
+  "t\xE9l\xE9phone",
+  "num\xE9ro de t\xE9l\xE9phone",
+  "pr\xE9nom",
+  "nom de famille",
+  "nom d\u2019utilisateur",
+  "nom d'utilisateur",
+  "num\xE9ro de carte",
+  "correo",
+  "correo electr\xF3nico",
+  "tel\xE9fono",
+  "n\xFAmero de tel\xE9fono",
+  "apellido",
+  "apellidos",
+  "nombre de usuario",
+  "n\xFAmero de tarjeta",
+  "telefone",
+  "sobrenome",
+  "nome de usu\xE1rio",
+  "n\xFAmero do cart\xE3o",
+  "indirizzo email",
+  "telefono",
+  "numero di telefono",
+  "cognome",
+  "nome utente",
+  "numero di carta",
+  "e-mailadres",
+  "telefoonnummer",
+  "voornaam",
+  "achternaam",
+  "gebruikersnaam",
+  "kaartnummer"
+];
+var PASSWORD_LABELS = /* @__PURE__ */ new Set([
+  "password",
+  "current password",
+  "new password",
+  "confirm password",
+  "passwort",
+  "kennwort",
+  "mot de passe",
+  "contrase\xF1a",
+  "senha",
+  "wachtwoord"
+]);
+var BEFORE_LABEL = /^(your|ihre?|votre|tu|su|seu|sua|uw|je) /;
+var LABEL2 = 60;
+var NOT_PERSONAL = /* @__PURE__ */ new Set(["search", "checkbox", "radio", "file"]);
+function bareLabel(label) {
+  if (label.length > LABEL2) return "";
+  return oneLine(label.toLowerCase().replace(/\([^()]*\)/g, " ").replace(/[*:]/g, " "));
+}
+function isPersonal({ element, type, label }) {
+  if (type === "email" || type === "tel") return true;
+  if (NOT_PERSONAL.has(type)) return false;
+  const words2 = wordsIn(element.getAttribute("name") || element.getAttribute("id") || "");
+  const text6 = bareLabel(label);
+  if (type === "password") {
+    return words2.some((word) => PASSWORD_WORDS.has(word)) || PASSWORD_LABELS.has(text6);
+  }
+  if (words2.some((word) => ABOUT.has(word))) return false;
+  const joined2 = ` ${words2.join(" ")} `;
+  const forms = [text6, text6.replace(BEFORE_LABEL, "")];
+  const listed = type === "select" || type === "textarea";
+  const wanted = listed ? ADDRESS_WORDS : [...ADDRESS_WORDS, ...OTHER_WORDS];
+  const labels = listed ? ADDRESS_LABELS : [...ADDRESS_LABELS, ...OTHER_LABELS];
+  return wanted.some((each) => joined2.includes(` ${each} `)) || forms.some((each) => labels.includes(each));
+}
+var isValid = (value) => {
+  const words2 = value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words2.at(-1) === "webauthn") words2.pop();
+  return words2.length > 0 && TOKENS.has(words2[words2.length - 1]);
+};
+function turnedOff(root) {
+  const off = /* @__PURE__ */ new Set();
+  for (const form of elements(root)) {
+    if (tagOf(form) !== "form" || off.has(form) || !wordsOf(form, "autocomplete").some((word) => word.toLowerCase() === "off")) continue;
+    off.add(form);
+    for (const under of elements(form)) off.add(under);
+  }
+  return off;
+}
+var formAutocomplete = {
+  rule: "form-autocomplete",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const fields = fieldsOf(root).filter((field) => !field.unsure && !field.element.hasAttribute("readonly") && isPersonal(field));
+    if (fields.length === 0) return { status: "skip", message: "the page has no field for a personal detail" };
+    const lacking = fields.filter(({ element }) => !isValid(element.getAttribute("autocomplete") ?? ""));
+    if (lacking.length === 0) {
+      return { status: "pass", message: "every field for a personal detail has an autocomplete value" };
+    }
+    const off = turnedOff(root);
+    const unset = fields.every(({ element }) => !element.hasAttribute("autocomplete") && !off.has(element));
+    const fails = unset && fields.length >= 3;
+    const { type, name } = lacking[0];
+    const noun = fields.length === 1 ? "field for personal details has" : `fields for personal details ${lacking.length === 1 ? "has" : "have"}`;
+    return {
+      status: fails ? "fail" : "warn",
+      message: `${lacking.length} of ${fields.length} ${noun} no autocomplete ${fails ? "attribute" : "value that says what belongs in it"}, the first of type "${cut(type)}" ${name === "" ? "without a name" : `with name="${cut(name)}"`}`
+    };
+  }
+};
+
+// src/rules/form-labels.ts
+var count3 = (fields) => `${fields} field${fields === 1 ? "" : "s"}`;
+var described = ({ type, name }) => `of type "${cut(type)}" ${name === "" ? "without a name" : `with name="${cut(name)}"`}`;
+var formLabels = {
+  rule: "form-labels",
+  judges: "page",
+  async run(page) {
+    const fields = fieldsOf(pageHtml(page));
+    if (fields.length === 0) return { status: "skip", message: "the page has no form field" };
+    const unlabelled = fields.filter(({ label }) => label === "");
+    if (unlabelled.length === 0) return { status: "pass", message: "every form field has a label" };
+    const bare2 = unlabelled.filter(({ placeholder, unsure }) => placeholder === "" && !unsure);
+    if (bare2.length > 0) {
+      return { status: "fail", message: `${count3(bare2.length)} without a label, the first ${described(bare2[0])}` };
+    }
+    return {
+      status: "warn",
+      message: `${count3(unlabelled.length)} without a label that has a placeholder or may be hidden by a style sheet, the first ${described(unlabelled[0])}`
+    };
   }
 };
 
@@ -59225,7 +59661,7 @@ var VAGUE = /* @__PURE__ */ new Set(["click here", "here", "read more", "more", 
 function nameOf2(link3, labelledBy) {
   return labelledBy(link3) || textOf2(link3, { skips: isHidden, ends: (inner) => tagOf(inner) === "a" }) || titled(link3);
 }
-var count2 = (links3) => `${links3} link${links3 === 1 ? "" : "s"}`;
+var count4 = (links3) => `${links3} link${links3 === 1 ? "" : "s"}`;
 var linkText3 = {
   rule: "link-text",
   judges: "page",
@@ -59236,12 +59672,12 @@ var linkText3 = {
     const unnamed = links3.filter(({ name: name2 }) => name2 === "");
     if (unnamed.length > 0) {
       const { href: href2 } = unnamed[0];
-      return { status: "fail", message: `${count2(unnamed.length)} with no text, the first with href="${href2}"` };
+      return { status: "fail", message: `${count4(unnamed.length)} with no text, the first with href="${href2}"` };
     }
     const vague = links3.filter(({ name: name2 }) => VAGUE.has(name2.toLowerCase()));
     if (vague.length === 0) return { status: "pass", message: "every link has text that says where it goes" };
     const { name, href } = vague[0];
-    return { status: "warn", message: `${count2(vague.length)} with vague text, the first "${name}" on href="${href}"` };
+    return { status: "warn", message: `${count4(vague.length)} with vague text, the first "${name}" on href="${href}"` };
   }
 };
 
@@ -59326,12 +59762,12 @@ function leadOf(text6) {
   let first = null;
   let column = 0;
   let at = 0;
-  let marked2 = false;
+  let marked3 = false;
   for (; ; ) {
     let gap = 0;
     for (; text6[at] === " " || text6[at] === "	"; at += 1) gap += text6[at] === "	" ? INDENT : 1;
-    if (marked2) items.push(column + (gap <= INDENT ? gap : 1));
-    marked2 = false;
+    if (marked3) items.push(column + (gap <= INDENT ? gap : 1));
+    marked3 = false;
     column += gap;
     if (text6[at] === ">") {
       quotes += 1;
@@ -59344,7 +59780,7 @@ function leadOf(text6) {
     if (marker === void 0) return { quotes, column: first, items, at };
     at += marker.length;
     column += marker.length;
-    marked2 = true;
+    marked3 = true;
   }
 }
 function unquoted(text6, most) {
@@ -60049,18 +60485,18 @@ function markdownCopy(page, ctx) {
   copies.set(page, known);
   return known;
 }
-function copyCheck(rule, judge2) {
+function copyCheck(rule, judge4) {
   return {
     rule,
     judges: "page",
     async run(page, ctx) {
       const url = page.response.finalUrl;
       const copy = await markdownCopy(page, ctx);
-      return copy === null ? { status: "skip", message: `${url} has no markdown version` } : judge2(copy, ctx, url);
+      return copy === null ? { status: "skip", message: `${url} has no markdown version` } : judge4(copy, ctx, url);
     },
     async judgeUnread(response, ctx) {
       const own3 = new URL(response.finalUrl).origin === new URL(ctx.site).origin;
-      return own3 && !response.truncated && markdownKind(response) !== null ? judge2(copyOf(response), ctx, response.finalUrl) : null;
+      return own3 && !response.truncated && markdownKind(response) !== null ? judge4(copyOf(response), ctx, response.finalUrl) : null;
     }
   };
 }
@@ -60302,13 +60738,13 @@ var SIGN = new RegExp(
   `^[>#*_|\\-\\s]*(?:[^\\s:]{1,30}:[*_\\s]*)?(?:page\\s+${COUNT}\\s+of\\s+${COUNT}|(?:showing|displaying)\\s+${THINGS}(?:the\\s+first\\s+|\\d[\\d,]*\\s*(?:-|\u2013|to)\\s*)?${COUNT}\\s+${THINGS}of\\s+${COUNT})`,
   "i"
 );
-var count3 = (digits) => Number(digits.replaceAll(",", ""));
+var count5 = (digits) => Number(digits.replaceAll(",", ""));
 function signOf({ lines }) {
   for (const [index2, { kind, text: text6 }] of lines.entries()) {
     const found = kind === "text" ? SIGN.exec(text6) : null;
     if (found === null) continue;
     const [, page, pages2, shown, all2] = found;
-    if (count3(page ?? shown) < count3(pages2 ?? all2)) return { line: index2 + 1, text: text6.trim() };
+    if (count5(page ?? shown) < count5(pages2 ?? all2)) return { line: index2 + 1, text: text6.trim() };
   }
   return null;
 }
@@ -60442,7 +60878,7 @@ var WORD = new RegExp(
   "gu"
 );
 var UNSEEN_MARKS = new RegExp("\\p{Cf}", "gu");
-function wordsIn(source) {
+function wordsIn2(source) {
   const text6 = source.normalize("NFKC").replace(UNSEEN_MARKS, "");
   const words2 = [];
   const spans = [];
@@ -60463,13 +60899,13 @@ function saidBy(markdown, plain5) {
 function runsOf(parts) {
   const runs2 = /* @__PURE__ */ new Set();
   for (const part of parts) {
-    const { words: words2 } = wordsIn(part);
+    const { words: words2 } = wordsIn2(part);
     for (let start = 0; start + RUN <= words2.length; start += 1) runs2.add(runAt(words2, start));
   }
   return runs2;
 }
 function compare2(text6, runs2) {
-  const content3 = wordsIn(text6);
+  const content3 = wordsIn2(text6);
   const missing2 = content3.words.map(() => true);
   for (let start = 0; start + RUN <= content3.words.length; start += 1) {
     if (runs2.has(runAt(content3.words, start))) missing2.fill(false, start, start + RUN);
@@ -60492,7 +60928,7 @@ var markdownParity = {
     const copy = await markdownCopy(page, ctx);
     if (copy === null) return { status: "skip", message: `${finalUrl} has no markdown version` };
     const [written, apart2] = readingsOf(contentOf(pageHtml(page)));
-    const all2 = wordsIn(written).words.length;
+    const all2 = wordsIn2(written).words.length;
     if (all2 < LEAST) {
       return { status: "skip", message: `${finalUrl} has fewer than ${LEAST} words of content in its HTML: ${all2}` };
     }
@@ -60614,8 +61050,8 @@ async function repeat(ctx, pages2, seen) {
 }
 function counts({ made, seen, silent }) {
   const parts = ["challenged", "refused (403)", "rate limited (429)"].flatMap((kind) => {
-    const count4 = seen.filter((each) => each.kind === kind).length;
-    return count4 === 0 ? [] : [`${count4} ${kind}`];
+    const count6 = seen.filter((each) => each.kind === kind).length;
+    return count6 === 0 ? [] : [`${count6} ${kind}`];
   });
   if (silent.length > 0) parts.push(`${silent.length} without an answer`);
   const first = seen[0]?.what ?? silent[0];
@@ -60961,12 +61397,12 @@ var sdkOrCli = {
     if (!sameHostname(base.hostname, site.hostname)) {
       return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
     }
-    let count4 = 0;
+    let count6 = 0;
     let named3 = null;
     let unread = null;
     const coverage = new Coverage(base);
     const look = (source) => {
-      count4 += 1;
+      count6 += 1;
       const name = source.names.find((each) => NAMED2.test(each));
       if (name !== void 0) named3 ??= `${cut(source.url)} names "${cut(name.trim())}"`;
       return evidenceOf(source);
@@ -61021,7 +61457,7 @@ var sdkOrCli = {
       }
     }
     if (found !== null) return { status: "pass", message: found };
-    const nothing = `no install command or package link was found in ${count4} ${count4 === 1 ? "page" : "pages"} read`;
+    const nothing = `no install command or package link was found in ${count6} ${count6 === 1 ? "page" : "pages"} read`;
     if (named3 !== null) return { status: "warn", message: `${named3}, but ${nothing}` };
     if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
     const docs = await docsSign(ctx);
@@ -61127,16 +61563,16 @@ var siteIdentity = {
       }
     }
     const named3 = data.entities.filter(({ top }) => top).map((entity) => ({ entity, name: nameOf(entity.properties["name"], data) })).filter(({ name }) => name !== null);
-    const says = ({ entity, name }) => `the ${cut(entity.types[0] ?? "entity")} ${cut(name)}`;
+    const says2 = ({ entity, name }) => `the ${cut(entity.types[0] ?? "entity")} ${cut(name)}`;
     const atHome = named3.find(({ entity }) => isAtHome(entity, new URL(url)));
-    if (atHome !== void 0) return { status: "pass", message: `${url} names the site: ${says(atHome)}` };
+    if (atHome !== void 0) return { status: "pass", message: `${url} names the site: ${says2(atHome)}` };
     const [nameless] = found;
     if (nameless !== void 0) {
       return { status: "warn", message: `the ${cut(nameless.types[0] ?? "entity")} that names the site on ${url} has no name` };
     }
     const other = named3.find(({ entity }) => !isPart(entity.types));
     if (other !== void 0) {
-      return { status: "warn", message: `${says(other)} may name the site on ${url}, but its url is not the home page` };
+      return { status: "warn", message: `${says2(other)} may name the site on ${url}, but its url is not the home page` };
     }
     if ([...microdataTypes(root), ...rdfaTypes(root)].some((type) => IDENTITY.has(type))) {
       return { status: "warn", message: `${url} identifies the site in microdata or RDFa, not in JSON-LD` };
@@ -61257,8 +61693,8 @@ var NEEDS = new Map([
 ]);
 var given = (value) => value !== void 0 && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
 function asked({ id, top, properties }) {
-  const described = Object.keys(properties).length > 0;
-  return id === null ? top : described;
+  const described2 = Object.keys(properties).length > 0;
+  return id === null ? top : described2;
 }
 var missing = (entity) => entity.types.flatMap((type) => (NEEDS.get(type) ?? []).filter((names2) => !names2.some((name) => given(entity.properties[name]))).map((names2) => `the ${type} entity has no ${names2.join(" or ")}`));
 var structuredDataValid = {
@@ -61748,6 +62184,85 @@ var webBotAuth = {
   }
 };
 
+// src/rules/webmcp-form-descriptions.ts
+var VALID = /^[A-Za-z0-9_.-]{1,128}$/;
+var SAYS_NOTHING = /* @__PURE__ */ new Set(["form", "tool", "submit", "action", "test", "mytool", "untitled"]);
+var says = (element, attribute2) => oneLine(element.getAttribute(attribute2) ?? "") !== "";
+function parametersOf({ fields }) {
+  const parameters = /* @__PURE__ */ new Map();
+  for (const { element, type, name, label } of fields) {
+    if (name === "") continue;
+    const key = type === "radio" ? `radio ${name}` : `${parameters.size} ${name}`;
+    const described2 = label !== "" || says(element, "toolparamdescription") || says(element, "aria-description");
+    parameters.set(key, described2 || parameters.get(key) === true);
+  }
+  return parameters;
+}
+function judge2(form) {
+  const { tool, description } = form;
+  const named3 = tool === "" ? "a form" : `the form "${cut(tool)}"`;
+  if (tool === "" || description === "") {
+    return { status: "fail", message: `${named3} lacks toolname or tooldescription, so it is offered as no tool` };
+  }
+  const parameters = [...parametersOf(form)];
+  const bare2 = parameters.filter(([, described2]) => !described2);
+  if (parameters.length > 0 && bare2.length === parameters.length) {
+    const what = parameters.length === 1 ? "parameter and it is not" : "parameters and none is";
+    return { status: "fail", message: `${named3} has ${parameters.length} ${what} described` };
+  }
+  if (!VALID.test(tool) || SAYS_NOTHING.has(tool.toLowerCase().replace(/\d/g, ""))) {
+    return { status: "warn", message: `the toolname "${cut(tool)}" is not valid or does not say what the form does` };
+  }
+  if (bare2.length === 0) return null;
+  const first = bare2[0][0].slice(bare2[0][0].indexOf(" ") + 1);
+  return {
+    status: "warn",
+    message: `${named3} does not describe ${bare2.length} of ${parameters.length} parameters, the first "${cut(first)}"`
+  };
+}
+var webmcpFormDescriptions = {
+  rule: "webmcp-form-descriptions",
+  judges: "page",
+  async run(page) {
+    const forms = toolForms(pageHtml(page));
+    if (forms.length === 0) return { status: "skip", message: "the page as served has no form with WebMCP attributes" };
+    const found = forms.map(judge2).filter((finding) => finding !== null);
+    return found.find(({ status }) => status === "fail") ?? found[0] ?? { status: "pass", message: "every WebMCP form is named and described, with its parameters" };
+  }
+};
+
+// src/rules/webmcp-safe-submit.ts
+var ACTS = /* @__PURE__ */ new Set(["delete", "remove", "pay", "purchase", "buy", "checkout", "transfer", "withdraw"]);
+function isSecret({ element, type }) {
+  return type === "password" || wordsOf(element, "autocomplete").some((word) => word.toLowerCase().startsWith("cc-"));
+}
+function otherWords({ form, submits }) {
+  const path = (form.getAttribute("action") ?? "").split(/[?#]/)[0];
+  return [...submits, path.split("/").filter(Boolean).at(-1) ?? ""].flatMap(wordsIn);
+}
+function judge3(tool) {
+  if (!tool.form.hasAttribute("toolautosubmit")) return null;
+  const named3 = `the form "${cut(tool.tool)}" submits by itself`;
+  if (tool.fields.some(isSecret)) {
+    return { status: "fail", message: `${named3}, and it has a password or payment card field` };
+  }
+  if (ACTS.has(wordsIn(tool.tool)[0] ?? "")) {
+    return { status: "fail", message: `${named3}, and its toolname says that it acts on money or removes something` };
+  }
+  const word = otherWords(tool).find((each) => ACTS.has(each));
+  return word === void 0 ? null : { status: "warn", message: `${named3}, and its button or address says "${word}"` };
+}
+var webmcpSafeSubmit = {
+  rule: "webmcp-safe-submit",
+  judges: "page",
+  async run(page) {
+    const forms = toolForms(pageHtml(page));
+    if (forms.length === 0) return { status: "skip", message: "the page as served has no form with WebMCP attributes" };
+    const found = forms.map(judge3).filter((finding) => finding !== null);
+    return found.find(({ status }) => status === "fail") ?? found[0] ?? { status: "pass", message: "no sensitive WebMCP form submits by itself" };
+  }
+};
+
 // src/rules/index.ts
 var CHECKS = new Map([
   robotsTxt,
@@ -61787,6 +62302,11 @@ var CHECKS = new Map([
   pageLanguage,
   imageAltText,
   linkText3,
+  formLabels,
+  formAutocomplete,
+  buttonNames,
+  webmcpFormDescriptions,
+  webmcpSafeSubmit,
   markdownNegotiation,
   markdownUrlsCheck,
   markdownSize,
@@ -61920,11 +62440,11 @@ function detailOf(adapter, raw, primary, log) {
 }
 function logAccepted({ rows, tally, acceptList }, log) {
   const { unused, unmatchedPins } = acceptList;
-  const count4 = tally.accepted;
+  const count6 = tally.accepted;
   const ids = rows.filter((row) => row.accepted !== void 0).map((row) => row.ruleId);
   const named3 = ids.slice(0, LOGGED_RULES_CAP).join(", ");
-  const more = count4 > LOGGED_RULES_CAP ? ` and ${count4 - LOGGED_RULES_CAP} more` : "";
-  log(`accept-file: ${count4} ${count4 === 1 ? "rule" : "rules"} accepted${count4 > 0 ? `: ${named3}${more}` : ""}`);
+  const more = count6 > LOGGED_RULES_CAP ? ` and ${count6 - LOGGED_RULES_CAP} more` : "";
+  log(`accept-file: ${count6} ${count6 === 1 ? "rule" : "rules"} accepted${count6 > 0 ? `: ${named3}${more}` : ""}`);
   for (const rule of unused) {
     log(rows.find(({ ruleId }) => ruleId === rule)?.verdict === "pass" ? `accept-file: '${rule}' passes, so its entry may no longer be needed` : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }

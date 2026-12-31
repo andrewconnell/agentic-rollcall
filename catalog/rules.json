@@ -1121,6 +1121,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
+      "judging": "Rollcall's own check warns when a placeholder is all that names a field, or when a style sheet may hide the field.",
       "checks": {
         "isagentready": ["ia.form-labels"]
       }
@@ -1137,6 +1138,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
+      "judging": "Rollcall's own check fails a page with at least 3 such fields when none has the attribute, and warns when only some lack it or fewer are there. It knows the fields by their type, their name or id, or a whole label in English, German, French, Spanish, Portuguese, Italian or Dutch: an email address, a phone number, a person's name, a street or postal code, a payment card, a user name, a password or a one-time code.",
       "checks": {
         "isagentready": ["ia.form-autocomplete"]
       }
@@ -1153,6 +1155,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
+      "judging": "A button that a style sheet may hide gives a warning only.",
       "checks": {
         "isagentready": ["ia.button-names"]
       }
@@ -1402,6 +1405,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://webmachinelearning.github.io/webmcp/"],
+      "judging": "Rollcall's own check reads the form attributes in the HTML as served. A field's visible label counts as its description.",
       "checks": {
         "isagentready": ["ia.webmcp-form-quality"]
       }
@@ -1418,6 +1422,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://webmachinelearning.github.io/webmcp/"],
+      "judging": "Rollcall's own check fails such a form when it has a password or card field, or when its tool name starts with a word such as pay or delete. A word on its button alone, or at the end of its address, gives a warning.",
       "checks": {
         "isagentready": ["ia.auto-submit-risk"]
       }

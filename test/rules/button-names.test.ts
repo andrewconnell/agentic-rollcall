@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { judgePage } from './context.ts';
+
+const run = (html: string) => judgePage('button-names', html);
+
+describe('button-names', () => {
+  it('skips a page with no button', async () => {
+    await expect(run('<a href="/">a</a><button hidden></button>')).resolves.toEqual({
+      status: 'skip', message: 'the page has no button',
+    });
+  });
+
+  it('passes when every button has a name', async () => {
+    await expect(run('<button>Go</button><input type="submit">')).resolves.toEqual({
+      status: 'pass', message: 'every button has a name',
+    });
+  });
+
+  it('warns when only buttons that a style sheet may hide have none', async () => {
+    await expect(run('<button class="visually-hidden" id="x"></button>')).resolves.toEqual({
+      status: 'warn',
+      message: '1 button without a name that a style sheet may hide, the first with id="x"',
+    });
+  });
+
+  it('fails a button without a name, giving the count and the first', async () => {
+    await expect(run('<button class="sr-only"></button><button class="nav toggle"></button><button></button>'))
+      .resolves.toEqual({
+        status: 'fail', message: '2 buttons without a name, the first with class="nav toggle"',
+      });
+    await expect(run('<button></button>')).resolves.toEqual({
+      status: 'fail', message: '1 button without a name, the first with no id or class',
+    });
+  });
+});

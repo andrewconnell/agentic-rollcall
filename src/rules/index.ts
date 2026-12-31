@@ -9,6 +9,7 @@ import { authorAttribution } from './author-attribution.ts';
 import { ariaHiddenUse } from './aria-hidden-use.ts';
 import { botHttpAccess } from './bot-http-access.ts';
 import { bulkDataKeptOut } from './bulk-data-kept-out.ts';
+import { buttonNames } from './button-names.ts';
 import { cacheHeaders } from './cache-headers.ts';
 import { contentDates } from './content-dates.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
@@ -19,6 +20,8 @@ import { developerDocsLinked } from './developer-docs-linked.ts';
 import { docsPagesStructured } from './docs-pages-structured.ts';
 import { documentTitle } from './document-title.ts';
 import { faqStructuredData } from './faq-structured-data.ts';
+import { formAutocomplete } from './form-autocomplete.ts';
+import { formLabels } from './form-labels.ts';
 import { frameProtection } from './frame-protection.ts';
 import { headingOrder } from './heading-order.ts';
 import { hsts } from './hsts.ts';
@@ -69,6 +72,8 @@ import { tdmrep } from './tdmrep.ts';
 import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
 import { trustPages } from './trust-pages.ts';
 import { webBotAuth } from './web-bot-auth.ts';
+import { webmcpFormDescriptions } from './webmcp-form-descriptions.ts';
+import { webmcpSafeSubmit } from './webmcp-safe-submit.ts';
 
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
   robotsTxt, sitemap, llmsTxt, llmsTxtStructure, llmsTxtLinksResolve, llmsTxtLinksMarkdown, llmsTxtCoverage,
@@ -77,7 +82,8 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   tdmrep, aiTxt, webBotAuth, agentSearch, nlwebAsk, linkHeaders, agentSkillsIndex,
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
-  pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
+  pageLanguage, imageAltText, linkText, formLabels, formAutocomplete, buttonNames,
+  webmcpFormDescriptions, webmcpSafeSubmit, markdownNegotiation, markdownUrlsCheck,
   markdownSize, markdownCodeFences, markdownLinksPortable, markdownComplete, markdownParity, bulkDataKeptOut,
   tabbedContentSize, tabbedContentHeadings, llmsTxtPointerMarkdown, llmsTxtPointerHtml, developerDocsLinked,
   structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, siteIdentity,
