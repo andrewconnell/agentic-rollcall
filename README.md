@@ -313,6 +313,10 @@ A run of 200 pages can therefore make up to 1,200 requests for its pages with th
 | `link-headers` | The home page, for its headers, when a page of the run has no `Link` header for agents |
 | `agent-search` | One search on `/.well-known/search`, for a word from the title of the home page |
 | `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |
+| `acp`, `ucp` | `/.well-known/acp.json` or `/.well-known/ucp`. Without the file, the home page and pages of the run, up to the number in the rule's `judging` field, to tell whether the site is a store. |
+| `ap2` | The agent card at `/.well-known/agent-card.json`, then at `/.well-known/agent.json`. Unless the card declares AP2, also `/.well-known/ucp`, and pages as for `acp` to tell whether the site is a store. |
+| `x402`, `mpp` | The home page, the pages of the run, `/openapi.json`, and a few of the read operations that it describes as paid, up to the number in the rule's `judging` field. Each is a `GET` without a payment, which a server that charges answers with `402`. The requests for the pages are those that the page checks make. No operation is asked whose address names a cart, checkout, order, purchase or payment. |
+| `agent-checkout` | What `ucp`, `acp`, `ap2`, `x402` and `mpp` ask, only as far as it takes to find one way to pay. Without one, pages as for `acp` to tell whether the site is a store. |
 | `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |
 
 ### Own mode beside other scanners

@@ -154,6 +154,13 @@ describe('readCharges', () => {
     ['a path that leads to a checkout', { '/r/../checkout': get() }, {}],
     ['a server under a checkout', { '/r': get() }, { servers: [{ url: '/checkout' }] }],
     ['a checkout session', { '/checkout_sessions': get() }, {}],
+    ['an order', { '/api/orders': get() }, {}],
+    ['an order action', { '/v1/createOrder': get() }, {}],
+    ['a place-order action', { '/place-order': get() }, {}],
+    ['a purchase', { '/purchase': get() }, {}],
+    ['a payment', { '/payments/methods': get() }, {}],
+    ['an action to pay', { '/invoice_pay': get() }, {}],
+    ['an action to buy', { '/buy.php': get() }, {}],
     ['what is neither priced nor declares 402', { '/r': { get: {} } }, {}],
   ])('does not ask %s', async (_name, paths, more) => {
     const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc(paths, more) });

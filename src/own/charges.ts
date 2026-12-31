@@ -112,8 +112,17 @@ function termsIn(info: Record<string, unknown>): Terms {
 // ---- The operations of the document ----
 
 const METHODS = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch']);
-// beside the words for a cart: the addresses that commerce protocols use for one
-const ORDERING = /^(checkout|cart)s?([-_.]|$)/i;
+// beside the words for a cart: words that name an order, a purchase or a payment
+const ORDERING: ReadonlySet<string> = new Set([
+  'checkout', 'checkouts', 'cart', 'carts', 'order', 'orders', 'purchase', 'purchases', 'payment', 'payments',
+  'pay', 'buy',
+]);
+// the words of `checkout_sessions`, `place-order` or `createOrder`
+const WORD_ENDS = /[-_.]|(?<=[a-z])(?=[A-Z])/;
+
+/** Whether an address's path names a cart, a checkout, an order, a purchase or a payment. */
+const orders = (path: string): boolean => path.split('/').some((segment) =>
+  isCartSegment(segment) || segment.split(WORD_ENDS).some((word) => ORDERING.has(word.toLowerCase())));
 
 interface Found {
   operation: PaidOperation;
@@ -170,7 +179,7 @@ function toAsk(
   const ordered = [...found.filter(({ operation }) => operation.priced), ...found.filter(({ operation }) => !operation.priced)];
   for (const { operation, method, path, item, body } of ordered) {
     if (chosen.length === MOST_ASKED) break;
-    // never a cart or a checkout, nor what needs a value to be asked
+    // never what names a cart or a payment, nor what needs a value to be asked
     if (method !== 'get' || path.includes('{') || required(item['parameters']) || required(body['parameters'])) continue;
     const server = firstServers(body, item, document)?.[0] ?? { url: '/' };
     let base = bases.get(server);
@@ -179,8 +188,7 @@ function toAsk(
       bases.set(server, base);
     }
     const url = base === null ? null : URL.parse(base + path);
-    if (url === null || !onSite(url, site)
-      || url.pathname.split('/').some((segment) => isCartSegment(segment) || ORDERING.test(segment))) continue;
+    if (url === null || !onSite(url, site) || orders(url.pathname)) continue;
     chosen.push({ operation, url: url.href });
   }
   return chosen;

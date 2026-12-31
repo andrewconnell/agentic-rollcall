@@ -1,10 +1,13 @@
 // The checks of the own scanner, each under the id of its catalog rule.
 import type { Check } from '../own/check.ts';
+import { acp } from './acp.ts';
+import { agentCheckout } from './agent-checkout.ts';
 import { aiCrawlerRules } from './ai-crawler-rules.ts';
 import { agentSearch } from './agent-search.ts';
 import { agentSkillsIndex } from './agent-skills-index.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
+import { ap2 } from './ap2.ts';
 import { authorAttribution } from './author-attribution.ts';
 import { ariaHiddenUse } from './aria-hidden-use.ts';
 import { botHttpAccess } from './bot-http-access.ts';
@@ -46,6 +49,7 @@ import { markdownNegotiation } from './markdown-negotiation.ts';
 import { markdownParity } from './markdown-parity.ts';
 import { markdownUrlsCheck } from './markdown-urls.ts';
 import { missingPagesReturn404 } from './missing-pages-return-404.ts';
+import { mpp } from './mpp.ts';
 import { nlwebAsk } from './nlweb-ask.ts';
 import { noBotInterference } from './no-bot-interference.ts';
 import { noLoginWall } from './no-login-wall.ts';
@@ -68,7 +72,9 @@ import { tabbedContentSize } from './tabbed-content-size.ts';
 import { tdmrep } from './tdmrep.ts';
 import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
 import { trustPages } from './trust-pages.ts';
+import { ucp } from './ucp.ts';
 import { webBotAuth } from './web-bot-auth.ts';
+import { x402 } from './x402.ts';
 
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
   robotsTxt, sitemap, llmsTxt, llmsTxtStructure, llmsTxtLinksResolve, llmsTxtLinksMarkdown, llmsTxtCoverage,
@@ -84,4 +90,5 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   contentDates, docsPagesStructured, authorAttribution, trustPages, sdkOrCli,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
+  agentCheckout, acp, ucp, x402, mpp, ap2,
 ].map((check) => [check.rule, check]));

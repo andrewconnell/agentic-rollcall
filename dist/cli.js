@@ -15635,9 +15635,9 @@ var require_Element = __commonJS({
       },
       textContent: {
         get: function() {
-          var strings = [];
-          recursiveGetText(this, strings);
-          return strings.join("");
+          var strings2 = [];
+          recursiveGetText(this, strings2);
+          return strings2.join("");
         },
         set: function(newtext) {
           this.removeChildren();
@@ -15648,9 +15648,9 @@ var require_Element = __commonJS({
       },
       innerText: {
         get: function() {
-          var strings = [];
-          recursiveGetText(this, strings);
-          return strings.join("").replace(/[ \t\n\f\r]+/g, " ").trim();
+          var strings2 = [];
+          recursiveGetText(this, strings2);
+          return strings2.join("").replace(/[ \t\n\f\r]+/g, " ").trim();
         },
         set: function(newtext) {
           this.removeChildren();
@@ -35029,6 +35029,7 @@ var rules_default = {
       id: "agent-checkout",
       title: "Checkout accepts agent payments",
       description: "A store lets an agent complete a purchase through a payment method made for agents.",
+      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 paid operations and never one that names a cart, checkout, order, purchase or payment. It looks for a checkout, AP2 or payment terms, and stops at the first. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. A store takes a product with an offer and its own cart or checkout.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35045,6 +35046,7 @@ var rules_default = {
       id: "acp",
       title: "ACP support is announced",
       description: "A store that supports the Agentic Commerce Protocol says so in /.well-known/acp.json.",
+      judging: "Asks for /.well-known/acp.json once, with GET, and never for the API it names. A file with a required field missing warns. Without the file, a store fails, or gets a warning when the server refuses the address or sends broken JSON, and another site is skipped. A store takes a product with an offer and a cart or checkout of its own, on the home page and up to 50 scanned pages. A product also typed as software or a service does not count, nor does a cart sign that leads to another site, or a cart link under a blog, docs, category or tag address.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35062,6 +35064,7 @@ var rules_default = {
       id: "ucp",
       title: "A UCP profile is published",
       description: "A store that supports the Universal Commerce Protocol publishes its profile at /.well-known/ucp.",
+      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. Without the file, a store fails, or gets a warning when the server refuses the address or sends broken JSON, and another site is skipped. A store takes a product with an offer and a cart or checkout of its own, on the home page and up to 50 scanned pages. A product also typed as software or a service does not count, nor does a cart sign that leads to another site, or a cart link under a blog, docs, category or tag address.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35079,6 +35082,7 @@ var rules_default = {
       id: "x402",
       title: "x402 payments are supported",
       description: "A site that charges per request asks for payment with HTTP status 402 and x402 payment terms.",
+      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 read operations described as paid, never one that names a cart, checkout, order, purchase or payment. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, and does not fail.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35096,6 +35100,7 @@ var rules_default = {
       id: "mpp",
       title: "MPP payment terms are published",
       description: "A site that charges for API calls states its Machine Payments Protocol terms in its OpenAPI document.",
+      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 read operations described as paid, never one that names a cart, checkout, order, purchase or payment. It fails only a site that asks for payment by MPP and states no terms, and skips one that shows no sign of charging or charges by another protocol only.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35113,6 +35118,7 @@ var rules_default = {
       id: "ap2",
       title: "AP2 support is announced",
       description: "A store agent that supports the Agent Payments Protocol declares it in its A2A agent card.",
+      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. A card without AP2 fails only on a store. A store takes a product with an offer and a cart or checkout of its own, on the home page and up to 50 scanned pages. A product also typed as software or a service does not count, nor does a cart sign that leads to another site, or a cart link under a blog, docs, category or tag address.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -36475,19 +36481,19 @@ function stripCode(text6) {
   return text6;
 }
 function looksLikeHtml(body) {
-  const sample = stripCode(body).slice(0, 2e3);
-  return HTML_PATTERNS.some((p) => p.test(sample));
+  const sample2 = stripCode(body).slice(0, 2e3);
+  return HTML_PATTERNS.some((p) => p.test(sample2));
 }
 function looksLikeMarkdown(body) {
   if (looksLikeHtml(body))
     return false;
-  const sample = body.slice(0, 5e3);
+  const sample2 = body.slice(0, 5e3);
   let signals = 0;
-  if (MD_HEADING.test(sample))
+  if (MD_HEADING.test(sample2))
     signals++;
-  if (MD_LINK.test(sample))
+  if (MD_LINK.test(sample2))
     signals++;
-  if (MD_CODE_FENCE.test(sample))
+  if (MD_CODE_FENCE.test(sample2))
     signals++;
   return signals >= 1;
 }
@@ -36619,16 +36625,16 @@ function detectChallengePage(body, contentType) {
   } else if (!looksLikeHtml(body)) {
     return void 0;
   }
-  const sample = body.slice(0, SIGNATURE_SCAN_LENGTH);
-  const artifact = ARTIFACT_SIGNATURES.find((sig) => sig.pattern.test(sample));
+  const sample2 = body.slice(0, SIGNATURE_SCAN_LENGTH);
+  const artifact = ARTIFACT_SIGNATURES.find((sig) => sig.pattern.test(sample2));
   if (artifact)
     return artifact.label;
-  const phrase = PHRASE_SIGNATURES.find((sig) => sig.pattern.test(sample));
+  const phrase = PHRASE_SIGNATURES.find((sig) => sig.pattern.test(sample2));
   if (!phrase)
     return void 0;
   if (hasSubstantiveContent(analyzeRendering(body)))
     return void 0;
-  const vendor = VENDOR_MARKERS.find((sig) => sig.pattern.test(sample));
+  const vendor = VENDOR_MARKERS.find((sig) => sig.pattern.test(sample2));
   return vendor ? vendor.label : phrase.label;
 }
 var InMemoryFetchLedger = class {
@@ -50216,10 +50222,10 @@ function worstStatus9(statuses) {
     return "warn";
   return "pass";
 }
-function describeOutcome2(sample) {
-  switch (sample.outcome) {
+function describeOutcome2(sample2) {
+  switch (sample2.outcome) {
     case "http-error":
-      return `HTTP ${sample.status}`;
+      return `HTTP ${sample2.status}`;
     case "empty":
       return "empty body";
     case "soft-404":
@@ -50229,7 +50235,7 @@ function describeOutcome2(sample) {
     case "html-redirect":
       return "redirects to HTML";
     case "fetch-error":
-      return `fetch failed: ${sample.error ?? "unknown error"}`;
+      return `fetch failed: ${sample2.error ?? "unknown error"}`;
     default:
       return "resolves";
   }
@@ -50291,9 +50297,9 @@ function buildPageResult(scan2, samples) {
     const n = counts2.unresolvable;
     issues.push(`${n} malformed link${n === 1 ? "" : "s"} that never parsed as a URL`);
   }
-  for (const sample of samples) {
-    if (sample.outcome !== "ok")
-      issues.push(`${sample.url} ${describeOutcome2(sample)}`);
+  for (const sample2 of samples) {
+    if (sample2.outcome !== "ok")
+      issues.push(`${sample2.url} ${describeOutcome2(sample2)}`);
   }
   const broken = samples.some((s) => BROKEN_OUTCOMES.has(s.outcome));
   const mismatched = samples.some((s) => s.outcome === "html-redirect");
@@ -51070,8 +51076,8 @@ async function check17(ctx) {
         if (status2 < 300 || status2 >= 400) {
           try {
             const body = await response.text();
-            const sample = body.slice(0, 1e4).replace(CODE_BLOCK_RE, "");
-            if (JS_REDIRECT_PATTERNS.test(sample)) {
+            const sample2 = body.slice(0, 1e4).replace(CODE_BLOCK_RE, "");
+            if (JS_REDIRECT_PATTERNS.test(sample2)) {
               return { url, status: status2, classification: "js-redirect" };
             }
           } catch {
@@ -52272,18 +52278,18 @@ function isSsoDomain(url) {
   }
 }
 function detectLoginForm(body) {
-  const sample = body.slice(0, 5e4).toLowerCase();
-  if (sample.includes("<input") && sample.includes('type="password"')) {
+  const sample2 = body.slice(0, 5e4).toLowerCase();
+  if (sample2.includes("<input") && sample2.includes('type="password"')) {
     return "Contains password input field";
   }
-  const titleMatch = /<title[^>]*>(.*?)<\/title>/i.exec(sample);
+  const titleMatch = /<title[^>]*>(.*?)<\/title>/i.exec(sample2);
   if (titleMatch) {
     const title = titleMatch[1].toLowerCase().trim();
     if ((/^(sign\s*in|log\s*in)\b/.test(title) || /[|\-–—:]\s*(sign\s*in|log\s*in)\s*$/i.test(title)) && !hasSubstantiveContent(analyzeRendering(body))) {
       return `Page title suggests login: "${titleMatch[1].trim()}"`;
     }
   }
-  if (/<form[^>]*action\s*=\s*["'][^"']*(?:saml|oauth|openid|sso|auth)[^"']*["']/i.test(sample)) {
+  if (/<form[^>]*action\s*=\s*["'][^"']*(?:saml|oauth|openid|sso|auth)[^"']*["']/i.test(sample2)) {
     return "Contains SSO-related form action";
   }
   return void 0;
@@ -56919,6 +56925,936 @@ function renderJson(report) {
 `;
 }
 
+// src/own/commerce.ts
+import { setImmediate as eventsAnswered } from "node:timers/promises";
+
+// src/own/access.ts
+var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
+  "login",
+  "log-in",
+  "signin",
+  "sign-in",
+  "sign_in",
+  "sso",
+  "wp-login",
+  "register",
+  "signup",
+  "sign-up",
+  "forgot-password",
+  "reset-password"
+]);
+var SIGN_IN_DOMAINS = [
+  "okta.com",
+  "oktapreview.com",
+  "auth0.com",
+  "onelogin.com",
+  "pingone.com",
+  "login.microsoftonline.com",
+  "b2clogin.com",
+  "accounts.google.com",
+  "login.salesforce.com"
+];
+var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
+var ENOUGH = 200;
+var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
+var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
+var sameHostname = (a, b) => bare(a) === bare(b);
+var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
+var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
+var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
+var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
+var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
+function textBesideForms(root) {
+  const wrappers = /* @__PURE__ */ new Set();
+  for (const element of elements(root, unseen).reverse()) {
+    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
+  }
+  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
+}
+function gateOf(asked2, response, root) {
+  const from = new URL(asked2);
+  const to = new URL(response.finalUrl);
+  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
+  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
+  if (response.status === 403) {
+    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
+  }
+  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
+  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
+  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
+    return { kind: "gated", why: `${sent}, on a sign-in host` };
+  }
+  const password = root !== null && hasPassword(root);
+  if (redirected2) {
+    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
+    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
+    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
+  }
+  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
+}
+var CHALLENGE_HEADERS = [
+  ["cf-mitigated", /challenge/i],
+  ["x-vercel-mitigated", /challenge/i],
+  ["x-amzn-waf-action", /challenge|captcha/i]
+];
+var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
+var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
+function challengeOf({ status, headers, body }) {
+  for (const [name, value] of CHALLENGE_HEADERS) {
+    const found = headers.get(name);
+    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
+  }
+  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
+  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
+  return mark === void 0 ? null : `${mark} in the body`;
+}
+
+// src/own/json-ld.ts
+var ARTICLE_TYPES = /* @__PURE__ */ new Set([
+  "Article",
+  "NewsArticle",
+  "AnalysisNewsArticle",
+  "BackgroundNewsArticle",
+  "OpinionNewsArticle",
+  "ReportageNewsArticle",
+  "ReviewNewsArticle",
+  "BlogPosting",
+  "LiveBlogPosting",
+  "TechArticle",
+  "ScholarlyArticle",
+  "Report",
+  "AdvertiserContentArticle",
+  "SatiricalArticle"
+]);
+var PRODUCT_TYPES = /* @__PURE__ */ new Set([
+  "Product",
+  "ProductGroup",
+  "ProductModel",
+  "IndividualProduct",
+  "Vehicle",
+  "Car",
+  "Book",
+  "SoftwareApplication",
+  "WebApplication",
+  "MobileApplication",
+  "VideoGame",
+  "Service",
+  "Offer",
+  "AggregateOffer"
+]);
+var MOST_NODES = 1e4;
+var SCHEMA = /^(?:schema:|https?:\/\/(?:www\.)?schema\.org\/)/i;
+var typeName = (type) => type.trim().replace(SCHEMA, "");
+var WRAPPED = /^(?:\/\/|\/\*)?\s*(?:<!--|<!\[CDATA\[)\s*(?:\*\/)?/;
+function unwrapped(text6) {
+  const open = WRAPPED.exec(text6);
+  if (open === null) return text6;
+  let rest = text6.slice(open[0].length).trimEnd();
+  for (const end of [["*/"], ["-->", "]]>"], ["//", "/*"]]) {
+    const found = end.find((each) => rest.endsWith(each));
+    if (found !== void 0) rest = rest.slice(0, -found.length).trimEnd();
+  }
+  return rest;
+}
+function parsed(text6) {
+  let value;
+  try {
+    value = JSON.parse(unwrapped(text6));
+  } catch {
+    return { reason: "is not JSON" };
+  }
+  return typeof value === "object" && value !== null ? { value } : { reason: "is not an object or a list" };
+}
+function resolved(id, url) {
+  try {
+    return new URL(id, url).href;
+  } catch {
+    return id;
+  }
+}
+var isScript = (element) => tagOf(element) === "script" && (element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase() === "application/ld+json";
+function readJsonLd(root, url) {
+  const data = { blocks: 0, broken: [], bare: [], entities: [], references: /* @__PURE__ */ new Set() };
+  const gathered = [];
+  const byId = /* @__PURE__ */ new Map();
+  const atTop = /* @__PURE__ */ new Set();
+  const nested = /* @__PURE__ */ new Set();
+  const untyped = [];
+  let left = MOST_NODES;
+  for (const script of elements(root).filter(isScript)) {
+    const text6 = scriptText(script).trim();
+    if (text6 === "") continue;
+    data.blocks += 1;
+    const block2 = data.blocks;
+    const read = parsed(text6);
+    if ("reason" in read) {
+      data.broken.push({ block: block2, reason: read.reason });
+      continue;
+    }
+    const roots = Array.isArray(read.value) ? read.value : [read.value];
+    const context = roots.length > 0 && roots.every((each) => !isObject(each) || "@context" in each);
+    let typed = false;
+    const ids = [];
+    const stack = [];
+    const push2 = (values, top) => {
+      const list4 = Array.isArray(values) ? values : [values];
+      for (let index2 = list4.length - 1; index2 >= 0; index2 -= 1) {
+        const value = list4[index2];
+        if (typeof value === "object" && value !== null) stack.push({ value, top });
+      }
+    };
+    push2(read.value, true);
+    for (let next = stack.pop(); next !== void 0 && left > 0; next = stack.pop()) {
+      left -= 1;
+      const { value, top } = next;
+      if (!isObject(value)) {
+        push2(value, top);
+        continue;
+      }
+      if ("@value" in value) continue;
+      const id = typeof value["@id"] === "string" ? resolved(value["@id"], url) : null;
+      if (id !== null) value["@id"] = id;
+      const written = [value["@type"]].flat();
+      const types = written.filter((type) => typeof type === "string").map(typeName);
+      const keys = Object.keys(value).filter((key) => !key.startsWith("@"));
+      typed ||= types.length > 0;
+      if (id !== null) ids.push(id);
+      if (types.length === 0 && keys.length === 0 && id !== null && !("@graph" in value)) {
+        if (!top) data.references.add(id);
+      } else if (types.length > 0 || id !== null) {
+        if (id !== null) (top ? atTop : nested).add(id);
+        let entity = id === null ? void 0 : byId.get(id);
+        if (entity === void 0) {
+          entity = { types: /* @__PURE__ */ new Set(), id, values: /* @__PURE__ */ new Map(), top };
+          gathered.push(entity);
+          if (id !== null) byId.set(id, entity);
+        }
+        entity.top ||= top;
+        for (const type of types) entity.types.add(type);
+        for (const key of keys) {
+          const values = entity.values.get(key);
+          if (values === void 0) entity.values.set(key, [value[key]]);
+          else values.push(value[key]);
+        }
+      }
+      const under = keys.concat(["@graph", "@list", "@set"].filter((key) => key in value));
+      for (let index2 = under.length - 1; index2 >= 0; index2 -= 1) {
+        const key = under[index2];
+        push2(value[key], key === "@graph");
+      }
+    }
+    if (!context) data.bare.push(block2);
+    else if (!typed) untyped.push({ block: block2, ids });
+  }
+  for (const { block: block2, ids } of untyped) {
+    if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
+  }
+  data.bare.sort((a, b) => a - b);
+  for (const id of nested) if (atTop.has(id)) data.references.add(id);
+  data.entities = gathered.map(({ types, id, values, top }) => ({
+    types: [...types],
+    id,
+    properties: Object.fromEntries([...values].map(([key, all2]) => [key, all2.length === 1 ? all2[0] : all2.flat()])),
+    top
+  }));
+  return data;
+}
+var typesIn = (root, attribute2) => new Set(elements(root).flatMap((element) => wordsOf(element, attribute2).map(typeName)));
+var itemTypes = (element) => wordsOf(element, "itemtype").map(typeName);
+var microdataTypes = (root) => typesIn(root, "itemtype");
+var rdfaTypes = (root) => typesIn(root, "typeof");
+var VALUE_IN = {
+  meta: "content",
+  a: "href",
+  area: "href",
+  link: "href",
+  img: "src",
+  time: "datetime",
+  data: "value"
+};
+function microdataValue(root, name, among = elements(root)) {
+  const element = among.find((each) => wordsOf(each, "itemprop").includes(name));
+  if (element === void 0) return null;
+  const attribute2 = element.getAttribute("content") ?? element.getAttribute(VALUE_IN[tagOf(element)] ?? "content");
+  return oneLine(attribute2 ?? visibleText(element)) || null;
+}
+var indexes = /* @__PURE__ */ new WeakMap();
+function entityOf(data, id) {
+  let index2 = indexes.get(data);
+  if (index2 === void 0) {
+    index2 = new Map(data.entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
+    indexes.set(data, index2);
+  }
+  return index2.get(id);
+}
+function nameOf(value, data) {
+  const followed = /* @__PURE__ */ new Set();
+  let next = value;
+  while (!followed.has(next)) {
+    followed.add(next);
+    if (typeof next === "string") return oneLine(next) || null;
+    if (Array.isArray(next)) {
+      next = next[0];
+    } else if (!isObject(next)) {
+      break;
+    } else if ("@value" in next) {
+      next = next["@value"];
+    } else if ("name" in next) {
+      next = next["name"];
+    } else {
+      next = entityOf(data, next["@id"])?.properties["name"];
+    }
+  }
+  return null;
+}
+
+// src/own/page-kind.ts
+var import_node_html_parser8 = __toESM(require_dist2(), 1);
+
+// src/own/article.ts
+var import_node_html_parser7 = __toESM(require_dist2(), 1);
+var COMMENTS = /^(?:comments?(?:[-_](?:list|body|area|section|thread|content|meta|author|wrap|wrapper|container))?|commentlist|disqus.*)$/i;
+var COMMENT_TYPES = /* @__PURE__ */ new Set(["Comment", "UserComments", "Review", "Answer"]);
+var PAGE_WIDE = /* @__PURE__ */ new Set(["html", "body", "main", "article"]);
+var isComment = (element) => !PAGE_WIDE.has(tagOf(element)) && [...wordsOf(element, "class"), ...wordsOf(element, "id")].some((word) => COMMENTS.test(word));
+function ownElements(root) {
+  const found = [];
+  const left = [{ element: root, inArticle: tagOf(root) === "article", inItem: false }];
+  for (let next = left.pop(); next !== void 0; next = left.pop()) {
+    const { element } = next;
+    let { inArticle, inItem } = next;
+    if (element !== root) {
+      const tag = tagOf(element);
+      if (tag === "template" || tag === "noscript" || isHidden(element) || isComment(element)) continue;
+      if (tag === "article" && inArticle) continue;
+      found.push(element);
+      inArticle ||= tag === "article";
+      const types = itemTypes(element);
+      if (types.some((type) => ARTICLE_TYPES.has(type))) inItem = true;
+      else if (types.some((type) => COMMENT_TYPES.has(type)) || inItem && types.length > 0 && !types.every((type) => type.endsWith("Page")) || wordsOf(element, "itemprop").includes("comment")) continue;
+    }
+    for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
+      const child = element.childNodes[index2];
+      if (!(child instanceof import_node_html_parser7.TextNode)) left.push({ element: child, inArticle, inItem });
+    }
+  }
+  return found;
+}
+var MOST_NODES2 = 100;
+var MOST_RAW = 4e3;
+var MOST_TEXT = 600;
+function joined(element, read) {
+  const tag = tagOf(element);
+  const line = { text: "", nodes: 1 };
+  if (tag === "script" || tag === "style") return line;
+  if (element.childNodes.length > MOST_NODES2) return null;
+  const add = (text6) => {
+    line.text += line.text.endsWith(" ") && text6.startsWith(" ") ? text6.slice(1) : text6;
+  };
+  if (isBlock(element)) add(" ");
+  if (tag === "img") add(` ${oneLine(element.getAttribute("alt") ?? "")} `);
+  for (const node2 of element.childNodes) {
+    if (node2 instanceof import_node_html_parser7.TextNode) {
+      if (node2.rawText.length > MOST_RAW) return null;
+      add(node2.text.replace(/\s+/g, " "));
+      line.nodes += 1;
+    } else {
+      const under = read.get(node2);
+      if (!under) return null;
+      add(under.text);
+      line.nodes += under.nodes;
+    }
+  }
+  if (isBlock(element)) add(" ");
+  return line.nodes > MOST_NODES2 || line.text.length > MOST_TEXT ? null : line;
+}
+function lineReader() {
+  const read = /* @__PURE__ */ new Map();
+  return (asked2, most) => {
+    const left = [asked2];
+    for (let element = left.at(-1); element !== void 0; element = left.at(-1)) {
+      const before = left.length;
+      if (!read.has(element) && element.childNodes.length <= MOST_NODES2) {
+        for (const node2 of element.childNodes) {
+          if (!(node2 instanceof import_node_html_parser7.TextNode) && !read.has(node2)) left.push(node2);
+        }
+      }
+      if (left.length > before) continue;
+      left.pop();
+      if (!read.has(element)) read.set(element, joined(element, read));
+    }
+    const text6 = read.get(asked2)?.text.trim() ?? null;
+    return text6 === null || text6.length > most ? null : text6;
+  };
+}
+var MARKS = /* @__PURE__ */ new Set(["author", "byline"]);
+var LIKE_MARK = /(?:^|[-_])(?:author|byline|by-line)(?:$|[-_])/i;
+var NOT_A_BYLINE = /* @__PURE__ */ new Set(["html", "head", "body", "main", "article", "meta", "link", "script", "style"]);
+function markOf(element, apart2) {
+  if (wordsOf(element, "rel").some((word) => word.toLowerCase() === "author")) {
+    return { where: 'a rel="author" link', sure: true };
+  }
+  if (wordsOf(element, "itemprop").includes("author")) {
+    return { where: 'an element with itemprop="author"', sure: true };
+  }
+  const classes = wordsOf(element, "class");
+  const whole = classes.find((word) => MARKS.has(word.toLowerCase()));
+  const name = whole ?? classes.find((word) => LIKE_MARK.test(word.replace(/([a-z])(?=[A-Z])/g, "$1-")));
+  return name === void 0 ? null : { where: `an element with class="${name.slice(0, 100)}"`, sure: whole !== void 0 && !apart2 };
+}
+var BY = "^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ";
+var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
+var NAME = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
+var LINE = new RegExp(`${BY}${NAME}(?: ${NAME}){0,3}$`, "u");
+var NEAR = 10;
+function places(found) {
+  const menu = /* @__PURE__ */ new Set();
+  const apart2 = /* @__PURE__ */ new Set();
+  const content3 = /* @__PURE__ */ new Set();
+  for (const element of found) {
+    const tag = tagOf(element);
+    const above = element.parentNode;
+    if (tag === "main" || tag === "article" || content3.has(above)) content3.add(element);
+    if (tag === "nav" || menu.has(above)) menu.add(element);
+    if (tag === "aside" || apart2.has(above) || (tag === "header" || tag === "footer") && !content3.has(element)) {
+      apart2.add(element);
+    }
+  }
+  return { menu, apart: apart2 };
+}
+function bylineOf(found) {
+  const { menu, apart: apart2 } = places(found);
+  const lineOf = lineReader();
+  let unsure = null;
+  for (const element of found) {
+    if (NOT_A_BYLINE.has(tagOf(element))) continue;
+    const mark = markOf(element, menu.has(element) || apart2.has(element));
+    if (mark === null || !mark.sure && menu.has(element) || !new RegExp("\\p{L}", "u").test(lineOf(element, 300) ?? "")) continue;
+    if (mark.sure) return mark;
+    unsure ??= mark;
+  }
+  let read = 0;
+  for (const [index2, element] of found.entries()) {
+    if (!["h1", "time"].includes(tagOf(element))) continue;
+    for (read = Math.max(read, index2 - NEAR); read < Math.min(found.length, index2 + NEAR + 1); read += 1) {
+      const line = lineOf(found[read], 100);
+      if (line === null || !LIKE_LINE.test(line)) continue;
+      const byline = { where: `the line "${line}"`, sure: LINE.test(line) };
+      if (byline.sure) return byline;
+      unsure ??= byline;
+    }
+  }
+  return unsure;
+}
+
+// src/own/page-kind.ts
+var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
+var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
+var BEFORE = 2;
+function oneArticle(found) {
+  const nested = /* @__PURE__ */ new Set();
+  const outermost2 = [];
+  for (const element of found) {
+    if (tagOf(element) !== "article" || nested.has(element)) continue;
+    outermost2.push(element);
+    for (const under of elements(element)) nested.add(under);
+  }
+  return outermost2.length === 1 ? outermost2[0] : null;
+}
+function around(article) {
+  const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser8.TextNode));
+  const at = siblings.indexOf(article);
+  return [...siblings.slice(Math.max(0, at - BEFORE), at), article].filter((element) => !isHidden(element)).flatMap((element) => [element, ...ownElements(element)]);
+}
+var isDated = (element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "";
+function pageKind(page) {
+  if (atRoot(page)) return null;
+  const found = elements(pageHtml(page), isHidden);
+  const meta = new Map(found.filter((element) => tagOf(element) === "meta").map((element) => [
+    (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
+    (element.getAttribute("content") ?? "").trim().toLowerCase()
+  ]));
+  if (PRODUCT_OG.has(meta.get("og:type") ?? "") || meta.has("product:price:amount")) {
+    return { kind: "product", why: "its markup names a product" };
+  }
+  if (!meta.get("article:published_time") && meta.get("og:type") !== "article") return null;
+  const article = oneArticle(found);
+  if (article === null) return null;
+  const near = around(article);
+  const what = near.some(isDated) ? "a date" : bylineOf(near)?.sure ? "a byline" : null;
+  return what === null ? null : { kind: "article", why: `its metadata marks an article, and its one <article> has ${what}` };
+}
+var articleType = (types) => types.find((type) => typeof type === "string" && ARTICLE_TYPES.has(type));
+function inJsonLd({ entities }) {
+  const byId = new Map(entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
+  const main = /* @__PURE__ */ new Map();
+  for (const entity of entities) {
+    const type = articleType(entity.types);
+    if (type !== void 0 && (entity.top || "mainEntityOfPage" in entity.properties)) main.set(entity, type);
+    if (!entity.top) continue;
+    for (const value of [entity.properties["mainEntity"]].flat()) {
+      if (!isObject(value)) continue;
+      const named3 = byId.get(value["@id"]);
+      const under = articleType(named3?.types ?? [value["@type"]].flat());
+      if (under !== void 0) main.set(named3 ?? value, under);
+    }
+  }
+  return { main: [...main.values()], all: entities.filter(({ types }) => articleType(types) !== void 0).length };
+}
+function inMicrodata(root) {
+  const found = { main: [], all: 0 };
+  const nested = /* @__PURE__ */ new Set();
+  for (const element of elements(root, isHidden)) {
+    const types = itemTypes(element);
+    if (types.length === 0) continue;
+    const type = articleType(types);
+    if (type !== void 0) found.all += 1;
+    if (nested.has(element) || types.every((each) => each.endsWith("Page"))) continue;
+    if (type !== void 0) found.main.push(type);
+    for (const under of elements(element)) nested.add(under);
+  }
+  return found;
+}
+function editorial(page, data) {
+  if (atRoot(page)) return null;
+  const found = [inJsonLd(data), inMicrodata(pageHtml(page))];
+  if (found.some(({ main }) => main.length > 1)) return null;
+  const type = found.flatMap(({ main }) => main)[0];
+  if (type !== void 0) {
+    return { why: `its structured data has ${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`, declared: true };
+  }
+  if (found.some(({ all: all2 }) => all2 > 1)) return null;
+  const kind = pageKind(page);
+  return kind?.kind === "article" ? { why: kind.why, declared: false } : null;
+}
+
+// src/own/commerce.ts
+async function publishedJson(ctx, path, isKind) {
+  const response = await readFile(ctx, path);
+  const { url, status, body } = response;
+  const none = (why, unsure = false) => ({ url, none: why, unsure });
+  if (status !== 200) return none(`answered ${status}`, status === 401 || status === 403);
+  if (isHtml(response)) return none("is HTML, not a JSON file");
+  const read = readJson2(response);
+  if (read === null) return none("is not valid JSON", body.trimStart().startsWith("{"));
+  return isObject(read.value) && isKind(read.value) ? { url, response, json: read.value } : none("is JSON, but not of this kind");
+}
+var isAcp = (json) => {
+  const { protocol } = json;
+  if (isObject(protocol) && typeof protocol["name"] === "string" && protocol["name"].toLowerCase() === "acp") return true;
+  return typeof json["api_base_url"] === "string" && isObject(json["capabilities"]);
+};
+var isUcp = ({ ucp: ucp2 }) => isObject(ucp2) && ("version" in ucp2 || "services" in ucp2);
+var isAgentCard = (json) => typeof json["name"] === "string" && (Array.isArray(json["skills"]) || isObject(json["capabilities"]));
+var readAcp = (ctx) => publishedJson(ctx, "/.well-known/acp.json", isAcp);
+var readUcp = (ctx) => publishedJson(ctx, "/.well-known/ucp", isUcp);
+async function readAgentCard(ctx) {
+  const card = await publishedJson(ctx, "/.well-known/agent-card.json", isAgentCard);
+  if ("json" in card) return card;
+  const older = await publishedJson(ctx, "/.well-known/agent.json", isAgentCard);
+  return "json" in older ? older : card;
+}
+var isDate = (value) => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value);
+var listOf2 = (value) => Array.isArray(value) ? value : [];
+var strings = (value) => listOf2(value).filter((each) => typeof each === "string");
+function acpServices({ capabilities }) {
+  return isObject(capabilities) ? strings(capabilities["services"]) : [];
+}
+function ucpCapabilities({ ucp: ucp2 }) {
+  const capabilities = isObject(ucp2) ? ucp2["capabilities"] : void 0;
+  if (isObject(capabilities)) return Object.keys(capabilities);
+  return strings(listOf2(capabilities).map((each) => isObject(each) ? each["name"] : void 0));
+}
+var AP2_PATH = /^\/google-agentic-commerce\/ap2(\/|$)/i;
+function isAp2(uri) {
+  const url = URL.parse(uri);
+  if (url === null || !["http:", "https:"].includes(url.protocol)) return false;
+  return sameHostname(url.hostname, "ap2-protocol.org") || sameHostname(url.hostname, "github.com") && AP2_PATH.test(url.pathname);
+}
+function ap2Extension({ capabilities }) {
+  for (const entry of listOf2(isObject(capabilities) ? capabilities["extensions"] : void 0)) {
+    const uri = isObject(entry) ? entry["uri"] : entry;
+    if (typeof uri !== "string" || !isAp2(uri)) continue;
+    const params = isObject(entry) ? entry["params"] : void 0;
+    const roles = isObject(params) ? params["roles"] : void 0;
+    return { uri, roles: Array.isArray(roles) ? strings(roles) : null };
+  }
+  return null;
+}
+var hasAp2Mandate = (ucp2) => ucpCapabilities(ucp2).some((name) => name.slice(name.lastIndexOf(".") + 1) === "ap2_mandate");
+var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
+function onSite2(url, site) {
+  if (!["http:", "https:"].includes(url.protocol)) return false;
+  const host = new URL(site).hostname;
+  return sameHostname(url.hostname, host) || url.hostname.endsWith(`.${bare2(host)}`);
+}
+var NO_STORE = "no sign of a store: that takes a product with an offer and a cart on the scanned pages";
+var MOST_PAGES = 50;
+var STORE_TYPES = /* @__PURE__ */ new Set(["Product", "ProductGroup", "ProductModel", "IndividualProduct"]);
+var NOT_GOODS = /* @__PURE__ */ new Set([
+  "SoftwareApplication",
+  "WebApplication",
+  "MobileApplication",
+  "VideoGame",
+  "Service"
+]);
+var OFFER_TYPES = ["Offer", "AggregateOffer"];
+var CART_WORDS = /* @__PURE__ */ new Set([
+  "cart",
+  "basket",
+  "bag",
+  "checkout",
+  "warenkorb",
+  "panier",
+  "carrito",
+  "cesta",
+  "carrello",
+  "winkelwagen",
+  "carrinho"
+]);
+var FORM_SEGMENTS = ["cart", "basket", "cart.php"];
+var WRITING = /* @__PURE__ */ new Set(["blog", "category", "categories", "docs", "tag", "tags"]);
+var BUY_TEXTS = /* @__PURE__ */ new Set([
+  "add to cart",
+  "add to bag",
+  "add to basket",
+  "in den warenkorb",
+  "ajouter au panier",
+  "a\xF1adir al carrito",
+  "aggiungi al carrello",
+  "in winkelwagen",
+  "adicionar ao carrinho",
+  "\u30AB\u30FC\u30C8\u306B\u5165\u308C\u308B",
+  "\u52A0\u5165\u8D2D\u7269\u8F66",
+  "\u52A0\u5165\u8CFC\u7269\u8ECA"
+]);
+var segmentsOf = (path) => path.toLowerCase().split("/").filter((segment) => segment !== "");
+var isCartSegment = (segment) => CART_WORDS.has(segment.toLowerCase().replace(/\.(html?|php|aspx)$/, ""));
+function isCartLink(url) {
+  const segments = segmentsOf(url.pathname);
+  return segments.length > 0 && segments.length <= 3 && isCartSegment(segments.at(-1)) && !segments.slice(0, -1).some((segment) => WRITING.has(segment));
+}
+var LEADS = /* @__PURE__ */ new Map([["form", "action"], ["a", "href"]]);
+function addressOf(element, name, base) {
+  const value = element.getAttribute(name)?.trim();
+  return value ? URL.parse(value, base) : null;
+}
+function hasCart(root, base, site) {
+  const elsewhere2 = (element) => {
+    const attribute2 = LEADS.get(tagOf(element));
+    const url = attribute2 === void 0 ? null : addressOf(element, attribute2, base);
+    return url !== null && ["http:", "https:"].includes(url.protocol) && !onSite2(url, site);
+  };
+  return elements(root, elsewhere2).some((element) => {
+    if (element.getAttribute("name")?.toLowerCase() === "add-to-cart") return true;
+    const tag = tagOf(element);
+    if (tag === "form") {
+      const url = addressOf(element, "action", base);
+      return url !== null && segmentsOf(url.pathname).some((segment) => FORM_SEGMENTS.includes(segment));
+    }
+    if (tag === "a") {
+      const url = addressOf(element, "href", base);
+      return url !== null && isCartLink(url);
+    }
+    return tag === "button" && BUY_TEXTS.has(oneLine(visibleText(element, {
+      skips: (under) => under !== element && tagOf(under) === "button"
+    })).toLowerCase());
+  });
+}
+function hasProduct(url, response, root) {
+  const offered = readJsonLd(root, response.finalUrl).entities.some(({ types, properties }) => types.some((type) => STORE_TYPES.has(type)) && !types.some((type) => NOT_GOODS.has(type)) && [properties["offers"], properties["hasVariant"]].flat().some(isObject));
+  if (offered) return true;
+  const microdata = microdataTypes(root);
+  if ([...STORE_TYPES].some((type) => microdata.has(type)) && OFFER_TYPES.some((type) => microdata.has(type))) {
+    return true;
+  }
+  return pageKind({ url, response, html: root })?.kind === "product";
+}
+var sample = (pages2) => pages2.length <= MOST_PAGES ? pages2 : Array.from({ length: MOST_PAGES }, (_, i) => pages2[Math.floor(i * pages2.length / MOST_PAGES)]);
+async function findStore({ site, fetcher, pages: pages2 }) {
+  let product = null;
+  let cart = null;
+  let failure = null;
+  let read = 0;
+  for (const url of /* @__PURE__ */ new Set([site, ...sample(pages2)])) {
+    let response;
+    try {
+      response = await fetcher.get(url);
+      requireAnswer(response);
+    } catch (error) {
+      failure ??= reasonOf(error);
+      continue;
+    }
+    const { finalUrl } = response;
+    if (response.status !== 200 || response.truncated || !isHtml(response) || !onSite2(new URL(finalUrl), site)) continue;
+    read += 1;
+    const root = parseHtml(response.body);
+    if (product === null && hasProduct(url, response, root)) product = cut(finalUrl);
+    if (cart === null && hasCart(root, finalUrl, site)) cart = cut(finalUrl);
+    if (product !== null && cart !== null) return `a product with an offer on ${product}, a cart on ${cart}`;
+    await eventsAnswered();
+  }
+  if (read === 0 && failure !== null) throw new Error(failure);
+  return null;
+}
+var stores = /* @__PURE__ */ new WeakMap();
+function storeSigns(ctx) {
+  let signs = stores.get(ctx);
+  if (signs === void 0) {
+    signs = findStore(ctx);
+    stores.set(ctx, signs);
+  }
+  return signs;
+}
+async function missingFile(ctx, { url, none, unsure }) {
+  const signs = await storeSigns(ctx);
+  if (signs === null) return { status: "skip", message: NO_STORE };
+  return { status: unsure ? "warn" : "fail", message: `${url} ${none}, and the site is a store: ${signs}` };
+}
+
+// src/rules/acp.ts
+var hasEntry = (value) => Array.isArray(value) && value.length > 0;
+function faultOf({ protocol, api_base_url: base, transports, capabilities }) {
+  if (!isObject(protocol) || typeof protocol["name"] !== "string" || protocol["name"].toLowerCase() !== "acp") {
+    return 'protocol.name is not "acp"';
+  }
+  if (!isDate(protocol["version"])) return "protocol.version is not a date (YYYY-MM-DD)";
+  if (!hasEntry(protocol["supported_versions"])) return "protocol.supported_versions is not a list with an entry";
+  const api = typeof base === "string" ? URL.parse(base) : null;
+  if (api === null || !["http:", "https:"].includes(api.protocol)) return "api_base_url is not an http(s) URL";
+  if (!hasEntry(transports)) return "transports is not a list with an entry";
+  return isObject(capabilities) && hasEntry(capabilities["services"]) ? null : "capabilities.services is not a list with an entry";
+}
+var acp = {
+  rule: "acp",
+  judges: "site",
+  async run(ctx) {
+    const found = await readAcp(ctx);
+    if (!("json" in found)) return missingFile(ctx, found);
+    const { url, json } = found;
+    const fault = faultOf(json);
+    if (fault !== null) return { status: "warn", message: `${url}: ${fault}` };
+    const { version: version2 } = json["protocol"];
+    const services = cut(acpServices(json).join(", "));
+    return { status: "pass", message: `${url} announces ACP ${String(version2)} with the services ${services}` };
+  }
+};
+
+// src/own/charges.ts
+var MOST_ASKED = 5;
+function termsOf(body) {
+  const value = readJson2({ body })?.value;
+  if (!isObject(value) || typeof value["x402Version"] !== "number") return null;
+  const accepts = Array.isArray(value["accepts"]) ? value["accepts"] : [];
+  return accepts.some((each) => isObject(each) && ["scheme", "network", "payTo"].every((key) => typeof each[key] === "string") && ["amount", "maxAmountRequired"].some((key) => typeof each[key] === "string")) ? "terms" : "incomplete";
+}
+function x402Of({ headers, body }) {
+  const header = headers.get("payment-required");
+  if (header === null) return termsOf(body);
+  const decoded3 = Buffer.from(header, "base64").toString("utf8");
+  return termsOf(decoded3) ?? termsOf(body) ?? (readJson2({ body: decoded3 }) === null ? "incomplete" : null);
+}
+var MPP_CHALLENGE = /(?:^|,)\s*Payment +[\w.-]+\s*=/i;
+function paywallOf(response) {
+  if (response.status !== 402) return null;
+  return {
+    url: response.finalUrl,
+    x402: x402Of(response),
+    mpp: MPP_CHALLENGE.test(response.headers.get("www-authenticate") ?? "")
+  };
+}
+var hasText = (value) => typeof value === "string" && value !== "";
+var AMOUNT = /^(0|[1-9]\d*)$/;
+var NO_OFFERS = "x-payment-info has no offers";
+function offerFault(offer) {
+  for (const key of ["intent", "method"]) if (!hasText(offer[key])) return `an offer has no ${key}`;
+  if (!("amount" in offer)) return "an offer has no amount";
+  const { amount } = offer;
+  return amount === null || typeof amount === "string" && AMOUNT.test(amount) ? null : "an offer has an amount that is not a whole number";
+}
+function offerTerms(offers, x4022) {
+  const faults = offers.filter(isObject).map(offerFault);
+  return faults.includes(null) ? { protocols: { x402: x4022, mpp: "complete" }, fault: null } : { protocols: { x402: x4022, mpp: "incomplete" }, fault: faults[0] ?? NO_OFFERS };
+}
+function termsIn(info) {
+  const list4 = Array.isArray(info["protocols"]) ? info["protocols"] : [];
+  const named3 = /* @__PURE__ */ new Map();
+  for (const entry of list4) {
+    if (typeof entry === "string") named3.set(entry.toLowerCase(), null);
+    else if (isObject(entry)) for (const [key, value] of Object.entries(entry)) named3.set(key.toLowerCase(), value);
+  }
+  const x4022 = named3.has("x402");
+  if (Array.isArray(info["offers"])) return offerTerms(info["offers"], x4022);
+  if (named3.has("mpp")) {
+    const mpp2 = named3.get("mpp");
+    const price = info["price"];
+    const lacks = ["method", "intent"].find((key) => !isObject(mpp2) || !hasText(mpp2[key]));
+    const fault = lacks !== void 0 ? `the mpp protocol has no ${lacks}` : isObject(price) && (price["amount"] != null || price["mode"] === "dynamic") ? null : "the operation has no price amount";
+    return { protocols: { x402: x4022, mpp: fault === null ? "complete" : "incomplete" }, fault };
+  }
+  if (named3.size > 0) return { protocols: { x402: x4022, mpp: null }, fault: null };
+  if (["intent", "method", "amount"].some((key) => key in info)) return offerTerms([info], x4022);
+  return { protocols: { x402: x4022, mpp: "incomplete" }, fault: NO_OFFERS };
+}
+var METHODS = /* @__PURE__ */ new Set(["get", "put", "post", "delete", "options", "head", "patch"]);
+var ORDERING = /* @__PURE__ */ new Set([
+  "checkout",
+  "checkouts",
+  "cart",
+  "carts",
+  "order",
+  "orders",
+  "purchase",
+  "purchases",
+  "payment",
+  "payments",
+  "pay",
+  "buy"
+]);
+var WORD_ENDS = /[-_.]|(?<=[a-z])(?=[A-Z])/;
+var orders = (path) => path.split("/").some((segment) => isCartSegment(segment) || segment.split(WORD_ENDS).some((word) => ORDERING.has(word.toLowerCase())));
+function paidOperations(document3) {
+  const found = [];
+  for (const [path, item2] of Object.entries(document3["paths"])) {
+    if (!path.startsWith("/") || !isObject(item2)) continue;
+    for (const [method, body] of Object.entries(item2)) {
+      if (!METHODS.has(method) || !isObject(body)) continue;
+      const info = body["x-payment-info"];
+      const priced = isObject(info);
+      const declares402 = isObject(body["responses"]) && "402" in body["responses"];
+      if (!priced && !declares402) continue;
+      const terms = priced ? termsIn(info) : { protocols: { x402: false, mpp: null }, fault: null };
+      const name = cut(`${method.toUpperCase()} ${path}`);
+      found.push({ operation: { name, priced, ...terms, declares402, answer: null }, method, path, item: item2, body });
+    }
+  }
+  return found;
+}
+var required = (parameters) => Array.isArray(parameters) && parameters.some((each) => isObject(each) && ("$ref" in each || each["required"] === true));
+var firstServers = (...levels) => levels.map((level) => level["servers"]).find((servers) => Array.isArray(servers) && servers.length > 0);
+function baseOf(server, from, site) {
+  const url = isObject(server) ? server["url"] : void 0;
+  if (typeof url !== "string" || url.includes("{")) return null;
+  const base = URL.parse(url, from);
+  if (base === null || !onSite2(base, site)) return null;
+  let end = base.pathname.length;
+  while (base.pathname[end - 1] === "/") end -= 1;
+  return base.origin + base.pathname.slice(0, end);
+}
+function toAsk(found, document3, from, site) {
+  const chosen = [];
+  const bases = /* @__PURE__ */ new Map();
+  const ordered = [...found.filter(({ operation }) => operation.priced), ...found.filter(({ operation }) => !operation.priced)];
+  for (const { operation, method, path, item: item2, body } of ordered) {
+    if (chosen.length === MOST_ASKED) break;
+    if (method !== "get" || path.includes("{") || required(item2["parameters"]) || required(body["parameters"])) continue;
+    const server = firstServers(body, item2, document3)?.[0] ?? { url: "/" };
+    let base = bases.get(server);
+    if (base === void 0) {
+      base = baseOf(server, from, site);
+      bases.set(server, base);
+    }
+    const url = base === null ? null : URL.parse(base + path);
+    if (url === null || !onSite2(url, site) || orders(url.pathname)) continue;
+    chosen.push({ operation, url: url.href });
+  }
+  return chosen;
+}
+async function ask({ site, fetcher }, url) {
+  try {
+    const response = await fetcher.get(url);
+    requireAnswer(response);
+    return onSite2(new URL(response.finalUrl), site) ? { paywall: paywallOf(response), status: response.status, failure: null } : { paywall: null, status: null, failure: null };
+  } catch (error) {
+    return { paywall: null, status: null, failure: reasonOf(error) };
+  }
+}
+var isOpenApi = (json) => isObject(json["paths"]) && (typeof json["openapi"] === "string" || typeof json["swagger"] === "string");
+async function workOut(ctx) {
+  const pages2 = await Promise.all([.../* @__PURE__ */ new Set([ctx.site, ...ctx.pages])].map((url2) => ask(ctx, url2)));
+  const url = new URL("/openapi.json", ctx.site).href;
+  let published;
+  let documentFailure = null;
+  try {
+    published = await publishedJson(ctx, "/openapi.json", isOpenApi);
+  } catch (error) {
+    documentFailure = reasonOf(error);
+    published = { url, none: documentFailure, unsure: true };
+  }
+  const document3 = "json" in published ? { url, none: null, unsure: false } : { url, none: published.none, unsure: published.unsure };
+  const found = "json" in published ? paidOperations(published.json) : [];
+  const chosen = "json" in published ? toAsk(found, published.json, published.response.finalUrl, ctx.site) : [];
+  const answers = await Promise.all(chosen.map((each) => ask(ctx, each.url)));
+  answers.forEach(({ paywall, status }, index2) => {
+    chosen[index2].operation.answer = paywall ?? status;
+  });
+  const paywalls = /* @__PURE__ */ new Map();
+  for (const { paywall } of [...pages2, ...answers]) if (paywall !== null) paywalls.set(paywall.url, paywall);
+  const pageFailure = pages2.every(({ failure }) => failure !== null) ? pages2[0].failure : null;
+  return {
+    paywalls: [...paywalls.values()],
+    document: document3,
+    operations: found.map(({ operation }) => operation),
+    unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure
+  };
+}
+var charges = /* @__PURE__ */ new WeakMap();
+function readCharges(ctx) {
+  let read = charges.get(ctx);
+  if (read === void 0) {
+    read = workOut(ctx);
+    charges.set(ctx, read);
+  }
+  return read;
+}
+
+// src/rules/agent-checkout.ts
+var isCheckout = (name) => name.slice(name.lastIndexOf(".") + 1).toLowerCase() === "checkout";
+async function wayToPay(ctx) {
+  let failure = null;
+  const read = async (file) => {
+    try {
+      const found = await file(ctx);
+      return "json" in found ? found : null;
+    } catch (error) {
+      failure ??= reasonOf(error);
+      return null;
+    }
+  };
+  const ucp2 = await read(readUcp);
+  if (ucp2 !== null && ucpCapabilities(ucp2.json).some(isCheckout)) return `${ucp2.url} has a checkout capability`;
+  const acp2 = await read(readAcp);
+  if (acp2 !== null && acpServices(acp2.json).some(isCheckout)) return `${acp2.url} has a checkout service`;
+  if (ucp2 !== null && hasAp2Mandate(ucp2.json)) return `${ucp2.url} has the AP2 mandate capability`;
+  const card = await read(readAgentCard);
+  const ap22 = card === null ? null : ap2Extension(card.json);
+  if (ap22 !== null && (ap22.roles === null || ap22.roles.some((role) => role.toLowerCase() === "merchant"))) {
+    return `${card.url} declares AP2 for a merchant`;
+  }
+  const { paywalls, document: document3, operations, unread } = await readCharges(ctx);
+  const paywall = paywalls.find(({ x402: x4022, mpp: mpp2 }) => x4022 === "terms" || mpp2);
+  if (paywall !== void 0) return `${paywall.url} answers 402 with payment terms`;
+  const paid = operations.find(({ protocols }) => protocols.x402 || protocols.mpp === "complete");
+  if (paid !== void 0) return `${document3.url} states payment terms for ${paid.name}`;
+  failure ??= unread;
+  if (failure !== null) throw new Error(failure);
+  return null;
+}
+var agentCheckout = {
+  rule: "agent-checkout",
+  judges: "site",
+  async run(ctx) {
+    const way = await wayToPay(ctx);
+    if (way !== null) return { status: "pass", message: way };
+    if (await storeSigns(ctx) === null) return { status: "skip", message: NO_STORE };
+    return {
+      status: "warn",
+      message: "no public sign that an agent can pay: no UCP, ACP or AP2 checkout and no x402 or MPP terms"
+    };
+  }
+};
+
 // src/own/robots.ts
 var AI_CRAWLERS = [
   "GPTBot",
@@ -57130,14 +58066,14 @@ var agentSearch = {
 var CURRENT = "/.well-known/agent-skills/index.json";
 var OLDER = "/.well-known/skills/index.json";
 var TESTED = 3;
-var NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var NAME2 = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var DIGEST = /^sha256:[0-9a-f]{64}$/i;
 var TYPES = ["skill-md", "archive"];
 var isText4 = (value) => typeof value === "string" && value.trim() !== "";
-function faultOf(skill) {
+function faultOf2(skill) {
   if (!isObject(skill)) return "entry";
   const { name, description, url, type, digest, files } = skill;
-  if (typeof name !== "string" || name.length > 64 || !NAME.test(name)) return "name";
+  if (typeof name !== "string" || name.length > 64 || !NAME2.test(name)) return "name";
   if (!isText4(description)) return "description";
   if (Array.isArray(files) && files.some((each) => typeof each === "string")) return null;
   if (!isText4(url)) return url === void 0 && files !== void 0 ? "files" : "url";
@@ -57178,12 +58114,12 @@ async function brokenOf(ctx, { finalUrl, skills }) {
   return broken.filter((each) => each !== null);
 }
 async function faultsOf(ctx, index2) {
-  const { skills, bare: bare2, schema } = index2;
-  const faults = bare2 ? ["it is a JSON list, not an object"] : [];
+  const { skills, bare: bare3, schema } = index2;
+  const faults = bare3 ? ["it is a JSON list, not an object"] : [];
   if (skills.length === 0) faults.push("the list is empty");
-  const at = skills.findIndex((skill) => faultOf(skill) !== null);
-  if (at !== -1) faults.push(`skill ${at + 1} has no valid ${faultOf(skills[at])}`);
-  if (!bare2 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
+  const at = skills.findIndex((skill) => faultOf2(skill) !== null);
+  if (at !== -1) faults.push(`skill ${at + 1} has no valid ${faultOf2(skills[at])}`);
+  if (!bare3 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
     faults.push("it has no $schema");
   }
   return [...faults, ...await brokenOf(ctx, index2)];
@@ -57260,424 +58196,35 @@ var aiTxt = {
   }
 };
 
-// src/own/article.ts
-var import_node_html_parser7 = __toESM(require_dist2(), 1);
-
-// src/own/json-ld.ts
-var ARTICLE_TYPES = /* @__PURE__ */ new Set([
-  "Article",
-  "NewsArticle",
-  "AnalysisNewsArticle",
-  "BackgroundNewsArticle",
-  "OpinionNewsArticle",
-  "ReportageNewsArticle",
-  "ReviewNewsArticle",
-  "BlogPosting",
-  "LiveBlogPosting",
-  "TechArticle",
-  "ScholarlyArticle",
-  "Report",
-  "AdvertiserContentArticle",
-  "SatiricalArticle"
-]);
-var PRODUCT_TYPES = /* @__PURE__ */ new Set([
-  "Product",
-  "ProductGroup",
-  "ProductModel",
-  "IndividualProduct",
-  "Vehicle",
-  "Car",
-  "Book",
-  "SoftwareApplication",
-  "WebApplication",
-  "MobileApplication",
-  "VideoGame",
-  "Service",
-  "Offer",
-  "AggregateOffer"
-]);
-var MOST_NODES = 1e4;
-var SCHEMA = /^(?:schema:|https?:\/\/(?:www\.)?schema\.org\/)/i;
-var typeName = (type) => type.trim().replace(SCHEMA, "");
-var WRAPPED = /^(?:\/\/|\/\*)?\s*(?:<!--|<!\[CDATA\[)\s*(?:\*\/)?/;
-function unwrapped(text6) {
-  const open = WRAPPED.exec(text6);
-  if (open === null) return text6;
-  let rest = text6.slice(open[0].length).trimEnd();
-  for (const end of [["*/"], ["-->", "]]>"], ["//", "/*"]]) {
-    const found = end.find((each) => rest.endsWith(each));
-    if (found !== void 0) rest = rest.slice(0, -found.length).trimEnd();
-  }
-  return rest;
-}
-function parsed(text6) {
-  let value;
+// src/rules/ap2.ts
+async function attempt2(read, ctx) {
   try {
-    value = JSON.parse(unwrapped(text6));
-  } catch {
-    return { reason: "is not JSON" };
-  }
-  return typeof value === "object" && value !== null ? { value } : { reason: "is not an object or a list" };
-}
-function resolved(id, url) {
-  try {
-    return new URL(id, url).href;
-  } catch {
-    return id;
+    return { file: await read(ctx) };
+  } catch (error) {
+    return { error };
   }
 }
-var isScript = (element) => tagOf(element) === "script" && (element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase() === "application/ld+json";
-function readJsonLd(root, url) {
-  const data = { blocks: 0, broken: [], bare: [], entities: [], references: /* @__PURE__ */ new Set() };
-  const gathered = [];
-  const byId = /* @__PURE__ */ new Map();
-  const atTop = /* @__PURE__ */ new Set();
-  const nested = /* @__PURE__ */ new Set();
-  const untyped = [];
-  let left = MOST_NODES;
-  for (const script of elements(root).filter(isScript)) {
-    const text6 = scriptText(script).trim();
-    if (text6 === "") continue;
-    data.blocks += 1;
-    const block2 = data.blocks;
-    const read = parsed(text6);
-    if ("reason" in read) {
-      data.broken.push({ block: block2, reason: read.reason });
-      continue;
+var ap2 = {
+  rule: "ap2",
+  judges: "site",
+  async run(ctx) {
+    const card = await attempt2(readAgentCard, ctx);
+    if ("file" in card && "json" in card.file) {
+      const declared2 = ap2Extension(card.file.json);
+      if (declared2 !== null) return { status: "pass", message: `${card.file.url} declares AP2: ${cut(declared2.uri)}` };
     }
-    const roots = Array.isArray(read.value) ? read.value : [read.value];
-    const context = roots.length > 0 && roots.every((each) => !isObject(each) || "@context" in each);
-    let typed = false;
-    const ids = [];
-    const stack = [];
-    const push2 = (values, top) => {
-      const list4 = Array.isArray(values) ? values : [values];
-      for (let index2 = list4.length - 1; index2 >= 0; index2 -= 1) {
-        const value = list4[index2];
-        if (typeof value === "object" && value !== null) stack.push({ value, top });
-      }
-    };
-    push2(read.value, true);
-    for (let next = stack.pop(); next !== void 0 && left > 0; next = stack.pop()) {
-      left -= 1;
-      const { value, top } = next;
-      if (!isObject(value)) {
-        push2(value, top);
-        continue;
-      }
-      if ("@value" in value) continue;
-      const id = typeof value["@id"] === "string" ? resolved(value["@id"], url) : null;
-      if (id !== null) value["@id"] = id;
-      const written = [value["@type"]].flat();
-      const types = written.filter((type) => typeof type === "string").map(typeName);
-      const keys = Object.keys(value).filter((key) => !key.startsWith("@"));
-      typed ||= types.length > 0;
-      if (id !== null) ids.push(id);
-      if (types.length === 0 && keys.length === 0 && id !== null && !("@graph" in value)) {
-        if (!top) data.references.add(id);
-      } else if (types.length > 0 || id !== null) {
-        if (id !== null) (top ? atTop : nested).add(id);
-        let entity = id === null ? void 0 : byId.get(id);
-        if (entity === void 0) {
-          entity = { types: /* @__PURE__ */ new Set(), id, values: /* @__PURE__ */ new Map(), top };
-          gathered.push(entity);
-          if (id !== null) byId.set(id, entity);
-        }
-        entity.top ||= top;
-        for (const type of types) entity.types.add(type);
-        for (const key of keys) {
-          const values = entity.values.get(key);
-          if (values === void 0) entity.values.set(key, [value[key]]);
-          else values.push(value[key]);
-        }
-      }
-      const under = keys.concat(["@graph", "@list", "@set"].filter((key) => key in value));
-      for (let index2 = under.length - 1; index2 >= 0; index2 -= 1) {
-        const key = under[index2];
-        push2(value[key], key === "@graph");
-      }
+    const profile = await attempt2(readUcp, ctx);
+    if ("file" in profile && "json" in profile.file && hasAp2Mandate(profile.file.json)) {
+      return { status: "pass", message: `${profile.file.url} has the AP2 mandate capability` };
     }
-    if (!context) data.bare.push(block2);
-    else if (!typed) untyped.push({ block: block2, ids });
+    if ("error" in card) throw card.error;
+    if ("error" in profile) throw profile.error;
+    if (!("json" in card.file)) return { status: "skip", message: "no A2A agent card, so no store agent to judge" };
+    const signs = await storeSigns(ctx);
+    if (signs === null) return { status: "skip", message: NO_STORE };
+    return { status: "fail", message: `${card.file.url} declares no AP2 extension, and the site is a store: ${signs}` };
   }
-  for (const { block: block2, ids } of untyped) {
-    if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
-  }
-  data.bare.sort((a, b) => a - b);
-  for (const id of nested) if (atTop.has(id)) data.references.add(id);
-  data.entities = gathered.map(({ types, id, values, top }) => ({
-    types: [...types],
-    id,
-    properties: Object.fromEntries([...values].map(([key, all2]) => [key, all2.length === 1 ? all2[0] : all2.flat()])),
-    top
-  }));
-  return data;
-}
-var typesIn = (root, attribute2) => new Set(elements(root).flatMap((element) => wordsOf(element, attribute2).map(typeName)));
-var itemTypes = (element) => wordsOf(element, "itemtype").map(typeName);
-var microdataTypes = (root) => typesIn(root, "itemtype");
-var rdfaTypes = (root) => typesIn(root, "typeof");
-var VALUE_IN = {
-  meta: "content",
-  a: "href",
-  area: "href",
-  link: "href",
-  img: "src",
-  time: "datetime",
-  data: "value"
 };
-function microdataValue(root, name, among = elements(root)) {
-  const element = among.find((each) => wordsOf(each, "itemprop").includes(name));
-  if (element === void 0) return null;
-  const attribute2 = element.getAttribute("content") ?? element.getAttribute(VALUE_IN[tagOf(element)] ?? "content");
-  return oneLine(attribute2 ?? visibleText(element)) || null;
-}
-var indexes = /* @__PURE__ */ new WeakMap();
-function entityOf(data, id) {
-  let index2 = indexes.get(data);
-  if (index2 === void 0) {
-    index2 = new Map(data.entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
-    indexes.set(data, index2);
-  }
-  return index2.get(id);
-}
-function nameOf(value, data) {
-  const followed = /* @__PURE__ */ new Set();
-  let next = value;
-  while (!followed.has(next)) {
-    followed.add(next);
-    if (typeof next === "string") return oneLine(next) || null;
-    if (Array.isArray(next)) {
-      next = next[0];
-    } else if (!isObject(next)) {
-      break;
-    } else if ("@value" in next) {
-      next = next["@value"];
-    } else if ("name" in next) {
-      next = next["name"];
-    } else {
-      next = entityOf(data, next["@id"])?.properties["name"];
-    }
-  }
-  return null;
-}
-
-// src/own/article.ts
-var COMMENTS = /^(?:comments?(?:[-_](?:list|body|area|section|thread|content|meta|author|wrap|wrapper|container))?|commentlist|disqus.*)$/i;
-var COMMENT_TYPES = /* @__PURE__ */ new Set(["Comment", "UserComments", "Review", "Answer"]);
-var PAGE_WIDE = /* @__PURE__ */ new Set(["html", "body", "main", "article"]);
-var isComment = (element) => !PAGE_WIDE.has(tagOf(element)) && [...wordsOf(element, "class"), ...wordsOf(element, "id")].some((word) => COMMENTS.test(word));
-function ownElements(root) {
-  const found = [];
-  const left = [{ element: root, inArticle: tagOf(root) === "article", inItem: false }];
-  for (let next = left.pop(); next !== void 0; next = left.pop()) {
-    const { element } = next;
-    let { inArticle, inItem } = next;
-    if (element !== root) {
-      const tag = tagOf(element);
-      if (tag === "template" || tag === "noscript" || isHidden(element) || isComment(element)) continue;
-      if (tag === "article" && inArticle) continue;
-      found.push(element);
-      inArticle ||= tag === "article";
-      const types = itemTypes(element);
-      if (types.some((type) => ARTICLE_TYPES.has(type))) inItem = true;
-      else if (types.some((type) => COMMENT_TYPES.has(type)) || inItem && types.length > 0 && !types.every((type) => type.endsWith("Page")) || wordsOf(element, "itemprop").includes("comment")) continue;
-    }
-    for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
-      const child = element.childNodes[index2];
-      if (!(child instanceof import_node_html_parser7.TextNode)) left.push({ element: child, inArticle, inItem });
-    }
-  }
-  return found;
-}
-var MOST_NODES2 = 100;
-var MOST_RAW = 4e3;
-var MOST_TEXT = 600;
-function joined(element, read) {
-  const tag = tagOf(element);
-  const line = { text: "", nodes: 1 };
-  if (tag === "script" || tag === "style") return line;
-  if (element.childNodes.length > MOST_NODES2) return null;
-  const add = (text6) => {
-    line.text += line.text.endsWith(" ") && text6.startsWith(" ") ? text6.slice(1) : text6;
-  };
-  if (isBlock(element)) add(" ");
-  if (tag === "img") add(` ${oneLine(element.getAttribute("alt") ?? "")} `);
-  for (const node2 of element.childNodes) {
-    if (node2 instanceof import_node_html_parser7.TextNode) {
-      if (node2.rawText.length > MOST_RAW) return null;
-      add(node2.text.replace(/\s+/g, " "));
-      line.nodes += 1;
-    } else {
-      const under = read.get(node2);
-      if (!under) return null;
-      add(under.text);
-      line.nodes += under.nodes;
-    }
-  }
-  if (isBlock(element)) add(" ");
-  return line.nodes > MOST_NODES2 || line.text.length > MOST_TEXT ? null : line;
-}
-function lineReader() {
-  const read = /* @__PURE__ */ new Map();
-  return (asked2, most) => {
-    const left = [asked2];
-    for (let element = left.at(-1); element !== void 0; element = left.at(-1)) {
-      const before = left.length;
-      if (!read.has(element) && element.childNodes.length <= MOST_NODES2) {
-        for (const node2 of element.childNodes) {
-          if (!(node2 instanceof import_node_html_parser7.TextNode) && !read.has(node2)) left.push(node2);
-        }
-      }
-      if (left.length > before) continue;
-      left.pop();
-      if (!read.has(element)) read.set(element, joined(element, read));
-    }
-    const text6 = read.get(asked2)?.text.trim() ?? null;
-    return text6 === null || text6.length > most ? null : text6;
-  };
-}
-var MARKS = /* @__PURE__ */ new Set(["author", "byline"]);
-var LIKE_MARK = /(?:^|[-_])(?:author|byline|by-line)(?:$|[-_])/i;
-var NOT_A_BYLINE = /* @__PURE__ */ new Set(["html", "head", "body", "main", "article", "meta", "link", "script", "style"]);
-function markOf(element, apart2) {
-  if (wordsOf(element, "rel").some((word) => word.toLowerCase() === "author")) {
-    return { where: 'a rel="author" link', sure: true };
-  }
-  if (wordsOf(element, "itemprop").includes("author")) {
-    return { where: 'an element with itemprop="author"', sure: true };
-  }
-  const classes = wordsOf(element, "class");
-  const whole = classes.find((word) => MARKS.has(word.toLowerCase()));
-  const name = whole ?? classes.find((word) => LIKE_MARK.test(word.replace(/([a-z])(?=[A-Z])/g, "$1-")));
-  return name === void 0 ? null : { where: `an element with class="${name.slice(0, 100)}"`, sure: whole !== void 0 && !apart2 };
-}
-var BY = "^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ";
-var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
-var NAME2 = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
-var LINE = new RegExp(`${BY}${NAME2}(?: ${NAME2}){0,3}$`, "u");
-var NEAR = 10;
-function places(found) {
-  const menu = /* @__PURE__ */ new Set();
-  const apart2 = /* @__PURE__ */ new Set();
-  const content3 = /* @__PURE__ */ new Set();
-  for (const element of found) {
-    const tag = tagOf(element);
-    const above = element.parentNode;
-    if (tag === "main" || tag === "article" || content3.has(above)) content3.add(element);
-    if (tag === "nav" || menu.has(above)) menu.add(element);
-    if (tag === "aside" || apart2.has(above) || (tag === "header" || tag === "footer") && !content3.has(element)) {
-      apart2.add(element);
-    }
-  }
-  return { menu, apart: apart2 };
-}
-function bylineOf(found) {
-  const { menu, apart: apart2 } = places(found);
-  const lineOf = lineReader();
-  let unsure = null;
-  for (const element of found) {
-    if (NOT_A_BYLINE.has(tagOf(element))) continue;
-    const mark = markOf(element, menu.has(element) || apart2.has(element));
-    if (mark === null || !mark.sure && menu.has(element) || !new RegExp("\\p{L}", "u").test(lineOf(element, 300) ?? "")) continue;
-    if (mark.sure) return mark;
-    unsure ??= mark;
-  }
-  let read = 0;
-  for (const [index2, element] of found.entries()) {
-    if (!["h1", "time"].includes(tagOf(element))) continue;
-    for (read = Math.max(read, index2 - NEAR); read < Math.min(found.length, index2 + NEAR + 1); read += 1) {
-      const line = lineOf(found[read], 100);
-      if (line === null || !LIKE_LINE.test(line)) continue;
-      const byline = { where: `the line "${line}"`, sure: LINE.test(line) };
-      if (byline.sure) return byline;
-      unsure ??= byline;
-    }
-  }
-  return unsure;
-}
-
-// src/own/page-kind.ts
-var import_node_html_parser8 = __toESM(require_dist2(), 1);
-var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
-var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
-var BEFORE = 2;
-function oneArticle(found) {
-  const nested = /* @__PURE__ */ new Set();
-  const outermost2 = [];
-  for (const element of found) {
-    if (tagOf(element) !== "article" || nested.has(element)) continue;
-    outermost2.push(element);
-    for (const under of elements(element)) nested.add(under);
-  }
-  return outermost2.length === 1 ? outermost2[0] : null;
-}
-function around(article) {
-  const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser8.TextNode));
-  const at = siblings.indexOf(article);
-  return [...siblings.slice(Math.max(0, at - BEFORE), at), article].filter((element) => !isHidden(element)).flatMap((element) => [element, ...ownElements(element)]);
-}
-var isDated = (element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "";
-function pageKind(page) {
-  if (atRoot(page)) return null;
-  const found = elements(pageHtml(page), isHidden);
-  const meta = new Map(found.filter((element) => tagOf(element) === "meta").map((element) => [
-    (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
-    (element.getAttribute("content") ?? "").trim().toLowerCase()
-  ]));
-  if (PRODUCT_OG.has(meta.get("og:type") ?? "") || meta.has("product:price:amount")) {
-    return { kind: "product", why: "its markup names a product" };
-  }
-  if (!meta.get("article:published_time") && meta.get("og:type") !== "article") return null;
-  const article = oneArticle(found);
-  if (article === null) return null;
-  const near = around(article);
-  const what = near.some(isDated) ? "a date" : bylineOf(near)?.sure ? "a byline" : null;
-  return what === null ? null : { kind: "article", why: `its metadata marks an article, and its one <article> has ${what}` };
-}
-var articleType = (types) => types.find((type) => typeof type === "string" && ARTICLE_TYPES.has(type));
-function inJsonLd({ entities }) {
-  const byId = new Map(entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
-  const main = /* @__PURE__ */ new Map();
-  for (const entity of entities) {
-    const type = articleType(entity.types);
-    if (type !== void 0 && (entity.top || "mainEntityOfPage" in entity.properties)) main.set(entity, type);
-    if (!entity.top) continue;
-    for (const value of [entity.properties["mainEntity"]].flat()) {
-      if (!isObject(value)) continue;
-      const named3 = byId.get(value["@id"]);
-      const under = articleType(named3?.types ?? [value["@type"]].flat());
-      if (under !== void 0) main.set(named3 ?? value, under);
-    }
-  }
-  return { main: [...main.values()], all: entities.filter(({ types }) => articleType(types) !== void 0).length };
-}
-function inMicrodata(root) {
-  const found = { main: [], all: 0 };
-  const nested = /* @__PURE__ */ new Set();
-  for (const element of elements(root, isHidden)) {
-    const types = itemTypes(element);
-    if (types.length === 0) continue;
-    const type = articleType(types);
-    if (type !== void 0) found.all += 1;
-    if (nested.has(element) || types.every((each) => each.endsWith("Page"))) continue;
-    if (type !== void 0) found.main.push(type);
-    for (const under of elements(element)) nested.add(under);
-  }
-  return found;
-}
-function editorial(page, data) {
-  if (atRoot(page)) return null;
-  const found = [inJsonLd(data), inMicrodata(pageHtml(page))];
-  if (found.some(({ main }) => main.length > 1)) return null;
-  const type = found.flatMap(({ main }) => main)[0];
-  if (type !== void 0) {
-    return { why: `its structured data has ${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`, declared: true };
-  }
-  if (found.some(({ all: all2 }) => all2 > 1)) return null;
-  const kind = pageKind(page);
-  return kind?.kind === "article" ? { why: kind.why, declared: false } : null;
-}
 
 // src/rules/author-attribution.ts
 var isArticle = ({ types }) => types.some((type) => ARTICLE_TYPES.has(type));
@@ -57736,10 +58283,10 @@ var authorAttribution = {
 
 // src/rules/aria-hidden-use.ts
 var FIELDS = /* @__PURE__ */ new Set(["button", "select", "textarea", "input"]);
-var UNSHOWN2 = /^(display:none|visibility:hidden)(!important)?$/;
+var UNSHOWN3 = /^(display:none|visibility:hidden)(!important)?$/;
 var ariaHidden = (element) => element.getAttribute("aria-hidden")?.toLowerCase() === "true";
 var closedDialog = (element) => ariaHidden(element) && (["dialog", "alertdialog"].includes(roleOf(element)) || element.hasAttribute("aria-modal"));
-var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || closedDialog(element) || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN2.test(declaration));
+var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || closedDialog(element) || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN3.test(declaration));
 function takesFocus(element, disabled) {
   const tag = tagOf(element);
   if (FIELDS.has(tag) && (disabled || element.hasAttribute("disabled"))) return false;
@@ -58005,7 +58552,7 @@ var MONTHS = [
 var MONTH = `(?:${MONTHS})(?![\\p{L}])\\.?`;
 var DAY2 = "\\d{1,2}(?:\\.|st|nd|rd|th|er|\xBA)?";
 var IN_TEXT = new RegExp(`(?<![\\p{L}\\p{N}])(?:${MONTH} ${DAY2},? \\d{4}|${DAY2} (?:de )?${MONTH},?(?: del?)? \\d{4}|\\d{1,2}([./-])\\d{1,2}\\1\\d{4}|\\d{4}([./-])\\d{1,2}\\2\\d{1,2})(?!\\p{N})|\\d{4}\u5E74\\d{1,2}\u6708\\d{1,2}\u65E5`, "iu");
-function isDate(value) {
+function isDate2(value) {
   const found = DATE.exec(value);
   if (found === null) return false;
   const [year, month, day] = [Number(found[1]), Number(found[2]), Number(found[3] ?? 1)];
@@ -58050,7 +58597,7 @@ var contentDates = {
     const article = editorial(page, data);
     if (article === null) return { status: "skip", message: "the page is not clearly an article" };
     const dates = datesOf(root, data);
-    const valid = dates.find(({ value }) => isDate(value));
+    const valid = dates.find(({ value }) => isDate2(value));
     if (valid !== void 0) return { status: "pass", message: `${valid.place} gives the date ${cut(valid.value)}` };
     const [first] = dates;
     if (first !== void 0) {
@@ -58208,88 +58755,6 @@ var contentUsage = {
   }
 };
 
-// src/own/access.ts
-var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
-  "login",
-  "log-in",
-  "signin",
-  "sign-in",
-  "sign_in",
-  "sso",
-  "wp-login",
-  "register",
-  "signup",
-  "sign-up",
-  "forgot-password",
-  "reset-password"
-]);
-var SIGN_IN_DOMAINS = [
-  "okta.com",
-  "oktapreview.com",
-  "auth0.com",
-  "onelogin.com",
-  "pingone.com",
-  "login.microsoftonline.com",
-  "b2clogin.com",
-  "accounts.google.com",
-  "login.salesforce.com"
-];
-var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
-var ENOUGH = 200;
-var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
-var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
-var sameHostname = (a, b) => bare(a) === bare(b);
-var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
-var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
-var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
-var UNSHOWN3 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
-var unseen = (element) => isHidden(element) || UNSHOWN3.test(element.getAttribute("style") ?? "");
-var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
-function textBesideForms(root) {
-  const wrappers = /* @__PURE__ */ new Set();
-  for (const element of elements(root, unseen).reverse()) {
-    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
-  }
-  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
-}
-function gateOf(asked2, response, root) {
-  const from = new URL(asked2);
-  const to = new URL(response.finalUrl);
-  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
-  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
-  if (response.status === 403) {
-    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
-  }
-  const redirected2 = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
-  if (redirected2 && signInHost(to) && to.hostname !== from.hostname) {
-    return { kind: "gated", why: `${sent}, on a sign-in host` };
-  }
-  const password = root !== null && hasPassword(root);
-  if (redirected2) {
-    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
-    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
-    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
-  }
-  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
-}
-var CHALLENGE_HEADERS = [
-  ["cf-mitigated", /challenge/i],
-  ["x-vercel-mitigated", /challenge/i],
-  ["x-amzn-waf-action", /challenge|captcha/i]
-];
-var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
-var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
-function challengeOf({ status, headers, body }) {
-  for (const [name, value] of CHALLENGE_HEADERS) {
-    const found = headers.get(name);
-    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
-  }
-  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
-  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
-  return mark === void 0 ? null : `${mark} in the body`;
-}
-
 // src/own/developer.ts
 var import_node_html_parser10 = __toESM(require_dist2(), 1);
 
@@ -58380,11 +58845,11 @@ var NEVER = /* @__PURE__ */ new Set([
   "post",
   "articles"
 ]);
-var segmentsOf = ({ pathname }) => pathname.toLowerCase().split("/").filter((each) => each !== "");
-var postAddress = (url) => segmentsOf(url).some((segment) => NEVER.has(segment));
+var segmentsOf2 = ({ pathname }) => pathname.toLowerCase().split("/").filter((each) => each !== "");
+var postAddress = (url) => segmentsOf2(url).some((segment) => NEVER.has(segment));
 function docsAddress(url) {
   if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
-  const segments = segmentsOf(url);
+  const segments = segmentsOf2(url);
   const from = isLanguage(segments[0] ?? "") ? 1 : 0;
   return segments.slice(from, from + 2).some(namesDeveloperDocs) || subdomainsOf(url.hostname).some(namesDeveloperDocs);
 }
@@ -58487,7 +58952,7 @@ function docsPage({ response, html }) {
   if (showsCode(html)) return `${first} and a code block`;
   return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES2.has(type))) ? `${first} and its structured data` : null;
 }
-var mayBeDocsAddress = (url) => !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf(url), url.hostname) !== null;
+var mayBeDocsAddress = (url) => !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf2(url), url.hostname) !== null;
 var mayBeDocs = (page) => docsPage(page) !== null || page.html !== null && mayBeDocsAddress(new URL(page.response.finalUrl)) && showsCode(page.html);
 var LISTED = 3;
 async function docsSign(ctx) {
@@ -58918,11 +59383,11 @@ var imageAltText = {
   async run(page) {
     const root = pageHtml(page);
     const labelledBy = labelReader(elements(root));
-    const bare2 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
-    if (bare2.length === 0) return { status: "pass", message: "every image that needs alt has it" };
-    const src = bare2[0].getAttribute("src");
+    const bare3 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
+    if (bare3.length === 0) return { status: "pass", message: "every image that needs alt has it" };
+    const src = bare3[0].getAttribute("src");
     const first = src === void 0 ? "no src" : `src="${cut(src)}"`;
-    return { status: "fail", message: `${bare2.length} <img> without alt, the first with ${first}` };
+    return { status: "fail", message: `${bare3.length} <img> without alt, the first with ${first}` };
   }
 };
 
@@ -59360,9 +59825,9 @@ function linksOfLine({ line, markup: markup2 }) {
     if (tag.index >= (spans.at(-1)?.[1] ?? 0)) spans.push([tag.index, end]);
   }
   left = blanked(left, spans);
-  for (const bare2 of left.matchAll(BARE)) {
-    const address = bare2[1] ?? trimmedAddress(bare2[0]);
-    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare2.index, form: "bare" });
+  for (const bare3 of left.matchAll(BARE)) {
+    const address = bare3[1] ?? trimmedAddress(bare3[0]);
+    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare3.index, form: "bare" });
   }
   return found.sort((one2, other) => one2.start - other.start);
 }
@@ -59539,7 +60004,7 @@ function decoded(path) {
     return path;
   }
 }
-function segmentsOf2({ pathname }) {
+function segmentsOf3({ pathname }) {
   const segments = decoded(pathname).toLowerCase().split("/").filter((segment) => segment !== "");
   const last = segments.pop()?.replace(EXTENSION, "");
   if (last !== void 0 && last !== "" && last !== "index") segments.push(last);
@@ -59549,7 +60014,7 @@ var LANGUAGE_DEPTH = 3;
 var inLanguagePlace = (segments, index2) => index2 < LANGUAGE_DEPTH || wordStrength(segments[index2 - 1]) !== null;
 var keyOf = (segments) => segments.filter((segment, index2) => !(isLanguage(segment) && inLanguagePlace(segments, index2)) && !VERSION.test(segment)).join("/");
 var isDated2 = (segments) => segments.some((segment, index2) => YEAR2.test(segment) && MONTH2.test(segments[index2 + 1] ?? ""));
-var onSite2 = (ctx, url) => sameHostname(url.hostname, new URL(ctx.site).hostname);
+var onSite3 = (ctx, url) => sameHostname(url.hostname, new URL(ctx.site).hostname);
 async function sitePages(ctx) {
   const named3 = await namedByRobots(ctx);
   const sitemaps = [];
@@ -59565,8 +60030,8 @@ async function sitePages(ctx) {
   const sure = /* @__PURE__ */ new Set();
   for (const location of evenly(listed, COMPARED)) {
     const url = webUrl2(location);
-    if (url === null || !onSite2(ctx, url)) continue;
-    const segments = segmentsOf2(url);
+    if (url === null || !onSite3(ctx, url)) continue;
+    const segments = segmentsOf3(url);
     const key = keyOf(segments);
     if (key === "" || isDated2(segments) || segments.some((segment) => NOT_DOCS.has(segment))) continue;
     if (!pages2.has(key)) pages2.set(key, url.href);
@@ -59598,8 +60063,8 @@ async function listingOf(ctx, first) {
     const links3 = linksOf2(readMarkdown2(file.body)).map((link3) => link3.address);
     for (const link3 of webAddresses(links3, file.finalUrl)) {
       const url = new URL(link3);
-      if (!onSite2(ctx, url)) continue;
-      listing.keys.add(keyOf(segmentsOf2(url)));
+      if (!onSite3(ctx, url)) continue;
+      listing.keys.add(keyOf(segmentsOf3(url)));
       if (!LLMS_FILE.test(url.pathname) || known.has(link3)) continue;
       listing.full ||= /\/llms-full\.txt$/i.test(url.pathname);
       known.add(link3);
@@ -59694,9 +60159,9 @@ async function versionOf(ctx, pages2) {
       async () => (await markdownAt(ctx, page.finalUrl))?.url ?? null,
       () => announced(ctx, page)
     ];
-    for (const ask2 of places2) {
+    for (const ask3 of places2) {
       try {
-        const url = await ask2();
+        const url = await ask3();
         if (url !== null) return { page: page.finalUrl, url };
       } catch (error) {
         failed ??= { error };
@@ -59813,9 +60278,9 @@ async function find(page, ctx) {
   ];
   if (announced2?.origin === new URL(ctx.site).origin) places2.push(() => markdownFrom(ctx, announced2.href));
   let failed;
-  for (const ask2 of places2) {
+  for (const ask3 of places2) {
     try {
-      const { response, kind } = await ask2();
+      const { response, kind } = await ask3();
       if (kind === null) continue;
       const copy = copyOf(response);
       if (!saysNotFound(copy) && copy.text !== await missingBody(ctx)) return copy;
@@ -60375,6 +60840,45 @@ var missingPagesReturn404 = {
   }
 };
 
+// src/rules/mpp.ts
+var mpp = {
+  rule: "mpp",
+  judges: "site",
+  async run(ctx) {
+    const { paywalls, document: document3, operations, unread } = await readCharges(ctx);
+    const complete = operations.filter(({ protocols }) => protocols.mpp === "complete");
+    const stated = complete.filter(({ declares402 }) => declares402);
+    if (stated.length > 0) {
+      return {
+        status: "pass",
+        message: `${document3.url} states MPP terms and a 402 for paid operations: ${stated.length}, the first ${stated[0].name}`
+      };
+    }
+    if (complete.length > 0) {
+      return { status: "warn", message: `${document3.url}: ${complete[0].name} has MPP terms but its responses declare no 402` };
+    }
+    const offered = operations.find(({ protocols }) => protocols.mpp === "incomplete");
+    if (offered !== void 0) {
+      return { status: "warn", message: `${document3.url}: ${offered.name}: ${offered.fault}` };
+    }
+    if (unread !== null) throw new Error(unread);
+    const charges2 = paywalls.some((paywall) => paywall.x402 === "terms" || paywall.mpp) || operations.some(({ priced }) => priced);
+    if (!charges2) return { status: "skip", message: "no sign that the site charges for requests" };
+    if (document3.unsure) {
+      return {
+        status: "warn",
+        message: `${document3.url} ${document3.none}, so its MPP terms cannot be read, though the site charges`
+      };
+    }
+    const asks = paywalls.find((paywall) => paywall.mpp);
+    if (asks === void 0) return { status: "skip", message: "the site charges, but shows no sign of charging by MPP" };
+    return {
+      status: "fail",
+      message: `${asks.url} asks for payment by MPP, but ${document3.url} ${document3.none ?? "states no MPP terms"}`
+    };
+  }
+};
+
 // src/rules/nlweb-ask.ts
 var PATH2 = `/ask?query=${encodeURIComponent("What is this site about?")}&streaming=false&mode=list`;
 var GUARDED2 = [400, 401, 403, 405];
@@ -60412,14 +60916,14 @@ function interference(url, response) {
   if (response.status === 429) return { kind: "rate limited (429)", what: `${url} answered 429` };
   return null;
 }
-var onSite3 = ({ finalUrl, redirects }, site) => [finalUrl, ...redirects.map(({ to }) => to)].every((url) => new URL(url).origin === new URL(site).origin);
+var onSite4 = ({ finalUrl, redirects }, site) => [finalUrl, ...redirects.map(({ to }) => to)].every((url) => new URL(url).origin === new URL(site).origin);
 async function readable(ctx, seen) {
   const pages2 = [];
   for (const url of ctx.pages.slice(0, REQUESTS)) {
     if (seen.length === ENOUGH3) break;
     try {
       const response = await ctx.fetcher.get(url);
-      if (!onSite3(response, ctx.site)) continue;
+      if (!onSite4(response, ctx.site)) continue;
       const sign = challengeOf(response);
       if (sign !== null) seen.push({ kind: "challenged", what: `${url} was answered with ${sign}` });
       if (sign !== null || response.status < 400) pages2.push(url);
@@ -60759,8 +61263,8 @@ function linkedPages({ links: links3 }, base, docs) {
     url.hash = "";
     return [url];
   });
-  const onSite4 = (url) => isWeb(url) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
-  return [...new Set([...named3, ...docs.map((link3) => link3.url)].filter(onSite4).map((url) => url.href))];
+  const onSite5 = (url) => isWeb(url) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
+  return [...new Set([...named3, ...docs.map((link3) => link3.url)].filter(onSite5).map((url) => url.href))];
 }
 var Coverage = class {
   pages = /* @__PURE__ */ new Set();
@@ -61132,8 +61636,8 @@ var structuredDataValid = {
       const more = data.broken.length === 1 ? "" : ` (${data.broken.length} blocks are broken)`;
       return { status: "fail", message: `JSON-LD block ${broken.block} ${broken.reason}${more}` };
     }
-    const [bare2] = data.bare;
-    if (bare2 !== void 0) return { status: "warn", message: `JSON-LD block ${bare2} has no @context or no @type` };
+    const [bare3] = data.bare;
+    if (bare3 !== void 0) return { status: "warn", message: `JSON-LD block ${bare3} has no @context or no @type` };
     const lacking = data.entities.filter(asked).flatMap(missing);
     if (lacking.length > 0) {
       const more = lacking.length === 1 ? "" : ` (${lacking.length} properties are missing)`;
@@ -61526,7 +62030,7 @@ function linksFor(kind, pages2) {
   });
   return [...new Map(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED);
 }
-async function ask(ctx, kind, url, home) {
+async function ask2(ctx, kind, url, home) {
   try {
     const response = await ctx.fetcher.get(url);
     requireAnswer(response);
@@ -61553,7 +62057,7 @@ async function softMissing(ctx) {
   }
 }
 async function askByAddress(ctx, kind, url, home) {
-  const result2 = await ask(ctx, kind, url, home);
+  const result2 = await ask2(ctx, kind, url, home);
   if (!("found" in result2)) return result2;
   const missing2 = await softMissing(ctx);
   return missing2 !== null && textOfPage(parseHtml((await ctx.fetcher.get(url)).body)) === missing2 ? { missing: `${url} shows the same as an address that does not exist` } : result2;
@@ -61562,7 +62066,7 @@ async function askLinks(ctx, kind, links3, base, home) {
   const results = [];
   for (const link3 of links3) {
     if (link3.origin !== base.origin) return { found: link3.href };
-    const result2 = await ask(ctx, kind, link3.href, home);
+    const result2 = await ask2(ctx, kind, link3.href, home);
     if ("found" in result2) return result2;
     results.push(result2);
   }
@@ -61638,6 +62142,30 @@ var trustPages = {
   }
 };
 
+// src/rules/ucp.ts
+function movedAway(from, to) {
+  const path = ({ pathname }) => pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
+  return !sameHostname(from.hostname, to.hostname) || path(from) !== path(to);
+}
+var ucp = {
+  rule: "ucp",
+  judges: "site",
+  async run(ctx) {
+    const found = await readUcp(ctx);
+    if (!("json" in found)) return missingFile(ctx, found);
+    const { url, json, response } = found;
+    const { version: version2, services } = json["ucp"];
+    const warn = (why) => ({ status: "warn", message: `${url}${why}` });
+    if (!isDate(version2)) return warn(": ucp.version is not a date (YYYY-MM-DD)");
+    if (!isObject(services) || Object.keys(services).length === 0) return warn(": ucp.services is not an object with a service");
+    if (movedAway(new URL(url), new URL(response.finalUrl))) {
+      return warn(` redirects to ${cut(response.finalUrl)}, which the standard forbids`);
+    }
+    const count4 = ucpCapabilities(json).length;
+    return { status: "pass", message: `${url} is a UCP ${version2} profile; capabilities: ${count4}` };
+  }
+};
+
 // src/rules/web-bot-auth.ts
 var TYPE = "application/http-message-signatures-directory+json";
 var webBotAuth = {
@@ -61658,6 +62186,46 @@ var webBotAuth = {
     }
     const type = typeOf(response);
     return type === TYPE ? { status: "pass", message: `${url} publishes keys` } : { status: "warn", message: `${url} publishes keys as ${cut(type) || "no media type"}, not as ${TYPE}` };
+  }
+};
+
+// src/rules/x402.ts
+var x402 = {
+  rule: "x402",
+  judges: "site",
+  async run(ctx) {
+    const { paywalls, document: document3, operations, unread } = await readCharges(ctx);
+    const terms = paywalls.find((paywall) => paywall.x402 === "terms");
+    if (terms !== void 0) {
+      return { status: "pass", message: `${terms.url} answers 402 with x402 payment terms` };
+    }
+    const incomplete = paywalls.find((paywall) => paywall.x402 === "incomplete");
+    if (incomplete !== void 0) {
+      return { status: "warn", message: `${incomplete.url} answers 402 with x402 payment terms that are incomplete` };
+    }
+    if (unread !== null) throw new Error(unread);
+    const named3 = operations.filter(({ protocols }) => protocols.x402);
+    if (named3.length > 0) {
+      const asked2 = named3.find(({ answer: answer2 }) => answer2 !== null);
+      if (asked2 === void 0) {
+        return {
+          status: "pass",
+          message: `${document3.url} names x402 for ${named3[0].name}; no such operation could be asked with a GET`
+        };
+      }
+      const status = typeof asked2.answer === "number" ? asked2.answer : 402;
+      return {
+        status: "warn",
+        message: `${document3.url} names x402, but ${asked2.name} answered ${status} without x402 terms`
+      };
+    }
+    const byMpp = (why) => ({ status: "skip", message: `the site charges by MPP, not x402: ${why}` });
+    const mpp2 = paywalls.find((paywall) => paywall.mpp);
+    if (mpp2 !== void 0) return byMpp(`${mpp2.url} asks for payment by MPP`);
+    const unknown = paywalls[0];
+    if (unknown !== void 0) return { status: "warn", message: `${unknown.url} answers 402 without known payment terms` };
+    if (operations.some(({ protocols }) => protocols.mpp === "complete")) return byMpp(`${document3.url} states MPP terms only`);
+    return { status: "skip", message: "no request asked for payment" };
   }
 };
 
@@ -61731,7 +62299,13 @@ var CHECKS = new Map([
   htmlTextSize,
   htmlDownloadSize,
   contentStartsEarly,
-  ariaHiddenUse
+  ariaHiddenUse,
+  agentCheckout,
+  acp,
+  ucp,
+  x402,
+  mpp,
+  ap2
 ].map((check24) => [check24.rule, check24]));
 
 // src/run.ts

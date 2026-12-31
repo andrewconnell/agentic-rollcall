@@ -1,9 +1,6 @@
 a2a-agent-card
-acp
-agent-checkout
 agent-task-access
 ai-catalog
-ap2
 api-catalog
 api-errors
 api-rate-limits
@@ -16,7 +13,6 @@ form-labels
 mcp-server-card
 mcp-server-card-complete
 mcp-server-responds
-mpp
 oauth-chain-complete
 oauth-protected-resource
 oauth-server-metadata
@@ -25,7 +21,5 @@ openapi-published
 openapi-works
 personal-agent-protocol
 pricing-page
-ucp
 webmcp-form-descriptions
 webmcp-safe-submit
-x402

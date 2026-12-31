@@ -7,7 +7,7 @@ import { isObject } from '../adapters/shared.ts';
 import { sameHostname } from './access.ts';
 import {
   cut, elements, isHtml, oneLine, parseHtml, readFile, readJson, reasonOf, requireAnswer, tagOf, visibleText,
-  type SiteContext,
+  type Finding, type SiteContext,
 } from './check.ts';
 import type { Fetched } from './fetcher.ts';
 import { microdataTypes, readJsonLd } from './json-ld.ts';
@@ -56,6 +56,10 @@ export async function readAgentCard(ctx: SiteContext): Promise<Published> {
   const older = await publishedJson(ctx, '/.well-known/agent.json', isAgentCard);
   return 'json' in older ? older : card;
 }
+
+/** Whether a value is a version as ACP and UCP write it, `YYYY-MM-DD`. */
+export const isDate = (value: unknown): value is string =>
+  typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : []);
 const strings = (value: unknown): string[] => listOf(value).filter((each) => typeof each === 'string');
@@ -237,4 +241,13 @@ export function storeSigns(ctx: SiteContext): Promise<string | null> {
     stores.set(ctx, signs);
   }
   return signs;
+}
+
+/** The verdict on a file of a commerce protocol that was not found. Throws as `storeSigns` does. */
+export async function missingFile(
+  ctx: SiteContext, { url, none, unsure }: Extract<Published, { none: string }>,
+): Promise<Finding> {
+  const signs = await storeSigns(ctx);
+  if (signs === null) return { status: 'skip', message: NO_STORE };
+  return { status: unsure ? 'warn' : 'fail', message: `${url} ${none}, and the site is a store: ${signs}` };
 }
