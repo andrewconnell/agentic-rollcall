@@ -61154,55 +61154,67 @@ function walkPage(root) {
   }
   return walk;
 }
-function besideLabels(elements2) {
-  const found = /* @__PURE__ */ new Map();
-  const parent = elements2[0].parentNode;
-  if (hasClass(elements2[0], "tabbed-block")) {
-    const row = childElements(parent.parentNode ?? parent).find((each) => hasClass(each, "tabbed-labels"));
-    if (row !== void 0) childElements(row).forEach((label, index2) => {
-      const panel = elements2[index2];
-      if (panel !== void 0) found.set(panel, label);
-    });
-  } else if (hasClass(elements2[0], "sd-tab-content")) {
+function once(make) {
+  const made = /* @__PURE__ */ new Map();
+  return (element) => {
+    const value = made.has(element) ? made.get(element) : make(element);
+    made.set(element, value);
+    return value;
+  };
+}
+function besideReader() {
+  const rowIn = once((holder) => {
+    const row = childElements(holder).find((each) => hasClass(each, "tabbed-labels"));
+    return row === void 0 ? [] : childElements(row);
+  });
+  const labelsIn = once((parent) => {
+    const found = /* @__PURE__ */ new Map();
     let label;
     for (const child of childElements(parent)) {
       if (tagOf(child) === "label") label = child;
       else if (label !== void 0) found.set(child, label);
     }
-  }
-  return found;
-}
-function labelled(walk, { kind, elements: elements2, list: list4 }) {
-  if (kind === "accordion") {
-    return elements2.map((element) => {
-      const summary2 = childElements(element).find((each) => tagOf(each) === "summary");
-      return { element, label: summary2 === void 0 ? "" : cut(textOf2(summary2)) };
-    });
-  }
-  const beside = besideLabels(elements2);
-  const read = /* @__PURE__ */ new Map();
-  const textFor = (tab) => {
-    if (tab === void 0) return "";
-    const text6 = read.get(tab) ?? cut(textOf2(tab));
-    read.set(tab, text6);
-    return text6;
+    return found;
+  });
+  return (first) => {
+    const parent = first.parentNode;
+    if (hasClass(first, "tabbed-block")) {
+      const row = rowIn(parent.parentNode ?? parent);
+      return (_, index2) => row[index2];
+    }
+    if (!hasClass(first, "sd-tab-content")) return () => void 0;
+    const labels = labelsIn(parent);
+    return (panel) => labels.get(panel);
   };
+}
+var labelReader2 = () => {
+  const read = once((element) => cut(textOf2(element, { ends: (inner) => roleOf(inner) === "tab" })));
+  return (element) => element === void 0 ? "" : read(element);
+};
+function labelled(walk, { kind, elements: elements2, list: list4 }, textFor, besideOf) {
+  if (kind === "accordion") {
+    return elements2.map((element) => ({ element, label: textFor(childElements(element).find((each) => tagOf(each) === "summary")) }));
+  }
+  const beside = besideOf(elements2[0]);
   return elements2.map((element, index2) => {
     const named3 = walk.byId.get(wordsOf(element, "aria-labelledby")[0] ?? "");
-    const label = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named3 !== void 0 && roleOf(named3) === "tab" ? named3 : void 0) || textFor(beside.get(element)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
+    const label = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named3 !== void 0 && roleOf(named3) === "tab" ? named3 : void 0) || textFor(beside(element, index2)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
     return { element, label };
   });
 }
 function panelGroups(root) {
   const walk = walkPage(root);
-  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group) }));
+  const textFor = labelReader2();
+  const besideOf = besideReader();
+  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group, textFor, besideOf) }));
 }
 
 // src/rules/tabbed-content-headings.ts
 var PASSES2 = 0.25;
 var FAILS2 = 0.5;
 var isHeading = (element) => /^h[1-6]$/.test(tagOf(element)) || roleOf(element) === "heading";
-var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(textOf2(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
+var headingText3 = (heading) => textOf2(heading, { ends: isHeading });
+var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(headingText3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
 var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]";
 var STARTS = new RegExp(`^${LETTER}`, "u");
 var ENDS = new RegExp(`${LETTER}$`, "u");

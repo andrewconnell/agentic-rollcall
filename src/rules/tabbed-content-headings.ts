@@ -10,10 +10,13 @@ const FAILS = 0.5;
 
 const isHeading = (element: HTMLElement): boolean => /^h[1-6]$/.test(tagOf(element)) || roleOf(element) === 'heading';
 
+// a heading left open holds the next, whose text is not its own
+const headingText = (heading: HTMLElement): string => textOf(heading, { ends: isHeading });
+
 // the headings of a panel, in lower case; marks that are not seen, as in a heading's own anchor, are dropped
 const headingsOf = ({ element }: Panel): string[] => elements(element, (each) => tagOf(each) === 'aside')
   .filter(isHeading)
-  .map((heading) => cut(textOf(heading).replace(/\p{Cf}/gu, '').trim().toLowerCase()))
+  .map((heading) => cut(headingText(heading).replace(/\p{Cf}/gu, '').trim().toLowerCase()))
   .filter((text) => text !== '');
 
 // a letter or digit of a script that puts spaces between words, and takes no endings onto a name
