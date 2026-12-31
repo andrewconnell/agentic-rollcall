@@ -23,4 +23,4 @@ With WebMCP turned on in the browser, open the page and call each tool with vali
 
 ## What we did here
 
-Waiting for a decision ([#34](https://github.com/andrewconnell/agentic-rollcall/issues/34)). The page has no form. Its buttons only copy text, switch the theme or a tab, and play a video. The steps above are not tested here.
+Accepted. The site is for reading: it has no form, and its buttons only copy text, switch the theme or a tab, and play a video. We listed it in our accept file with that reason ([#34](https://github.com/andrewconnell/agentic-rollcall/issues/34)). The steps above are not tested here.
