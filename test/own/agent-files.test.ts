@@ -60,6 +60,13 @@ describe('aiCatalog', () => {
     })).resolves.toMatchObject({ url: `${SITE}cat.json`, wellKnown: false });
   });
 
+  it('follows a redirect to another site only for the file that the home page names', async () => {
+    const away = { to: 'https://b.test/cat.json' };
+    const there = { 'https://b.test/cat.json': json({ entries: [] }) };
+    await expect(read({ '/.well-known/ai-catalog.json': away, ...there })).resolves.toEqual({ none: `${AT} answered 302` });
+    await expect(read({ '/': LINKED, '/cat.json': away, ...there })).resolves.toMatchObject({ finalUrl: 'https://b.test/cat.json' });
+  });
+
   it.each([
     ['no link', { '/': html('') }, `${AT} answered 404`],
     ['a home page that cannot be read', { '/': new Error('boom') }, `${AT} answered 404`],

@@ -57536,7 +57536,7 @@ function entryOf(value, base) {
   return { type: named4, url: address, data: isObject(data) ? data : null, fault };
 }
 async function catalogAt(ctx, address, wellKnown) {
-  const file = wellKnown ? jsonObjectOf(await readGuess(ctx, address)) : await readJsonObject(ctx, address);
+  const file = jsonObjectOf(await (wellKnown ? readGuess : readFile)(ctx, address));
   if ("none" in file) return { none: `${address} ${file.none}` };
   const { entries, specVersion } = file.value;
   if (!Array.isArray(entries)) return { none: `${address} has no list of entries` };
