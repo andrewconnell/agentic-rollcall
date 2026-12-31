@@ -5,7 +5,6 @@ agent-search
 agent-skills-index
 agent-task-access
 ai-catalog
-ai-crawler-rules
 ai-txt
 ap2
 api-catalog
@@ -18,9 +17,7 @@ bulk-data-kept-out
 button-names
 cache-headers
 content-dates
-content-signals
 content-starts-early
-content-usage
 cors-policy
 developer-docs-linked
 dns-aid
@@ -62,7 +59,6 @@ personal-agent-protocol
 pricing-page
 redirects-are-simple
 sdk-or-cli
-shared-training-token
 site-identity
 structured-data-linked
 structured-data-page-type
@@ -70,7 +66,6 @@ structured-data-valid
 tabbed-content-headings
 tabbed-content-size
 tdmrep
-training-crawler-policy
 trust-pages
 ucp
 web-bot-auth

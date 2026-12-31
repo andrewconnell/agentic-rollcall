@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { AI_CRAWLERS, isAllowed, parseRobots } from '../../src/own/robots.ts';
+import {
+  AI_CRAWLERS, isAllowed, OTHER_AI_AGENTS, parseRobots, robotsLines, signalsOf, TRAINING_CRAWLERS, TRAINING_TOKEN, usageOf,
+} from '../../src/own/robots.ts';
 
 const may = (text: string, agent = 'GPTBot', path = '/'): boolean => isAllowed(parseRobots(text), agent, path);
 
@@ -84,4 +86,66 @@ it('names the AI crawlers', () => {
     'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Amazonbot', 'Applebot-Extended', 'CCBot',
     'Bytespider', 'meta-externalagent',
   ]);
+});
+
+describe('robotsLines', () => {
+  it('gives each line with the product tokens of its group', () => {
+    const text = [
+      'Content-Signal: ai-train=no', 'User-Agent: GPTBot/1.0', 'User-agent: CCBot', 'DISALLOW:   # nothing',
+      'not a line', 'Sitemap: https://a.test/s.xml # the map',
+    ].join('\n');
+    const agents = ['gptbot', 'ccbot'];
+    expect(robotsLines(text)).toEqual([
+      { key: 'content-signal', value: 'ai-train=no', agents: [] },
+      { key: 'user-agent', value: 'GPTBot/1.0', agents },
+      { key: 'user-agent', value: 'CCBot', agents },
+      { key: 'disallow', value: '', agents },
+      { key: 'sitemap', value: 'https://a.test/s.xml', agents },
+    ]);
+  });
+
+  it.each(['Content-Signal', 'content-usage'])('ends the list of agents at a %s line', (key) => {
+    const text = `User-agent: a\n${key}: x\nUser-agent: b\nDisallow: /`;
+    expect(parseRobots(text).groups).toEqual([
+      { agents: ['a'], allow: [], disallow: [] }, { agents: ['b'], allow: [], disallow: ['/'] },
+    ]);
+  });
+});
+
+describe('signalsOf', () => {
+  it('reads the three names in any case, past a path, and ignores the rest', () => {
+    expect(signalsOf('search=yes, ai-train=no, use=reference'))
+      .toEqual([{ use: 'search', allowed: true }, { use: 'ai-train', allowed: false }]);
+    expect(signalsOf('/blog/ AI-Train=NO')).toEqual([{ use: 'ai-train', allowed: false }]);
+    expect(signalsOf('ai-input = yes')).toEqual([{ use: 'ai-input', allowed: true }]);
+    expect(signalsOf('ai-train=maybe')).toEqual([]);
+    expect(signalsOf('/blog/')).toEqual([]);
+  });
+});
+
+describe('usageOf', () => {
+  it.each<[string, Array<[string, boolean]>]>([
+    ['train-ai=n', [['train-ai', false]]],
+    ['/ai-ok/ train-ai=y', [['train-ai', true]]],
+    ['search=y, ai-use=n;why=1', [['search', true], ['ai-use', false]]],
+    ['train-ai;x=1, train-ai=y', [['train-ai', true]]],
+    ['Train-AI=n', []],
+    ['train-ai=y, train-ai', []],
+    ['ai-train=n', []],
+  ])('reads %s', (value, found) => {
+    expect(usageOf(value)).toEqual(found.map(([use, allowed]) => ({ use, allowed })));
+  });
+});
+
+it('names the crawlers that collect for training and the other AI agents', () => {
+  expect(TRAINING_CRAWLERS).toEqual([
+    'GPTBot', 'ClaudeBot', 'Google-Extended', 'Amazonbot', 'Applebot-Extended', 'CCBot', 'Bytespider',
+    'meta-externalagent',
+  ]);
+  expect(OTHER_AI_AGENTS).toEqual([
+    'anthropic-ai', 'claude-web', 'cohere-ai', 'cohere-training-data-crawler', 'FacebookBot', 'Diffbot', 'omgili',
+    'omgilibot', 'Timpibot', 'Ai2Bot', 'DuckAssistBot', 'MistralAI-User', 'Amzn-SearchBot', 'Amzn-User',
+    'meta-externalfetcher',
+  ]);
+  expect(TRAINING_TOKEN).toBe('__usage_ai-training');
 });

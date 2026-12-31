@@ -1,8 +1,11 @@
 // The checks of the own scanner, each under the id of its catalog rule.
 import type { Check } from '../own/check.ts';
+import { aiCrawlerRules } from './ai-crawler-rules.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { botHttpAccess } from './bot-http-access.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
+import { contentSignals } from './content-signals.ts';
+import { contentUsage } from './content-usage.ts';
 import { documentTitle } from './document-title.ts';
 import { frameProtection } from './frame-protection.ts';
 import { headingOrder } from './heading-order.ts';
@@ -20,10 +23,13 @@ import { referrerPolicy } from './referrer-policy.ts';
 import { robotsTxt } from './robots-txt.ts';
 import { semanticLandmarks } from './semantic-landmarks.ts';
 import { serverRenderedContent } from './server-rendered-content.ts';
+import { sharedTrainingToken } from './shared-training-token.ts';
 import { sitemap } from './sitemap.ts';
+import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
 
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
   robotsTxt, sitemap, llmsTxt, llmsTxtStructure, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
+  aiCrawlerRules, trainingCrawlerPolicy, sharedTrainingToken, contentSignals, contentUsage,
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText,

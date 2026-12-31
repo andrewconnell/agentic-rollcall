@@ -4050,7 +4050,9 @@
       "scope": "site",
       "verdict": "skip",
       "flag": null,
-      "references": [],
+      "references": [
+        "https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/"
+      ],
       "cells": {
         "isagentready": {
           "status": "skip",

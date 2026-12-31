@@ -472,7 +472,7 @@
     {
       "id": "ai-crawler-rules",
       "title": "robots.txt names AI crawlers",
-      "description": "The robots.txt file has rules written for specific AI crawlers, so the policy for them is explicit.",
+      "description": "The robots.txt file has rules written for specific AI crawlers, so the policy for them is explicit. A group counts when it names a known AI crawler and has an Allow or Disallow line.",
       "category": "access",
       "job": "crawler-policy",
       "severity": "medium",
@@ -1649,7 +1649,7 @@
     {
       "id": "training-crawler-policy",
       "title": "robots.txt states a policy for training crawlers",
-      "description": "A reader of robots.txt can tell which crawlers that collect model training data are blocked.",
+      "description": "A reader of robots.txt can tell which crawlers that collect model training data are blocked. Rollcall's own check accepts a group for a training crawler, a group for the shared training token, or a rule that shuts every crawler out, and warns when only a usage preference speaks about training.",
       "category": "trust",
       "job": "crawler-policy",
       "severity": "medium",
@@ -1684,7 +1684,7 @@
     {
       "id": "content-usage",
       "title": "Content-Usage preferences are stated",
-      "description": "The site states its AI usage preferences with the Content-Usage rule from the IETF AI Preferences work.",
+      "description": "The site states its AI usage preferences with the Content-Usage rule from the IETF AI Preferences work. The Content-Usage header of the home page counts as well.",
       "category": "trust",
       "job": "crawler-policy",
       "severity": "low",
@@ -1700,7 +1700,7 @@
     {
       "id": "shared-training-token",
       "title": "robots.txt uses the shared training token",
-      "description": "One robots.txt group for the token that AI training crawlers share sets a single rule for every crawler that honors it.",
+      "description": "One robots.txt group for __usage_ai-training, the token that AI training crawlers share, sets a single rule for every crawler that honors it.",
       "category": "trust",
       "job": "crawler-policy",
       "severity": "low",
@@ -1708,7 +1708,7 @@
       "profiles": ["content", "docs", "ecommerce", "app"],
       "reach": "local",
       "judges": "site",
-      "references": [],
+      "references": ["https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/"],
       "checks": {
         "isagentready": ["te.7"]
       }

@@ -1,4 +1,5 @@
 // robots.txt as RFC 9309 reads it.
+import { notTextFile, readFile, type SiteContext } from './check.ts';
 
 export interface RobotsGroup { agents: string[]; allow: string[]; disallow: string[] }
 export interface Robots { groups: RobotsGroup[]; sitemaps: string[] }
@@ -9,10 +10,29 @@ export const AI_CRAWLERS: readonly string[] = [
   'Bytespider', 'meta-externalagent',
 ];
 
-export function parseRobots(text: string): Robots {
-  const groups: RobotsGroup[] = [];
-  const sitemaps: string[] = [];
-  let group: RobotsGroup | undefined;
+// the crawlers above, and below, that collect model training data
+export const TRAINING_CRAWLERS: readonly string[] = [
+  'GPTBot', 'ClaudeBot', 'Google-Extended', 'Amazonbot', 'Applebot-Extended', 'CCBot', 'Bytespider',
+  'meta-externalagent',
+];
+export const OTHER_TRAINING_AGENTS: readonly string[] = [
+  'anthropic-ai', 'claude-web', 'cohere-ai', 'cohere-training-data-crawler', 'FacebookBot', 'Diffbot', 'omgili',
+  'omgilibot', 'Timpibot', 'Ai2Bot',
+];
+const OTHER_ANSWERING_AGENTS = [
+  'DuckAssistBot', 'MistralAI-User', 'Amzn-SearchBot', 'Amzn-User', 'meta-externalfetcher',
+];
+export const OTHER_AI_AGENTS: readonly string[] = [...OTHER_TRAINING_AGENTS, ...OTHER_ANSWERING_AGENTS];
+
+/** The token of the one group for every training crawler that honors it (draft-kelley-aipref-training-preference-signal). */
+export const TRAINING_TOKEN = '__usage_ai-training';
+
+/** A `key: value` line; `agents` are the product tokens of its group, one list that the group's lines share. */
+export interface RobotsLine { key: string; value: string; agents: string[] }
+
+export function robotsLines(text: string): RobotsLine[] {
+  const lines: RobotsLine[] = [];
+  let agents: string[] = [];
   let naming = false;           // the last rule or agent line was a User-agent
   // trim also takes the byte order mark
   for (const line of text.split(/\r\n|\r|\n/)) {
@@ -21,23 +41,97 @@ export function parseRobots(text: string): Robots {
     if (colon === -1) continue;
     const key = content.slice(0, colon).trim().toLowerCase();
     const value = content.slice(colon + 1).trim();
+    if (key === 'user-agent' && value !== '') {
+      if (!naming) agents = [];
+      agents.push(productToken(value));
+      naming = true;
+    } else if (['allow', 'disallow', 'content-signal', 'content-usage'].includes(key)) {
+      naming = false;
+    }
+    lines.push({ key, value, agents });
+  }
+  return lines;
+}
+
+export function parseRobots(text: string): Robots {
+  const groups: RobotsGroup[] = [];
+  const sitemaps: string[] = [];
+  let group: RobotsGroup | undefined;
+  let agents: string[] | undefined;
+  for (const line of robotsLines(text)) {
+    const { key, value } = line;
     if (key === 'sitemap') {
       if (value !== '') sitemaps.push(value);
     } else if (key === 'user-agent') {
       if (value === '') continue;
-      if (!naming) {
+      if (line.agents !== agents) {
+        agents = line.agents;
         group = { agents: [], allow: [], disallow: [] };
         groups.push(group);
       }
       group!.agents.push(value);
-      naming = true;
     } else if (key === 'allow' || key === 'disallow') {
-      // an empty rule rules nothing out, but still ends the list of agents
+      // an empty rule rules nothing out
       if (value !== '') group?.[key].push(value);
-      naming = false;
     }
   }
   return { groups, sitemaps };
+}
+
+/** The product tokens that a group names, and those that have an Allow or Disallow line in such a group. */
+export function namedAgents(lines: RobotsLine[]): { named: Set<string>; ruled: Set<string> } {
+  const named = new Set<string>();
+  const ruled = new Set<string>();
+  // each list once: a hostile file has many lines over many agents
+  const seen = new Set<string[]>();
+  const counted = new Set<string[]>();
+  for (const { key, agents } of lines) {
+    if (!seen.has(agents)) {
+      seen.add(agents);
+      for (const agent of agents) named.add(agent);
+    }
+    if ((key === 'allow' || key === 'disallow') && !counted.has(agents)) {
+      counted.add(agents);
+      for (const agent of agents) ruled.add(agent);
+    }
+  }
+  return { named, ruled };
+}
+
+export type Preference = { use: string; allowed: boolean };
+
+// both preference lines may start with the path that they apply to
+const afterPath = (value: string): string => value.trim().replace(/^\/\S*/, '');
+
+/** The preferences of a Content-Signal value. */
+export function signalsOf(value: string): Preference[] {
+  return afterPath(value).split(',').flatMap((member) => {
+    const [use, answer] = member.toLowerCase().split('=').map((part) => part.trim());
+    if (!['search', 'ai-input', 'ai-train'].includes(use!) || (answer !== 'yes' && answer !== 'no')) return [];
+    return [{ use: use!, allowed: answer === 'yes' }];
+  });
+}
+
+/** The preferences of a Content-Usage value: case counts, and the last value of a label wins. */
+export function usageOf(value: string): Preference[] {
+  const labels = new Map<string, string | undefined>();
+  for (const member of afterPath(value).split(',')) {
+    const [label, answer] = member.split(';')[0]!.trim().split('=');
+    labels.set(label!, answer);
+  }
+  return [...labels].flatMap(([use, answer]) => (
+    ['train-ai', 'ai-use', 'search'].includes(use) && (answer === 'y' || answer === 'n')
+      ? [{ use, allowed: answer === 'y' }] : []));
+}
+
+/** The site's robots.txt. `why` says why there is none to read, and is null when there is. */
+export async function readRobots(
+  ctx: SiteContext,
+): Promise<{ url: string; lines: RobotsLine[]; robots: Robots; why: string | null }> {
+  const response = await readFile(ctx, '/robots.txt');
+  const why = notTextFile(response);
+  const body = why === null ? response.body : '';
+  return { url: response.url, lines: robotsLines(body), robots: parseRobots(body), why };
 }
 
 // `*` is any run of characters and a final `$` the end of the path. Each part
@@ -57,15 +151,15 @@ function matches(pattern: string, path: string): boolean {
   return !anchored || end === path.length;
 }
 
-// the product token of a User-agent line: `GPTBot/1.0` names `gptbot`
-const token = (agent: string): string => /^(\*|[a-z_-]*)/i.exec(agent)![0].toLowerCase();
+/** The product token of a User-agent line: `GPTBot/1.0` names `gptbot`. */
+export const productToken = (agent: string): string => /^(\*|[a-z_-]*)/i.exec(agent)![0].toLowerCase();
 
 /** Whether the agent may fetch the path: its own groups, else those for `*`;
  *  the longest rule that matches decides, and Allow wins a tie. */
 export function isAllowed(robots: Robots, agent: string, path: string): boolean {
   if (path === '/robots.txt') return true;
   const named = (name: string): RobotsGroup[] =>
-    robots.groups.filter((group) => group.agents.some((line) => token(line) === name));
+    robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
   let groups = named(agent.toLowerCase());
   if (groups.length === 0) groups = named('*');
   const longest = (patterns: string[]): number => patterns.reduce(

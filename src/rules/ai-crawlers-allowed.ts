@@ -1,13 +1,9 @@
 // The rule is about AI search crawlers and agents that act for a user, so
 // shutting out a crawler that only collects for training does not fail it.
 import { notTextFile, readFile, type Check } from '../own/check.ts';
-import { AI_CRAWLERS, isAllowed, parseRobots } from '../own/robots.ts';
+import { AI_CRAWLERS, isAllowed, parseRobots, TRAINING_CRAWLERS } from '../own/robots.ts';
 
-const TRAINING = new Set([
-  'GPTBot', 'ClaudeBot', 'Google-Extended', 'Amazonbot', 'Applebot-Extended', 'CCBot', 'Bytespider',
-  'meta-externalagent',
-]);
-const JUDGED = AI_CRAWLERS.filter((agent) => !TRAINING.has(agent));
+const JUDGED = AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent));
 
 export const aiCrawlersAllowed: Check = {
   rule: 'ai-crawlers-allowed',
