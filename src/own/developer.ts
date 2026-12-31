@@ -8,6 +8,7 @@ import {
   wordsOf, type Page, type SiteContext,
 } from './check.ts';
 import { docsStrength, isLanguage, namesDeveloperDocs, registrable, subdomainsOf } from './docs-address.ts';
+import { NotReadError, readAddress } from './files.ts';
 import { readJsonLd } from './json-ld.ts';
 import { textOf } from './labels.ts';
 
@@ -171,7 +172,7 @@ export async function docsSign(ctx: SiteContext): Promise<string | null> {
   let unread: { reason: unknown } | null = null;
   for (const url of new Set([...listed, ...usual])) {
     try {
-      const response = await ctx.fetcher.get(url);
+      const response = listed.includes(url) ? await ctx.fetcher.get(url) : await readAddress(ctx, url, { page: true, guessed: true });
       requireAnswer(response);
       if (response.status !== 200) continue;
       if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
@@ -179,7 +180,8 @@ export async function docsSign(ctx: SiteContext): Promise<string | null> {
         || !sameHostname(new URL(response.finalUrl).hostname, site.hostname)) continue;
       if (docsPage({ url, response, html: parseHtml(response.body) }) !== null) return response.finalUrl;
     } catch (error) {
-      unread ??= { reason: error };
+      // documentation on another site is not that of this one
+      if (!(error instanceof NotReadError)) unread ??= { reason: error };
     }
   }
   if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });

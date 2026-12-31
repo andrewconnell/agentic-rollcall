@@ -106,14 +106,39 @@ export function refusalOf({ href, pathname }: URL): string | null {
 
 /**
  * Why the address of a file to read, such as a description of the API, is not asked, or null. It may
- * have a query, whose words are read like those of the path.
+ * have a query, whose words are read like those of the path. A file whose name is one of those that
+ * `isKnown` takes is safe to read wherever it is, so only its query is judged.
  */
-export function refusalOfFile({ origin, pathname, search }: URL): string | null {
+export function refusalOfFile({ origin, pathname, search }: URL, isKnown?: (name: string) => boolean): string | null {
   if (pathname.length + search.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
   const query = decoded(search);
   if (query === null) return 'its query cannot be decoded';
   const word = wordInPath(query.replace(/[?&=+]/g, '/'));
-  return word === null ? refusalOf(new URL(origin + pathname)) : held('its query', word);
+  if (word !== null) return held('its query', word);
+  const name = pathname.slice(pathname.lastIndexOf('/') + 1);
+  // an encoded slash can hide another name in this one
+  return isKnown?.(name) === true && !name.includes('%') ? null : refusalOf(new URL(origin + pathname));
+}
+
+// what a link of a page does and not only shows, as the whole of a segment or of a part of the query
+const DEEDS = new Set([
+  'add', 'addtobag', 'addtobasket', 'addtocart', 'authorise', 'authorize', 'basket', 'buy', 'buynow', 'cancel', 'cart', 'checkout',
+  'confirm', 'create', 'delete', 'destroy', 'disable', 'donate', 'erase', 'execute', 'logoff', 'logout', 'optout', 'order', 'pay',
+  'purchase', 'purge', 'redeem', 'refund', 'remove', 'reset', 'revoke', 'shutdown', 'signoff', 'signout', 'submit', 'subscribe',
+  'terminate', 'transfer', 'trigger', 'unsubscribe', 'update', 'vote', 'withdraw',
+]);
+
+/**
+ * Why a web page that a link or a redirect leads to is not asked, or null. The words of `refusalOf` are those of
+ * many pages that only tell of a thing, such as `/docs/getting-started`, so here a word counts only on its own.
+ */
+export function refusalOfPage({ pathname, search }: URL): string | null {
+  if (pathname.length + search.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const [path, query] = [decoded(pathname), decoded(search)];
+  if (path === null || query === null) return 'its address cannot be decoded';
+  const parts = [...path.replace(/\.[a-z]{2,5}(?=\/|$)/gi, '').split('/'), ...query.split(/[?&=+/]/)];
+  const word = parts.map((part) => stripped(part).slice(1)).find((part) => DEEDS.has(part));
+  return word === undefined ? null : held('its address', word);
 }
 
 // letters that no word of the list has, once accents are off

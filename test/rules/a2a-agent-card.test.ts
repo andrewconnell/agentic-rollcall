@@ -52,8 +52,8 @@ describe('a2a-agent-card', () => {
 
   it.each([
     ['the AI catalog', { '/.well-known/ai-catalog.json': catalog(entry({ url: '/card.json' })) }, 'the AI catalog'],
-    ['a catalog entry that must not be asked', {
-      '/.well-known/ai-catalog.json': catalog(entry({ url: 'http://127.0.0.1/card' }), entry({ data: { ok: true } })),
+    ['a catalog entry without a card', {
+      '/.well-known/ai-catalog.json': catalog(entry({ data: { ok: true } })),
     }, 'the AI catalog'],
     ['poppy.json', { '/.well-known/poppy.json': POPPY }, 'poppy.json'],
   ])('fails a site without a card that %s names an agent of', async (_, files, by) => {

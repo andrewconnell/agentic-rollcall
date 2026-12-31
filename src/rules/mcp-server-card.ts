@@ -6,7 +6,7 @@ export const mcpServerCard: Check = {
   judges: 'site',
   async run(ctx) {
     const survey = await mcpServers(ctx);
-    const { servers, failed } = survey;
+    const { servers, failed, unasked } = survey;
     const cards = servers.flatMap(({ card }) => (card === null ? [] : [card]));
     const without = servers.flatMap(({ endpoint, from, noCard }) => (noCard === null ? []
       : [{ sure: noCard.sure, text: `${endpoint === null ? `A server in ${from}` : cut(endpoint)}: ${noCard.why}` }]));
@@ -25,7 +25,7 @@ export const mcpServerCard: Check = {
     if (cards.length > 0) {
       return { status: 'warn', message: `${cards.length} of ${servers.length} MCP servers ${cards.length === 1 ? 'has' : 'have'} a card. ${lacking.text}` };
     }
-    // a server whose card was not asked may have one
-    return { status: without.every(({ sure }) => sure) ? 'fail' : 'warn', message: `no MCP server has a card. ${lacking.text}` };
+    // a server whose card was not asked may have one, and so may a file that was not
+    return { status: !unasked && without.every(({ sure }) => sure) ? 'fail' : 'warn', message: `no MCP server has a card. ${lacking.text}` };
   },
 };

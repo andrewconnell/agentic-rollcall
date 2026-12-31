@@ -9,6 +9,7 @@ import {
   docsAddress, docsLinks, docsPlatform, docsSign, mayBeDocs, mayBeDocsAddress, namesDocs, ownSite, type DocsLink,
 } from '../own/developer.ts';
 import type { Fetched } from '../own/fetcher.ts';
+import { readAddress } from '../own/files.ts';
 import { plainAddress } from '../own/links.ts';
 
 const ASKED = 3;                        // links that are asked, the best first
@@ -23,7 +24,7 @@ async function working(ctx: SiteContext, links: DocsLink[]): Promise<string | nu
   const best = [...new Set([...links].sort((a, b) => rank(b) - rank(a)).map(({ url }) => url.href))];
   for (const url of best.slice(0, ASKED)) {
     try {
-      const { status } = await ctx.fetcher.get(url, { body: false });
+      const { status } = await readAddress(ctx, url, { page: true });
       if (!GONE.has(status)) return `${cut(url)}, which answered ${status}`;
     } catch {
       return `${cut(url)}, which could not be asked`;   // the link is there and can be seen
@@ -73,7 +74,7 @@ async function throughPages(
   for (const url of new Set([...likely, ...own.filter((link) => pages.has(link))])) {
     let response: Fetched | null = null;
     try {
-      response = await ctx.fetcher.get(url);
+      response = pages.has(url) ? await ctx.fetcher.get(url) : await readAddress(ctx, url, { page: true });
     } catch {
       // it stays unread
     }

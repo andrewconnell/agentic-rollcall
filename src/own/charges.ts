@@ -3,12 +3,14 @@
 // payment, which costs nothing: a server that charges answers 402. The site's
 // document chooses the operations, so one is asked only on the scanned origin and
 // without following a redirect; `refusal.ts` holds back those that sound like a change. The reader
-// of the OpenAPI document is small on purpose, and may be merged with #48's.
+// of the OpenAPI document is small on purpose. `openapi.ts` has the other one, for the rules of the
+// API: it reads fewer operations, and wants every server of one on the site.
 import { isObject } from '../adapters/shared.ts';
 import { cut, readJson, reasonOf, requireAnswer, type SiteContext } from './check.ts';
 import { sameHostname } from './access.ts';
 import { apiAddresses, onSite, publishedJson, type Published } from './commerce.ts';
 import type { Fetched } from './fetcher.ts';
+import { NotReadError } from './files.ts';
 import { plainPath, refusalByName, refusalOf } from './refusal.ts';
 
 export interface Paywall { url: string; x402: 'terms' | 'incomplete' | null; mpp: boolean }   // one answer 402
@@ -287,8 +289,10 @@ async function workOut(ctx: SiteContext): Promise<Charges> {
   try {
     published = await publishedJson(ctx, '/openapi.json', isOpenApi);
   } catch (error) {
-    documentFailure = reasonOf(error);
-    published = { url, none: documentFailure, unsure: true, broken: false };
+    const none = reasonOf(error);
+    // a file that was not asked may be there, and no other try would read it
+    if (!(error instanceof NotReadError)) documentFailure = none;
+    published = { url, none, unsure: true, broken: false };
   }
   const document = 'json' in published
     ? { url, none: null, unsure: false } : { url, none: published.none, unsure: published.unsure };

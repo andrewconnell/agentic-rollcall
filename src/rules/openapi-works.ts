@@ -71,11 +71,13 @@ export const openapiWorks: Check = {
     if (broken.length === called.length) {
       // one that could not be judged may be the one that works
       if (failed !== null) throw failed.error;
-      if (redirected.length === 0) {
+      // a file on a static host is often of an API elsewhere, and leaves that out
+      if (redirected.length === 0 && called.some(({ stated }) => stated)) {
         return { status: 'fail', message: `none of the ${asked} works ${says}: ${broken[0]!.text}` };
       }
     }
     const { text } = broken[0] ?? faults[0]!;
-    return { status: 'warn', message: `${faults.length} of the ${asked} did not answer ${says}: ${text}` };
+    const guess = broken.length > 0 && !called.some(({ stated }) => stated) ? '; it names no server, so the API may be elsewhere' : '';
+    return { status: 'warn', message: `${faults.length} of the ${asked} did not answer ${says}: ${text}${guess}` };
   },
 };

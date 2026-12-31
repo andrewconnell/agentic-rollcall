@@ -49,7 +49,7 @@ describe('llms-txt-links-resolve', () => {
     const get = vi.spyOn(ctx.fetcher, 'get');
     const check = CHECKS.get('llms-txt-links-resolve')!;
     await (check.judges === 'site' && check.run(ctx));
-    expect(get).toHaveBeenCalledWith(`${SITE}p`, { body: false });
+    expect(get).toHaveBeenCalledWith(`${SITE}p`, { body: false, redirects: false });
   });
 
   it('resolves links against the address that llms.txt is served from', async () => {

@@ -1,4 +1,5 @@
-import { readFile, type Check } from '../own/check.ts';
+import { type Check } from '../own/check.ts';
+import { readFile, readSitemap } from '../own/files.ts';
 import { listsUrls, namedByRobots } from '../own/sitemaps.ts';
 
 export const sitemap: Check = {
@@ -17,7 +18,7 @@ export const sitemap: Check = {
         if (/\.gz$/i.test(new URL(url).pathname)) {
           throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
         }
-        const response = await readFile(ctx, url);
+        const response = await (named.length === 0 ? readFile : readSitemap)(ctx, url);
         if (response.status === 200 && listsUrls(response.body)) {
           return { status: 'pass', message: `${url} is a sitemap that lists URLs` };
         }

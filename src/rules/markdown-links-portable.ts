@@ -2,6 +2,7 @@
 // answers for no file, make a link broken. A link that could not be read is left out: the form of the links is
 // judged without it.
 import { cut, isHtml, requireAnswer, type SiteContext } from '../own/check.ts';
+import { readAddress } from '../own/files.ts';
 import { evenly, webAddresses } from '../own/links.ts';
 import { linksOf } from '../own/markdown.ts';
 import { copyCheck, missingBody } from '../own/markdown-copy.ts';
@@ -28,7 +29,7 @@ type State = 'fine' | 'broken' | 'page';   // `page`: a markdown address that le
 
 async function test(ctx: SiteContext, link: string): Promise<{ link: string; state: State }> {
   const file = MARKDOWN_PATH.test(new URL(link).pathname);
-  const response = await ctx.fetcher.get(link, { body: file ? 'markdown' : false });
+  const response = await readAddress(ctx, link, { page: true, body: file ? 'markdown' : false });
   requireAnswer(response);
   let state: State = response.status === 404 || response.status === 410 ? 'broken' : 'fine';
   if (file && response.status === 200 && isHtml(response)) {

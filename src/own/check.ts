@@ -3,7 +3,7 @@
 import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
 import type { Deps, Status } from '../types.ts';
-import type { Fetched, Fetcher, FetchVariant } from './fetcher.ts';
+import type { Fetched, Fetcher } from './fetcher.ts';
 
 export interface Finding { status: Status; message: string }
 export interface Page { url: string; response: Fetched; html: HTMLElement | null }   // null when not HTML
@@ -39,7 +39,7 @@ export const isEarly = (before: number, all: number): boolean => before <= 5_000
 export function reasonOf(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
   // an error made with another's reason has its cause's words already
-  return error.cause instanceof Error && !error.message.startsWith(error.cause.message)
+  return error.cause instanceof Error && !error.message.includes(error.cause.message)
     ? `${error.message}: ${error.cause.message}` : error.message;
 }
 
@@ -73,23 +73,6 @@ export function isHtml(response: Pick<Fetched, 'headers' | 'body'>): boolean {
     .test(response.body.trimStart());
 }
 
-async function fileAt(ctx: SiteContext, path: string, variant: FetchVariant): Promise<Fetched> {
-  const response = await ctx.fetcher.get(new URL(path, ctx.site).href, variant);
-  requireAnswer(response);
-  if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
-  return response;
-}
-
-/** A file of the site. Throws when the server gave no answer to judge, or too large a file to read whole. */
-export const readFile = (ctx: SiteContext, path: string, accept?: string): Promise<Fetched> => fileAt(ctx, path, { accept });
-
-/**
- * As `readFile`, for a file at an address that nothing names and a survey only tries. A redirect to
- * another site is not followed, so the answer is then the redirect and there is no such file.
- */
-export const readGuess = (ctx: SiteContext, path: string, accept?: string): Promise<Fetched> =>
-  fileAt(ctx, path, { accept, redirects: 'same-site' });
-
 /** Why the response is not a text file of the site, or null when it is one. */
 export function notTextFile(response: Fetched): string | null {
   if (response.status !== 200) return `answered ${response.status}`;
@@ -106,10 +89,6 @@ export function jsonObjectOf(response: Fetched): JsonFile {
   if (json === null) return { none: 'is not JSON' };
   return isObject(json.value) ? { url: response.url, response, value: json.value } : { none: 'is not a JSON object' };
 }
-
-/** A file that holds a JSON object, or why there is none. Throws as `readFile` does. */
-export const readJsonObject = async (ctx: SiteContext, url: string, accept?: string): Promise<JsonFile> =>
-  jsonObjectOf(await readFile(ctx, url, accept));
 
 /** The first address that a survey of the site could not read, null for none. */
 export type Failed = { error: unknown } | null;
@@ -165,6 +144,13 @@ export async function homePage(ctx: SiteContext): Promise<{ url: string; respons
   const root = homes.get(response) ?? parseHtml(response.body);
   homes.set(response, root);
   return { url: response.finalUrl, response, root };
+}
+
+/** As `homePage`, or null for a site that answers with data, such as an API's own host: there is no page to read. */
+export async function homeIfPage(ctx: SiteContext): Promise<Awaited<ReturnType<typeof homePage>> | null> {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireAnswer(response);
+  return response.status < 400 && !response.truncated && !isHtml(response) ? null : homePage(ctx);
 }
 
 /** A header as a message names it, a long value cut short. */

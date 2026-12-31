@@ -1,7 +1,7 @@
 // One way for an agent to pay, from what the other payment rules read. It never
 // fails: a store can take an assistant's orders by an agreement with a platform,
 // which leaves no public trace.
-import { reasonOf, type Check, type Finding, type SiteContext } from '../own/check.ts';
+import { type Check, type Finding, type SiteContext } from '../own/check.ts';
 import { unjudged, readCharges } from '../own/charges.ts';
 import {
   acpServices, ap2Extensions, hasAp2Mandate, NO_STORE, readAcp, readAgentCard, readUcp, storeSigns, ucpCapabilities,
@@ -15,13 +15,13 @@ const found = (message: string): Finding => ({ status: 'pass', message });
 // The first way, asking for no more than is needed to find it, or a skip when only an operation that is never
 // asked could give one. Null when there is none; throws when none is found and something was not read.
 async function wayToPay(ctx: SiteContext): Promise<Finding | null> {
-  let failure: string | null = null;
+  let failure: { error: unknown } | null = null;
   const read = async (file: (ctx: SiteContext) => Promise<Published>) => {
     try {
       const found = await file(ctx);
       return 'json' in found ? found : null;
     } catch (error) {
-      failure ??= reasonOf(error);
+      failure ??= { error };
       return null;
     }
   };
@@ -44,8 +44,8 @@ async function wayToPay(ctx: SiteContext): Promise<Finding | null> {
   const paid = operations.find(({ protocols }) => protocols.x402 || protocols.mpp === 'complete');
   if (paid !== undefined) return found(`${document.url} states payment terms for ${paid.name}`);
 
-  failure ??= unread;
-  if (failure !== null) throw new Error(failure);
+  if (failure !== null) throw (failure as { error: unknown }).error;
+  if (unread !== null) throw new Error(unread);
   return leftOut === null ? null : { status: 'skip', message: unjudged(leftOut) };
 }
 

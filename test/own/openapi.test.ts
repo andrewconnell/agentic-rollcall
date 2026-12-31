@@ -94,7 +94,7 @@ describe('parseOpenApi', () => {
   });
 
   // the parser's messages for each of these took minutes
-  it.each([['tags', `a: ${'!t '.repeat(70_000)}`], ['commas', `a: [${','.repeat(200_000)}`]])(
+  it.each([['tags', `a: ${'!t '.repeat(60_000)}`], ['commas', `a: [${','.repeat(200_000)}`]])(
     'is quick about YAML full of %s', (_name, rest) => {
       const start = performance.now();
       read(`openapi: 3.0.0\npaths: {}\n${rest}\n`);
@@ -126,9 +126,9 @@ describe('parseOpenApi', () => {
     ]) expect(read(body), body.slice(0, 40)).toBeNull();
   });
 
-  it('refuses YAML larger than 1 MB, and YAML with a great many aliases', () => {
-    expect(() => read(`openapi: 3.0.0\npaths: {}\n#${'x'.repeat(1024 * 1024)}`))
-      .toThrow(`${AT} is YAML larger than 1 MB, which is not read`);
+  it('refuses YAML larger than 200 KB, and YAML with a great many aliases', () => {
+    expect(() => read(`openapi: 3.0.0\npaths: {}\n#${'x'.repeat(200 * 1024)}`))
+      .toThrow(`${AT} is YAML larger than 200 KB, which is not read`);
     expect(read(`openapi: 3.0.0\npaths: {}\na: &a 1\nb: [${'*a,'.repeat(101)}]\n`)).toBeNull();
     expect(read('openapi: 3.0.0\npaths: {}\na: &a 1\nb: *a\n')).not.toBeNull();
   });
@@ -169,20 +169,21 @@ describe('serverReader', () => {
       components: { pathItems: { E: { servers: servers('/e'), get: {} } } },
     })).toEqual([
       ['https://a.test/v1'], ['https://b.test/'], ['https://a.test/c', 'https://d.test/'], ['https://a.test/e'], ['https://a.test/v1'],
-    ]);
+    ].map((listed) => ({ servers: listed, stated: true })));
   });
 
   it('gives null for a server that cannot be read', () => {
     expect(read({
       openapi: '3.1.0', servers: [...servers('https://{host}/', 1, 'https://[/'), 'x'],
       paths: { '/a': { get: {} }, '/b': { get: { servers: 'https://a.test' } } },
-    })).toEqual([[null, null, null, null], [null]]);
+    })).toEqual([{ servers: [null, null, null, null], stated: true }, { servers: [null], stated: true }]);
   });
 
   it('falls back to the origin of the document, and reads Swagger 2.0', () => {
-    expect(read({ openapi: '3.1.0', paths: { '/a': { get: {} } } })).toEqual([['https://a.test']]);
+    expect(read({ openapi: '3.1.0', paths: { '/a': { get: {} } } })).toEqual([{ servers: ['https://a.test'], stated: false }]);
+    expect(read({ swagger: '2.0', paths: { '/a': { get: {} } } })).toEqual([{ servers: ['https://a.test'], stated: false }]);
     expect(read({ swagger: '2.0', basePath: '/v2', paths: { '/a': { get: { servers: servers('/x') } } } }))
-      .toEqual([['https://a.test/v2']]);
+      .toEqual([{ servers: ['https://a.test/v2'], stated: true }]);
   });
 });
 

@@ -25,7 +25,7 @@ function deps(...answers: unknown[]): Deps {
     sleep: async () => {},
     log: () => {},
     startTimer: () => () => {},
-    lookup: async () => [],
+    lookup: async () => [], resolve: async () => ['93.184.216.34'],
   };
 }
 

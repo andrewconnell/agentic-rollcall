@@ -1,6 +1,7 @@
 // Whether a site sends bots cannot be seen from outside, so a site without a
 // key directory is not judged.
-import { cut, notTextFile, readFile, readJson, typeOf, type Check } from '../own/check.ts';
+import { cut, notTextFile, readJson, typeOf, type Check } from '../own/check.ts';
+import { readFile } from '../own/files.ts';
 import { isObject } from '../adapters/shared.ts';
 
 const TYPE = 'application/http-message-signatures-directory+json';

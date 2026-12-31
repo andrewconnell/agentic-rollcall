@@ -4,12 +4,13 @@
 // text and never asked, and no redirect leads a request to one.
 import { isObject } from '../adapters/shared.ts';
 import { bare, sameHostname } from './access.ts';
-import { apiSite } from './api.ts';
+import { apiSite, notRead } from './api.ts';
 import {
   cut, isHtml, jsonObjectOf, MISSING_PATH, perRun, readJson, requireAnswer, type Failed, type Finding,
   type SiteContext,
 } from './check.ts';
 import type { Fetched } from './fetcher.ts';
+import { NotReadError, readHops } from './files.ts';
 import { isPrivateHost, mayAsk } from './local.ts';
 import { askMcp, mcpServers } from './mcp.ts';
 import { resolveRef, type OpenApi } from './openapi.ts';
@@ -19,7 +20,6 @@ const RESOURCE = '/.well-known/oauth-protected-resource';
 const SERVER = '/.well-known/oauth-authorization-server';
 const OPENID = '/.well-known/openid-configuration';
 
-const HOPS = 5;            // redirects followed
 const ISSUERS = 3;         // authorization servers looked at
 const LISTED = 50;         // entries read of a list in a document
 
@@ -179,25 +179,26 @@ async function askFor(
   ctx: SiteContext, start: URL, isSame: (next: URL) => boolean, accept?: string,
 ): Promise<{ response: Fetched } | Absent> {
   const at = cut(start.href);
-  let url = start;
-  for (let hop = 0; ; hop += 1) {
-    const refused = budgetOf(ctx).request(url, accept, hop === 0);
-    if (refused !== null) return held(url.href, refused);
-    const response = await ctx.fetcher.get(url.href, { accept, redirects: false });
-    requireAnswer(response);
-    if (response.status === 200 && response.truncated) throw new Error(`${url.href} is larger than 5 MB`);
-    const location = locationOf(response);
-    if (location === null) return { response };
-    const next = mayAsk(ctx, URL.parse(location, url) ?? '');
-    if (hop === HOPS || next === null || !isSame(next)) {
-      const missing = await missingAt(ctx, url.href, accept);
-      const usual = missing === null || missing === 'spent' ? null : locationOf(missing);
-      const everywhere = usual !== null && placeOf(usual, url.href) === placeOf(location, url.href);
-      return everywhere ? { none: `${at} redirects as an address that does not exist`, sure: true }
-        : { none: `${at} redirects to ${cut(next?.href ?? location)}, which was not followed`, sure: false };
-    }
-    url = next;
+  let spent: URL | null = null;
+  const read = await readHops(ctx, start, { accept }, (url, hop) => {
+    if (hop > 0 && !isSame(url)) return 'it is not the same document';
+    const why = budgetOf(ctx).request(url, accept, hop === 0);
+    if (why !== null) spent = url;
+    return why;
+  });
+  if (!('why' in read)) {
+    requireAnswer(read);
+    if (read.status === 200 && read.truncated) throw new Error(`${read.finalUrl} is larger than 5 MB`);
+    return { response: read };
   }
+  if (spent !== null) return held((spent as URL).href, read.why);
+  if (read.next === null) return held(start.href, read.why);
+  const { location, url: next } = read.next;
+  const missing = await missingAt(ctx, read.at.href, accept);
+  const usual = missing === null || missing === 'spent' ? null : locationOf(missing);
+  const everywhere = usual !== null && placeOf(usual, read.at.href) === placeOf(location, read.at.href);
+  return everywhere ? { none: `${at} redirects as an address that does not exist`, sure: true }
+    : { none: `${at} redirects to ${cut(next?.href ?? location)}, which was not followed`, sure: false };
 }
 
 /** One kind of document. `gated`: the statuses that leave open whether it exists. */
@@ -217,10 +218,10 @@ async function documentAt(ctx: SiteContext, address: string, { isOne, gated, ref
   const file = jsonObjectOf(response);
   if ('none' in file) return { none: `${at} ${file.none}`, sure: !gated.includes(response.status) };
   if (!isOne(file.value)) return { none: `${at} is not OAuth metadata`, sure: true };
-  const missing = await missingAt(ctx, response.url, accept);
+  const missing = await missingAt(ctx, response.finalUrl, accept);
   if (missing === 'spent') return { none: `${at} could not be told from an address that does not exist: ${SPENT}`, sure: false };
   const beside = missing === null ? { none: '' } : jsonObjectOf(missing);
-  return 'none' in beside || !isOne(beside.value) ? { url: url.href, finalUrl: response.url, value: file.value }
+  return 'none' in beside || !isOne(beside.value) ? { url: url.href, finalUrl: response.finalUrl, value: file.value }
     : { none: `${at} answers as an address that does not exist`, sure: true };
 }
 
@@ -486,11 +487,13 @@ export const signIn = perRun(async (ctx): Promise<SignIn> => {
     // the hosts are given out here, in this order, and not to the check that asks first
     budgetOf(ctx).host(url);
   }
+  // what a file would say that was not asked for takes nothing away from what is known
+  const described = unread === null || unread.error instanceof NotReadError ? null : { error: notRead(unread) };
   return {
     resources: resources.map(({ address, why }) => ({ address, why })),
     addresses: [...endpoints, ...bases.map(({ url }) => url)],
     documents, lacking, issuers, accounts: accounts[0] ?? null, unasked: unasked[0] ?? null,
-    failed: failed ?? unread ?? (failures.length === 0 ? null : { error: failures[0] }),
+    failed: failed ?? described ?? (failures.length === 0 ? null : { error: failures[0] }),
   };
 });
 
@@ -515,8 +518,8 @@ export async function authFile(ctx: SiteContext, address: string): Promise<{ url
   if (isHtml(response)) return none('is HTML, not a text file');
   if (body.trim() === '') return none('is empty');
   if (readJson(response) !== null) return none('is JSON, not a text file');
-  const missing = await missingAt(ctx, response.url);
+  const missing = await missingAt(ctx, response.finalUrl);
   if (missing === 'spent') return { none: `${cut(address)} could not be told from an address that does not exist: ${SPENT}`, sure: false };
   return missing?.status === 200 && missing.body === body ? none('answers as an address that does not exist')
-    : { url: response.url, body };
+    : { url: response.finalUrl, body };
 }

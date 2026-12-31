@@ -3,6 +3,7 @@
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parseHtml, reasonOf, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
 import { createFetcher, type Fetched, type Fetcher } from '../own/fetcher.ts';
+import { findingFrom } from '../own/files.ts';
 import { allowedFor } from '../own/local.ts';
 import { selectPages } from '../own/pages.ts';
 import { selectRules, type Selection } from '../own/select.ts';
@@ -33,7 +34,7 @@ interface Judged { url: string; findings: Map<string, Finding>; unread: string |
 
 async function attempt(work: () => Promise<Finding>): Promise<Finding> {
   try {
-    return await work();
+    return await findingFrom(work);
   } catch (error) {
     return { status: 'error', message: reasonOf(error) };
   }

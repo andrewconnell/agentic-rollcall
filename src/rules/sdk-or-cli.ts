@@ -10,6 +10,7 @@ import {
   docsAddress, docsLinks, docsPage, docsSign, linkText, ownSite, postAddress, type DocsLink,
 } from '../own/developer.ts';
 import { textOf } from '../own/labels.ts';
+import { NotReadError, readAddress } from '../own/files.ts';
 import { plainAddress } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 
@@ -257,12 +258,9 @@ export const sdkOrCli: Check = {
     const linked = linkedPages(first, base, docsOfHome);
     const listed = ctx.pages.filter((page) => docsAddress(new URL(page)));
     // the home page first, then llms.txt and the pages, each once, to the first find
-    const rest = new Set([
-      new URL('/llms.txt', site).href,
-      ...linked.slice(0, LINKED),
-      ...listed.slice(0, LISTED),
-      ...['/docs', '/developers'].map((path) => new URL(path, site).href),
-    ]);
+    const llms = new URL('/llms.txt', site).href;
+    const usual = ['/docs', '/developers'].map((path) => new URL(path, site).href);
+    const rest = new Set([llms, ...linked.slice(0, LINKED), ...listed.slice(0, LISTED), ...usual]);
     rest.delete(url);
     coverage.limit([...linked.slice(LINKED), ...listed.slice(LISTED)].find((address) => !rest.has(address)));
 
@@ -272,7 +270,10 @@ export const sdkOrCli: Check = {
       if (found !== null) break;
       const isDocs = documentation.has(address) || docsAddress(new URL(address));
       try {
-        const response = await ctx.fetcher.get(address);
+        const markdown = address === llms;
+        const guessed = markdown || (usual.includes(address) && !linked.includes(address)) ? true : undefined;
+        const response = ctx.pages.includes(address) ? await ctx.fetcher.get(address)
+          : await readAddress(ctx, address, { guessed, ...(!markdown && { page: true }) });
         requireAnswer(response);
         const { status, truncated, finalUrl, body } = response;
         const away = !sameHostname(new URL(finalUrl).hostname, site.hostname);
@@ -281,7 +282,6 @@ export const sdkOrCli: Check = {
           else if (isDocs && status !== 404 && status !== 410) coverage.miss(address);
           continue;
         }
-        const markdown = new URL(address).pathname === '/llms.txt';
         const html = isHtml(response);
         if (markdown && !html) {
           found = look(address, fromMarkdown(finalUrl, body), true);
@@ -295,7 +295,8 @@ export const sdkOrCli: Check = {
           coverage.miss(address);
         }
       } catch (error) {
-        unread ??= { reason: error };
+        if (!(error instanceof NotReadError)) unread ??= { reason: error };
+        else if (isDocs) coverage.miss(address);
       }
     }
     if (found !== null) return { status: 'pass', message: found };

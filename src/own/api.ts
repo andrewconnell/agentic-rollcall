@@ -4,13 +4,13 @@ import { isObject } from '../adapters/shared.ts';
 import { sameHostname } from './access.ts';
 import { aiCatalog, poppy, poppyApis } from './agent-files.ts';
 import {
-  cut, homePage, isHtml, jsonObjectOf, oneLine, parseHtml, perRun, readFile, readGuess, requireAnswer, typeOf,
-  type Failed, type JsonFile, type SiteContext,
+  cut, homeIfPage, isHtml, jsonObjectOf, oneLine, parseHtml, perRun, reasonOf, typeOf, type Failed, type JsonFile, type SiteContext,
 } from './check.ts';
+import { NotReadError, readAddress, readFile, readWhole } from './files.ts';
 import { ownSite } from './developer.ts';
-import { headerLinks, pageLinks, plainAddress, relLinks, type PageLink } from './links.ts';
+import { homeRelLinks, pageLinks, plainAddress, type PageLink } from './links.ts';
 import { mayAsk } from './local.ts';
-import { parseOpenApi, TooLargeError, type OpenApi } from './openapi.ts';
+import { isYaml, parseOpenApi, type OpenApi } from './openapi.ts';
 import { refusalOfFile } from './refusal.ts';
 
 const CATALOG = '/.well-known/api-catalog';
@@ -19,10 +19,11 @@ const GUESSES = [
   '/docs/openapi.json', '/swagger.json', '/v3/api-docs',
 ];
 const FILE = /(openapi|swagger)\.(json|ya?ml)$/i;
-// the site names these addresses, on any host; a spec file by its name is safe to read
-const refusal = (url: URL): string | null => (FILE.test(url.pathname) ? null : refusalOfFile(url));
+// a page of documentation is only a place to look, so its address is held to the words of a file
+const refusal = (url: URL): string | null => refusalOfFile(url, (name) => FILE.test(name));
 const LABELS = new Set(['api', 'api docs', 'api reference', 'api documentation', 'rest api', 'public api', 'developer api']);
 const NAMED = 5;           // addresses that the site names, read for a document
+const YAML = 3;            // files that are read as YAML: a broken one can hold the thread for seconds
 const LISTED = 200;        // entries of the catalog, and of one of its relations
 const DOCS = 2;            // pages of documentation, read for a link to a document
 const LINKED = 3;          // of their links, read
@@ -33,8 +34,10 @@ const DESCRIBING = ['service-desc', 'service-doc', 'service-meta', 'status'];
 export interface ApiCatalog { url: string; type: string; apis: Array<{ address: string; descriptions: string[] }>; shaped: boolean }
 export interface ApiSite {
   document: OpenApi | null;
-  other: string | null;                  // a named description that is there but was not read as OpenAPI, and why
-  bases: Array<{ url: string; apart: boolean }>;        // addresses of the API, no closing slash
+  other: string | null;                  // a description that is or may be there but was not read as OpenAPI, and why
+  // Addresses of the API, no closing slash. `stated`: the site names it, and it is not only where the
+  // document is, which stands for a server that the document leaves out
+  bases: Array<{ url: string; apart: boolean; stated: boolean }>;
   sign: { strong: boolean; why: string } | null;        // what shows that the site has an API
   catalog: ApiCatalog | { none: string; unread?: { error: unknown } };    // unread: it could not be asked
   failed: Failed;                        // the first file or address that could not be read
@@ -63,7 +66,7 @@ async function readCatalog(ctx: SiteContext): Promise<Catalog> {
   const found: Catalog = { catalog: { none: '' }, described: [], documented: [] };
   let file: JsonFile;
   try {
-    file = jsonObjectOf(await readGuess(ctx, address, 'application/linkset+json, application/json;q=0.9'));
+    file = jsonObjectOf(await readFile(ctx, address, 'application/linkset+json, application/json;q=0.9'));
   } catch (error) {
     return { ...found, catalog: { none: `${address} could not be read`, unread: { error } } };
   }
@@ -118,13 +121,9 @@ function labelled(ctx: SiteContext, links: PageLink[]): string | null {
 }
 
 async function readHome(ctx: SiteContext): Promise<Home> {
-  const response = await ctx.fetcher.get(ctx.site);
-  requireAnswer(response);
-  if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
-  if (response.truncated) throw new Error('the home page is larger than 5 MB');
   // an API's own host can answer with data, whose headers still name a description
-  const page = isHtml(response) ? await homePage(ctx) : null;
-  const links = page === null ? headerLinks(response.headers.get('link') ?? '', response.finalUrl) : relLinks(page);
+  const page = await homeIfPage(ctx);
+  const links = await homeRelLinks(ctx);
   const pages = page === null ? [] : pageLinks(page.root, new URL(page.url)).pages;
   // a page links the specs of others too, such as an example, which says nothing of this site
   const own = pages.filter(({ url }) => FILE.test(url.pathname) && ownSite(url.hostname, new URL(ctx.site).hostname));
@@ -152,15 +151,28 @@ async function listedByPoppy(ctx: SiteContext): Promise<string[]> {
 
 // ---- The document ----
 
-interface Read { document: OpenApi | null; other: string | null }
+interface Read { document: OpenApi | null; other: string | null; large?: true }     // large: too much to read
+
+// how many YAML files each run may still read
+const yamlLeft = new WeakMap<SiteContext, number>();
 
 // what one address holds. Throws when it could not be read
-async function documentAt(ctx: SiteContext, address: string, readAt = readFile): Promise<Read> {
-  const response = await readAt(ctx, address);
+async function documentAt(ctx: SiteContext, address: string, guessed?: true): Promise<Read> {
+  const response = await (guessed ? readFile(ctx, address) : readWhole(ctx, address, { known: FILE }));
   const { status, finalUrl } = response;
   if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}` };
   if (status !== 200) return { document: null, other: null };
-  const document = parseOpenApi(finalUrl, response.body);
+  if (isYaml(response.body)) {
+    const left = yamlLeft.get(ctx) ?? YAML;
+    if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true };
+    yamlLeft.set(ctx, left - 1);
+  }
+  let document: OpenApi | null;
+  try {
+    document = parseOpenApi(finalUrl, response.body);
+  } catch (error) {
+    return { document: null, other: reasonOf(error), large: true };       // it throws for nothing else
+  }
   return { document, other: document !== null || isHtml(response) ? null : `${address} is not an OpenAPI document` };
 }
 
@@ -168,19 +180,13 @@ async function namedDocument(ctx: SiteContext, named: string[]): Promise<Read & 
   let other: string | null = null;
   let failed: Failed = null;
   for (const address of named) {
-    const url = mayAsk(ctx, address);
-    if (url === null) continue;
-    const refused = refusal(url);
-    if (refused !== null) {
-      other ??= `${cut(address)} was not asked: ${refused}`;
-      continue;
-    }
     try {
       const read = await documentAt(ctx, address);
       if (read.document !== null) return { document: read.document, other, failed };
       other ??= read.other;
     } catch (error) {
-      failed ??= { error };
+      if (error instanceof NotReadError) other ??= error.message;
+      else failed ??= { error };
     }
   }
   return { document: null, other, failed };
@@ -188,16 +194,16 @@ async function namedDocument(ctx: SiteContext, named: string[]): Promise<Read & 
 
 // A guessed address that fails says nothing: many sites answer 500 for what
 // they do not have. A YAML document too large to read is one all the same.
-async function guessedDocument(ctx: SiteContext): Promise<{ document: OpenApi | null; failed: Failed; large: Failed }> {
+async function guessedDocument(ctx: SiteContext): Promise<{ document: OpenApi | null; failed: Failed; large: string | null }> {
   let failed: Failed = null;
-  let large: Failed = null;
+  let large: string | null = null;
   for (const path of GUESSES) {
     try {
-      const { document } = await documentAt(ctx, new URL(path, ctx.site).href, readGuess);
-      if (document !== null) return { document, failed, large };
+      const read = await documentAt(ctx, new URL(path, ctx.site).href, true);
+      if (read.document !== null) return { document: read.document, failed, large };
+      if (read.large) large ??= read.other;
     } catch (error) {
-      if (error instanceof TooLargeError) large ??= { error };
-      else failed ??= { error };
+      failed ??= { error };
     }
   }
   return { document: null, failed, large };
@@ -213,7 +219,7 @@ async function documentedDocument(ctx: SiteContext, pages: string[]): Promise<Op
   const files: string[] = [];
   for (const page of [...new Set(pages)].filter((each) => own(each) !== null).slice(0, DOCS)) {
     try {
-      const response = await ctx.fetcher.get(page);
+      const response = await readAddress(ctx, page, { page: true });
       if (response.status !== 200 || response.truncated || !isHtml(response)) continue;
       const links = pageLinks(parseHtml(response.body), new URL(response.finalUrl)).pages;
       files.push(...links.filter(({ url }) => FILE.test(url.pathname) && own(url.href) !== null).map(({ url }) => url.href));
@@ -256,28 +262,40 @@ function shared(root: Record<string, unknown>): string {
 }
 
 function basesOf(ctx: SiteContext, document: OpenApi | null, catalog: ApiSite['catalog']): ApiSite['bases'] {
-  const addresses: string[] = [];
+  const found = new Map<string, boolean>();           // by address, whether it is stated
+  const add = (address: string, stated: boolean): void => {
+    found.set(address, stated || found.get(address) === true);
+  };
   if (document !== null) {
     const path = shared(document.root);
     for (const server of document.servers) {
       const url = mayAsk(ctx, server);
-      if (url !== null) addresses.push(path === '' ? trimmed(url) : `${trimmed(url)}/${path}`);
+      if (url !== null) add(path === '' ? trimmed(url) : `${trimmed(url)}/${path}`, document.stated);
     }
   }
   if (!('none' in catalog)) {
     for (const { address } of catalog.apis) {
       const url = mayAsk(ctx, address);
-      if (url !== null) addresses.push(trimmed(url));
+      if (url !== null) add(trimmed(url), true);
     }
   }
   const site = new URL(ctx.site);
-  return [...new Set(addresses)].slice(0, BASES).map((address) => {
+  return [...found].slice(0, BASES).map(([address, stated]) => {
     const url = new URL(address);
-    return { url: address, apart: url.pathname !== '/' || !sameHostname(url.hostname, site.hostname) || url.port !== site.port };
+    const apart = url.pathname !== '/' || !sameHostname(url.hostname, site.hostname) || url.port !== site.port;
+    return { url: address, apart, stated };
   });
 }
 
 // ---- The survey ----
+
+/**
+ * What a check throws that needs the description when `failed` kept it from being read, for a skip:
+ * `openapi-published` reports the error, and one file that fails need not fail every check of the API.
+ */
+export const notRead = ({ error }: Exclude<Failed, null>): NotReadError =>
+  new NotReadError(`no description of an API was read: ${reasonOf(error)}`, { cause: error });
+
 
 const settled = <T>(result: PromiseSettledResult<T>, otherwise: T): T =>
   (result.status === 'fulfilled' ? result.value : otherwise);
@@ -304,9 +322,9 @@ export const apiSite = perRun(async (ctx): Promise<ApiSite> => {
   const sign: ApiSite['sign'] = document !== null ? why(`${document.url} is an OpenAPI document`)
     : !('none' in catalog) && catalog.apis.length > 0 ? why(`the API catalog ${catalog.url} lists an API`)
       : named.length > 0 ? why(`${named[0]!} is named as a description of the API`)
-        : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
+        : guessed?.large ? { strong: false, why: guessed.large }
+          : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
 
-  failed ??= guessed?.large ?? null;
   if (sign !== null) failed ??= guessed?.failed ?? null;
-  return { document, other: read.other, bases: basesOf(ctx, document, catalog), sign, catalog, failed };
+  return { document, other: read.other ?? guessed?.large ?? null, bases: basesOf(ctx, document, catalog), sign, catalog, failed };
 });

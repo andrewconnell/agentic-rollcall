@@ -1,8 +1,9 @@
 // Every request the own scanner makes: each response is kept for the run,
 // and a host is not hit harder than the limits here.
+import { isIP } from 'node:net';
 import type { Deps } from '../types.ts';
 import { isHtml } from './check.ts';
-import { registrable } from './docs-address.ts';
+import { sameHostname } from './access.ts';
 import { isPrivateHost, type Allowed } from './local.ts';
 
 const AT_ONCE = 4;
@@ -22,10 +23,8 @@ export interface FetchVariant {
   // 'markdown': a file is wanted and not a web page, of which only the first 64 KB are kept
   body?: false | 'markdown';
   // `false`: a redirect is the answer, with its status and headers, and is not followed. For an address
-  // that the site chose, where the next one could be any.
-  // 'same-site': so is a redirect that leaves the registrable domain of the address, for a file at an
-  // address that the scanner guesses: many sites send those they do not have to a sign-in elsewhere
-  redirects?: false | 'same-site';
+  // that the site chose, where the next one could be any; `files.ts` judges each before it asks it
+  redirects?: false;
 }
 export interface Fetched {
   url: string;
@@ -51,6 +50,9 @@ export interface Fetcher {
    */
   post(url: string, json: unknown, options?: PostOptions): Promise<Fetched>;
 }
+
+/** A host that is not asked, as it is or may be private. Nothing was sent, so this says nothing of the site. */
+export class NotAskedError extends Error {}
 
 export const USER_AGENT = (version: string): string =>
   `agentic-rollcall/${version} (+https://agentic-rollcall.andrewconnell.com/)`;
@@ -140,44 +142,60 @@ const readMarkdown = (response: Response): ReturnType<typeof readBody> =>
 interface Ask {
   init: { headers: Headers; method?: 'POST'; body?: string };
   read: (response: Response) => ReturnType<typeof readBody>;
-  redirect: (response: Response, from: string) => string | null;   // the location to follow
+  redirect: (response: Pick<Fetched, 'status' | 'headers'>, from: string) => string | null;   // the location to follow
+  share?: (url: string, send: () => Promise<Fetched>) => Promise<Fetched>;   // gives a kept answer, else sends
 }
 
 const anyRedirect = ({ status, headers }: Pick<Fetched, 'status' | 'headers'>): string | null =>
   (REDIRECTS.has(status) ? headers.get('location') : null);
 
-const isSameSite = (url: string, from: string): boolean =>
-  registrable(new URL(url).hostname) === registrable(new URL(from).hostname);
-
-const withinSite = (start: string): Ask['redirect'] => (response, from) => {
-  const location = anyRedirect(response);
-  const to = location === null ? null : URL.parse(location, from);
-  return to !== null && isSameSite(to.href, start) ? location : null;
-};
-
 const noRedirect: Ask['redirect'] = () => null;
 
+// how much of a body an answer has: all of it, all but that of a long web page, or none
+type Kept = FetchVariant['body'];
+// which kept answers serve a request, the one like it first
+const SERVES: Array<{ body: Kept; by: Kept[] }> = [
+  { body: undefined, by: [undefined] },
+  { body: 'markdown', by: ['markdown', undefined] },
+  { body: false, by: [false, undefined, 'markdown'] },
+];
+
 /** `allowed` says which private or local hosts may be asked; a request to another, or a redirect to it, rejects. */
-export function createFetcher(deps: Deps, version: string, { local, trusted }: Allowed): Fetcher {
+export function createFetcher(deps: Deps, version: string, { local, trusted, site }: Allowed): Fetcher {
   const kept = new Map<string, Promise<Fetched>>();
-  // The answer kept for the same request, with its redirects followed within the site or anywhere,
-  // when it is the same for both: no redirect left the site. Else `send` asks again.
-  const shared = async (other: Promise<Fetched>, within: boolean, send: () => Promise<Fetched>): Promise<Fetched> => {
-    // what failed within the site fails for both
-    const answer = within ? await other.catch(() => null) : await other;
-    const same = answer !== null && (within ? answer.redirects.every(({ to }) => isSameSite(to, answer.url))
-      : anyRedirect(answer) === null);
-    return same ? answer : send();
-  };
+  const answers = new Map<string, Promise<Fetched>>();      // to single requests, which several of `kept` can share
+  const resolved = new Map<string, Promise<string | null>>();   // per host name, why it is not asked
   const turns = new Map<string, Promise<void>>();  // per host, the last request's
   const waiting: Array<() => void> = [];
   let active = 0;
 
+  // A public name can lead to a private address. A name without an address is not asked, as nothing is
+  // known of it; that of the site itself is, so that the report has the reason of a failed request.
+  const resolve = async (hostname: string): Promise<string | null> => {
+    let addresses: string[] = [];
+    try {
+      addresses = await deps.resolve(hostname);
+    } catch {
+      // as for a name without an address
+    }
+    if (addresses.length === 0) return sameHostname(hostname, site) ? null : `the name ${hostname} could not be resolved, so it is not asked`;
+    // an IPv6 address can end in the name of a network card
+    return addresses.some((address) => isPrivateHost(address.replace(/%.*$/, '')))
+      ? `${hostname} resolves to a private or local address, which is not asked` : null;
+  };
+
   // a site, or a file of it, may name any address
-  const guard = (url: string): void => {
+  const guard = async (url: string): Promise<void> => {
     const { host, hostname } = new URL(url);
-    if (local || trusted.includes(host) || !isPrivateHost(hostname)) return;
-    throw new Error('a private or local address is not asked');
+    if (local) return;
+    // the caller named the host, which for the site itself says nothing of where it leads
+    if (trusted.includes(host) && !sameHostname(hostname, site)) return;
+    if (isPrivateHost(hostname)) throw new NotAskedError('a private or local address is not asked');
+    if (isIP(hostname.replace(/^\[|\]$/g, '')) !== 0) return;
+    const why = resolved.get(hostname) ?? resolve(hostname);
+    resolved.set(hostname, why);
+    const reason = await why;
+    if (reason !== null) throw new NotAskedError(reason);
   };
 
   // waits until 100 ms have passed since the host's previous turn
@@ -188,22 +206,26 @@ export function createFetcher(deps: Deps, version: string, { local, trusted }: A
     return turn;
   };
 
-  const follow = async (url: string, { init, read, redirect }: Ask, signal: AbortSignal): Promise<Fetched> => {
+  // the answer to one request, without following a redirect
+  const send = async (url: string, { init, read, redirect }: Ask, signal: AbortSignal): Promise<Fetched> => {
+    await pace(url);
+    const response = await deps.fetch(url, { ...init, redirect: 'manual', signal });
+    const { status, headers } = response;
+    const body = redirect(response, url) === null ? await read(response) : await dropBody(response);
+    return { url, finalUrl: url, status, headers, ...body, redirects: [] };
+  };
+
+  const follow = async (url: string, ask: Ask, signal: AbortSignal): Promise<Fetched> => {
     const redirects: Fetched['redirects'] = [];
     let current = url;
     for (;;) {
-      guard(current);
-      await pace(current);
-      const response = await deps.fetch(current, { ...init, redirect: 'manual', signal });
-      const location = redirect(response, current);
-      if (location === null) {
-        const { status, headers } = response;
-        return { url, finalUrl: current, status, headers, ...await read(response), redirects };
-      }
-      await response.body?.cancel();
+      await guard(current);
+      const answer = await (ask.share?.(current, () => send(current, ask, signal)) ?? send(current, ask, signal));
+      const location = ask.redirect(answer, current);
+      if (location === null) return redirects.length === 0 ? answer : { ...answer, url, redirects };
       if (redirects.length === MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
       const next = target(location, current);
-      redirects.push({ from: current, to: next, status: response.status });
+      redirects.push({ from: current, to: next, status: answer.status });
       current = next;
     }
   };
@@ -213,8 +235,9 @@ export function createFetcher(deps: Deps, version: string, { local, trusted }: A
     let cancel!: () => void;      // set by the executor below, which runs at once
     const expired = new Promise<never>((_, reject) => {
       cancel = deps.startTimer(LIMIT_SECONDS * 1000, () => {
-        reject(new Error(`no answer within ${LIMIT_SECONDS} seconds`));
-        controller.abort();
+        const late = new Error(`no answer within ${LIMIT_SECONDS} seconds`);
+        reject(late);
+        controller.abort(late);    // another call can wait for the same answer
       });
     });
     try {
@@ -241,19 +264,22 @@ export function createFetcher(deps: Deps, version: string, { local, trusted }: A
 
   return {
     get(url, { accept, userAgent, again, body, origin, redirects } = {}) {
-      const keyWith = (followed: FetchVariant['redirects']): string =>
-        JSON.stringify([url, accept, userAgent, again, body, origin, followed]);
-      const key = keyWith(redirects);
+      const key = JSON.stringify([url, accept, userAgent, again, body, origin, redirects]);
       let answer = kept.get(key);
       if (answer === undefined) {
         const headers = new Headers({ 'user-agent': userAgent ?? USER_AGENT(version) });
         if (accept !== undefined) headers.set('accept', accept);
         if (origin !== undefined) headers.set('origin', origin);
         const read: Ask['read'] = body === false ? dropBody : body === 'markdown' ? readMarkdown : (response) => readBody(response);
-        const redirect = redirects === false ? noRedirect : redirects === undefined ? anyRedirect : withinSite(url);
-        const send = (): Promise<Fetched> => queued(url, { init: { headers }, read, redirect });
-        const other = redirects === false ? undefined : kept.get(keyWith(redirects === undefined ? 'same-site' : undefined));
-        answer = other === undefined ? send() : shared(other, redirects === 'same-site', send);
+        // an address is asked once with the same headers, also when a redirect leads to it
+        const share: Ask['share'] = (at, ask) => {
+          const keyOf = (holds: Kept): string => JSON.stringify([at, accept, userAgent, again, origin, holds]);
+          const { by } = SERVES.find((each) => each.body === body)!;
+          const found = by.map((holds) => answers.get(keyOf(holds))).find((each) => each !== undefined) ?? ask();
+          if (!answers.has(keyOf(body))) answers.set(keyOf(body), found);
+          return body === false ? found.then((whole) => ({ ...whole, body: '', bytes: 0, truncated: false })) : found;
+        };
+        answer = queued(url, { init: { headers }, read, redirect: redirects === false ? noRedirect : anyRedirect, share });
         kept.set(key, answer);
       }
       return answer;

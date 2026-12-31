@@ -1,8 +1,8 @@
 // A tool can be described on a page that this check does not read, so a site
 // without one never fails.
 import { poppy } from '../own/agent-files.ts';
-import { apiSite } from '../own/api.ts';
-import { cut, homePage, readGuess, type Check, type Failed, type SiteContext } from '../own/check.ts';
+import { apiSite, notRead } from '../own/api.ts';
+import { cut, homeIfPage, type Check, type Failed, type SiteContext } from '../own/check.ts';
 import { pageLinks } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 import { mcpServers, noServer, type McpServer } from '../own/mcp.ts';
@@ -30,14 +30,16 @@ function toolIn({ url, text, links }: Source): string | null {
   return link === undefined ? null : `${cut(url)} links to a command-line tool: ${cut(link.address)}`;
 }
 
-async function homeSource(ctx: SiteContext): Promise<Source> {
-  const { url, root } = await homePage(ctx);
+async function homeSource(ctx: SiteContext): Promise<Source | null> {
+  const home = await homeIfPage(ctx);
+  if (home === null) return null;
+  const { url, root } = home;
   const links = pageLinks(root, new URL(url)).pages.map((link) => ({ address: link.url.href, text: link.text }));
   return { url, text: codeText(root), links };
 }
 
 async function llmsSource(ctx: SiteContext): Promise<Source | null> {
-  const { finalUrl, body, why } = await readLlmsTxt(ctx, readGuess);
+  const { finalUrl, body, why } = await readLlmsTxt(ctx);
   return why === null ? { url: finalUrl, text: body, links: linksOf(readMarkdown(body)) } : null;
 }
 
@@ -69,6 +71,9 @@ export const agentTaskAccess: Check = {
     // what follows says that the site has neither
     if (failed !== null) throw failed.error;
     if (survey.doubtful !== null) return { status: 'skip', message: noServer(survey) };
+    if (await homeIfPage(ctx) === null) {
+      return { status: 'skip', message: `${ctx.site} is not a web page, and no MCP server or command-line tool was found elsewhere` };
+    }
 
     const [api, auth, file] = [await apiSite(ctx), await authFile(ctx, new URL('/auth.md', ctx.site).href), await poppy(ctx)];
     const sign = servers.length > 0 ? named(servers[0]!)
@@ -78,7 +83,7 @@ export const agentTaskAccess: Check = {
     if (sign !== null) {
       return { status: 'warn', message: `no MCP server and no command-line tool was found on the home page or in llms.txt, but ${sign}` };
     }
-    if (api.failed !== null) throw api.failed.error;
+    if (api.failed !== null) throw notRead(api.failed);
     return {
       status: 'skip',
       message: 'the site shows no sign that it expects agents to act: no MCP server, command-line tool, API, auth.md or poppy.json',

@@ -1,8 +1,8 @@
 // A catalog counts as linked when anything on the home page or in llms.txt
 // leads to it: an agent that starts there finds it.
 import { aiCatalog, type AiCatalog } from '../own/agent-files.ts';
-import { homePage, type Check, type SiteContext } from '../own/check.ts';
-import { pageLinks, relLinks, webAddresses } from '../own/links.ts';
+import { homeIfPage, type Check, type SiteContext } from '../own/check.ts';
+import { homeRelLinks, pageLinks, webAddresses } from '../own/links.ts';
 import { markdownLinks } from '../own/markdown.ts';
 import { readLlmsTxt } from './llms-txt.ts';
 
@@ -15,10 +15,10 @@ const keyOf = (address: string): string => {
 };
 
 async function homeAddresses(ctx: SiteContext): Promise<string[]> {
-  const home = await homePage(ctx);
+  const home = await homeIfPage(ctx);
   return [
-    ...relLinks(home).filter(({ rels }) => rels.includes('ai-catalog')).map(({ url }) => url),
-    ...pageLinks(home.root, new URL(home.url)).pages.map(({ url }) => url.href),
+    ...(await homeRelLinks(ctx)).filter(({ rels }) => rels.includes('ai-catalog')).map(({ url }) => url),
+    ...(home === null ? [] : pageLinks(home.root, new URL(home.url)).pages.map(({ url }) => url.href)),
   ];
 }
 

@@ -1,12 +1,13 @@
 // The files that a site publishes for agents, read once for the run:
 // ai-catalog.json and the discovery file of the Personal Agent Protocol.
 import { isObject } from '../adapters/shared.ts';
-import { homePage, jsonObjectOf, perRun, readFile, readGuess, type SiteContext } from './check.ts';
-import { relLinks } from './links.ts';
-import { mayAsk } from './local.ts';
+import { jsonObjectOf, perRun, type SiteContext } from './check.ts';
+import { NotReadError, readFile, readWhole } from './files.ts';
+import { homeRelLinks } from './links.ts';
 
 const CATALOG = '/.well-known/ai-catalog.json';
 const POPPY = '/.well-known/poppy.json';
+const NAME = /^ai-catalog\.json$/i;
 const ENTRIES = 200;       // read of a catalog
 
 export interface CatalogEntry { type: string; url: string | null; data: Record<string, unknown> | null; fault: string | null }
@@ -33,9 +34,11 @@ function entryOf(value: unknown, base: string): CatalogEntry {
   return { type: named, url: address, data: isObject(data) ? data : null, fault };
 }
 
-// the catalog at an address, or why it holds none. Throws as `readFile` does
-async function catalogAt(ctx: SiteContext, address: string, wellKnown: boolean): Promise<AiCatalog | { none: string }> {
-  const file = jsonObjectOf(await (wellKnown ? readGuess : readFile)(ctx, address));
+type Absent = { none: string };
+
+// the catalog at an address, or why it holds none. Throws as `readWhole` does
+async function catalogAt(ctx: SiteContext, address: string, wellKnown: boolean): Promise<AiCatalog | Absent> {
+  const file = jsonObjectOf(await (wellKnown ? readFile(ctx, address) : readWhole(ctx, address, { known: NAME })));
   if ('none' in file) return { none: `${address} ${file.none}` };
   const { entries, specVersion } = file.value;
   if (!Array.isArray(entries)) return { none: `${address} has no list of entries` };
@@ -47,29 +50,40 @@ async function catalogAt(ctx: SiteContext, address: string, wellKnown: boolean):
   };
 }
 
-// the address that the home page gives for the catalog; null for none
+// The address that the home page gives for the catalog; null for none. Throws when the page was not
+// read, which leaves open whether it gives one. An error page is no home page, so it gives none.
 async function linkedCatalog(ctx: SiteContext): Promise<string | null> {
-  try {
-    return relLinks(await homePage(ctx)).find(({ rels }) => rels.includes('ai-catalog'))?.url ?? null;
-  } catch {
-    return null;       // the well-known file is all there is to go by
-  }
+  const { status } = await ctx.fetcher.get(ctx.site);
+  if (status >= 400 && status < 500 && status !== 429) return null;
+  return (await homeRelLinks(ctx)).find(({ rels }) => rels.includes('ai-catalog'))?.url ?? null;
 }
 
-export const aiCatalog = perRun(async (ctx): Promise<AiCatalog | { none: string }> => {
+/**
+ * The AI catalog, or why there is none. Throws when that is not known: a file could not be read or
+ * was not asked for, or the home page, which can name one, was not read.
+ */
+export const aiCatalog = perRun(async (ctx): Promise<AiCatalog | Absent> => {
   const address = new URL(CATALOG, ctx.site).href;
-  const known = await catalogAt(ctx, address, true);
+  let unread: NotReadError | null = null;
+  const known = await catalogAt(ctx, address, true).catch((error: unknown): Absent => {
+    if (!(error instanceof NotReadError)) throw error;
+    unread = error;
+    return { none: error.message };
+  });
   if (!('none' in known)) return known;
   const linked = await linkedCatalog(ctx);
-  if (linked === null || linked === address) return known;
-  if (mayAsk(ctx, linked) === null) return { none: `${known.none}; ${linked} is not asked` };
-  const found = await catalogAt(ctx, linked, false);
-  return 'none' in found ? { none: `${known.none}; ${found.none}` } : found;
+  if (linked !== null && linked !== address) {
+    const found = await catalogAt(ctx, linked, false);
+    if (!('none' in found)) return found;
+    known.none += `; ${found.none}`;
+  }
+  if (unread !== null) throw unread;
+  return known;
 });
 
 export const poppy = perRun(async (ctx) => {
   const address = new URL(POPPY, ctx.site).href;
-  const file = jsonObjectOf(await readGuess(ctx, address));
+  const file = jsonObjectOf(await readFile(ctx, address));
   if ('none' in file) return { none: `${address} ${file.none}` };
   const { value } = file;
   if (value.protocol_version === undefined && value.organization === undefined) {

@@ -1,5 +1,6 @@
 import { notTextFile, requireAnswer, type Check } from '../own/check.ts';
 import type { Fetched } from '../own/fetcher.ts';
+import { NotReadError, readAddress } from '../own/files.ts';
 import { robotsLines } from '../own/robots.ts';
 
 const PATHS = ['/ai.txt', '/.well-known/ai.txt'];
@@ -14,8 +15,16 @@ export const aiTxt: Check = {
   async run(ctx) {
     const asked: Fetched[] = [];
     let file: Fetched | undefined;
+    let unread: { error: unknown } | null = null;
     for (const path of PATHS) {
-      const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
+      let response: Fetched;
+      try {
+        response = await readAddress(ctx, path, { guessed: true });
+      } catch (error) {
+        if (!(error instanceof NotReadError)) throw error;
+        unread ??= { error };
+        continue;
+      }
       asked.push(response);
       if (noPolicy(response) === null) {
         file = response;
@@ -29,6 +38,7 @@ export const aiTxt: Check = {
     // a busy or failed answer leaves open what the site serves there
     for (const response of asked) requireAnswer(response);
     if (file !== undefined) return { status: 'warn', message: `${file.url} has no "key: value" line` };
+    if (unread !== null) throw unread.error;
     const why = asked.map((response) => `${response.url} ${noPolicy(response)}`);
     return { status: 'fail', message: `no policy: ${why.join('; ')}` };
   },

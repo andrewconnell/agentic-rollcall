@@ -109,7 +109,7 @@ describe('llms-txt-links-markdown', () => {
     const get = vi.spyOn(ctx.fetcher, 'get');
     const check = CHECKS.get('llms-txt-links-markdown')!;
     await (check.judges === 'site' && check.run(ctx));
-    expect(get.mock.calls.slice(1)).toEqual([[`${SITE}a.md`, { body: false }]]);
+    expect(get.mock.calls.slice(1)).toEqual([[`${SITE}a.md`, { body: false, redirects: false }]]);
   });
 
   it.each([

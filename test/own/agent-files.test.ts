@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aiCatalog, poppy, poppyApis } from '../../src/own/agent-files.ts';
+import { NotReadError } from '../../src/own/files.ts';
 import { context, SITE, type Canned } from '../rules/context.ts';
 
 const AT = `${SITE}.well-known/ai-catalog.json`;
@@ -63,22 +64,38 @@ describe('aiCatalog', () => {
   it('follows a redirect to another site only for the file that the home page names', async () => {
     const away = { to: 'https://b.test/cat.json' };
     const there = { 'https://b.test/cat.json': json({ entries: [] }) };
-    await expect(read({ '/.well-known/ai-catalog.json': away, ...there })).resolves.toEqual({ none: `${AT} answered 302` });
+    await expect(read({ '/.well-known/ai-catalog.json': away, ...there })).rejects
+      .toThrow(new NotReadError(`${AT} redirects to https://b.test/cat.json, which was not followed: it is on another site`));
+    await expect(read({ '/.well-known/ai-catalog.json': away, '/': LINKED, '/cat.json': json({ entries: [] }) })).resolves.toMatchObject({ url: `${SITE}cat.json` });
     await expect(read({ '/': LINKED, '/cat.json': away, ...there })).resolves.toMatchObject({ finalUrl: 'https://b.test/cat.json' });
   });
 
   it.each([
     ['no link', { '/': html('') }, `${AT} answered 404`],
-    ['a home page that cannot be read', { '/': new Error('boom') }, `${AT} answered 404`],
+    ['a home page that is refused', { '/': { status: 403 } }, `${AT} answered 404`],
+    ['a home page that is data', { '/': json({}) }, `${AT} answered 404`],
     ['a link to nothing', { '/': LINKED }, `${AT} answered 404; ${SITE}cat.json answered 404`],
     ['a linked file that is no catalog', { '/': LINKED, '/cat.json': json([]) },
       `${AT} answered 404; ${SITE}cat.json is not a JSON object`],
     ['a linked object without entries', { '/': LINKED, '/cat.json': json({}) },
       `${AT} answered 404; ${SITE}cat.json has no list of entries`],
-    ['a link to a private address', { '/': html('<link rel="ai-catalog" href="http://127.0.0.1/c">') },
-      `${AT} answered 404; http://127.0.0.1/c is not asked`],
   ])('finds none with %s', async (_, files, none) => {
     await expect(read(files as Record<string, Canned>)).resolves.toEqual({ none });
+  });
+
+  it.each<[string, Record<string, Canned>, string]>([
+    ['a home page without an answer', { '/': new Error('boom') }, 'boom'],
+    ['a home page that failed', { '/': { status: 503 } }, 'answered 503'],
+    ['a home page asked too often', { '/': { status: 429 } }, 'answered 429'],
+    ['a well-known file that failed', { '/.well-known/ai-catalog.json': { status: 500 } }, 'answered 500'],
+    ['a link to a private address', { '/': html('<link rel="ai-catalog" href="http://127.0.0.1/c">') }, 'http://127.0.0.1/c was not asked'],
+  ])('does not say that there is none with %s', async (_, files, reason) => {
+    await expect(read(files)).rejects.toThrow(reason);
+  });
+
+  it('finds the link in the header of a home page that is data', async () => {
+    await expect(read({ '/': { ...json({}), headers: { link: '</cat.json>; rel="ai-catalog"' } }, '/cat.json': json({ entries: [] }) }))
+      .resolves.toMatchObject({ url: `${SITE}cat.json` });
   });
 
   it('throws when a file cannot be read', async () => {

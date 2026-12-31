@@ -11,7 +11,17 @@ const SITE = 'https://a.test/';
 const json = (value: unknown): [string, string] => ['application/json', JSON.stringify(value)];
 const answers = { 200: { description: 'ok' } };
 const FILES = new Map<string, [string, string]>([
-  [SITE, ['text/html', '<title>T</title><a href="/mcp">MCP</a>']],
+  [SITE, ['text/html', '<title>T</title><link rel="ai-catalog" href="https://files.b.test/ai-catalog.json"><a href="/mcp">MCP</a>'
+    + '<a href="https://links.b.test/pricing">Pricing</a><a href="https://docs.a.test/">Docs</a>']],
+  // what it names is asked for, and not there
+  ['https://files.b.test/ai-catalog.json', json({
+    specVersion: '1.0',
+    entries: ['mcp-server-card+json', 'a2a-agent-card+json', 'openapi+json']
+      .map((type) => ({ identifier: type, type: `application/${type}`, url: `https://files.b.test/${type.replace('+', '.')}` })),
+  })],
+  [`${SITE}robots.txt`, ['text/plain', 'Sitemap: https://links.b.test/sitemap.xml']],
+  [`${SITE}llms.txt`, ['text/plain', '# T\n\n[A](https://links.b.test/a)']],
+  [`${SITE}.well-known/agent-skills/index.json`, json({ skills: [{ name: 'a', description: 'd', type: 'skill-md', url: 'https://links.b.test/a/SKILL.md' }] })],
   [`${SITE}openapi.json`, json({
     openapi: '3.1.0',
     servers: [{ url: '/api' }],
@@ -38,6 +48,7 @@ async function run(rules: string[]): Promise<{ sent: Sent[]; lookups: number }> 
   }) as typeof globalThis.fetch;
   const deps: Deps = {
     fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {},
+    resolve: async () => ['93.184.216.34'],
     lookup: async () => {
       lookups += 1;
       return [];
@@ -61,14 +72,15 @@ const KINDS: Record<string, (made: Awaited<ReturnType<typeof run>>) => number> =
   'Every `POST`': ({ sent }) => sent.filter(({ method }) => method === 'POST').length,
   'The exchange with MCP servers': at(/\/mcp$/),
   'Every request to your API': at(/\/api\//),
-  // the other rules say what they accept
-  'Only the 5 requests for paid operations': ({ sent }) => sent.filter(({ url, all }) => url.endsWith('/api/reports') && !all.includes('"accept"')).length,
+  'Every request for an operation that your API describes as paid': at(/\/api\/reports$/),
   'OAuth metadata': at(/\/\.well-known\/(oauth-|openid-)/),
+  'Files for agents on other hosts': at(/^https:\/\/files\.b\.test\//),
+  'Links, sitemaps and skills on other hosts': at(/^https:\/\/(links\.b|docs\.a)\.test\//),
   'The question to `/ask`': at(/\/ask\?/),
   'The search': at(/\/\.well-known\/search\?/),
   'The request as `GPTBot`': ({ sent }) => sent.filter(({ agent }) => agent.includes('GPTBot')).length,
   'Repeated requests': ({ sent }) => sent.length - new Set(sent.map(({ all }) => all)).size,
-  'DNS questions': ({ lookups }) => lookups,
+  'DNS questions about agents': ({ lookups }) => lookups,
 };
 
 const section = readFileSync('README.md', 'utf8').split('#### Stop a kind of request\n')[1]!.split('\n#')[0]!;

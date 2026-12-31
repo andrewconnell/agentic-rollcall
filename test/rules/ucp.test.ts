@@ -48,7 +48,7 @@ describe('ucp', () => {
     await expect(judge('ucp', { [PATH]: { to }, [to]: json(NEW) })).resolves.toMatchObject({ status: 'pass' });
   });
 
-  it.each(['https://a.test/ucp.json', 'https://cdn.example.com/.well-known/ucp'])(
+  it.each(['https://a.test/ucp.json', 'https://cdn.a.test/.well-known/ucp'])(
     'warns about a redirect to %s', async (to) => {
       await expect(judge('ucp', { [PATH]: { to }, [to]: json(NEW) })).resolves.toEqual({
         status: 'warn', message: `${URL_} redirects to ${to}, which the standard forbids`,

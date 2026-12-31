@@ -19,13 +19,14 @@ describe('isPrivateHost', () => {
     '[::ffff:a9fe:a9fe]', '[::ffff:0:a00:1]', '[::6440:1]', '[::1]', '[fd00::1]', '[fe80::1]', '[fec0::1]', '[ff02::1]',
     'intranet', 'intranet.', 'router.lan', 'pi.home.arpa', 'home.arpa', 'x.localdomain',
     'wiki.corp', 'nas.home', 'git.intranet.', '240.0.0.1', '254.1.2.3', '168.63.129.16', '[::ffff:168.63.129.16]',
+    'kubernetes.default.svc', 'db.svc.cluster.local', 'x.consul', 'x.private', 'x.docker', 'kubernetes', 'db.internal', 'x.localhost',
     '[64:ff9b:1::808:808]', '[2001::1]', '[2001:0:4136:e378::1]',
   ])('is true for %s', (host) => expect(isPrivateHost(host)).toBe(true));
 
   it.each([
     'a.test', 'lan.a.test', 'a.arpa', 'myhome.arpa', '8.8.8.8', '100.63.0.1', '100.128.0.1', '192.0.1.1', '198.20.0.1',
     '223.255.255.255', '[64:ff9b::808:808]', '[2002:808:808::1]', '[::ffff:808:808]', '[2606:4700::1]',
-    'corp.test', 'home.test', '168.63.129.17', '[64:ff9b:2::1]', '[2001:1::1]',
+    'corp.test', 'home.test', 'svc.test', 'docker.test', 'mysvc.test', '168.63.129.17', '[64:ff9b:2::1]', '[2001:1::1]',
   ])('is false for %s', (host) => expect(isPrivateHost(host)).toBe(false));
 
   it('does not change what the hosted scanners may be sent', () => {
@@ -41,11 +42,11 @@ describe('allowedFor', () => {
 
   it('trusts each host that the caller named', () => {
     expect(allowedFor(own('https://a.test/', ['https://a.test/x', 'https://a.test/y'], 'http://localhost:3000/s.xml')))
-      .toEqual({ local: false, trusted: ['a.test', 'localhost:3000'] });
+      .toEqual({ local: false, trusted: ['a.test', 'localhost:3000'], site: 'a.test' });
   });
 
   it('allows a local site every host, by the wider test too', () => {
-    expect(allowedFor(own('http://localhost:80/', [], null, true))).toEqual({ local: true, trusted: ['localhost'] });
+    expect(allowedFor(own('http://localhost:80/', [], null, true))).toEqual({ local: true, trusted: ['localhost'], site: 'localhost' });
     expect(allowedFor(own('http://intranet/', [], null)).local).toBe(true);
   });
 });

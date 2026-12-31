@@ -1,7 +1,7 @@
 // What the API answers a browser that asks from another origin. A wildcard
 // together with credentials, or the asking origin repeated with them, would
 // let any site read the API as its visitor.
-import { crossOriginCall, isRedirect, noAddress, redirectSkip } from '../own/api-calls.ts';
+import { crossOriginCall, isRedirect, isWebPage, noAddress, pageSkip, redirectSkip } from '../own/api-calls.ts';
 import { headerAsFound, cut, type Check } from '../own/check.ts';
 
 const ORIGIN = 'https://rollcall.example';     // a name that no site can have
@@ -13,7 +13,9 @@ export const corsPolicy: Check = {
   async run(ctx) {
     const response = await crossOriginCall(ctx, ORIGIN);
     if (response === null) return noAddress(ctx);
+    if (response === 'web page') return pageSkip();
     if (isRedirect(response)) return redirectSkip(response.url);
+    if (isWebPage(response)) return pageSkip();
     const url = cut(response.url);
     const allowed = response.headers.get(ALLOWED);
     if (allowed === null) {

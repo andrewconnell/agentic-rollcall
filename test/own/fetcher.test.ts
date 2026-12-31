@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createFetcher, USER_AGENT } from '../../src/own/fetcher.ts';
+import { createFetcher, NotAskedError, USER_AGENT } from '../../src/own/fetcher.ts';
 import { selectPages } from '../../src/own/pages.ts';
 import type { Allowed } from '../../src/own/local.ts';
 import type { Deps } from '../../src/types.ts';
@@ -11,7 +11,7 @@ type Answer = (url: string, init: RequestInit) => Response | Promise<Response>;
 
 // Stub deps. `timers` holds every timer started, so that a test can
 // expire one; `asked` holds every request made.
-function stub(answer: Answer = () => new Response('ok'), allowed: Allowed = { local: false, trusted: [] }) {
+function stub(answer: Answer = () => new Response('ok'), allowed: Allowed = { local: false, trusted: [], site: 'a.test' }) {
   const asked: Array<{ url: string; init: RequestInit; headers: Headers }> = [];
   const timers: Array<{ ms: number; expire: () => void; cancelled: boolean }> = [];
   const sleep = vi.fn(async (_ms: number) => {});
@@ -27,7 +27,7 @@ function stub(answer: Answer = () => new Response('ok'), allowed: Allowed = { lo
       timers.push(timer);
       return () => { timer.cancelled = true; };
     },
-    lookup: async () => [],
+    lookup: async () => [], resolve: async () => ['93.184.216.34'],
   };
   return { asked, timers, sleep, deps, fetcher: createFetcher(deps, '1.2.3', allowed) };
 }
@@ -360,13 +360,13 @@ describe('createFetcher', () => {
     });
 
     it('asks a host that the caller named, at that port only', async () => {
-      const { fetcher } = stub(undefined, { local: false, trusted: ['localhost:3000'] });
+      const { fetcher } = stub(undefined, { local: false, trusted: ['localhost:3000'], site: 'a.test' });
       expect((await fetcher.get(`${LOCAL}x`)).status).toBe(200);
       await expect(fetcher.get('http://localhost:3001/')).rejects.toThrow(refused);
     });
 
     it('asks any host when the site is local', async () => {
-      const { fetcher } = stub(undefined, { local: true, trusted: [] });
+      const { fetcher } = stub(undefined, { local: true, trusted: [], site: 'localhost' });
       expect((await fetcher.get('http://10.0.0.1/')).status).toBe(200);
     });
   });
@@ -379,7 +379,7 @@ describe('createFetcher', () => {
     expect(asked.map(({ headers }) => headers.get('origin'))).toEqual([null, 'https://b.test']);
   });
 
-  it('gives a redirect itself when the variant follows none, apart from the followed answer', async () => {
+  it('gives a redirect itself when the variant follows none, and asks once for both', async () => {
     const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('https://b.test/cart', 302) : new Response('there')));
     const unfollowed = await fetcher.get(URL_A, { redirects: false });
     expect(unfollowed).toMatchObject({ url: URL_A, finalUrl: URL_A, status: 302, body: 'moved', redirects: [] });
@@ -387,7 +387,7 @@ describe('createFetcher', () => {
     expect(asked.map(({ url }) => url)).toEqual([URL_A]);
     expect(await fetcher.get(URL_A, { redirects: false })).toBe(unfollowed);
     expect(await fetcher.get(URL_A)).toMatchObject({ finalUrl: 'https://b.test/cart', body: 'there' });
-    expect(asked.map(({ url }) => url)).toEqual([URL_A, URL_A, 'https://b.test/cart']);
+    expect(asked.map(({ url }) => url)).toEqual([URL_A, 'https://b.test/cart']);
   });
 
   describe('post', () => {
@@ -480,60 +480,91 @@ describe('createFetcher', () => {
   });
 });
 
-describe('a redirect to another site', () => {
-  const answers = (to: string) => stub((url) => (url === URL_A ? redirect(to) : new Response('there')));
-
-  it('is the answer when only the same site is wanted', async () => {
-    for (const to of ['https://b.test/', 'https://a.co.uk/', 'https://xa.test/']) {
-      const { asked, fetcher } = answers(to);
-      await expect(fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 301, finalUrl: URL_A });
-      expect(asked).toHaveLength(1);
-    }
+describe('an address asked in several ways', () => {
+  it('is asked once, whether redirects are followed or not', async () => {
+    const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('/b') : new Response('there')));
+    await fetcher.get(URL_A, { redirects: false });
+    await expect(fetcher.get(URL_A)).resolves.toMatchObject({ url: URL_A, finalUrl: `${URL_A}b`, body: 'there' });
+    await expect(fetcher.get(`${URL_A}b`)).resolves.toMatchObject({ url: `${URL_A}b`, body: 'there', redirects: [] });
+    await fetcher.get(URL_A, { redirects: false });
+    expect(asked.map(({ url }) => url)).toEqual([URL_A, `${URL_A}b`]);
   });
 
-  it('is followed within the site, on any of its hosts', async () => {
-    for (const to of ['/b', 'https://www.a.test/', 'https://docs.a.test/', 'http://a.test/']) {
-      await expect(answers(to).fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 200, body: 'there' });
-    }
+  it('serves a request for its status or for markdown from the whole answer', async () => {
+    const { fetcher, asked } = stub();
+    await fetcher.get(URL_A);
+    await expect(fetcher.get(URL_A, { body: false })).resolves.toMatchObject({ status: 200, body: '', bytes: 0 });
+    await expect(fetcher.get(URL_A, { body: 'markdown' })).resolves.toMatchObject({ body: 'ok' });
+    expect(asked).toHaveLength(1);
   });
 
-  it('is judged from the first address, not hop by hop', async () => {
-    const { asked, fetcher } = stub((url) => redirect(url === URL_A ? '/b' : 'https://b.test/'));
-    await expect(fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 301, finalUrl: `${URL_A}b` });
+  it('shares a failure', async () => {
+    const { asked, fetcher } = stub(() => { throw new Error('reset'); });
+    await expect(fetcher.get(URL_A, { redirects: false })).rejects.toThrow('reset');
+    await expect(fetcher.get(URL_A)).rejects.toThrow('reset');
+    await expect(fetcher.get(URL_A, { body: false })).rejects.toThrow('reset');
+    expect(asked).toHaveLength(1);
+  });
+});
+
+describe('the address that a name leads to', () => {
+  // `names` gives the addresses of a host, any other fails
+  function resolving(names: Record<string, string[]>, answer?: Answer) {
+    const made = stub(answer);
+    const resolved: string[] = [];
+    made.deps.resolve = async (host) => {
+      resolved.push(host);
+      if (names[host] === undefined) throw new Error('ENOTFOUND');
+      return names[host];
+    };
+    return { ...made, resolved };
+  }
+
+  it.each([
+    ['10.0.0.5.nip.io', ['10.0.0.5']],
+    ['mixed.test', ['93.184.216.34', '192.168.0.1']],
+    ['six.test', ['2606:2800:220:1::1', '::ffff:127.0.0.1']],
+    ['link.test', ['fe80::1%eth0']],
+    // the name of the site itself, and with `www.`
+    ['a.test', ['10.0.0.5']],
+    ['www.a.test', ['127.0.0.1']],
+  ])('is not asked when one of them is private: %s', async (host, addresses) => {
+    const { fetcher, asked } = resolving({ [host]: addresses });
+    const reason = `${host} resolves to a private or local address, which is not asked`;
+    await expect(fetcher.get(`https://${host}/x`)).rejects.toThrow(new NotAskedError(reason));
+    await expect(fetcher.post(`https://${host}/x`, {})).rejects.toThrow(reason);
+    expect(asked).toEqual([]);
+  });
+
+  it('is looked up once for each host, and again for none', async () => {
+    const { fetcher, asked, resolved } = resolving({ 'a.test': ['1.1.1.1'], 'b.test': ['1.1.1.1'] },
+      (url) => (url === URL_A ? redirect('https://b.test/') : new Response('ok')));
+    await fetcher.get(URL_A);
+    await Promise.all([fetcher.get('https://a.test/b'), fetcher.get('https://b.test/c'), fetcher.get('http://93.184.216.34/')]);
+    expect(resolved).toEqual(['a.test', 'b.test']);
+    expect(asked).toHaveLength(5);
+  });
+
+  it('is looked up after a redirect too', async () => {
+    const { fetcher, asked } = resolving({ 'a.test': ['1.1.1.1'], 'in.test': ['10.0.0.1'] }, () => redirect('https://in.test/'));
+    await expect(fetcher.get(URL_A)).rejects.toThrow('in.test resolves to a private');
+    expect(asked.map(({ url }) => url)).toEqual([URL_A]);
+  });
+
+  it('keeps a host without one from being asked, but not that of the site', async () => {
+    const { fetcher, asked } = resolving({ 'none.test': [] });
+    await expect(fetcher.get('https://none.test/')).rejects.toThrow('the name none.test could not be resolved, so it is not asked');
+    await expect(fetcher.get('https://b.test/')).rejects.toThrow('the name b.test could not be resolved, so it is not asked');
+    expect((await fetcher.get(URL_A)).status).toBe(200);
+    expect((await fetcher.get('https://www.a.test/')).status).toBe(200);
     expect(asked).toHaveLength(2);
   });
 
-  it('is asked for again only when the kept answer is not the one wanted', async () => {
-    const same = answers('/b');
-    await same.fetcher.get(URL_A);
-    await same.fetcher.get(URL_A, { redirects: 'same-site' });
-    expect(same.asked).toHaveLength(2);
-    const back = answers('/b');
-    await back.fetcher.get(URL_A, { redirects: 'same-site' });
-    await back.fetcher.get(URL_A);
-    expect(back.asked).toHaveLength(2);
-
-    const away = answers('https://b.test/');
-    await expect(away.fetcher.get(URL_A)).resolves.toMatchObject({ body: 'there' });
-    await expect(away.fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 301 });
-    const later = answers('https://b.test/');
-    await later.fetcher.get(URL_A, { redirects: 'same-site' });
-    await expect(later.fetcher.get(URL_A)).resolves.toMatchObject({ body: 'there' });
-  });
-
-  it('does not hide behind the failure of the other site', async () => {
-    const { fetcher } = stub((url) => {
-      if (url !== URL_A) throw new Error('reset');
-      return redirect('https://b.test/');
-    });
-    await expect(fetcher.get(URL_A)).rejects.toThrow('reset');
-    await expect(fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 301 });
-  });
-
-  it('shares a failure within the site', async () => {
-    const { asked, fetcher } = stub(() => { throw new Error('reset'); });
-    await expect(fetcher.get(URL_A, { redirects: 'same-site' })).rejects.toThrow('reset');
-    await expect(fetcher.get(URL_A)).rejects.toThrow('reset');
-    expect(asked).toHaveLength(1);
+  it('is not looked up for a host that the caller named, or for a local site', async () => {
+    for (const allowed of [{ local: false, trusted: ['maps.test'], site: 'a.test' }, { local: true, trusted: [], site: 'localhost' }]) {
+      const { deps, fetcher } = stub(undefined, allowed);
+      deps.resolve = async () => { throw new Error('looked up'); };
+      expect((await fetcher.get('https://maps.test/')).status).toBe(200);
+    }
   });
 });

@@ -62,7 +62,7 @@ describe('apiSite: the document', () => {
     expect(none.asked).not.toContain(`${SITE}5/openapi.json`);
   });
 
-  it.each(['/cart/add', '/spec?action=add-to-cart', 'https://b.test/logout', '/spec?a=%zz'])(
+  it.each(['/cart/add', '/spec?action=add-to-cart', 'https://b.test/logout', '/spec?a=%zz', '/openapi.json?action=logout', '/logout%2fopenapi.json'])(
     'does not ask for %s, which the site names as a description', async (href) => {
       const address = new URL(href, SITE).href;
       const naming: Array<Record<string, Canned>> = [
@@ -78,7 +78,7 @@ describe('apiSite: the document', () => {
     });
 
   it('asks for a spec file under any address, and for a description on another host', async () => {
-    for (const href of ['/orders/openapi.json?new=1', 'https://b.test/spec?format=json']) {
+    for (const href of ['/orders/openapi.json?v=1', 'https://b.test/spec?format=json']) {
       const found = await survey({ [CATALOG]: linkset({ anchor: '/api', 'service-desc': [{ href }] }), [href]: doc() });
       expect(found.document!.url).toBe(new URL(href, SITE).href);
     }
@@ -128,9 +128,22 @@ describe('apiSite: the document', () => {
     expect(String(found.failed!.error)).toContain('answered 503');
   });
 
+  it('reads no more than 3 YAML files', async () => {
+    const broken = { body: 'openapi: 3.0.0\npaths: [\n' };
+    const names = ['/a', '/b', '/c', '/d'];
+    const links = Object.fromEntries(names.map((name) => [name, broken]));
+    const found = await survey({ '/': page('Hi', names.map((name) => `<link rel="service-desc" href="${name}">`).join('')), ...links, '/openapi.yaml': broken });
+    expect(found).toMatchObject({ document: null, other: `${SITE}a is not an OpenAPI document`, failed: null });
+    const guessed = await survey({ '/.well-known/openapi.json': broken, '/openapi.json': broken, '/openapi.yaml': broken, '/swagger.json': broken });
+    expect(guessed.other).toBe(`${SITE}swagger.json was not read: Rollcall reads at most 3 YAML files of a site`);
+  });
+
   it('counts a YAML document too large to read, with a sign or without', async () => {
-    const found = await survey({ '/openapi.yaml': { body: `openapi: 3.0.0\n#${'x'.repeat(1024 * 1024)}`, type: 'text/yaml' } });
-    expect(String(found.failed!.error)).toContain('larger than 1 MB');
+    const large = { body: `openapi: 3.0.0\n#${'x'.repeat(200 * 1024)}`, type: 'text/yaml' };
+    const other = `${SITE}openapi.yaml is YAML larger than 200 KB, which is not read`;
+    await expect(survey({ '/openapi.yaml': large })).resolves.toMatchObject({ document: null, failed: null, other, sign: { strong: false, why: other } });
+    const named = await survey({ '/': page('Hi', '<link rel="service-desc" href="/d">'), '/d': large });
+    expect(named).toMatchObject({ failed: null, other: `${SITE}d is YAML larger than 200 KB, which is not read`, sign: { strong: true } });
   });
 
   it('reads the files of the site that name an API, or says that it could not', async () => {
@@ -284,21 +297,21 @@ describe('apiSite: the addresses of the API', () => {
 
   it('adds the segments that all paths share, without the last of each', async () => {
     await expect(bases({ servers: [{ url: '/' }], paths: paths('/api/v1/a', '/api/v1/b/{id}') }))
-      .resolves.toEqual([{ url: `${SITE}api/v1`, apart: true }]);
+      .resolves.toEqual([{ url: `${SITE}api/v1`, apart: true, stated: true }]);
     await expect(bases({ servers: [{ url: '/' }], paths: paths('/a', '/b') }))
-      .resolves.toEqual([{ url: SITE.slice(0, -1), apart: false }]);
+      .resolves.toEqual([{ url: SITE.slice(0, -1), apart: false, stated: true }]);
     await expect(bases({ servers: [{ url: '/v2//' }], paths: { ...paths('/{t}/a', '/{t}/b'), 'x-note': {} } }))
-      .resolves.toEqual([{ url: `${SITE}v2`, apart: true }]);
-    await expect(bases({ paths: paths('/api/a', '/other/b') })).resolves.toEqual([{ url: SITE.slice(0, -1), apart: false }]);
+      .resolves.toEqual([{ url: `${SITE}v2`, apart: true, stated: true }]);
+    await expect(bases({ paths: paths('/api/a', '/other/b') })).resolves.toEqual([{ url: SITE.slice(0, -1), apart: false, stated: false }]);
   });
 
   it('adds nothing for a document without paths', async () => {
-    await expect(bases({ paths: undefined, components: {} })).resolves.toEqual([{ url: SITE.slice(0, -1), apart: false }]);
+    await expect(bases({ paths: undefined, components: {} })).resolves.toEqual([{ url: SITE.slice(0, -1), apart: false, stated: false }]);
   });
 
   it('takes another host for apart, and www for the same', async () => {
-    await expect(bases({ servers: [{ url: 'https://api.a.test' }] })).resolves.toEqual([{ url: 'https://api.a.test', apart: true }]);
-    await expect(bases({ servers: [{ url: 'https://www.a.test/?x#y' }] })).resolves.toEqual([{ url: 'https://www.a.test', apart: false }]);
+    await expect(bases({ servers: [{ url: 'https://api.a.test' }] })).resolves.toEqual([{ url: 'https://api.a.test', apart: true, stated: true }]);
+    await expect(bases({ servers: [{ url: 'https://www.a.test/?x#y' }] })).resolves.toEqual([{ url: 'https://www.a.test', apart: false, stated: true }]);
   });
 
   it('leaves out an address that may not be asked', async () => {
@@ -310,7 +323,7 @@ describe('apiSite: the addresses of the API', () => {
       [CATALOG]: linkset({ anchor: `${SITE}api/`, 'service-desc': '/d.json' }, { item: [{ href: '/v1' }, { href: 'http://10.0.0.1/' }] }),
       '/d.json': doc({ servers: [{ url: '/api' }] }),
     });
-    expect(found.bases).toEqual([{ url: `${SITE}api`, apart: true }, { url: `${SITE}v1`, apart: true }]);
+    expect(found.bases).toEqual([{ url: `${SITE}api`, apart: true, stated: true }, { url: `${SITE}v1`, apart: true, stated: true }]);
   });
 
   it('is surveyed once for a run', async () => {

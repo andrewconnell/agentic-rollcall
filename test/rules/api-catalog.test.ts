@@ -58,12 +58,21 @@ describe('api-catalog', () => {
     }
   });
 
+  it('judges a site whose API is known, whatever another file that was not asked for says', async () => {
+    const away = { '/.well-known/poppy.json': { to: 'https://b.test/x' } };
+    const spec = { '/openapi.json': { body: '{"openapi":"3.1.0","paths":{}}' } };
+    await expect(run({ '/': HOME, ...away, ...spec })).resolves.toHaveProperty('status', 'fail');
+    await expect(run({ '/': HOME, ...away })).resolves.toHaveProperty('status', 'skip');
+    await expect(run({ '/.well-known/api-catalog': { to: 'https://b.test/x' }, ...spec })).resolves.toHaveProperty('status', 'skip');
+  });
+
   it('gives no verdict on absence when something could not be read', async () => {
     await expect(run({ '/.well-known/api-catalog': { status: 500 } })).rejects.toThrow('answered 500');
     for (const home of [HOME, LABELLED]) {
-      await expect(run({ '/': home, '/.well-known/poppy.json': { status: 429 } })).rejects.toThrow('answered 429');
+      await expect(run({ '/': home, '/.well-known/poppy.json': { status: 429 } })).resolves
+        .toMatchObject({ status: 'skip', message: expect.stringContaining('answered 429') });
     }
     await expect(run({ '/': { ...HOME, headers: { link: '</d>; rel=service-desc' } }, '/d': new Error('reset') }))
-      .rejects.toThrow('reset');
+      .resolves.toEqual({ status: 'skip', message: 'no description of an API was read: reset' });
   });
 });

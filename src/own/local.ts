@@ -33,7 +33,7 @@ export function isLocalHost(hostname: string): boolean {
 
 // The hosts that a public site has no cause to send the scanner to: those
 // above, and more that no public server has.
-const PRIVATE_NAME = /\.(lan|localdomain|corp|home|intranet)$|(^|\.)home\.arpa$/;
+const PRIVATE_NAME = /\.(lan|localdomain|corp|home|intranet|svc|consul|docker|private)$|(^|\.)home\.arpa$/;
 const PRIVATE = new BlockList();
 for (const [network, prefix] of [
   ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
@@ -60,8 +60,8 @@ for (const [network, prefix] of [
 
 /**
  * True for a host that a public site must not send the scanner to. Wider than `isLocalHost`, which
- * decides what a caller may give the hosted scanners. It goes by the host as written too, so a
- * public name that points at a private address gets by.
+ * decides what a caller may give the hosted scanners. It goes by the host as written too; the
+ * fetcher also asks where a public name leads.
  */
 export function isPrivateHost(hostname: string): boolean {
   if (isLocalHost(hostname)) return true;
@@ -75,6 +75,7 @@ export function isPrivateHost(hostname: string): boolean {
 export interface Allowed {
   local: boolean;                  // the scanned site is private or local: every host
   trusted: string[];               // the hosts that the caller named, with their ports
+  site: string;                    // the host name of the scanned site
 }
 
 export function allowedFor({ site, local, pages }: OwnOptions): Allowed {
@@ -82,15 +83,17 @@ export function allowedFor({ site, local, pages }: OwnOptions): Allowed {
   return {
     local: local || isPrivateHost(new URL(site).hostname),
     trusted: [...new Set(named.map((url) => new URL(url).host))],
+    site: new URL(site).hostname,
   };
 }
 
 /**
  * The address that a page or a file of the site names, or null when it must not be asked: it is no
  * absolute http(s) URL, it carries credentials, or it leads from a public site to a private or
- * local host, by the host as written. The fetcher refuses such a host too, also after a redirect.
+ * local host, by the host as written. The fetcher refuses such a host too, also after a redirect,
+ * and one whose name resolves to such an address.
  */
-export function mayAsk(ctx: SiteContext, url: string | URL): URL | null {
+export function mayAsk(ctx: Pick<SiteContext, 'site'>, url: string | URL): URL | null {
   const parsed = URL.parse(String(url));
   if (parsed === null || !['http:', 'https:'].includes(parsed.protocol)) return null;
   if (parsed.username !== '' || parsed.password !== '') return null;

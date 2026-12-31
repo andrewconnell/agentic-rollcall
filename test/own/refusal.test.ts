@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainPath, refusalByName, refusalOf, refusalOfFile, wordOfChange } from '../../src/own/refusal.ts';
+import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfPage, wordOfChange } from '../../src/own/refusal.ts';
 
 const refusal = (address: string) => refusalOf(new URL(`https://a.test${address}`));
 
@@ -191,6 +191,36 @@ describe('refusalOfFile', () => {
     ['/spec?a=%zz', 'its query cannot be decoded'],
     [`/spec?${'a'.repeat(2_000)}`, 'its address is longer than 2000 characters'],
   ])('refuses %s', (address, why) => expect(file(address)).toBe(why));
+});
+
+describe('refusalOfFile, for the names of known files', () => {
+  const file = (address: string) => refusalOfFile(new URL(address, 'https://b.test'), (name) => name.endsWith('openapi.json'));
+
+  it.each(['/orders/openapi.json', '/cart/openapi.json?v=3'])('allows %s', (address) => expect(file(address)).toBeNull());
+
+  it.each(['/openapi.json?action=logout', '/openapi.json/logout', '/logout%2fopenapi.json', '/cart/spec.json'])('refuses %s', (address) => {
+    expect(file(address)).toContain('and asking it could change something');
+  });
+});
+
+describe('refusalOfPage', () => {
+  const pageAt = (address: string) => refusalOfPage(new URL(address, 'https://b.test'));
+
+  it.each(['/', '/docs/getting-started', '/plans', '/docs/orders', '/login?next=/docs', '/how-to-order', '/pricing?ref=newsletter', '/docs/add-ons', '/über'])(
+    'allows %s', (address) => expect(pageAt(address)).toBeNull());
+
+  it.each([
+    ['/logout?now=1', 'logout'], ['/account/log-out', 'logout'], ['/logout.php', 'logout'], ['/transfer?amount=5', 'transfer'],
+    ['/cart/add?id=1', 'cart'], ['/oauth/authorize?client_id=1', 'authorize'], ['/?action=delete', 'delete'], ['/shoes?add-to-cart=5', 'addtocart'],
+    ['/l%256Fgout', 'logout'], ['/x?a=%2Funsubscribe', 'unsubscribe'],
+  ])('refuses %s', (address, word) => {
+    expect(pageAt(address)).toBe(`its address holds "${word}", and asking it could change something`);
+  });
+
+  it('refuses what it cannot read', () => {
+    for (const address of ['/%zz', '/a?b=%zz']) expect(pageAt(address)).toBe('its address cannot be decoded');
+    expect(pageAt(`/${'a'.repeat(2_000)}`)).toBe('its address is longer than 2000 characters');
+  });
 });
 
 describe('plainPath', () => {

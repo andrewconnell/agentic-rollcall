@@ -1,4 +1,5 @@
-import { notTextFile, readFile, type Check } from '../own/check.ts';
+import { notTextFile, type Check } from '../own/check.ts';
+import { readFile } from '../own/files.ts';
 import { parseRobots } from '../own/robots.ts';
 
 export const robotsTxt: Check = {

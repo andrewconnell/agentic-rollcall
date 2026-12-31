@@ -3,10 +3,11 @@
 // of them leads to.
 import type { HTMLElement } from 'node-html-parser';
 import {
-  elements, isHidden, isHtml, oneLine, pageText, parseHtml, requireAnswer, tagOf, wordsOf, MISSING_PATH,
+  elements, homeIfPage, isHidden, isHtml, oneLine, pageText, parseHtml, requireAnswer, tagOf, wordsOf, MISSING_PATH,
   type SiteContext,
 } from './check.ts';
 import type { Fetched } from './fetcher.ts';
+import { readAddress } from './files.ts';
 import { textOf } from './labels.ts';
 import { readLinkHeader } from './link-header.ts';
 
@@ -109,6 +110,14 @@ export function relLinks({ url, response, root }: { url: string; response: Fetch
   return [...headerLinks(response.headers.get('link') ?? '', url), ...inPage];
 }
 
+/** What the home page links to by relation. One that is data and no page still has a `Link` header. */
+export async function homeRelLinks(ctx: SiteContext): Promise<RelLink[]> {
+  const page = await homeIfPage(ctx);
+  if (page !== null) return relLinks(page);
+  const { headers, finalUrl } = await ctx.fetcher.get(ctx.site);
+  return headerLinks(headers.get('link') ?? '', finalUrl);
+}
+
 /** An address without its fragment and closing slash, to compare two of them. */
 export const plainAddress = (address: string): string => address.replace(/#.*$/, '').replace(/\/$/, '');
 
@@ -126,10 +135,11 @@ export type Beside =
 
 /**
  * The page at `url`, when it is a page of its own: it answers 200 with HTML and is not the home
- * page. Many sites answer any address with that. Throws when the server gave no answer to judge.
+ * page. Many sites answer any address with that. `guessed` is for an address that no link leads to.
+ * Throws when the server gave no answer to judge, or was not asked for one.
  */
-export async function pageBeside(ctx: SiteContext, url: string, home: Home): Promise<Beside> {
-  const response = await ctx.fetcher.get(url);
+export async function pageBeside(ctx: SiteContext, url: string, home: Home, guessed?: true): Promise<Beside> {
+  const response = await readAddress(ctx, url, { page: true, guessed });
   requireAnswer(response);
   const { status } = response;
   if (status !== 200) return { missing: `${url} answered ${status}`, status };
@@ -147,7 +157,7 @@ export async function pageBeside(ctx: SiteContext, url: string, home: Home): Pro
 /** The text that an address which no site has shows with a 200, or null. */
 export async function softMissing(ctx: SiteContext): Promise<string | null> {
   try {
-    const response = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href);
+    const response = await readAddress(ctx, MISSING_PATH, { page: true, guessed: true });
     return response.status === 200 && isHtml(response) ? textOfPage(parseHtml(response.body)) : null;
   } catch {
     return null;                    // nothing to compare with

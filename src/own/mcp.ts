@@ -5,14 +5,14 @@ import { isObject } from '../adapters/shared.ts';
 import { bare, sameHostname } from './access.ts';
 import { aiCatalog, poppy, poppyApis } from './agent-files.ts';
 import {
-  cut, homePage, isHtml, jsonObjectOf, MISSING_PATH, notTextFile, perRun, readFile, readGuess, readJson, requireAnswer, typeOf, type Failed,
-  type SiteContext,
+  cut, homeIfPage, isHtml, jsonObjectOf, MISSING_PATH, notTextFile, perRun, readJson, requireAnswer, typeOf, type Failed, type SiteContext,
 } from './check.ts';
-import type { Fetched } from './fetcher.ts';
+import { NotReadError, readFile, readWhole } from './files.ts';
+import { NotAskedError, type Fetched } from './fetcher.ts';
 import { pageLinks, plainAddress, webAddresses } from './links.ts';
 import { mayAsk } from './local.ts';
 import { markdownLinks } from './markdown.ts';
-import { refusalOf, refusalOfFile } from './refusal.ts';
+import { refusalOf } from './refusal.ts';
 
 type Json = Record<string, unknown>;
 
@@ -247,7 +247,12 @@ async function withoutPost(ctx: SiteContext, endpoint: string): Promise<McpAnswe
 export const askMcp = perRun(async (ctx, endpoint): Promise<McpAnswer> => {
   if (!ctx.rules.has(ASKING)) return withoutPost(ctx, endpoint);
   const line: Line = { at: endpoint, moved: false };
-  return await currentExchange(ctx, line) ?? olderExchange(ctx, line);
+  try {
+    return await currentExchange(ctx, line) ?? await olderExchange(ctx, line);
+  } catch (error) {
+    if (error instanceof NotAskedError) return { kind: 'not-asked', why: `was not asked: ${error.message}` };
+    throw error;
+  }
 });
 
 // ---- Cards ----
@@ -324,19 +329,23 @@ export function placeOfCard(ctx: SiteContext, { url: base, value }: McpCard): Pl
 
 type Found = McpCard | { none: string };
 
-// throws as `readJsonObject` does
-async function cardAt(ctx: SiteContext, address: string, read = readFile): Promise<Found> {
-  const file = jsonObjectOf(await read(ctx, address, `${CARD_TYPE}, application/json;q=0.9`));
+const CARD_NAME = /^(server-card(\.json)?|mcp\.json)$/i;
+const ACCEPT_CARD = `${CARD_TYPE}, application/json;q=0.9`;
+
+// throws as `readWhole` does
+async function cardAt(ctx: SiteContext, address: string, guessed?: true): Promise<Found> {
+  const file = jsonObjectOf(await (guessed ? readFile(ctx, address, ACCEPT_CARD)
+    : readWhole(ctx, address, { known: CARD_NAME, accept: ACCEPT_CARD })));
   if ('none' in file) return { none: `${cut(address)} ${file.none}` };
   return isCard(file.value) ? { url: file.response.finalUrl, value: file.value } : { none: `${cut(address)} is not a server card` };
 }
 
 // at an address that the site did not name, so its server may give any address the same answer
 async function guessedCard(ctx: SiteContext, address: string): Promise<Found> {
-  const found = await cardAt(ctx, address, readGuess);
+  const found = await cardAt(ctx, address, true);
   if ('none' in found) return found;
   try {
-    const beside = await cardAt(ctx, new URL(MISSING_PATH, address).href, readGuess);
+    const beside = await cardAt(ctx, new URL(MISSING_PATH, address).href, true);
     return 'none' in beside ? found : { none: `${cut(address)} answers as an address that does not exist` };
   } catch {
     return found;
@@ -375,11 +384,12 @@ async function entryServers(ctx: SiteContext, { url, data }: { url: string | nul
   if (data !== null && isCard(data)) card = { url: catalog, value: data };
   else if (url === null) return without('its entry in the AI catalog holds no card');
   else {
-    const address = mayAsk(ctx, url);
-    if (address === null) return without(`${cut(url)} is not a public http(s) address`);
-    const refused = refusalOfFile(address);
-    if (refused !== null) return without(`${cut(url)} was not asked: ${refused}`, false);
-    card = await cardAt(ctx, url);
+    try {
+      card = await cardAt(ctx, url);
+    } catch (error) {
+      if (error instanceof NotReadError) return without(error.message, false);
+      throw error;
+    }
   }
   return 'none' in card ? without(card.none) : serversOf(ctx, card, 'the AI catalog');
 }
@@ -406,7 +416,12 @@ const isMcp = (answer: McpAnswer): boolean => ['tools', 'no-tools', 'sse'].inclu
   || (answer.kind === 'sign-in' && (answer.challenge === '' || /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(answer.challenge)));
 
 /** `doubtful`: the first linked address that may be a server but was not asked, and why. */
-export interface McpSurvey { servers: McpServer[]; failed: Failed; doubtful: string | null }
+export interface McpSurvey {
+  servers: McpServer[];
+  failed: Failed;                                       // a file that was not asked for is none that failed
+  unasked: boolean;                                     // whether there was one, which may name a server or be a card
+  doubtful: string | null;
+}
 
 /** Why a site is not judged that has no server. */
 export const noServer = ({ doubtful }: McpSurvey): string => doubtful ?? 'the site shows no sign of an MCP server';
@@ -415,12 +430,14 @@ export const noServer = ({ doubtful }: McpSurvey): string => doubtful ?? 'the si
 export const mcpServers = perRun(async (ctx): Promise<McpSurvey> => {
   const servers: McpServer[] = [];
   let doubtful = null as string | null;       // set in a function below
+  let unasked = false;
   const failures: unknown[] = [];
   const attempt = async (work: () => Promise<void>): Promise<void> => {
     try {
       await work();
     } catch (error) {
-      failures.push(error);
+      if (error instanceof NotReadError) unasked = true;
+      else failures.push(error);
     }
   };
   const isKnown = (address: string): boolean =>
@@ -471,14 +488,11 @@ export const mcpServers = perRun(async (ctx): Promise<McpSurvey> => {
 
   const links: string[] = [];
   await attempt(async () => {
-    const home = await ctx.fetcher.get(ctx.site);
-    // a site that answers with data, such as an API's own host, has no links
-    if (home.status < 400 && !home.truncated && !isHtml(home)) return;
-    const { root, url } = await homePage(ctx);
-    links.push(...pageLinks(root, new URL(url)).pages.map((link) => link.url.href));
+    const home = await homeIfPage(ctx);
+    if (home !== null) links.push(...pageLinks(home.root, new URL(home.url)).pages.map((link) => link.url.href));
   });
   await attempt(async () => {
-    const file = await readGuess(ctx, '/llms.txt');
+    const file = await readFile(ctx, '/llms.txt');
     if (notTextFile(file) === null) links.push(...webAddresses(markdownLinks(file.body), file.finalUrl));
   });
   const site = bare(new URL(ctx.site).hostname);
@@ -487,7 +501,14 @@ export const mcpServers = perRun(async (ctx): Promise<McpSurvey> => {
   // so that no more than 3 addresses are sent a POST, whatever comes of it
   for (const link of candidates.slice(0, MOST - servers.length)) {
     await attempt(async () => {
-      const endpoint = await endpointBehind(ctx, link);
+      let endpoint: string | null;
+      try {
+        endpoint = await endpointBehind(ctx, link);
+      } catch (error) {
+        if (!(error instanceof NotAskedError)) throw error;
+        doubtful ??= `${cut(link)} may be an MCP server: it was not asked: ${error.message}`;
+        return;
+      }
       if (endpoint === null) return;
       const answer = await askMcp(ctx, endpoint);
       if (isMcp(answer)) {
@@ -496,5 +517,5 @@ export const mcpServers = perRun(async (ctx): Promise<McpSurvey> => {
       } else if (answer.kind === 'not-asked') doubtful ??= `${cut(endpoint)} may be an MCP server: ${answer.why}`;
     });
   }
-  return { servers, failed: failures.length === 0 ? null : { error: failures[0] }, doubtful };
+  return { servers, failed: failures.length === 0 ? null : { error: failures[0] }, unasked, doubtful };
 });

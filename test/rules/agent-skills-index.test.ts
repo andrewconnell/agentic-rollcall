@@ -104,9 +104,9 @@ describe('agent-skills-index', () => {
 
   it('resolves a skill against the final address of the index', async () => {
     await expect(run({
-      [AT]: { to: 'https://cdn.test/s/index.json' }, 'https://cdn.test/s/index.json': index([skill()]),
-      'https://cdn.test/s/read-docs/SKILL.md': { status: 404 },
-    })).resolves.toMatchObject({ status: 'warn', message: expect.stringContaining('https://cdn.test/s/read-docs') });
+      [AT]: { to: 'https://cdn.a.test/s/index.json' }, 'https://cdn.a.test/s/index.json': index([skill()]),
+      'https://cdn.a.test/s/read-docs/SKILL.md': { status: 404 },
+    })).resolves.toMatchObject({ status: 'warn', message: expect.stringContaining('https://cdn.a.test/s/read-docs') });
   });
 
   it('warns when only the older address has the list', async () => {
