@@ -1,8 +1,9 @@
 // What a page is about, by its markup and structured data. A wrong guess fails a
 // page for what it never was, so only clear signs count: content systems mark
-// static pages as articles by `og:type` and by an <article> element.
-import type { HTMLElement } from 'node-html-parser';
+// static pages as articles in their metadata and by an <article> element.
+import { TextNode, type HTMLElement } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
+import { bylineOf, ownElements } from './article.ts';
 import { elements, isHidden, pageHtml, tagOf, type Page } from './check.ts';
 import { ARTICLE_TYPES, itemTypes, type JsonLd } from './json-ld.ts';
 
@@ -13,12 +14,30 @@ const PRODUCT_OG = new Set(['product', 'product.item', 'og:product']);
 const atRoot = ({ url, response }: Page): boolean =>
   [url, response.finalUrl].some((each) => new URL(each).pathname === '/');
 
-// an element with a heading and a date of its own
-function datedAndTitled(article: HTMLElement): boolean {
-  const under = elements(article, isHidden);
-  return under.some((element) => tagOf(element) === 'h1')
-    && under.some((element) => tagOf(element) === 'time' && (element.getAttribute('datetime') ?? '').trim() !== '');
+const BEFORE = 2;          // elements before the <article> that can hold its date or byline
+
+// the one <article> that is in no other, or null for none or several
+function oneArticle(found: HTMLElement[]): HTMLElement | null {
+  const nested = new Set<HTMLElement>();
+  const outermost: HTMLElement[] = [];
+  for (const element of found) {
+    if (tagOf(element) !== 'article' || nested.has(element)) continue;
+    outermost.push(element);
+    for (const under of elements(element)) nested.add(under);
+  }
+  return outermost.length === 1 ? outermost[0]! : null;
 }
+
+// the article and what stands just before it, as a theme can put its header there
+function around(article: HTMLElement): HTMLElement[] {
+  const siblings = article.parentNode.childNodes.filter((node) => !(node instanceof TextNode)) as HTMLElement[];
+  const at = siblings.indexOf(article);
+  return [...siblings.slice(Math.max(0, at - BEFORE), at), article]
+    .filter((element) => !isHidden(element)).flatMap((element) => [element, ...ownElements(element)]);
+}
+
+const isDated = (element: HTMLElement): boolean =>
+  tagOf(element) === 'time' && (element.getAttribute('datetime') ?? '').trim() !== '';
 
 export function pageKind(page: Page): PageKind | null {
   if (atRoot(page)) return null;
@@ -30,17 +49,15 @@ export function pageKind(page: Page): PageKind | null {
   if (PRODUCT_OG.has(meta.get('og:type') ?? '') || meta.has('product:price:amount')) {
     return { kind: 'product', why: 'its markup names a product' };
   }
-  // Signs that a content system also puts on static pages: one alone says nothing,
-  // and `og:type` with the wrapper is what an About page of WordPress has.
-  const [article, second] = found.filter((element) => tagOf(element) === 'article');
-  if (second !== undefined) return null;                // a list of articles
-  const published = Boolean(meta.get('article:published_time'));
-  if (published && meta.get('og:type') === 'article') {
-    return { kind: 'article', why: 'it has og:type article and article:published_time' };
-  }
-  if (article === undefined) return null;
-  if (published) return { kind: 'article', why: 'it has article:published_time and one <article>' };
-  return datedAndTitled(article) ? { kind: 'article', why: 'its one <article> has a heading and a date' } : null;
+  // A content system also marks static pages: its metadata counts only beside
+  // an article that has a date or names who wrote it.
+  if (!meta.get('article:published_time') && meta.get('og:type') !== 'article') return null;
+  const article = oneArticle(found);
+  if (article === null) return null;
+  const near = around(article);
+  const what = near.some(isDated) ? 'a date' : bylineOf(near) === null ? null : 'a byline';
+  return what === null
+    ? null : { kind: 'article', why: `its metadata marks an article, and its one <article> has ${what}` };
 }
 
 interface Articles { main: string[]; all: number }   // the types of the main ones, and how many there are
@@ -86,8 +103,8 @@ function inMicrodata(root: HTMLElement): Articles {
 }
 
 /**
- * Why the page is clearly one article, or null when it is not: one weak sign is
- * not enough, and a list of articles is none.
+ * Why the page is clearly one article, or null when it is not: its structured
+ * data has one as the main entity, or `pageKind` reads one in its markup.
  */
 export function editorial(page: Page, data: JsonLd): string | null {
   if (atRoot(page)) return null;

@@ -41,7 +41,9 @@ describe('trust-pages', () => {
   it('tries the usual addresses when the home page links none', async () => {
     const { finding, asked } = await withRequests({ ...SITE_OF_THREE, '/': home('<a href="#about">About</a><a href="javascript:x()">Contact</a>') });
     expect(finding.status).toBe('pass');
-    expect(asked.sort()).toEqual([SITE, `${SITE}about`, `${SITE}contact`, `${SITE}privacy`]);
+    expect(asked.sort()).toEqual([
+      SITE, `${SITE}about`, `${SITE}contact`, `${SITE}privacy`, `${SITE}rollcall-missing-page-check-7f3a9c`,
+    ]);
   });
 
   it('reads an address that does not decode as it is written', async () => {
@@ -135,6 +137,59 @@ describe('trust-pages', () => {
   it('throws when nothing was found and one page was not read', async () => {
     await expect(verdict({ '/': home(''), '/about': { status: 503 } })).rejects.toThrow('answered 503');
   });
+
+  it('takes the links that name a page best, not the first', async () => {
+    const posts = '<a href="/p/1">Teams in 2026: what changed</a><a href="/p/2">Help! My build broke</a>'
+      + '<a href="/p/3">Privacy sandbox is dead</a><a href="/p/4">Helpful tools</a><a href="/p/5">Company news</a>';
+    const { finding } = await withRequests({
+      ...SITE_OF_THREE,
+      '/': home(`${posts}<footer><a href="/about">About</a><a href="/contact">Contact us</a><a href="/x">Privacy Policy</a></footer>`),
+      '/x': text('Privacy'),
+    });
+    expect(finding).toEqual({
+      status: 'pass', message: `found about (${SITE}about), contact (${SITE}contact), privacy (${SITE}x)`,
+    });
+  });
+
+  it('prefers, of links that rank the same, one in a menu and then one that answers', async () => {
+    const { finding } = await withRequests({
+      ...SITE_OF_THREE,
+      '/': home('<a href="/p/about">About</a><nav><a href="/gone/about">About</a><a href="/about">About</a></nav>'
+        + '<a href="/contact">Contact</a><a href="/privacy">Privacy</a>'),
+    });
+    expect(finding.status).toBe('pass');
+    expect(finding.message).toContain(`about (${SITE}about)`);
+  });
+
+  it('names the first link when none of the best answers', async () => {
+    const { finding, asked } = await withRequests({
+      ...SITE_OF_THREE, '/': home('<a href="/a1">About</a><a href="/a2">About</a><a href="/a3">About</a><a href="/a4">About</a>'),
+    });
+    expect(finding.message).toContain(`about (${SITE}a1 answered 404)`);
+    expect(asked).not.toContain(`${SITE}a4`);
+  });
+
+  it.each(['Aviso de privacidad', 'Cookie settings'])('takes %s as the privacy page', async (words) => {
+    await expect(verdict({ ...SITE_OF_THREE, '/': home(`<a href="/x">${words}</a>`), '/x': text('P') }))
+      .resolves.toHaveProperty('status', 'pass');
+  });
+
+  it('does not count a page found by address that is the page for a missing address', async () => {
+    const lost = text('Page not found');
+    const files = {
+      '/': home(''), '/about': lost, '/contact': lost, '/privacy': lost, '/rollcall-missing-page-check-7f3a9c': lost,
+    };
+    const { finding, asked } = await withRequests(files);
+    expect(finding.status).toBe('fail');
+    expect(finding.message).toContain(`${SITE}about shows the same as an address that does not exist`);
+    expect(asked).toHaveLength(5);
+  });
+
+  it.each([new Error('refused'), { status: 404 }, { body: 'no' }])(
+    'counts a page found by address when the missing address gives nothing to compare', async (answer) => {
+      await expect(verdict({ ...SITE_OF_THREE, '/': home(''), '/rollcall-missing-page-check-7f3a9c': answer }))
+        .resolves.toHaveProperty('status', 'pass');
+    });
 
   it('skips a home page that redirects to another site', async () => {
     await expect(verdict({ '/': { to: 'https://b.test/' }, 'https://b.test/': home('') })).resolves.toEqual({

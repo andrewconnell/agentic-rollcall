@@ -37,7 +37,9 @@ describe('content-dates', () => {
     await expect(verdict(html)).resolves.toEqual({ status: 'warn', message: `no valid date: ${place} says ${date}` });
   });
 
-  it.each(['March 3, 2026', 'Mar. 3rd, 2026', '3 March 2026', '2026-03-03', '03.03.2026'])(
+  it.each(['March 3, 2026', 'Mar. 3rd, 2026', '3 March 2026', '2026-03-03', '03.03.2026', '3. März 2026',
+    '3 mars 2026', '1er août 2026', '3 de marzo de 2026', '3 de março de 2026', '3 marzo 2026', '3 maart 2026',
+    '03/03/2026', '3-3-2026', '2026/3/3', '2026年3月3日'])(
     'warns about a date that only the text gives: %s', async (date) => {
       await expect(verdict(`${article()}<p>Posted ${date}.</p>`)).resolves.toEqual({
         status: 'warn', message: `the page shows the date ${date} only as text`,
@@ -58,6 +60,19 @@ describe('content-dates', () => {
     });
   });
 
+  it.each(['3 marching 2026', '1.2/2026', 'version 10.2.1'])('reads no date in %s', async (words) => {
+    await expect(verdict(`${article()}<p>${words}</p>`)).resolves.toHaveProperty('status', 'fail');
+  });
+
+  it('does not take the date of a comment', async () => {
+    const comment = '<div itemprop="comment" itemscope itemtype="https://schema.org/Comment">'
+      + '<b itemprop="datePublished" content="2026-01-01"></b><time datetime="2026-01-01">x</time></div>'
+      + '<ol class="comment-list"><li><time itemprop="dateModified" datetime="2026-01-01">x</time></li></ol>'
+      + '<article><time datetime="2026-01-01">x</time></article>';
+    const html = `${article()}<article itemscope itemtype="https://schema.org/BlogPosting">${comment}</article>`;
+    await expect(verdict(html)).resolves.toHaveProperty('status', 'fail');
+  });
+
   it('warns when a broken block may hold the date', async () => {
     await expect(verdict(`${article()}${ld('{')}`)).resolves.toEqual({
       status: 'warn', message: 'no date was read; fix structured-data-valid first, as a block is broken',
@@ -71,7 +86,7 @@ describe('content-dates', () => {
   });
 
   it('reads nested containers and elements in linear time', async () => {
-    const html = `${article()}${'<main><article>'.repeat(20_000)}<time datetime="2026-01-01">x</time>`;
+    const html = `${article()}${'<article><main>'}${'<main><div>'.repeat(20_000)}<time datetime="2026-01-01">x</time>`;
     await expect(verdict(html)).resolves.toHaveProperty('status', 'pass');
   });
 });

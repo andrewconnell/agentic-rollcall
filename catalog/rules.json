@@ -894,7 +894,7 @@
     {
       "id": "content-dates",
       "title": "Editorial pages state their dates",
-      "description": "An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page whose markup or structured data shows that it is an article.",
+      "description": "An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page as an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline.",
       "category": "content",
       "job": "page-templates",
       "severity": "medium",
@@ -1633,7 +1633,7 @@
     {
       "id": "author-attribution",
       "title": "Editorial pages name their author",
-      "description": "The structured data of an editorial page says who wrote it. Rollcall's own check judges a page whose markup or structured data shows that it is an article. It warns when only a meta element or a link names the author.",
+      "description": "The structured data of an editorial page says who wrote it. Rollcall's own check judges a page as an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline. A visible byline that names the author also passes. It warns when only a meta element or a link element names the author.",
       "category": "trust",
       "job": "page-templates",
       "severity": "medium",

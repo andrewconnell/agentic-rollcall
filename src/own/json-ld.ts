@@ -194,9 +194,9 @@ const VALUE_IN: Record<string, string> = {
   meta: 'content', a: 'href', area: 'href', link: 'href', img: 'src', time: 'datetime', data: 'value',
 };
 
-/** The value of the first `itemprop` of that name, or null. */
-export function microdataValue(root: HTMLElement, name: string): string | null {
-  const element = elements(root).find((each) => words(each, 'itemprop').includes(name));
+/** The value of the first `itemprop` of that name among `among`, or null. */
+export function microdataValue(root: HTMLElement, name: string, among = elements(root)): string | null {
+  const element = among.find((each) => words(each, 'itemprop').includes(name));
   if (element === undefined) return null;
   const attribute = element.getAttribute('content') ?? element.getAttribute(VALUE_IN[tagOf(element)] ?? 'content');
   return oneLine(attribute ?? visibleText(element)) || null;

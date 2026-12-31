@@ -1,8 +1,9 @@
-// Who wrote an article. The structured data of the article is what passes; a
+// Who wrote an article: its structured data or a byline that a reader sees. A
 // name that only the rest of the page gives is a warning.
 import type { HTMLElement } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
-import { elements, isHidden, oneLine, pageHtml, tagOf, type Check } from '../own/check.ts';
+import { bylineOf, ownElements } from '../own/article.ts';
+import { oneLine, pageHtml, tagOf, type Check } from '../own/check.ts';
 import { ARTICLE_TYPES, microdataValue, nameOf, readJsonLd, type Entity, type JsonLd } from '../own/json-ld.ts';
 import { editorial } from '../own/page-kind.ts';
 
@@ -19,7 +20,7 @@ const attribute = (element: HTMLElement, name: string): string =>
 
 // how the page names an author beside its structured data, or null
 function elsewhere(root: HTMLElement): string | null {
-  for (const element of elements(root, isHidden)) {
+  for (const element of ownElements(root)) {
     const tag = tagOf(element);
     if (tag === 'meta' && oneLine(element.getAttribute('content') ?? '') !== '') {
       if (attribute(element, 'name') === 'author') return '<meta name="author">';
@@ -43,9 +44,12 @@ export const authorAttribution: Check = {
     const defined = new Set<unknown>(data.entities.map(({ id }) => id));
     const named = ({ properties }: Entity): boolean => namesAuthor(properties['author'], data, defined);
     const articles = data.entities.filter(isArticle);
-    if (articles.some(named) || microdataValue(root, 'author') !== null) {
+    const own = ownElements(root);
+    if (articles.some(named) || microdataValue(root, 'author', own) !== null) {
       return { status: 'pass', message: 'the article names its author' };
     }
+    const byline = bylineOf(own);
+    if (byline !== null) return { status: 'pass', message: `the page names its author in ${byline}` };
     if (articles.some(({ properties }) => 'author' in properties)) {
       return { status: 'warn', message: 'the author of the article has no name' };
     }

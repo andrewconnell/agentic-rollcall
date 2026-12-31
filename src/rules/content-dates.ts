@@ -2,6 +2,7 @@
 // text shows is a warning: the reader has it, a program has to guess it.
 import type { HTMLElement } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
+import { ownElements } from '../own/article.ts';
 import { cut, elements, isHidden, oneLine, pageHtml, pageText, tagOf, visibleText, type Check } from '../own/check.ts';
 import { ARTICLE_TYPES, microdataValue, readJsonLd, type JsonLd } from '../own/json-ld.ts';
 import { editorial } from '../own/page-kind.ts';
@@ -11,10 +12,23 @@ const METAS = new Set(['article:published_time', 'article:modified_time']);
 // a month or a day, the day with or without a time
 const DATE = /^(\d{4})-(\d{2})(?:-(\d{2})(?:[T ]\d.*)?)?$/;
 
-const MONTH = '(?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec)[a-z]{0,6}\\.?';
-// the ways a text writes a whole date: in English, or in digits
-const IN_TEXT = new RegExp(`\\b(?:${MONTH} \\d{1,2}(?:st|nd|rd|th)?,? \\d{4}|\\d{1,2} ${MONTH},? \\d{4}`
-  + '|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\.\\d{1,2}\\.\\d{4})\\b', 'i');
+// the month names and their short forms of the languages that `trust-pages` knows
+const MONTHS = [
+  'january|february|march|april|may|june|july|august|september|october|november|december',
+  'jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec',
+  'januar|jänner|februar|märz|mär|mai|juni|juli|oktober|okt|dezember|dez',
+  'janvier|janv|février|févr|mars|avril|avr|juin|juillet|juil|août|septembre|octobre|novembre|décembre|déc',
+  'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre',
+  'janeiro|fevereiro|março|maio|junho|julho|setembro|outubro|novembro|dezembro',
+  'gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|dicembre',
+  'januari|februari|maart|mei|augustus',
+].join('|');
+const MONTH = `(?:${MONTHS})(?![\\p{L}])\\.?`;
+const DAY = '\\d{1,2}(?:\\.|st|nd|rd|th|er|º)?';
+// the ways a text writes a whole date: with a month's name, in digits, or as in Chinese and Japanese
+const IN_TEXT = new RegExp(`(?<![\\p{L}\\p{N}])(?:${MONTH} ${DAY},? \\d{4}|${DAY} (?:de )?${MONTH},?(?: del?)? \\d{4}`
+  + '|\\d{1,2}([./-])\\d{1,2}\\1\\d{4}|\\d{4}([./-])\\d{1,2}\\2\\d{1,2})(?!\\p{N})'
+  + '|\\d{4}年\\d{1,2}月\\d{1,2}日', 'iu');
 
 function isDate(value: string): boolean {
   const found = DATE.exec(value);
@@ -34,13 +48,13 @@ function inData({ entities }: JsonLd): Dated[] {
     })));
 }
 
-// the <time> elements in <main> and <article>, each once
-function times(shown: HTMLElement[]): Dated[] {
+// the article's own <time> elements in <main> and <article>, each once
+function times(own: HTMLElement[]): Dated[] {
   const inside = new Set<HTMLElement>();
   const found: Dated[] = [];
-  for (const container of shown) {
+  for (const container of own) {
     if (!['main', 'article'].includes(tagOf(container)) || inside.has(container)) continue;
-    for (const element of elements(container, isHidden)) {
+    for (const element of ownElements(container)) {
       inside.add(element);
       if (tagOf(element) !== 'time') continue;
       const datetime = element.getAttribute('datetime');
@@ -54,13 +68,13 @@ function times(shown: HTMLElement[]): Dated[] {
 }
 
 function datesOf(root: HTMLElement, data: JsonLd): Dated[] {
-  const shown = elements(root, isHidden);
-  const metas = shown.filter((element) => tagOf(element) === 'meta').map((element) => ({
+  const metas = elements(root, isHidden).filter((element) => tagOf(element) === 'meta').map((element) => ({
     place: (element.getAttribute('property') ?? element.getAttribute('name') ?? '').trim().toLowerCase(),
     value: element.getAttribute('content') ?? '',
   })).filter(({ place }) => METAS.has(place));
-  const items = PROPERTIES.map((name) => ({ place: `itemprop="${name}"`, value: microdataValue(root, name) ?? '' }));
-  return [...inData(data), ...metas, ...items, ...times(shown)]
+  const own = ownElements(root);
+  const items = PROPERTIES.map((name) => ({ place: `itemprop="${name}"`, value: microdataValue(root, name, own) ?? '' }));
+  return [...inData(data), ...metas, ...items, ...times(own)]
     .map(({ place, value }) => ({ place, value: oneLine(value) }))
     .filter(({ value }) => value !== '');
 }
@@ -80,7 +94,7 @@ export const contentDates: Check = {
     if (first !== undefined) {
       return { status: 'warn', message: `no valid date: ${first.place} says ${cut(first.value)}` };
     }
-    const written = IN_TEXT.exec(pageText(root, isHidden));
+    const written = IN_TEXT.exec(oneLine(pageText(root, isHidden)));
     if (written !== null) return { status: 'warn', message: `the page shows the date ${written[0]} only as text` };
     // the broken block may hold the date
     return data.broken.length > 0

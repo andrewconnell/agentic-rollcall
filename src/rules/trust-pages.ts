@@ -8,6 +8,7 @@ import {
   tagOf, type Check, type SiteContext,
 } from '../own/check.ts';
 import { textOf } from '../own/labels.ts';
+import { MISSING_PATH } from './missing-pages-return-404.ts';
 
 interface Kind {
   name: string;
@@ -30,7 +31,7 @@ const KINDS: Kind[] = [
   {
     name: 'privacy', path: '/privacy', enough: 200,
     words: ['privacy', 'data protection', 'datenschutz', 'confidentialité', 'politique de confidentialité',
-      'privacidad', 'política de privacidad', 'privacidade', 'política de privacidade', 'informativa sulla privacy',
+      'privacidad', 'política de privacidad', 'aviso de privacidad', 'cookie', 'privacidade', 'política de privacidade', 'informativa sulla privacy',
       'privacybeleid', 'legal'],
   },
 ];
@@ -39,7 +40,10 @@ const KINDS: Kind[] = [
 const KNOWN = /^(en|de|fr|es|pt|it|nl)(?![a-z])/i;
 const APART = new Set(['nav', 'header', 'footer']);
 
-type Found = { found: string } | { missing: string } | { unknown: unknown };
+// `refused` marks an address that answered other than 200
+type Found = { found: string } | { missing: string; refused?: true } | { unknown: unknown };
+
+const TRIED = 3;           // links of one kind that rank the same, asked until one answers 200
 
 // what a page says, without what every page of a site repeats
 const textOfPage = (root: HTMLElement): string =>
@@ -54,18 +58,33 @@ function lastSegment({ pathname }: URL): string {
   }
 }
 
-const startsWithWord = ({ words }: Kind, text: string): boolean => {
-  const read = text.normalize('NFC').toLowerCase().replaceAll('\u00AD', '');
-  return words.some((word) => read.startsWith(word));
-};
+const plain = (text: string): string => text.normalize('NFC').toLowerCase().replaceAll('\u00AD', '');
 
-interface Link { url: URL; text: string; segment: string }
+// how well a link's text or address names a kind: 0 is the word itself, 1 begins
+// with it, 2 begins a longer word, as German compounds do; null is no match
+function matchOf({ words }: Kind, text: string): number | null {
+  let best: number | null = null;
+  for (const word of words) {
+    if (!text.startsWith(word)) continue;
+    const rank = text.length === word.length ? 0 : /^\p{L}/u.test(text.slice(word.length)) ? 2 : 1;
+    best = Math.min(rank, best ?? rank);
+  }
+  return best;
+}
+
+interface Link { url: URL; text: string; segment: string; frame: boolean }   // in <footer> or <nav>
 
 // the links of the home page that lead to another page, also those a menu hides
 function linksOf(root: HTMLElement, base: URL): { pages: Link[]; direct: boolean } {
   const pages: Link[] = [];
   let direct = false;                       // a mailto: or tel: link
-  for (const element of elements(root)) {
+  const all = elements(root);
+  const framed = new Set<HTMLElement>();
+  for (const element of all) {
+    if (!['footer', 'nav'].includes(tagOf(element)) || framed.has(element)) continue;
+    for (const under of elements(element)) framed.add(under);
+  }
+  for (const element of all) {
     const href = element.getAttribute('href')?.trim();
     if (tagOf(element) !== 'a' || href === undefined) continue;
     const url = URL.parse(href, base);
@@ -75,10 +94,22 @@ function linksOf(root: HTMLElement, base: URL): { pages: Link[]; direct: boolean
     url.hash = '';
     if (url.href === base.href) continue;
     // a link left open holds the next one, whose text is not its own
-    const text = textOf(element, { ends: (inner) => tagOf(inner) === 'a' });
-    pages.push({ url, text, segment: lastSegment(url).replace(/[-_]/g, ' ') });
+    const text = plain(textOf(element, { ends: (inner) => tagOf(inner) === 'a' }));
+    const segment = plain(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, '').replace(/[-_]/g, ' '));
+    pages.push({ url, text, segment, frame: framed.has(element) });
   }
   return { pages, direct };
+}
+
+// the links that name a kind best, those of the footer and the menus first
+function linksFor(kind: Kind, pages: Link[]): URL[] {
+  const ranked = pages.flatMap((link) => {
+    const ranks = [matchOf(kind, link.text), matchOf(kind, link.segment)].filter((rank) => rank !== null);
+    return ranks.length === 0 ? [] : [{ url: link.url, rank: 2 * Math.min(...ranks) + (link.frame ? 0 : 1) }];
+  });
+  const best = ranked.reduce((least, { rank }) => Math.min(least, rank), Infinity);
+  return [...new Map(ranked.filter(({ rank }) => rank === best).map(({ url }) => [url.href, url])).values()]
+    .slice(0, TRIED);
 }
 
 interface Home { url: URL; body: string; text: string }
@@ -87,7 +118,7 @@ async function ask(ctx: SiteContext, kind: Kind, url: string, home: Home): Promi
   try {
     const response = await ctx.fetcher.get(url);
     requireAnswer(response);
-    if (response.status !== 200) return { missing: `${url} answered ${response.status}` };
+    if (response.status !== 200) return { missing: `${url} answered ${response.status}`, refused: true };
     if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
     if (!isHtml(response)) return { missing: `${url} is not an HTML page` };
     const atHome = { missing: `${url} shows the home page` };
@@ -100,6 +131,38 @@ async function ask(ctx: SiteContext, kind: Kind, url: string, home: Home): Promi
   } catch (error) {
     return { unknown: error };
   }
+}
+
+// what an address that no site has shows with a 200, or null
+async function softMissing(ctx: SiteContext): Promise<string | null> {
+  try {
+    const response = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href);
+    return response.status === 200 && isHtml(response) ? textOfPage(parseHtml(response.body)) : null;
+  } catch {
+    return null;                    // nothing to compare with
+  }
+}
+
+// a page that no link led to
+async function askByAddress(ctx: SiteContext, kind: Kind, url: string, home: Home): Promise<Found> {
+  const result = await ask(ctx, kind, url, home);
+  if (!('found' in result)) return result;
+  const missing = await softMissing(ctx);
+  // kept by the fetcher, so this asks nothing again
+  return missing !== null && textOfPage(parseHtml((await ctx.fetcher.get(url)).body)) === missing
+    ? { missing: `${url} shows the same as an address that does not exist` } : result;
+}
+
+async function askLinks(ctx: SiteContext, kind: Kind, links: URL[], base: URL, home: Home): Promise<Found> {
+  let first: Found | null = null;
+  for (const link of links) {
+    // a page elsewhere is taken as it is: many sites share one policy
+    if (link.origin !== base.origin) return { found: link.href };
+    const result = await ask(ctx, kind, link.href, home);
+    if (!('refused' in result)) return result;
+    first ??= result;
+  }
+  return first ?? askByAddress(ctx, kind, new URL(kind.path, base).href, home);
 }
 
 const named = (entries: Array<[Kind, string]>): string =>
@@ -118,10 +181,7 @@ export const trustPages: Check = {
     const { pages, direct } = linksOf(root, base);
     const results = await Promise.all(KINDS.map(async (kind): Promise<[Kind, Found]> => {
       if (kind.name === 'contact' && direct) return [kind, { found: 'a mailto: or tel: link' }];
-      const link = pages.find(({ text, segment }) => startsWithWord(kind, text) || startsWithWord(kind, segment));
-      // a page elsewhere is taken as it is: many sites share one policy
-      if (link !== undefined && link.url.origin !== base.origin) return [kind, { found: link.url.href }];
-      return [kind, await ask(ctx, kind, link?.url.href ?? new URL(kind.path, base).href, home)];
+      return [kind, await askLinks(ctx, kind, linksFor(kind, pages), base, home)];
     }));
 
     const found: Array<[Kind, string]> = [];

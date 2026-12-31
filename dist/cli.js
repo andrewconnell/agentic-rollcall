@@ -8092,10 +8092,10 @@ var require_node2 = __commonJS({
       return node2.type === domelementtype_1.ElementType.Text;
     }
     exports.isText = isText4;
-    function isComment(node2) {
+    function isComment2(node2) {
       return node2.type === domelementtype_1.ElementType.Comment;
     }
-    exports.isComment = isComment;
+    exports.isComment = isComment2;
     function isDirective(node2) {
       return node2.type === domelementtype_1.ElementType.Directive;
     }
@@ -8115,7 +8115,7 @@ var require_node2 = __commonJS({
       var result2;
       if (isText4(node2)) {
         result2 = new Text(node2.data);
-      } else if (isComment(node2)) {
+      } else if (isComment2(node2)) {
         result2 = new Comment(node2.data);
       } else if (isTag(node2)) {
         var children = recursive ? cloneChildren(node2.children) : [];
@@ -12107,7 +12107,7 @@ var require_text = __commonJS({
     var he_1 = require_he();
     var node_1 = __importDefault(require_node());
     var type_1 = __importDefault(require_type());
-    var TextNode2 = class _TextNode extends node_1.default {
+    var TextNode4 = class _TextNode extends node_1.default {
       clone() {
         return new _TextNode(this._rawText, null);
       }
@@ -12164,7 +12164,7 @@ var require_text = __commonJS({
         return this.rawText;
       }
     };
-    exports.default = TextNode2;
+    exports.default = TextNode4;
     function trimText(text6) {
       let i = 0;
       let startPos;
@@ -34481,7 +34481,7 @@ var rules_default = {
     {
       id: "content-dates",
       title: "Editorial pages state their dates",
-      description: "An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page whose markup or structured data shows that it is an article.",
+      description: "An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page as an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline.",
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -35220,7 +35220,7 @@ var rules_default = {
     {
       id: "author-attribution",
       title: "Editorial pages name their author",
-      description: "The structured data of an editorial page says who wrote it. Rollcall's own check judges a page whose markup or structured data shows that it is an article. It warns when only a meta element or a link names the author.",
+      description: "The structured data of an editorial page says who wrote it. Rollcall's own check judges a page as an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline. A visible byline that names the author also passes. It warns when only a meta element or a link element names the author.",
       category: "trust",
       job: "page-templates",
       severity: "medium",
@@ -56340,7 +56340,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     ...report.own?.mixed ? [MIXED_NOTE, ""] : [],
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip} skipped${accepted2 > 0 ? ` \xB7 \u2611\uFE0F ${accepted2} accepted` : ""}`,
     "",
-    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words3) => [inline(shorten(words3)), ""]),
+    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words4) => [inline(shorten(words4)), ""]),
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
@@ -56501,7 +56501,7 @@ function summary(report, open) {
     `<p class="target">Rollcall for Agent Readiness: ${anchor(target2.primary, target2.primary)}</p>`,
     `<h1>${what}${jobs}</h1>`,
     ...own3?.mixed ? [`<p class="intro">${text5(MIXED_NOTE)}</p>`] : [],
-    ...own3 === void 0 ? [] : extentWords(own3).map((words3) => `<p class="intro">${text5(words3)}</p>`),
+    ...own3 === void 0 ? [] : extentWords(own3).map((words4) => `<p class="intro">${text5(words4)}</p>`),
     '<div class="card tally">',
     // the list below says the same
     ...parts.length === 0 ? [] : [`<div class="bar" aria-hidden="true">${parts.join("")}</div>`],
@@ -57060,6 +57060,9 @@ var aiTxt = {
   }
 };
 
+// src/own/article.ts
+var import_node_html_parser7 = __toESM(require_dist2(), 1);
+
 // src/own/json-ld.ts
 var ARTICLE_TYPES = /* @__PURE__ */ new Set([
   "Article",
@@ -57224,8 +57227,8 @@ var VALUE_IN = {
   time: "datetime",
   data: "value"
 };
-function microdataValue(root, name) {
-  const element = elements(root).find((each) => words2(each, "itemprop").includes(name));
+function microdataValue(root, name, among = elements(root)) {
+  const element = among.find((each) => words2(each, "itemprop").includes(name));
   if (element === void 0) return null;
   const attribute2 = element.getAttribute("content") ?? element.getAttribute(VALUE_IN[tagOf(element)] ?? "content");
   return oneLine(attribute2 ?? visibleText(element)) || null;
@@ -57260,13 +57263,107 @@ function nameOf(value, data) {
   return null;
 }
 
+// src/own/article.ts
+var COMMENTS = /^(?:comments?(?:[-_](?:list|body|area|section|thread|content|meta|author|wrap|wrapper|container))?|commentlist|disqus.*)$/i;
+var COMMENT_TYPES = /* @__PURE__ */ new Set(["Comment", "UserComments", "Review", "Answer"]);
+var PAGE_WIDE = /* @__PURE__ */ new Set(["html", "body", "main", "article"]);
+var words3 = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
+var isComment = (element) => !PAGE_WIDE.has(tagOf(element)) && [...words3(element, "class"), ...words3(element, "id")].some((word) => COMMENTS.test(word));
+function ownElements(root) {
+  const found = [];
+  const left = [{ element: root, inArticle: tagOf(root) === "article", inItem: false }];
+  for (let next = left.pop(); next !== void 0; next = left.pop()) {
+    const { element } = next;
+    let { inArticle, inItem } = next;
+    if (element !== root) {
+      const tag = tagOf(element);
+      if (tag === "template" || tag === "noscript" || isHidden(element) || isComment(element)) continue;
+      if (tag === "article" && inArticle) continue;
+      found.push(element);
+      inArticle ||= tag === "article";
+      const types = itemTypes(element);
+      if (types.some((type) => ARTICLE_TYPES.has(type))) inItem = true;
+      else if (types.some((type) => COMMENT_TYPES.has(type)) || inItem && types.length > 0 && !types.every((type) => type.endsWith("Page")) || words3(element, "itemprop").includes("comment")) continue;
+    }
+    for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
+      const child = element.childNodes[index2];
+      if (!(child instanceof import_node_html_parser7.TextNode)) left.push({ element: child, inArticle, inItem });
+    }
+  }
+  return found;
+}
+var MOST_NODES2 = 100;
+function shortText(element, most) {
+  let text6 = "";
+  let read = 0;
+  const left = [element];
+  for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
+    read += 1;
+    if (read > MOST_NODES2 || text6.length > 2 * most) return null;
+    if (node2 instanceof import_node_html_parser7.TextNode) {
+      text6 += node2.text;
+      continue;
+    }
+    const tag = tagOf(node2);
+    if (tag === "script" || tag === "style") continue;
+    if (tag === "img") text6 += ` ${node2.getAttribute("alt") ?? ""} `;
+    if (isBlock(node2)) text6 += " ";
+    if (node2.childNodes.length > MOST_NODES2) return null;
+    for (let index2 = node2.childNodes.length - 1; index2 >= 0; index2 -= 1) {
+      left.push(node2.childNodes[index2]);
+    }
+  }
+  const line = oneLine(text6);
+  return line.length > most ? null : line;
+}
+var MARK = /(?:^|[-_])(?:author|byline|by-line)(?:$|[-_])/i;
+var NOT_A_BYLINE = /* @__PURE__ */ new Set(["html", "head", "body", "main", "article", "meta", "link", "script", "style"]);
+function markOf(element) {
+  if (words3(element, "rel").some((word) => word.toLowerCase() === "author")) return 'a rel="author" link';
+  if (words3(element, "itemprop").includes("author")) return 'an element with itemprop="author"';
+  const name = words3(element, "class").find((word) => MARK.test(word.replace(/([a-z])(?=[A-Z])/g, "$1-")));
+  return name === void 0 ? null : `an element with class="${name.slice(0, 100)}"`;
+}
+var BY = new RegExp("^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? \\p{Lu}", "u");
+var NEAR = 10;
+function bylineOf(found) {
+  for (const element of found) {
+    if (NOT_A_BYLINE.has(tagOf(element))) continue;
+    const mark = markOf(element);
+    if (mark !== null && new RegExp("\\p{L}", "u").test(shortText(element, 300) ?? "")) return mark;
+  }
+  let read = 0;
+  for (const [index2, element] of found.entries()) {
+    if (!["h1", "time"].includes(tagOf(element))) continue;
+    for (read = Math.max(read, index2 - NEAR); read < Math.min(found.length, index2 + NEAR + 1); read += 1) {
+      const line = shortText(found[read], 100);
+      if (line !== null && BY.test(line)) return `the line "${line}"`;
+    }
+  }
+  return null;
+}
+
 // src/own/page-kind.ts
+var import_node_html_parser8 = __toESM(require_dist2(), 1);
 var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
 var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
-function datedAndTitled(article) {
-  const under = elements(article, isHidden);
-  return under.some((element) => tagOf(element) === "h1") && under.some((element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "");
+var BEFORE = 2;
+function oneArticle(found) {
+  const nested = /* @__PURE__ */ new Set();
+  const outermost = [];
+  for (const element of found) {
+    if (tagOf(element) !== "article" || nested.has(element)) continue;
+    outermost.push(element);
+    for (const under of elements(element)) nested.add(under);
+  }
+  return outermost.length === 1 ? outermost[0] : null;
 }
+function around(article) {
+  const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser8.TextNode));
+  const at = siblings.indexOf(article);
+  return [...siblings.slice(Math.max(0, at - BEFORE), at), article].filter((element) => !isHidden(element)).flatMap((element) => [element, ...ownElements(element)]);
+}
+var isDated = (element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "";
 function pageKind(page) {
   if (atRoot(page)) return null;
   const found = elements(pageHtml(page), isHidden);
@@ -57277,15 +57374,12 @@ function pageKind(page) {
   if (PRODUCT_OG.has(meta.get("og:type") ?? "") || meta.has("product:price:amount")) {
     return { kind: "product", why: "its markup names a product" };
   }
-  const [article, second] = found.filter((element) => tagOf(element) === "article");
-  if (second !== void 0) return null;
-  const published = Boolean(meta.get("article:published_time"));
-  if (published && meta.get("og:type") === "article") {
-    return { kind: "article", why: "it has og:type article and article:published_time" };
-  }
-  if (article === void 0) return null;
-  if (published) return { kind: "article", why: "it has article:published_time and one <article>" };
-  return datedAndTitled(article) ? { kind: "article", why: "its one <article> has a heading and a date" } : null;
+  if (!meta.get("article:published_time") && meta.get("og:type") !== "article") return null;
+  const article = oneArticle(found);
+  if (article === null) return null;
+  const near = around(article);
+  const what = near.some(isDated) ? "a date" : bylineOf(near) === null ? null : "a byline";
+  return what === null ? null : { kind: "article", why: `its metadata marks an article, and its one <article> has ${what}` };
 }
 var articleType = (types) => types.find((type) => typeof type === "string" && ARTICLE_TYPES.has(type));
 function inJsonLd({ entities }) {
@@ -57336,7 +57430,7 @@ function namesAuthor(author, data, defined) {
 }
 var attribute = (element, name) => oneLine(element.getAttribute(name) ?? "").toLowerCase();
 function elsewhere(root) {
-  for (const element of elements(root, isHidden)) {
+  for (const element of ownElements(root)) {
     const tag = tagOf(element);
     if (tag === "meta" && oneLine(element.getAttribute("content") ?? "") !== "") {
       if (attribute(element, "name") === "author") return '<meta name="author">';
@@ -57359,9 +57453,12 @@ var authorAttribution = {
     const defined = new Set(data.entities.map(({ id }) => id));
     const named3 = ({ properties }) => namesAuthor(properties["author"], data, defined);
     const articles = data.entities.filter(isArticle);
-    if (articles.some(named3) || microdataValue(root, "author") !== null) {
+    const own3 = ownElements(root);
+    if (articles.some(named3) || microdataValue(root, "author", own3) !== null) {
       return { status: "pass", message: "the article names its author" };
     }
+    const byline = bylineOf(own3);
+    if (byline !== null) return { status: "pass", message: `the page names its author in ${byline}` };
     if (articles.some(({ properties }) => "author" in properties)) {
       return { status: "warn", message: "the author of the article has no name" };
     }
@@ -57437,10 +57534,10 @@ var botHttpAccess = {
     requireAnswer(answer2, BOT);
     const bot = answer2.status;
     if (bot < 400) return { status: "pass", message: `${site} answered ${BOT} with ${bot}` };
-    const plain = (await fetcher.get(site)).status;
-    return plain >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain} to a plain request` } : {
+    const plain2 = (await fetcher.get(site)).status;
+    return plain2 >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain2} to a plain request` } : {
       status: "fail",
-      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
+      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain2}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
     };
   }
 };
@@ -57519,8 +57616,19 @@ var cacheHeaders = {
 var PROPERTIES = ["datePublished", "dateModified"];
 var METAS = /* @__PURE__ */ new Set(["article:published_time", "article:modified_time"]);
 var DATE = /^(\d{4})-(\d{2})(?:-(\d{2})(?:[T ]\d.*)?)?$/;
-var MONTH = "(?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec)[a-z]{0,6}\\.?";
-var IN_TEXT = new RegExp(`\\b(?:${MONTH} \\d{1,2}(?:st|nd|rd|th)?,? \\d{4}|\\d{1,2} ${MONTH},? \\d{4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\.\\d{1,2}\\.\\d{4})\\b`, "i");
+var MONTHS = [
+  "january|february|march|april|may|june|july|august|september|october|november|december",
+  "jan|feb|mar|apr|jun|jul|aug|sept|sep|oct|nov|dec",
+  "januar|j\xE4nner|februar|m\xE4rz|m\xE4r|mai|juni|juli|oktober|okt|dezember|dez",
+  "janvier|janv|f\xE9vrier|f\xE9vr|mars|avril|avr|juin|juillet|juil|ao\xFBt|septembre|octobre|novembre|d\xE9cembre|d\xE9c",
+  "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre",
+  "janeiro|fevereiro|mar\xE7o|maio|junho|julho|setembro|outubro|novembro|dezembro",
+  "gennaio|febbraio|aprile|maggio|giugno|luglio|settembre|ottobre|dicembre",
+  "januari|februari|maart|mei|augustus"
+].join("|");
+var MONTH = `(?:${MONTHS})(?![\\p{L}])\\.?`;
+var DAY2 = "\\d{1,2}(?:\\.|st|nd|rd|th|er|\xBA)?";
+var IN_TEXT = new RegExp(`(?<![\\p{L}\\p{N}])(?:${MONTH} ${DAY2},? \\d{4}|${DAY2} (?:de )?${MONTH},?(?: del?)? \\d{4}|\\d{1,2}([./-])\\d{1,2}\\1\\d{4}|\\d{4}([./-])\\d{1,2}\\2\\d{1,2})(?!\\p{N})|\\d{4}\u5E74\\d{1,2}\u6708\\d{1,2}\u65E5`, "iu");
 function isDate(value) {
   const found = DATE.exec(value);
   if (found === null) return false;
@@ -57534,12 +57642,12 @@ function inData({ entities }) {
     return typeof value === "string" || typeof value === "number" ? [{ place, value: String(value) }] : [];
   })));
 }
-function times(shown) {
+function times(own3) {
   const inside = /* @__PURE__ */ new Set();
   const found = [];
-  for (const container of shown) {
+  for (const container of own3) {
     if (!["main", "article"].includes(tagOf(container)) || inside.has(container)) continue;
-    for (const element of elements(container, isHidden)) {
+    for (const element of ownElements(container)) {
       inside.add(element);
       if (tagOf(element) !== "time") continue;
       const datetime = element.getAttribute("datetime");
@@ -57549,13 +57657,13 @@ function times(shown) {
   return found;
 }
 function datesOf(root, data) {
-  const shown = elements(root, isHidden);
-  const metas = shown.filter((element) => tagOf(element) === "meta").map((element) => ({
+  const metas = elements(root, isHidden).filter((element) => tagOf(element) === "meta").map((element) => ({
     place: (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
     value: element.getAttribute("content") ?? ""
   })).filter(({ place }) => METAS.has(place));
-  const items = PROPERTIES.map((name) => ({ place: `itemprop="${name}"`, value: microdataValue(root, name) ?? "" }));
-  return [...inData(data), ...metas, ...items, ...times(shown)].map(({ place, value }) => ({ place, value: oneLine(value) })).filter(({ value }) => value !== "");
+  const own3 = ownElements(root);
+  const items = PROPERTIES.map((name) => ({ place: `itemprop="${name}"`, value: microdataValue(root, name, own3) ?? "" }));
+  return [...inData(data), ...metas, ...items, ...times(own3)].map(({ place, value }) => ({ place, value: oneLine(value) })).filter(({ value }) => value !== "");
 }
 var contentDates = {
   rule: "content-dates",
@@ -57572,7 +57680,7 @@ var contentDates = {
     if (first !== void 0) {
       return { status: "warn", message: `no valid date: ${first.place} says ${cut(first.value)}` };
     }
-    const written = IN_TEXT.exec(pageText(root, isHidden));
+    const written = IN_TEXT.exec(oneLine(pageText(root, isHidden)));
     if (written !== null) return { status: "warn", message: `the page shows the date ${written[0]} only as text` };
     return data.broken.length > 0 ? { status: "warn", message: "no date was read; fix structured-data-valid first, as a block is broken" } : { status: "fail", message: `the page is an article (${why}) and gives no date` };
   }
@@ -57951,21 +58059,21 @@ var https = {
     if (new URL(finalUrl).protocol !== "https:") {
       return { status: "fail", message: `${site} redirected to ${finalUrl}, which is not encrypted` };
     }
-    const plain = new URL(site);
-    plain.protocol = "http:";
+    const plain2 = new URL(site);
+    plain2.protocol = "http:";
     let answer2;
     try {
-      answer2 = await fetcher.get(plain.href);
+      answer2 = await fetcher.get(plain2.href);
     } catch (error) {
-      return { status: "warn", message: `${plain.href} did not answer: ${reasonOf(error)}` };
+      return { status: "warn", message: `${plain2.href} did not answer: ${reasonOf(error)}` };
     }
     const end = new URL(answer2.finalUrl);
     if (end.protocol === "https:") {
-      return { status: "pass", message: `${plain.href} redirected to ${end.href}` };
+      return { status: "pass", message: `${plain2.href} redirected to ${end.href}` };
     }
     return {
       status: "warn",
-      message: answer2.finalUrl === plain.href ? `${plain.href} answered ${answer2.status} without redirecting to https:` : `${plain.href} redirected to ${end.href}, not to https:`
+      message: answer2.finalUrl === plain2.href ? `${plain2.href} answered ${answer2.status} without redirecting to https:` : `${plain2.href} redirected to ${end.href}, not to https:`
     };
   }
 };
@@ -58426,12 +58534,12 @@ var markdownUrlsCheck = {
 };
 
 // src/rules/missing-pages-return-404.ts
-var PATH = "/rollcall-missing-page-check-7f3a9c";
+var MISSING_PATH = "/rollcall-missing-page-check-7f3a9c";
 var missingPagesReturn404 = {
   rule: "missing-pages-return-404",
   judges: "site",
   async run({ site, fetcher }) {
-    const url = new URL(PATH, site).href;
+    const url = new URL(MISSING_PATH, site).href;
     const response = await fetcher.get(url);
     requireAnswer(response);
     const { status, finalUrl } = response;
@@ -58441,13 +58549,13 @@ var missingPagesReturn404 = {
 };
 
 // src/rules/nlweb-ask.ts
-var PATH2 = `/ask?query=${encodeURIComponent("What is this site about?")}&streaming=false&mode=list`;
+var PATH = `/ask?query=${encodeURIComponent("What is this site about?")}&streaming=false&mode=list`;
 var GUARDED2 = [400, 401, 403, 405];
 var nlwebAsk = {
   rule: "nlweb-ask",
   judges: "site",
   async run(ctx) {
-    const response = await ctx.fetcher.get(new URL(PATH2, ctx.site).href, { accept: "application/json" });
+    const response = await ctx.fetcher.get(new URL(PATH, ctx.site).href, { accept: "application/json" });
     requireAnswer(response);
     const { url, status, body, truncated } = response;
     if (status === 200 && truncated) throw new Error(`${url} is larger than 5 MB`);
@@ -59059,6 +59167,8 @@ var KINDS2 = [
       "politique de confidentialit\xE9",
       "privacidad",
       "pol\xEDtica de privacidad",
+      "aviso de privacidad",
+      "cookie",
       "privacidade",
       "pol\xEDtica de privacidade",
       "informativa sulla privacy",
@@ -59069,6 +59179,7 @@ var KINDS2 = [
 ];
 var KNOWN2 = /^(en|de|fr|es|pt|it|nl)(?![a-z])/i;
 var APART2 = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
+var TRIED = 3;
 var textOfPage = (root) => oneLine(pageText(root, (element) => APART2.has(tagOf(element)) || isHidden(element)));
 function lastSegment({ pathname }) {
   const segment = pathname.split("/").filter(Boolean).at(-1) ?? "";
@@ -59078,14 +59189,26 @@ function lastSegment({ pathname }) {
     return segment;
   }
 }
-var startsWithWord = ({ words: words3 }, text6) => {
-  const read = text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
-  return words3.some((word) => read.startsWith(word));
-};
+var plain = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
+function matchOf({ words: words4 }, text6) {
+  let best = null;
+  for (const word of words4) {
+    if (!text6.startsWith(word)) continue;
+    const rank3 = text6.length === word.length ? 0 : new RegExp("^\\p{L}", "u").test(text6.slice(word.length)) ? 2 : 1;
+    best = Math.min(rank3, best ?? rank3);
+  }
+  return best;
+}
 function linksOf3(root, base) {
   const pages2 = [];
   let direct = false;
-  for (const element of elements(root)) {
+  const all2 = elements(root);
+  const framed = /* @__PURE__ */ new Set();
+  for (const element of all2) {
+    if (!["footer", "nav"].includes(tagOf(element)) || framed.has(element)) continue;
+    for (const under of elements(element)) framed.add(under);
+  }
+  for (const element of all2) {
     const href = element.getAttribute("href")?.trim();
     if (tagOf(element) !== "a" || href === void 0) continue;
     const url = URL.parse(href, base);
@@ -59094,16 +59217,25 @@ function linksOf3(root, base) {
     if (url.protocol !== "http:" && url.protocol !== "https:") continue;
     url.hash = "";
     if (url.href === base.href) continue;
-    const text6 = textOf3(element, { ends: (inner) => tagOf(inner) === "a" });
-    pages2.push({ url, text: text6, segment: lastSegment(url).replace(/[-_]/g, " ") });
+    const text6 = plain(textOf3(element, { ends: (inner) => tagOf(inner) === "a" }));
+    const segment = plain(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[-_]/g, " "));
+    pages2.push({ url, text: text6, segment, frame: framed.has(element) });
   }
   return { pages: pages2, direct };
+}
+function linksFor(kind, pages2) {
+  const ranked = pages2.flatMap((link3) => {
+    const ranks = [matchOf(kind, link3.text), matchOf(kind, link3.segment)].filter((rank3) => rank3 !== null);
+    return ranks.length === 0 ? [] : [{ url: link3.url, rank: 2 * Math.min(...ranks) + (link3.frame ? 0 : 1) }];
+  });
+  const best = ranked.reduce((least, { rank: rank3 }) => Math.min(least, rank3), Infinity);
+  return [...new Map(ranked.filter(({ rank: rank3 }) => rank3 === best).map(({ url }) => [url.href, url])).values()].slice(0, TRIED);
 }
 async function ask(ctx, kind, url, home) {
   try {
     const response = await ctx.fetcher.get(url);
     requireAnswer(response);
-    if (response.status !== 200) return { missing: `${url} answered ${response.status}` };
+    if (response.status !== 200) return { missing: `${url} answered ${response.status}`, refused: true };
     if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
     if (!isHtml(response)) return { missing: `${url} is not an HTML page` };
     const atHome = { missing: `${url} shows the home page` };
@@ -59116,6 +59248,30 @@ async function ask(ctx, kind, url, home) {
   } catch (error) {
     return { unknown: error };
   }
+}
+async function softMissing(ctx) {
+  try {
+    const response = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href);
+    return response.status === 200 && isHtml(response) ? textOfPage(parseHtml(response.body)) : null;
+  } catch {
+    return null;
+  }
+}
+async function askByAddress(ctx, kind, url, home) {
+  const result2 = await ask(ctx, kind, url, home);
+  if (!("found" in result2)) return result2;
+  const missing2 = await softMissing(ctx);
+  return missing2 !== null && textOfPage(parseHtml((await ctx.fetcher.get(url)).body)) === missing2 ? { missing: `${url} shows the same as an address that does not exist` } : result2;
+}
+async function askLinks(ctx, kind, links3, base, home) {
+  let first = null;
+  for (const link3 of links3) {
+    if (link3.origin !== base.origin) return { found: link3.href };
+    const result2 = await ask(ctx, kind, link3.href, home);
+    if (!("refused" in result2)) return result2;
+    first ??= result2;
+  }
+  return first ?? askByAddress(ctx, kind, new URL(kind.path, base).href, home);
 }
 var named2 = (entries) => entries.map(([kind, what]) => `${kind.name} (${cut(what)})`).join(", ");
 var trustPages = {
@@ -59131,9 +59287,7 @@ var trustPages = {
     const { pages: pages2, direct } = linksOf3(root, base);
     const results = await Promise.all(KINDS2.map(async (kind) => {
       if (kind.name === "contact" && direct) return [kind, { found: "a mailto: or tel: link" }];
-      const link3 = pages2.find(({ text: text6, segment }) => startsWithWord(kind, text6) || startsWithWord(kind, segment));
-      if (link3 !== void 0 && link3.url.origin !== base.origin) return [kind, { found: link3.url.href }];
-      return [kind, await ask(ctx, kind, link3?.url.href ?? new URL(kind.path, base).href, home)];
+      return [kind, await askLinks(ctx, kind, linksFor(kind, pages2), base, home)];
     }));
     const found = [];
     const missing2 = [];
@@ -59378,8 +59532,8 @@ async function run5(options, env) {
     ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
   if (consolidated.own !== void 0) {
-    for (const words3 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
-      if (words3 !== null) env.deps.log(`rollcall: ${words3}`);
+    for (const words4 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
+      if (words4 !== null) env.deps.log(`rollcall: ${words4}`);
     }
   }
   const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs2));

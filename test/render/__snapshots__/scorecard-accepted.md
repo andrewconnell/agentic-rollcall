@@ -43,7 +43,7 @@ Full report: [report.html](report.html)
 #### Fix the page templates
 
 - 🔴 **Failing: Editorial pages state their dates** (medium)
-  - Goal: An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page whose markup or structured data shows that it is an article.
+  - Goal: An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page as an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline.
   - isagentready: This editorial page has no valid modification or publication date.
   - In the accept file, but isagentready says something that is not pinned.
     - Pinned: An older message.

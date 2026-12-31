@@ -1,13 +1,13 @@
 import { requireAnswer, type Check } from '../own/check.ts';
 
 // an address that no site has
-const PATH = '/rollcall-missing-page-check-7f3a9c';
+export const MISSING_PATH = '/rollcall-missing-page-check-7f3a9c';
 
 export const missingPagesReturn404: Check = {
   rule: 'missing-pages-return-404',
   judges: 'site',
   async run({ site, fetcher }) {
-    const url = new URL(PATH, site).href;
+    const url = new URL(MISSING_PATH, site).href;
     const response = await fetcher.get(url);
     requireAnswer(response);
     const { status, finalUrl } = response;

@@ -21,26 +21,33 @@ describe('pageKind', () => {
     expect(kindOf(`${published}<meta name="product:price:amount" content="5">`)).toBe('product');
   });
 
-  it.each([`${published}${ogArticle}`, `${published}<article></article>`, single,
-    `<meta name="article:published_time" content="2026-01-01">${ogArticle}`,
-    '<article><header><h1>A</h1></header><p><time datetime="2026">x</time></p></article>'])(
-    'takes %s as an article', (html) => {
-      expect(kindOf(html)).toBe('article');
-    });
+  const time = '<time datetime="2026-01-01">then</time>';
+
+  it.each([
+    `${ogArticle}<article>${time}</article>`,
+    `${published}<article>${time}</article>`,
+    `<meta name="article:published_time" content="2026-01-01"><article><span class="byline">Ada</span></article>`,
+    `${published}<article><h1>A</h1><p>By Ada Lovelace</p></article>`,
+    `${published}<main><header><h1>A</h1>${time}</header><article><p>x</p></article></main>`,
+    `${published}<article>${time}<article>a comment</article></article>`,
+  ])('takes %s as an article', (html) => {
+    expect(kindOf(html)).toBe('article');
+  });
 
   it.each([
     ['og:type article alone', ogArticle],
     ['article:published_time alone', published],
-    ['an <article> wrapper alone', '<article><h1>About</h1></article>'],
-    ['a WordPress About page', `${ogArticle}<article><h1>About</h1></article>`],
-    ['two signs and several <article> elements', `${published}${ogArticle}<article></article><article></article>`],
-    ['a list page', `${single}${single}`],
-    ['an empty publish date', `<meta property="article:published_time" content=" ">${ogArticle}`],
-    ['a time without datetime', '<article><h1>A</h1><time>now</time></article>'],
-    ['no <h1>', '<article><h2>A</h2><time datetime="2026">x</time></article>'],
-    ['a hidden <article>', `<div hidden>${single}</div>`],
-    ['a hidden time', '<article><h1>A</h1><time hidden datetime="2026">x</time></article>'],
-    ['meta elements without a name or content', '<meta charset="utf-8"><meta property="og:type">'],
+    ['an <article> with a date and no metadata', single],
+    ['both metas and a bare <article>', `${published}${ogArticle}<article><h1>About</h1></article>`],
+    ['both metas and no <article>', `${published}${ogArticle}${time}`],
+    ['two <article> elements', `${published}${single}${single}`],
+    ['an empty publish date', `<meta property="article:published_time" content=" ">${single}`],
+    ['a time without datetime', `${published}<article><time>now</time></article>`],
+    ['a hidden <article>', `${published}<div hidden>${single}</div>`],
+    ['a hidden time', `${published}<article><time hidden datetime="2026">x</time></article>`],
+    ['a date long before the article', `${published}${time}<p>a</p><p>b</p><article></article>`],
+    ['a comment with a date and an author', `${published}<article><div class="comment"><span class="author">Bo</span>${time}</div></article>`],
+    ['meta elements without a name or content', `<meta charset="utf-8"><meta property="og:type">${single}`],
     ['nothing', '<p>text</p>'],
   ])('knows no kind for %s', (_name, html) => {
     expect(kindOf(html)).toBeNull();
@@ -48,7 +55,7 @@ describe('pageKind', () => {
 
   it.each([['https://a.test/', 'https://a.test/'], ['https://a.test/', 'https://a.test/en/'],
     ['https://a.test/en', 'https://a.test/']])('knows no kind for the root path (%s to %s)', (url, finalUrl) => {
-    expect(pageKind(page(single, url, finalUrl))).toBeNull();
+    expect(pageKind(page(`${published}${single}`, url, finalUrl))).toBeNull();
   });
 });
 
@@ -59,9 +66,9 @@ describe('editorial', () => {
   const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
 
   it('says why from the markup or from the structured data', () => {
-    expect(why(`${published}${ogArticle}`)).toBe('it has og:type article and article:published_time');
-    expect(why(`${published}<article></article>`)).toBe('it has article:published_time and one <article>');
-    expect(why(single)).toBe('its one <article> has a heading and a date');
+    expect(why(`${published}${single}`)).toBe('its metadata marks an article, and its one <article> has a date');
+    expect(why(`${ogArticle}<article><a rel="author">Ada</a></article>`))
+      .toBe('its metadata marks an article, and its one <article> has a byline');
     expect(why(article)).toBe('its structured data has a BlogPosting');
   });
 
