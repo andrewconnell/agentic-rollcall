@@ -120,13 +120,17 @@ The check of a rule is `src/rules/<rule-id>.ts`. Its type is `Check` in [`src/ow
 | The same without what `hidden` or `aria-hidden="true"` hides | Pass `isHidden` from [`check.ts`](../src/own/check.ts): `elements(root, isHidden)`, `pageText(root, isHidden)` and `visibleText(root, { skips: isHidden })`. Without it, hidden content stays. |
 | Lines and policies of `robots.txt` | [`robots.ts`](../src/own/robots.ts) |
 | The lines, code fences, links and visible text of markdown | `readMarkdown`, `linksOf` and `plainText` in [`markdown.ts`](../src/own/markdown.ts) |
-| The markdown version of a page, or a check that judges it | `markdownCopy` and `copyCheck` in [`markdown-copy.ts`](../src/own/markdown-copy.ts). All checks of a page share one copy. |
+| The markdown version of a page, or a check that judges it | `markdownCopy` and `copyCheck` in [`markdown-copy.ts`](../src/own/markdown-copy.ts). All checks of a page share one copy. Use `copyCheck` when the check also judges a listed markdown file. |
 | Web addresses out of a list of links, or an even sample of a list | [`links.ts`](../src/own/links.ts) |
 | The `Link` header | [`link-header.ts`](../src/own/link-header.ts) |
 | JSON-LD and microdata | [`json-ld.ts`](../src/own/json-ld.ts) |
 | Whether a page is an article or a product page | [`page-kind.ts`](../src/own/page-kind.ts) |
 | A byline, and what belongs to an article and not to its comments | [`article.ts`](../src/own/article.ts) |
 | Login walls and challenge pages | [`access.ts`](../src/own/access.ts) |
+| The panels of tabs and accordions | `panelGroups` in [`panels.ts`](../src/own/panels.ts) |
+| The sitemaps of a site, and the pages that they list | [`sitemaps.ts`](../src/own/sitemaps.ts), and `sitemapPages` in [`pages.ts`](../src/own/pages.ts) |
+| Links to developer documentation, and whether a page or a site is one | [`developer.ts`](../src/own/developer.ts). Use `docsPage` to judge one page, and `docsSign` to ask whether the site has any. |
+| An address that no site has, to tell a catch-all answer from a real one | `MISSING_PATH` in [`check.ts`](../src/own/check.ts), and `missingBody` in [`markdown-copy.ts`](../src/own/markdown-copy.ts) for markdown |
 
 ## Change a published rule
 

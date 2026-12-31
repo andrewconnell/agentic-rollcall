@@ -214,9 +214,9 @@ describe('ruleFor the own scanner', () => {
 });
 
 describe('the bundled catalog', () => {
-  it('has a check for every rule of the content profile that can run without a browser or a service', () => {
+  it.each(['content', 'docs'] as const)('has a check for every rule of the %s profile that can run without a browser or a service', (profile) => {
     const missing = loadCatalog().rules
-      .filter((entry) => (entry.profiles.includes('content') || entry.profiles.includes('base'))
+      .filter((entry) => (entry.profiles.includes(profile) || entry.profiles.includes('base'))
         && ['local', 'public'].includes(entry.reach))
       .filter((entry) => !CHECKS.has(entry.id));
     expect(missing.map((entry) => entry.id)).toEqual([]);

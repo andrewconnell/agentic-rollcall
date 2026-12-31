@@ -63,9 +63,9 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It follows redirects. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It follows redirects. |
 
-To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt` or a redirect names.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index or a redirect names.
 
 ## Inputs
 
@@ -123,9 +123,9 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 ## Own mode (preview)
 
 > [!IMPORTANT]
-> Own mode is a preview. It does not check every rule of the catalog yet. Each rule of the [`content` profile](#profiles) has a check, and rules of the other profiles do not all have one. The report lists each rule that has no check under **Not checked**. A report without failures therefore does not mean that the site passes every rule.
+> Own mode is a preview. It does not check every rule of the catalog yet. Each rule of the [`content` and `docs` profiles](#profiles) that needs no browser and no hosted service has a check. Rules of the other profiles do not all have one. The report lists each rule that has no check under **Not checked**. A report without failures therefore does not mean that the site passes every rule.
 
-With `scanners: rollcall`, Rollcall judges the site itself and needs no hosted scanner. Each verdict comes from one check for one rule. The rules are in [`catalog/rules.json`](catalog/rules.json), and the checks are in [`src/rules/`](src/rules/), each in a file with the id of its rule. Those two places are the source of truth for what a check requires. This README lists no thresholds of checks. For those, read the `judging` field of the rule and its check. A report shows that text under the goal of a rule that fails or warns, as "How Rollcall judges it".
+With `scanners: rollcall`, Rollcall judges the site itself and needs no hosted scanner. Each verdict comes from one check for one rule. The rules are in [`catalog/rules.json`](catalog/rules.json), and the checks are in [`src/rules/`](src/rules/), each in a file with the id of its rule. Those two places are the source of truth for what a check requires. This README lists no thresholds of checks. For those, and for how a check recognizes what it judges, read the `judging` field of the rule and its check. A report shows that text under the goal of a rule that fails or warns, as "How Rollcall judges it".
 
 Own mode replaces the other three scanners in a run:
 
@@ -253,8 +253,17 @@ A few checks judge the answer of such a page all the same, because it is what th
 | `no-login-wall` | A `401`, a `403` and a redirect to another origin |
 | `redirects-are-simple` | A redirect to another origin |
 | `html-download-size` | A page of the site that is larger than 5 MB |
+| `markdown-size`, `markdown-code-fences`, `markdown-links-portable`, `markdown-complete`, `llms-txt-pointer-markdown` | A page of the site that is a markdown file, such as `/about.md` in your list of pages |
 
 The rules about dates and authors judge only an editorial page, which is a page that is clearly one article. Its structured data has one article as the main entity, or its metadata marks an article and its one `<article>` element has a date or a byline. The home page and a list of articles are not editorial pages. A page that only its metadata marks as an article can give a warning, but never fails. The `judging` field of these rules in [`catalog/rules.json`](catalog/rules.json) says more.
+
+Some checks give a warning where you might expect a failure, because a failure on a guess can stop your workflow without cause:
+
+| Check | Why it holds back |
+| --- | --- |
+| `markdown-parity` | It compares two renderings of a page, HTML and markdown, which never match word for word. It fails only when two signs agree. |
+| `llms-txt-coverage`, `sdk-or-cli` | No standard says which pages or packages a site must name, and `sdk-or-cli` reads a limited number of pages. They fail only on the evidence that the rule's `judging` field names. |
+| `structured-data-linked`, `html-download-size` | They never fail. |
 
 Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
 
@@ -290,16 +299,17 @@ A run of 200 pages can therefore make up to 1,200 requests for its pages with th
 | --- | --- |
 | `bot-http-access` | The home page as `GPTBot`, to see whether the site turns AI crawlers away. The request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. |
 | `llms-txt-links-resolve` | The links in `llms.txt`, also those to other hosts, up to the numbers in the rule's `judging` field. It reads only the status, not the body. A link is broken only when it answers `404` or `410`, so a host that refuses an automated client or limits its requests does not break a link. |
-| `llms-txt-links-markdown` | Links in `llms.txt` that are on the site, up to the number in the rule's `judging` field, and the markdown version of a few of the pages behind them |
+| `llms-txt-links-markdown` | Links in `llms.txt` that are on the site, up to the number in the rule's `judging` field. A link whose address does not end in `.md`, `.mdx` or `.txt` is asked with an `Accept: text/markdown` header. When few links give markdown, it also looks for the markdown version of a few of the HTML pages behind them. |
 | `llms-txt-coverage` | The sitemaps that `robots.txt` names, or `/sitemap.xml`, and their child sitemaps, and the files named like `llms.txt` that `llms.txt` links on the site. It does not request the pages that they list. |
-| `markdown-negotiation`, `markdown-urls`, `login-wall-alternative` | The markdown version of a page, by an `Accept: text/markdown` header, at an address derived from the address of the page, or at an address that the page links to on the site |
+| `markdown-negotiation`, `markdown-urls`, `login-wall-alternative`, `markdown-parity`, `markdown-size`, `markdown-code-fences`, `markdown-links-portable`, `markdown-complete`, `llms-txt-pointer-markdown` | The markdown version of a page, by an `Accept: text/markdown` header, at an address derived from the address of the page, or at an address that the page links to on the site. All of them share one set of requests. |
 | `trust-pages` | A few pages of the site that the home page links to, or usual addresses such as `/about`. It can also ask one address that does not exist, to tell a real page from a catch-all answer. |
-| The checks that read the markdown version of a page, such as `markdown-size` | One address that does not exist, ending in `.md`, once for the run, to tell a markdown version from a "not found" text |
+| `markdown-parity`, `markdown-size`, `markdown-code-fences`, `markdown-links-portable`, `markdown-complete`, `llms-txt-pointer-markdown` | One address that does not exist, ending in `.md`, once for the run, to tell a markdown version from a "not found" text |
 | `markdown-links-portable` | Links of a markdown version that are on the site, up to the number in the rule's `judging` field |
 | `markdown-complete` | The next part of a markdown version, when it links one |
-| `developer-docs-linked` | A few links of the home page that lead to documentation on the site or its subdomains, for their status only, and the pages of the run that the home page links. When none leads there, a few pages of the run at documentation addresses, `/docs` and `/developers`. |
+| `developer-docs-linked` | A few links of the home page that lead to documentation, for their status only, up to the numbers in the rule's `judging` field. They are on the site or on another host of the same domain, such as `docs.example.com`. Also the pages of the run that the home page links. When none leads there, a few pages of the run at documentation addresses, `/docs` and `/developers`. |
 | `sdk-or-cli` | `llms.txt`, a few pages of the site that the home page links to, documentation pages of the run, `/docs` and `/developers`, until an install command or a package link is found |
 | `agent-skills-index` | `/.well-known/agent-skills/index.json`, or `/.well-known/skills/index.json` when the first has no list, and the status of a few of the skills that the list names, also on other hosts. It does not read the skills. |
+| `link-headers` | The home page, for its headers, when a page of the run has no `Link` header for agents |
 | `agent-search` | One search on `/.well-known/search`, for a word from the title of the home page |
 | `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |
 | `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |
