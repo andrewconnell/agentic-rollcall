@@ -8716,7 +8716,7 @@ var require_decode = __commonJS({
     exports.EntityDecoder = EntityDecoder;
     function getDecoder(decodeTree) {
       var ret = "";
-      var decoder = new EntityDecoder(decodeTree, function(str) {
+      var decoder2 = new EntityDecoder(decodeTree, function(str) {
         return ret += (0, decode_codepoint_js_1.fromCodePoint)(str);
       });
       return function decodeWithTrie(str, decodeMode) {
@@ -8724,14 +8724,14 @@ var require_decode = __commonJS({
         var offset = 0;
         while ((offset = str.indexOf("&", offset)) >= 0) {
           ret += str.slice(lastIndex, offset);
-          decoder.startEntity(decodeMode);
-          var len = decoder.write(
+          decoder2.startEntity(decodeMode);
+          var len = decoder2.write(
             str,
             // Skip the "&"
             offset + 1
           );
           if (len < 0) {
-            lastIndex = offset + decoder.end();
+            lastIndex = offset + decoder2.end();
             break;
           }
           lastIndex = offset + len;
@@ -37005,16 +37005,16 @@ function isBlockedStatus(status, retryAfter) {
 }
 function decodeBody(chunks, contentType) {
   const charset = /charset=["']?([^;"'\s]+)/i.exec(contentType)?.[1];
-  let decoder;
+  let decoder2;
   try {
-    decoder = new TextDecoder2(charset ?? "utf-8");
+    decoder2 = new TextDecoder2(charset ?? "utf-8");
   } catch {
-    decoder = new TextDecoder2();
+    decoder2 = new TextDecoder2();
   }
   let out = "";
   for (const chunk of chunks)
-    out += decoder.decode(chunk, { stream: true });
-  return out + decoder.decode();
+    out += decoder2.decode(chunk, { stream: true });
+  return out + decoder2.decode();
 }
 var BodyReadTimeoutError = class extends Error {
   constructor(message, options) {
@@ -55829,15 +55829,16 @@ async function dropBody(response) {
   await response.body?.cancel();
   return { body: "", bytes: 0, truncated: false };
 }
-var decode2 = (bytes) => new TextDecoder().decode(bytes);
+var decoder = new TextDecoder();
+var decode2 = (bytes) => bytes.length === 0 ? "" : decoder.decode(bytes);
 var LINE_FEED = 10;
 function lineReader(ends) {
   let pieces = [];
   return (chunk) => {
     let start = 0;
     for (let end = chunk.indexOf(LINE_FEED); end !== -1; end = chunk.indexOf(LINE_FEED, start)) {
-      pieces.push(chunk.subarray(start, end));
-      const line = decode2(Buffer.concat(pieces)).replace(/\r$/, "");
+      const rest = chunk.subarray(start, end);
+      const line = decode2(pieces.length === 0 ? rest : Buffer.concat([...pieces, rest])).replace(/\r$/, "");
       pieces = [];
       start = end + 1;
       if (ends(line)) return true;

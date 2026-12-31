@@ -70,7 +70,8 @@ async function dropBody(response: Response): Promise<Pick<Fetched, 'body' | 'byt
   return { body: '', bytes: 0, truncated: false };
 }
 
-const decode = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
+const decoder = new TextDecoder();
+const decode = (bytes: Uint8Array): string => (bytes.length === 0 ? '' : decoder.decode(bytes));
 
 const LINE_FEED = 10;
 
@@ -81,8 +82,9 @@ function lineReader(ends: (line: string) => boolean): (chunk: Uint8Array) => boo
   return (chunk) => {
     let start = 0;
     for (let end = chunk.indexOf(LINE_FEED); end !== -1; end = chunk.indexOf(LINE_FEED, start)) {
-      pieces.push(chunk.subarray(start, end));
-      const line = decode(Buffer.concat(pieces)).replace(/\r$/, '');
+      const rest = chunk.subarray(start, end);
+      // most lines are whole in one chunk, and a hostile body has millions of them
+      const line = decode(pieces.length === 0 ? rest : Buffer.concat([...pieces, rest])).replace(/\r$/, '');
       pieces = [];
       start = end + 1;
       if (ends(line)) return true;
