@@ -42,7 +42,7 @@ curl -sSfL "https://example.com/.well-known/agent-skills/$name/SKILL.md" | shasu
 curl -sSfIL "https://example.com/.well-known/agent-skills/$name/SKILL.md" | grep -i '^content-type'
 ```
 
-Set `name` to the name of your skill. The two digests are equal, `curl` prints no error, and the skill is served as text. Then, on a test copy of the site, give the address of the skill to an agent and ask for the task: it must finish it.
+Set `name` to the name of your skill. The two digests are equal, `curl` prints no error, and the skill is served as text. Then, on a test copy of the site, never on the live site, give the address of the skill to an agent and ask for a task that only reads: it must finish it.
 
 ## What we did here
 

@@ -44,6 +44,10 @@ interface Walk {
   untitled: boolean;
   html: boolean;
   openCode: boolean;
+  definition: boolean;
+  titled: boolean;
+  deepFence: boolean;
+  fenceText: boolean;
   listFence: boolean;
   otherFence: boolean;
   unclosed: boolean;
@@ -75,6 +79,10 @@ function withoutCode(line: string): string {
 // A tag, a comment, a declaration or an instruction, but no <scheme:address>
 const HTML = /<(?![a-z][a-z0-9+.-]+:)[a-z/!?]/i;
 
+// The start of a link that does not close right after its address: one with a
+// title, or one that goes on in the next line. An address can hold brackets.
+const TITLED_LINK = /\]\((?!<?(?:[^\s()<>]|\([^\s()<>]*\))+>?\))/;
+
 // The one reading of an entry's markdown. It knows fences of three
 // backticks, and checkEntry turns every other kind away.
 function walk(body: string): Walk {
@@ -89,16 +97,23 @@ function walk(body: string): Walk {
   let untitled = false;
   let html = false;
   let openCode = false;
+  let definition = false;
+  let titled = false;
+  let deepFence = false;
+  let fenceText = false;
   let listFence = false;
   let otherFence = false;
   for (const [index, line] of lines.entries()) {
     if (/^\s*````/.test(line) || (!fenced && /^\s*~~~/.test(line))) otherFence = true;
+    // markdown reads such a line as code of its own, so it opens and closes nothing
+    if (/^\s{4,}```/.test(line)) deepFence = true;
     // a fence after a list marker opens a block too
     const inList = fenced ? null : /^\s*(?:[-*+]|\d{1,9}[.)])\s+(```|~~~)/.exec(line);
     if (inList) listFence = true;
     // backticks with text after them open a block, but do not close one
     const fence = inList?.[1] === '```' || (fenced ? /^\s*```+\s*$/ : /^\s*```/).test(line);
     if (fence || fenced) code.add(index);
+    if (fence && !fenced && !inList && !/^\s*`{3,}[\w+-]*\s*$/.test(line)) fenceText = true;
     if (fence) fenced = !fenced;
     const heading = code.has(index) ? null : /^(#{1,2}) (.+)$/.exec(line);
     if (!code.has(index)) {
@@ -110,11 +125,13 @@ function walk(body: string): Walk {
       const prose = withoutCode(line);
       if (HTML.test(prose)) html = true;
       if (prose.includes('`')) openCode = true;
+      if (prose.includes(']:')) definition = true;
+      if (TITLED_LINK.test(prose)) titled = true;
     }
     if (heading) headings.push({ level: heading[1]!.length, title: heading[2]!.trim(), line: index, empty: true });
     else if (line.trim() && headings.length > 0) headings.at(-1)!.empty = false;
   }
-  return { lines, headings, code, deeper, indented, underlined, nested, untitled, html, openCode, listFence, otherFence, unclosed: fenced };
+  return { lines, headings, code, deeper, indented, underlined, nested, untitled, html, openCode, definition, titled, deepFence, fenceText, listFence, otherFence, unclosed: fenced };
 }
 
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
@@ -122,11 +139,32 @@ const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
 const unixLines = (text: string) => text.replaceAll('\r\n', '\n');
 const frontAndBody = (text: string) => FRONT_MATTER.exec(unixLines(text));
 
+// Private use, unassigned and noncharacter code points: what they show, if
+// anything, depends on the font.
+const MEANINGLESS = /[\p{Co}\p{Cn}]/gu;
+const hiddenIn = (text: string) => [BLANK, INVISIBLE, MEANINGLESS]
+  .flatMap((kind) => text.match(kind) ?? []).find((character) => character !== ' ');
+
+// A character by its number, and the names that HTML has for hidden ones.
+// HTML reads some without the semicolon.
+const ENTITY = new RegExp('&(?:#x([0-9a-f]+);?|#([0-9]+);?|(?:nbsp|shy)(?![\\w=]);?|(?:'
+  + 'zwn?j|lrm|rlm|ZeroWidthSpace|NoBreak|NonBreakingSpace|Tab|NewLine|e[mn]sp|emsp1[34]|numsp|puncsp|thinsp|hairsp|'
+  + '(?:Negative)?(?:VeryThin|Thin|Medium|Thick)Space|ApplyFunction|af|InvisibleTimes|it|InvisibleComma|ic);)', 'gi');
+
+function hidesBehind(hex: string | undefined, decimal: string | undefined): boolean {
+  if (hex === undefined && decimal === undefined) return true;   // a name
+  const code = hex === undefined ? Number(decimal) : Number.parseInt(hex, 16);
+  return code > 0x10FFFF || hiddenIn(String.fromCodePoint(code)) !== undefined;
+}
+
 // The first character that a reviewer cannot see, or cannot tell from a
-// space or a line end: what a prompt removes from the text of a site.
+// space or a line end: what a prompt removes from the text of a site, and
+// more, because an entry has no use for it.
 function hiddenCharacter(text: string): string | null {
   for (const [index, line] of unixLines(text).split('\n').entries()) {
-    const found = [...line.matchAll(BLANK), ...line.matchAll(INVISIBLE)].map(([character]) => character).find((character) => character !== ' ');
+    const entity = [...line.matchAll(ENTITY)].find(([, hex, decimal]) => hidesBehind(hex, decimal));
+    if (entity) return `the entity ${entity[0]} on line ${index + 1} is not allowed, because its character is hidden`;
+    const found = hiddenIn(line);
     if (found !== undefined) return `the hidden character U+${found.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')} on line ${index + 1} is not allowed`;
   }
   return null;
@@ -152,8 +190,8 @@ export function entryParts(text: string): { fix: string; check: string } {
 /** The targets of the links in one line of markdown, what is inside backticks left out. */
 function linkTargets(line: string): string[] {
   const prose = withoutCode(line);
-  // [text](target), <scheme:target> and [label]: target
-  const forms = [/\]\(\s*<?([^)\s>]*)/g, /<([a-z][a-z0-9+.-]+:[^>\s]*)>/gi, /^\s*\[[^\]]+\]:\s*<?([^\s>]+)/g];
+  // [text](target) and <scheme:target>; checkEntry turns [label]: target away
+  const forms = [/\]\(\s*<?([^)\s>]*)/g, /<([a-z][a-z0-9+.-]+:[^>\s]*)>/gi];
   return forms.flatMap((form) => [...prose.matchAll(form)].map((match) => match[1]!));
 }
 
@@ -199,6 +237,10 @@ export function checkEntry(file: string, text: string, titles: ReadonlyMap<strin
   if (read.untitled) say('a heading must have text');
   if (read.html) say('HTML is only allowed in code');
   if (read.openCode) say('inline code must close on the line where it opens');
+  if (read.definition) say('a link definition is not allowed: write the address in the link');
+  if (read.titled) say('a link must close right after its address, without a title');
+  if (read.deepFence) say('a fence must be indented by fewer than four spaces');
+  if (read.fenceText) say('an opening fence can have only one word after it, the language');
   if (read.listFence) say('a code block must not start on the line of a list marker');
   if (read.otherFence && !read.listFence) say('a code block must be fenced with three backticks');
   if (read.unclosed) say('a code block is not closed');

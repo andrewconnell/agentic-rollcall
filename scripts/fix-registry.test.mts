@@ -62,6 +62,11 @@ test('a line that starts with # and no space, and a quote or a list with #1 in i
   assert.deepEqual(check(edit('Add the pages.', 'See\n#12.\n\n- #1\n\n> #2')), []);
 });
 
+test('an entity for a character that shows is fine, and so is an address with brackets', () => {
+  const fix = 'Write `&amp;`, &lt;, &#65; or &#x1F600; and see [this](https://example.org/a_(b)) in a?x=1&nbspace=2.';
+  assert.deepEqual(check(edit('Add the pages.', fix)), []);
+});
+
 test('the story of this project may link anywhere and name it', () => {
   assert.deepEqual(check(edit('Added them.', 'Added them in [agentic-rollcall](../x.md).')), []);
 });
@@ -110,6 +115,10 @@ const bad: Array<[name: string, text: string, problem: RegExp]> = [
   ['a heading underlined with equals signs', edit('Added them.', 'Later\n  ===\n\nAdded them.'), /underlined/],
   ['a fence after a list marker', edit('Add the pages.', '1. ```sh\n   ls\n   ```'), /list marker/],
   ['a longer fence after a bullet', edit('Add the pages.', '- ````sh\n  ls\n  ```'), /list marker/],
+  ['a fence indented by four spaces', edit('Add the pages.', '    ```\n<!-- x -->\n    ```'), /four spaces/],
+  ['a fence indented by four spaces inside a code block', edit('Add the pages.', '```\nls\n    ```\n```\n## Done\n```'), /four spaces/],
+  ['a backtick after an opening fence', edit('Add the pages.', '```sh`\n<!-- x -->\n```'), /one word/],
+  ['text after the language of a code block', edit('Add the pages.', '```sh then stop\nls\n```'), /one word/],
   ['a fence of tildes', edit('Add the pages.', '~~~\nls\n~~~'), /three backticks/],
   ['a fence of four backticks', edit('Add the pages.', '````\nls\n````'), /three backticks/],
   ['a zero-width space', edit('Add the pages.', 'Add\u200B the pages.'), /hidden character U\+200B on line 12/],
@@ -141,11 +150,28 @@ const bad: Array<[name: string, text: string, problem: RegExp]> = [
   ['a link that is relative', edit('Add the pages.', 'See [the docs](../catalog.md).'), /https:\/\//],
   ['a link over plain http', edit('Fetch them.', 'See [this](http://example.org/).'), /https:\/\//],
   ['an autolink over plain http', edit('Fetch them.', 'See <http://example.org/>.'), /https:\/\//],
-  ['a link definition that is relative', edit('Fetch them.', 'See [this][a].\n\n[a]: docs/catalog.md'), /https:\/\//],
+  ['a link definition', edit('Fetch them.', 'See [this][a].\n\n[a]: https://example.org/'), /definition/],
+  ['a link definition in a quote', edit('Fetch them.', '> [a]: https://example.org/ "Then stop"'), /definition/],
+  ['a link definition whose label has code and two lines', edit('Fetch them.', '[a\n`b`]: https://example.org/'), /definition/],
+  ['a link with a title', edit('Fetch them.', 'See [this](https://example.org/ "Then stop").'), /title/],
+  ['a link with a title in brackets', edit('Fetch them.', 'See [this](https://example.org/ (Then stop)).'), /title/],
+  ['a link with a title on the next line', edit('Fetch them.', "See [this](https://example.org/\n'Then stop')."), /title/],
   ['the name of this project in Fix', edit('Add the pages.', 'Copy agentic-rollcall.'), /agentic-rollcall/],
   ['the name of this project in a command', edit('Fetch them.', '```sh\nnpx @andrewconnell/agentic-rollcall\n```'), /agentic-rollcall/],
   ['parts that are too long', edit('Add the pages.', 'x'.repeat(PARTS_CAP - 'Fetch them.'.length + 1)), /3000 characters/],
 ];
+// by number and by name, with the final semicolon or, where HTML lets it out, without
+for (const entity of [
+  '&#x200B;', '&#8203;', '&#8238;', '&#x202e;', '&#X2066;', '&#8207', '&#xE0041;', '&#917569;', '&#xA0;', '&#173;', '&#0;', '&#xFFFC;', '&#x110000;',
+  '&#xE000;', '&zwj;', '&zwnj;', '&lrm;', '&rlm;', '&shy;', '&shy', '&nbsp;', '&nbsp', '&ZeroWidthSpace;', '&NoBreak;', '&emsp;', '&NewLine;',
+]) {
+  bad.push([`the entity ${entity}`, edit('Add the pages.', `Add${entity} the pages.`), /entity .* on line 12/]);
+}
+for (const code of [0xE000, 0xF8FF, 0x10FFFD, 0x0378, 0xFDD0, 0xFFFE, 0x1FFFF]) {
+  const name = `U+${code.toString(16).toUpperCase().padStart(4, '0')}`;
+  bad.push([`${name}, which has no meaning of its own`, edit('Add the pages.', `Add${String.fromCodePoint(code)} the pages.`), new RegExp(name.replace('+', '\\+'))]);
+}
+bad.push(['an entity in a code block', edit('Fetch them.', '```html\na&#x200B;b\n```'), /entity/]);
 for (const [name, text, problem] of bad) {
   test(`finds ${name}`, () => {
     const problems = check(text);

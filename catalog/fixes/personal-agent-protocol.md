@@ -24,7 +24,7 @@ Do not publish a file with endpoints that do not work yet.
 curl -sSfL https://example.com/.well-known/poppy.json | jq '.protocol_version, .organization.name, .organization.domain'
 ```
 
-It prints the protocol version, your name and your domain. Then, on a test copy of the site, complete one task that only reads as an agent would, with a test account if it needs sign-in.
+It prints the protocol version, your name and your domain. Then, on a test copy of the site, never on the live site, complete one task that only reads as an agent would, with a test account if it needs sign-in.
 
 ## What we did here
 
