@@ -142,10 +142,17 @@ const BESIDE = new Set(['nav', 'aside']);
 const FRAME = new Set(['header', 'footer']);
 const MIN_CARDS = 5;
 
+const bodyClasses = (found: HTMLElement[]): string[] => {
+  const body = found.find((element) => tagOf(element) === 'body');
+  return body === undefined ? [] : wordsOf(body, 'class');
+};
+
+const isSearch = (found: HTMLElement[]): boolean =>
+  bodyClasses(found).some((word) => word === 'search' || word === 'search-results');
+
 // what the content system of the page says it is
 function sureMark(found: HTMLElement[]): string | null {
-  const body = found.find((element) => tagOf(element) === 'body');
-  const classes = body === undefined ? [] : wordsOf(body, 'class');
+  const classes = bodyClasses(found);
   const kind = classes.includes('archive') ? classes.find((word) => ARCHIVES.has(word) || word.startsWith('tax-')) : undefined;
   const mark = kind ?? classes.find((word) => CATEGORY_CLASSES.has(word));
   if (mark !== undefined) return `its body has the class ${cut(mark)}`;
@@ -239,7 +246,10 @@ export function listing(page: Page, data: JsonLd): Listing | null {
   if (atRoot(page)) return null;
   const root = pageHtml(page);
   const { finalUrl } = page.response;
-  const sure = sureMark(elements(root, isHidden));
+  const found = elements(root, isHidden);
+  // WooCommerce gives the results of a product search the classes of its archive too
+  if (isSearch(found)) return null;
+  const sure = sureMark(found);
   const mark = sure ?? addressMark(finalUrl);
   if (mark === null) return null;
   const cards = cardsOf(root, finalUrl);

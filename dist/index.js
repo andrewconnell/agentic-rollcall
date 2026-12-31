@@ -6,7 +6,7 @@ var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
 var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
-  get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
+  get: (a2, b) => (typeof require !== "undefined" ? require : a2)[b]
 }) : x)(function(x) {
   if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
@@ -851,9 +851,9 @@ var require_Collection = __commonJS({
       for (let i = path.length - 1; i >= 0; --i) {
         const k = path[i];
         if (typeof k === "number" && Number.isInteger(k) && k >= 0) {
-          const a = [];
-          a[k] = v;
-          v = a;
+          const a2 = [];
+          a2[k] = v;
+          v = a2;
         } else {
           v = /* @__PURE__ */ new Map([[k, v]]);
         }
@@ -3296,7 +3296,7 @@ var require_Schema = __commonJS({
     var seq = require_seq();
     var string3 = require_string();
     var tags = require_tags();
-    var sortMapEntriesByKey = (a, b) => a.key < b.key ? -1 : a.key > b.key ? 1 : 0;
+    var sortMapEntriesByKey = (a2, b) => a2.key < b.key ? -1 : a2.key > b.key ? 1 : 0;
     var Schema = class _Schema {
       constructor({ compat, customTags, merge, resolveKnownTags, schema, sortMapEntries, toStringDefaults }) {
         this.compat = Array.isArray(compat) ? tags.getTags(compat, "compat") : compat ? tags.getTags(null, compat) : null;
@@ -3976,7 +3976,7 @@ var require_util_map_includes = __commonJS({
       const { uniqueKeys } = ctx.options;
       if (uniqueKeys === false)
         return false;
-      const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a, b) => a === b || identity.isScalar(a) && identity.isScalar(b) && a.value === b.value;
+      const isEqual = typeof uniqueKeys === "function" ? uniqueKeys : (a2, b) => a2 === b || identity.isScalar(a2) && identity.isScalar(b) && a2.value === b.value;
       return items.some((pair) => isEqual(pair.key, search2));
     }
     exports.mapIncludes = mapIncludes;
@@ -9756,9 +9756,9 @@ var require_legacy = __commonJS({
         return (0, domhandler_1.isTag)(elem) && elem.attribs[attrib] === value;
       };
     }
-    function combineFuncs(a, b) {
+    function combineFuncs(a2, b) {
       return function(elem) {
-        return a(elem) || b(elem);
+        return a2(elem) || b(elem);
       };
     }
     function compileTest(options) {
@@ -9895,8 +9895,8 @@ var require_helpers = __commonJS({
       nodes = nodes.filter(function(node2, i, arr) {
         return !arr.includes(node2, i + 1);
       });
-      nodes.sort(function(a, b) {
-        var relative = compareDocumentPosition(a, b);
+      nodes.sort(function(a2, b) {
+        var relative = compareDocumentPosition(a2, b);
         if (relative & DocumentPosition.PRECEDING) {
           return -1;
         } else if (relative & DocumentPosition.FOLLOWING) {
@@ -10958,12 +10958,12 @@ var require_parse2 = __commonJS({
         return [2, 1];
       }
       var idx = 0;
-      var a = 0;
+      var a2 = 0;
       var sign = readSign();
       var number = readNumber();
       if (idx < formula.length && formula.charAt(idx) === "n") {
         idx++;
-        a = sign * (number !== null && number !== void 0 ? number : 1);
+        a2 = sign * (number !== null && number !== void 0 ? number : 1);
         skipWhitespace();
         if (idx < formula.length) {
           sign = readSign();
@@ -10976,7 +10976,7 @@ var require_parse2 = __commonJS({
       if (number === null || idx < formula.length) {
         throw new Error("n-th rule couldn't be parsed ('".concat(formula, "')"));
       }
-      return [a, sign * number];
+      return [a2, sign * number];
       function readSign() {
         if (formula.charAt(idx) === "-") {
           idx++;
@@ -11017,25 +11017,25 @@ var require_compile = __commonJS({
     exports.generate = exports.compile = void 0;
     var boolbase_1 = __importDefault(require_boolbase());
     function compile(parsed2) {
-      var a = parsed2[0];
+      var a2 = parsed2[0];
       var b = parsed2[1] - 1;
-      if (b < 0 && a <= 0)
+      if (b < 0 && a2 <= 0)
         return boolbase_1.default.falseFunc;
-      if (a === -1)
+      if (a2 === -1)
         return function(index2) {
           return index2 <= b;
         };
-      if (a === 0)
+      if (a2 === 0)
         return function(index2) {
           return index2 === b;
         };
-      if (a === 1)
+      if (a2 === 1)
         return b < 0 ? boolbase_1.default.trueFunc : function(index2) {
           return index2 >= b;
         };
-      var absA = Math.abs(a);
+      var absA = Math.abs(a2);
       var bMod = (b % absA + absA) % absA;
-      return a > 1 ? function(index2) {
+      return a2 > 1 ? function(index2) {
         return index2 >= b && index2 % absA === bMod;
       } : function(index2) {
         return index2 <= b && index2 % absA === bMod;
@@ -11043,18 +11043,18 @@ var require_compile = __commonJS({
     }
     exports.compile = compile;
     function generate(parsed2) {
-      var a = parsed2[0];
+      var a2 = parsed2[0];
       var b = parsed2[1] - 1;
       var n = 0;
-      if (a < 0) {
-        var aPos_1 = -a;
+      if (a2 < 0) {
+        var aPos_1 = -a2;
         var minValue_1 = (b % aPos_1 + aPos_1) % aPos_1;
         return function() {
           var val = minValue_1 + aPos_1 * n++;
           return val > b ? null : val;
         };
       }
-      if (a === 0)
+      if (a2 === 0)
         return b < 0 ? (
           // There are no result — always return `null`
           function() {
@@ -11067,10 +11067,10 @@ var require_compile = __commonJS({
           }
         );
       if (b < 0) {
-        b += a * Math.ceil(-b / a);
+        b += a2 * Math.ceil(-b / a2);
       }
       return function() {
-        return a * n++ + b;
+        return a2 * n++ + b;
       };
     }
     exports.generate = generate;
@@ -11813,15 +11813,15 @@ var require_compile2 = __commonJS({
         return previous2 === boolbase_1.default.falseFunc ? boolbase_1.default.falseFunc : (0, general_js_1.compileGeneralSelector)(previous2, rule, options, context, compileToken);
       }, (_a = options.rootFunc) !== null && _a !== void 0 ? _a : boolbase_1.default.trueFunc);
     }
-    function reduceRules(a, b) {
-      if (b === boolbase_1.default.falseFunc || a === boolbase_1.default.trueFunc) {
-        return a;
+    function reduceRules(a2, b) {
+      if (b === boolbase_1.default.falseFunc || a2 === boolbase_1.default.trueFunc) {
+        return a2;
       }
-      if (a === boolbase_1.default.falseFunc || b === boolbase_1.default.trueFunc) {
+      if (a2 === boolbase_1.default.falseFunc || b === boolbase_1.default.trueFunc) {
         return b;
       }
       return function combine(elem) {
-        return a(elem) || b(elem);
+        return a2(elem) || b(elem);
       };
     }
   }
@@ -11867,8 +11867,8 @@ var require_lib7 = __commonJS({
     var boolbase_1 = __importDefault(require_boolbase());
     var compile_js_1 = require_compile2();
     var subselects_js_1 = require_subselects();
-    var defaultEquals = function(a, b) {
-      return a === b;
+    var defaultEquals = function(a2, b) {
+      return a2 === b;
     };
     var defaultOptions = {
       adapter: DomUtils,
@@ -13721,9 +13721,9 @@ var require_utils = __commonJS({
         });
       }
     };
-    exports.merge = function(a, b) {
+    exports.merge = function(a2, b) {
       for (var n in b) {
-        a[n] = b[n];
+        a2[n] = b[n];
       }
     };
     exports.documentOrder = function(n, m) {
@@ -14033,44 +14033,44 @@ var require_LinkedList = __commonJS({
     var utils = require_utils();
     var LinkedList = module.exports = {
       // basic validity tests on a circular linked list a
-      valid: function(a) {
-        utils.assert(a, "list falsy");
-        utils.assert(a._previousSibling, "previous falsy");
-        utils.assert(a._nextSibling, "next falsy");
+      valid: function(a2) {
+        utils.assert(a2, "list falsy");
+        utils.assert(a2._previousSibling, "previous falsy");
+        utils.assert(a2._nextSibling, "next falsy");
         return true;
       },
       // insert a before b
-      insertBefore: function(a, b) {
-        utils.assert(LinkedList.valid(a) && LinkedList.valid(b));
-        var a_first = a, a_last = a._previousSibling;
+      insertBefore: function(a2, b) {
+        utils.assert(LinkedList.valid(a2) && LinkedList.valid(b));
+        var a_first = a2, a_last = a2._previousSibling;
         var b_first = b, b_last = b._previousSibling;
         a_first._previousSibling = b_last;
         a_last._nextSibling = b_first;
         b_last._nextSibling = a_first;
         b_first._previousSibling = a_last;
-        utils.assert(LinkedList.valid(a) && LinkedList.valid(b));
+        utils.assert(LinkedList.valid(a2) && LinkedList.valid(b));
       },
       // replace a single node a with a list b (which could be null)
-      replace: function(a, b) {
-        utils.assert(LinkedList.valid(a) && (b === null || LinkedList.valid(b)));
+      replace: function(a2, b) {
+        utils.assert(LinkedList.valid(a2) && (b === null || LinkedList.valid(b)));
         if (b !== null) {
-          LinkedList.insertBefore(b, a);
+          LinkedList.insertBefore(b, a2);
         }
-        LinkedList.remove(a);
-        utils.assert(LinkedList.valid(a) && (b === null || LinkedList.valid(b)));
+        LinkedList.remove(a2);
+        utils.assert(LinkedList.valid(a2) && (b === null || LinkedList.valid(b)));
       },
       // remove single node a from its list
-      remove: function(a) {
-        utils.assert(LinkedList.valid(a));
-        var prev = a._previousSibling;
-        if (prev === a) {
+      remove: function(a2) {
+        utils.assert(LinkedList.valid(a2));
+        var prev = a2._previousSibling;
+        if (prev === a2) {
           return;
         }
-        var next = a._nextSibling;
+        var next = a2._nextSibling;
         prev._nextSibling = next;
         next._previousSibling = prev;
-        a._previousSibling = a._nextSibling = a;
-        utils.assert(LinkedList.valid(a));
+        a2._previousSibling = a2._nextSibling = a2;
+        utils.assert(LinkedList.valid(a2));
       }
     };
   }
@@ -14192,23 +14192,23 @@ var require_attributes2 = __commonJS({
       }
       throw new Error("Invalid attribute definition");
     };
-    function numberPropDesc(a) {
+    function numberPropDesc(a2) {
       var def;
-      if (typeof a.default === "function") {
-        def = a.default;
-      } else if (typeof a.default === "number") {
+      if (typeof a2.default === "function") {
+        def = a2.default;
+      } else if (typeof a2.default === "number") {
         def = function() {
-          return a.default;
+          return a2.default;
         };
       } else {
         def = function() {
-          utils.assert(false, typeof a.default);
+          utils.assert(false, typeof a2.default);
         };
       }
-      var unsigned_long = a.type === "unsigned long";
-      var signed_long = a.type === "long";
-      var unsigned_fallback = a.type === "limited unsigned long with fallback";
-      var min = a.min, max = a.max, setmin = a.setmin;
+      var unsigned_long = a2.type === "unsigned long";
+      var signed_long = a2.type === "long";
+      var unsigned_fallback = a2.type === "limited unsigned long with fallback";
+      var min = a2.min, max = a2.max, setmin = a2.setmin;
       if (min === void 0) {
         if (unsigned_long) min = 0;
         if (signed_long) min = -2147483648;
@@ -14219,8 +14219,8 @@ var require_attributes2 = __commonJS({
       }
       return {
         get: function() {
-          var v = this._getattr(a.name);
-          var n = a.float ? parseFloat(v) : parseInt(v, 10);
+          var v = this._getattr(a2.name);
+          var n = a2.float ? parseFloat(v) : parseInt(v, 10);
           if (v === null || !isFinite(n) || min !== void 0 && n < min || max !== void 0 && n > max) {
             return def.call(this);
           }
@@ -14233,11 +14233,11 @@ var require_attributes2 = __commonJS({
           return n;
         },
         set: function(v) {
-          if (!a.float) {
+          if (!a2.float) {
             v = Math.floor(v);
           }
           if (setmin !== void 0 && v < setmin) {
-            utils.IndexSizeError(a.name + " set to " + v);
+            utils.IndexSizeError(a2.name + " set to " + v);
           }
           if (unsigned_long) {
             v = v < 0 || v > 2147483647 ? def.call(this) : v | 0;
@@ -14246,7 +14246,7 @@ var require_attributes2 = __commonJS({
           } else if (signed_long) {
             v = v < -2147483648 || v > 2147483647 ? def.call(this) : v | 0;
           }
-          this._setattr(a.name, String(v));
+          this._setattr(a2.name, String(v));
         }
       };
     }
@@ -14265,11 +14265,11 @@ var require_NodeList_es6 = __commonJS({
   "node_modules/@mixmark-io/domino/lib/NodeList.es6.js"(exports, module) {
     "use strict";
     module.exports = class NodeList extends Array {
-      constructor(a) {
-        super(a && a.length || 0);
-        if (a) {
-          for (var idx in a) {
-            this[idx] = a[idx];
+      constructor(a2) {
+        super(a2 && a2.length || 0);
+        if (a2) {
+          for (var idx in a2) {
+            this[idx] = a2[idx];
           }
         }
       }
@@ -14287,10 +14287,10 @@ var require_NodeList_es5 = __commonJS({
     function item2(i) {
       return this[i] || null;
     }
-    function NodeList(a) {
-      if (!a) a = [];
-      a.item = item2;
-      return a;
+    function NodeList(a2) {
+      if (!a2) a2 = [];
+      a2.item = item2;
+      return a2;
     }
     module.exports = NodeList;
   }
@@ -14557,11 +14557,11 @@ var require_select = __commonJS({
         throw new Error("window.location is not supported.");
       } }
     });
-    var compareDocumentPosition = function(a, b) {
-      return a.compareDocumentPosition(b);
+    var compareDocumentPosition = function(a2, b) {
+      return a2.compareDocumentPosition(b);
     };
-    var order = function(a, b) {
-      return compareDocumentPosition(a, b) & 2 ? 1 : -1;
+    var order = function(a2, b) {
+      return compareDocumentPosition(a2, b) & 2 ? 1 : -1;
     };
     var next = function(el) {
       while ((el = el.nextSibling) && el.nodeType !== 1) ;
@@ -15573,12 +15573,12 @@ var require_Element = __commonJS({
       this._attrsByLName = /* @__PURE__ */ Object.create(null);
       this._attrKeys = [];
     }
-    function recursiveGetText(node2, a) {
+    function recursiveGetText(node2, a2) {
       if (node2.nodeType === Node.TEXT_NODE) {
-        a.push(node2._data);
+        a2.push(node2._data);
       } else {
         for (var i = 0, n = node2.childNodes.length; i < n; i++)
-          recursiveGetText(node2.childNodes[i], a);
+          recursiveGetText(node2.childNodes[i], a2);
       }
     }
     Element.prototype = Object.create(ContainerNode.prototype, {
@@ -15853,8 +15853,8 @@ var require_Element = __commonJS({
         }
         for (var i = 0, n = this._attrKeys.length; i < n; i++) {
           var lname = this._attrKeys[i];
-          var a = this._attrsByLName[lname];
-          var b = a.cloneNode();
+          var a2 = this._attrsByLName[lname];
+          var b = a2.cloneNode();
           b._setOwnerElement(e);
           e._attrsByLName[lname] = b;
           e._addQName(b);
@@ -15866,10 +15866,10 @@ var require_Element = __commonJS({
         if (this.localName !== that.localName || this.namespaceURI !== that.namespaceURI || this.prefix !== that.prefix || this._numattrs !== that._numattrs)
           return false;
         for (var i = 0, n = this._numattrs; i < n; i++) {
-          var a = this._attr(i);
-          if (!that.hasAttributeNS(a.namespaceURI, a.localName))
+          var a2 = this._attr(i);
+          if (!that.hasAttributeNS(a2.namespaceURI, a2.localName))
             return false;
-          if (that.getAttributeNS(a.namespaceURI, a.localName) !== a.value)
+          if (that.getAttributeNS(a2.namespaceURI, a2.localName) !== a2.value)
             return false;
         }
         return true;
@@ -15882,9 +15882,9 @@ var require_Element = __commonJS({
           return this.prefix;
         }
         for (var i = 0, n = this._numattrs; i < n; i++) {
-          var a = this._attr(i);
-          if (a.prefix === "xmlns" && a.value === ns && originalElement.lookupNamespaceURI(a.localName) === ns) {
-            return a.localName;
+          var a2 = this._attr(i);
+          if (a2.prefix === "xmlns" && a2.value === ns && originalElement.lookupNamespaceURI(a2.localName) === ns) {
+            return a2.localName;
           }
         }
         var parent = this.parentElement;
@@ -15899,10 +15899,10 @@ var require_Element = __commonJS({
         if (this.namespaceURI !== null && this.prefix === prefix)
           return this.namespaceURI;
         for (var i = 0, n = this._numattrs; i < n; i++) {
-          var a = this._attr(i);
-          if (a.namespaceURI === NAMESPACE.XMLNS) {
-            if (a.prefix === "xmlns" && a.localName === prefix || prefix === null && a.prefix === null && a.localName === "xmlns") {
-              return a.value || null;
+          var a2 = this._attr(i);
+          if (a2.namespaceURI === NAMESPACE.XMLNS) {
+            if (a2.prefix === "xmlns" && a2.localName === prefix || prefix === null && a2.prefix === null && a2.localName === "xmlns") {
+              return a2.value || null;
             }
           }
         }
@@ -16033,8 +16033,8 @@ var require_Element = __commonJS({
         if (!xml.isValidName(qname)) utils.InvalidCharacterError();
         if (/[A-Z]/.test(qname) && this.isHTML)
           qname = utils.toASCIILowerCase(qname);
-        var a = this._attrsByQName.get(qname);
-        if (a === void 0) {
+        var a2 = this._attrsByQName.get(qname);
+        if (a2 === void 0) {
           if (force === void 0 || force === true) {
             this._setAttribute(qname, "");
             return true;
@@ -16124,15 +16124,15 @@ var require_Element = __commonJS({
           if (!Array.isArray(oldAttrs)) {
             oldAttrs = [oldAttrs];
           }
-          if (oldAttrs.some(function(a) {
-            return a === attr;
+          if (oldAttrs.some(function(a2) {
+            return a2 === attr;
           })) {
             return attr;
           } else if (attr.ownerElement !== null) {
             utils.InUseAttributeError();
           }
-          oldAttrs.forEach(function(a) {
-            this.removeAttributeNode(a);
+          oldAttrs.forEach(function(a2) {
+            this.removeAttributeNode(a2);
           }, this);
           result2 = oldAttrs[0];
         }
@@ -19654,19 +19654,19 @@ var require_NodeUtils = __commonJS({
         }
       });
     }
-    function attrname(a) {
-      var ns = a.namespaceURI;
+    function attrname(a2) {
+      var ns = a2.namespaceURI;
       if (!ns)
-        return a.localName;
+        return a2.localName;
       if (ns === NAMESPACE.XML)
-        return "xml:" + a.localName;
+        return "xml:" + a2.localName;
       if (ns === NAMESPACE.XLINK)
-        return "xlink:" + a.localName;
+        return "xlink:" + a2.localName;
       if (ns === NAMESPACE.XMLNS) {
-        if (a.localName === "xmlns") return "xmlns";
-        else return "xmlns:" + a.localName;
+        if (a2.localName === "xmlns") return "xmlns";
+        else return "xmlns:" + a2.localName;
       }
-      return a.name;
+      return a2.name;
     }
     function serializedTagName(node2) {
       var ns = node2.namespaceURI;
@@ -19827,9 +19827,9 @@ var require_NodeUtils = __commonJS({
           var tagname = serializedTagName(kid);
           s += "<" + tagname;
           for (var j = 0, k = kid._numattrs; j < k; j++) {
-            var a = kid._attr(j);
-            s += " " + attrname(a);
-            if (a.value !== void 0) s += '="' + escapeAttr(a.value) + '"';
+            var a2 = kid._attr(j);
+            s += " " + attrname(a2);
+            if (a2.value !== void 0) s += '="' + escapeAttr(a2.value) + '"';
           }
           s += ">";
           if (!(html && emptyElements[tagname])) {
@@ -25433,15 +25433,15 @@ var require_HTMLParser = __commonJS({
         this.attrs.splice(idx, 1);
       }
     };
-    HTMLParser.ActiveFormattingElements.prototype.replace = function(a, b, attrs) {
-      var idx = this.list.lastIndexOf(a);
+    HTMLParser.ActiveFormattingElements.prototype.replace = function(a2, b, attrs) {
+      var idx = this.list.lastIndexOf(a2);
       if (idx !== -1) {
         this.list[idx] = b;
         this.attrs[idx] = attrs;
       }
     };
-    HTMLParser.ActiveFormattingElements.prototype.insertAfter = function(a, b) {
-      var idx = this.list.lastIndexOf(a);
+    HTMLParser.ActiveFormattingElements.prototype.insertAfter = function(a2, b) {
+      var idx = this.list.lastIndexOf(a2);
       if (idx !== -1) {
         this.list.splice(idx, 0, b);
         this.attrs.splice(idx, 0, b);
@@ -30648,11 +30648,11 @@ var require_HTMLParser = __commonJS({
             case 2:
               var attrs = /* @__PURE__ */ Object.create(null);
               for (var i2 = 0; i2 < arg3.length; i2++) {
-                var a = arg3[i2];
-                if (a.length === 1) {
-                  attrs[a[0]] = "";
+                var a2 = arg3[i2];
+                if (a2.length === 1) {
+                  attrs[a2[0]] = "";
                 } else {
-                  attrs[a[0]] = a[1];
+                  attrs[a2[0]] = a2[1];
                 }
               }
               var token = ["StartTag", value, attrs];
@@ -32497,13 +32497,13 @@ var require_parse4 = __commonJS({
       const values = branches.map(normalizeSimpleBranch).filter(Boolean);
       for (let i = 0; i < values.length; i++) {
         for (let j = i + 1; j < values.length; j++) {
-          const a = values[i];
+          const a2 = values[i];
           const b = values[j];
-          const char = a[0];
-          if (!char || a !== char.repeat(a.length) || b !== char.repeat(b.length)) {
+          const char = a2[0];
+          if (!char || a2 !== char.repeat(a2.length) || b !== char.repeat(b.length)) {
             continue;
           }
-          if (a === b || a.startsWith(b) || b.startsWith(a)) {
+          if (a2 === b || a2.startsWith(b) || b.startsWith(a2)) {
             return true;
           }
         }
@@ -34556,6 +34556,21 @@ var rules_default = {
       }
     },
     {
+      id: "listing-structured-data",
+      title: "Listing pages describe their list",
+      description: "A category, tag or collection page gives its entries as a schema.org ItemList, so a machine gets the set without reading the layout.",
+      judging: "A listing has a mark and at least 5 cards: like elements side by side, each with a heading of level 2 to 6 and a link to another page of the site. A sure mark is the class that WordPress, Magento or Shopify gives the body of a category, tag or collection page, or the og:type product.group. A likely mark is /category/, /tag/, /collections/ or a like part before the last one of the address. The home page, an article, a product page and search results are no listing. Any page passes with an ItemList or OfferCatalog that has an entry, or a CollectionPage, gallery, Blog, Collection or ProductCollection that names 2, in JSON-LD, microdata or RDFa. Breadcrumbs and how-to steps do not count, and only entries that the page shows are asked for. A listing without a list fails when its mark is sure. It warns when the mark is only likely, when a list names too few entries, when 5 entries are marked up one by one, when the data describes one product, or when a JSON-LD block is broken.",
+      category: "content",
+      job: "structured-data",
+      severity: "medium",
+      scope: "site",
+      references: ["https://schema.org/ItemList"],
+      profiles: ["content", "ecommerce"],
+      reach: "local",
+      judges: "page",
+      checks: {}
+    },
+    {
       id: "content-dates",
       title: "Editorial pages state their dates",
       description: "An editorial page gives its publication or modification date in a form a machine can read.",
@@ -34571,6 +34586,21 @@ var rules_default = {
       checks: {
         isagentready: ["ia.content-freshness"]
       }
+    },
+    {
+      id: "content-refreshed",
+      title: "Articles are kept up to date",
+      description: "An article was published or revised within the last 12 months, so an agent does not repeat what no longer holds. News, scholarly articles and reports belong to their date and need none.",
+      judging: "An article is recognized as for content-dates. Read are datePublished and dateModified in JSON-LD and microdata, the meta elements article:published_time and article:modified_time, and the time elements in main and article. The newest counts; a date that only the text mentions is not read, nor one more than 2 days ahead or before 1990. News of any kind, live blogs, satire, advertiser content, scholarly articles, reports and articles without a readable date are not judged. A newest date more than 366 days old warns and never fails, because some texts stay true. The warning asks for a review of the text, not for a new date.",
+      category: "content",
+      job: "content-upkeep",
+      severity: "medium",
+      scope: "site",
+      references: ["https://schema.org/dateModified"],
+      profiles: ["content", "docs"],
+      reach: "local",
+      judges: "page",
+      checks: {}
     },
     {
       id: "modified-date-accurate",
@@ -35663,12 +35693,12 @@ function comparable(value) {
 function pageKey(url) {
   return comparable(url) ?? url;
 }
-function sameUrl(a, b) {
-  const left = comparable(a);
+function sameUrl(a2, b) {
+  const left = comparable(a2);
   return left !== null && left === comparable(b);
 }
-function worse(a, b) {
-  return RANK[b] > RANK[a] ? b : a;
+function worse(a2, b) {
+  return RANK[b] > RANK[a2] ? b : a2;
 }
 function mergePages(checks) {
   const pages2 = /* @__PURE__ */ new Map();
@@ -35681,7 +35711,7 @@ function mergePages(checks) {
   return [...pages2.values()];
 }
 function toCell(checks, siteScope) {
-  const worst = checks.reduce((a, b) => worse(a.status, b.status) === a.status ? a : b);
+  const worst = checks.reduce((a2, b) => worse(a2.status, b.status) === a2.status ? a2 : b);
   const pages2 = mergePages(checks);
   return {
     status: worst.status,
@@ -35695,7 +35725,7 @@ function toCell(checks, siteScope) {
   };
 }
 function verdictOf(cells) {
-  const worst = cells.reduce((a, cell2) => worse(a, cell2.status), "skip");
+  const worst = cells.reduce((a2, cell2) => worse(a2, cell2.status), "skip");
   return worst === "pass" || worst === "warn" || worst === "fail" ? worst : "skip";
 }
 function passedUrls(cell2, primary) {
@@ -35739,8 +35769,8 @@ function ruleRow(catalog2, rule, runs2, primary) {
     cells
   };
 }
-function compare(a, b) {
-  return a < b ? -1 : Number(a > b);
+function compare(a2, b) {
+  return a2 < b ? -1 : Number(a2 > b);
 }
 function unmappedChecks(catalog2, runs2) {
   return DEFAULT_SCANNERS.flatMap((scanner) => {
@@ -35749,7 +35779,7 @@ function unmappedChecks(catalog2, runs2) {
       if (ruleFor(catalog2, scanner, check24.checkId) !== void 0) continue;
       unmapped2.set(check24.checkId, [...unmapped2.get(check24.checkId) ?? [], check24]);
     }
-    return [...unmapped2].sort(([a], [b]) => compare(a, b)).map(([checkId, results]) => ({ scanner, checkId, results }));
+    return [...unmapped2].sort(([a2], [b]) => compare(a2, b)).map(([checkId, results]) => ({ scanner, checkId, results }));
   });
 }
 function unmappedRow(scanner, checkId, results) {
@@ -35805,7 +35835,7 @@ function consolidate({ catalog: catalog2, runs: runs2, urls, tool, now, own: own
   const available = availableRuns(runs2);
   const order = (rule) => catalog2.categories.indexOf(rule.category);
   const part = own3 === void 0 ? null : ownPart(own3, runs2);
-  const rows = catalog2.rules.filter(({ id }) => part === null || part.hasRow(id)).toSorted((a, b) => order(a) - order(b)).map((rule) => ruleRow(catalog2, rule, available, primary));
+  const rows = catalog2.rules.filter(({ id }) => part === null || part.hasRow(id)).toSorted((a2, b) => order(a2) - order(b)).map((rule) => ruleRow(catalog2, rule, available, primary));
   return {
     schemaVersion: 1,
     tool,
@@ -36374,8 +36404,8 @@ for (const [network, prefix] of [
   for (const before of ["::", "::ffff:", "::ffff:0:", "64:ff9b::"]) {
     PRIVATE.addSubnet(`${before}${network}`, 96 + prefix, "ipv6");
   }
-  const [a, b, c, d] = network.split(".").map(Number);
-  PRIVATE.addSubnet(`2002:${(a * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}::`, 16 + prefix, "ipv6");
+  const [a2, b, c, d] = network.split(".").map(Number);
+  PRIVATE.addSubnet(`2002:${(a2 * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}::`, 16 + prefix, "ipv6");
 }
 PRIVATE.addAddress("::1", "ipv6");
 for (const [network, prefix] of [
@@ -36632,8 +36662,8 @@ function getAllChecks() {
   return Array.from(registry.values());
 }
 function getChecksSorted() {
-  return getAllChecks().sort((a, b) => {
-    const orderA = CATEGORY_ORDER[a.category] ?? 99;
+  return getAllChecks().sort((a2, b) => {
+    const orderA = CATEGORY_ORDER[a2.category] ?? 99;
     const orderB = CATEGORY_ORDER[b.category] ?? 99;
     return orderA - orderB;
   });
@@ -37723,9 +37753,9 @@ function canonicalHost(host) {
 }
 function isSameSite(url1, url2) {
   try {
-    const a = new URL(url1);
+    const a2 = new URL(url1);
     const b = new URL(url2);
-    return a.port === b.port && canonicalHost(a.hostname) === canonicalHost(b.hostname);
+    return a2.port === b.port && canonicalHost(a2.hostname) === canonicalHost(b.hostname);
   } catch {
     return false;
   }
@@ -40439,8 +40469,8 @@ var EditMap = class {
    *   Nothing.
    */
   consume(events) {
-    this.map.sort(function(a, b) {
-      return a[0] - b[0];
+    this.map.sort(function(a2, b) {
+      return a2[0] - b[0];
     });
     if (this.map.length === 0) {
       return;
@@ -45215,8 +45245,8 @@ var EditMap2 = class {
    *   Nothing.
    */
   consume(events) {
-    this.map.sort(function(a, b) {
-      return a[0] - b[0];
+    this.map.sort(function(a2, b) {
+      return a2[0] - b[0];
     });
     if (this.map.length === 0) {
       return;
@@ -45643,9 +45673,9 @@ function flushCell(map, context, range, rowKind, rowEnd, previousCell) {
       start[1].type = "chunkText";
       start[1].contentType = "text";
       if (range[3] > range[2] + 1) {
-        const a = range[2] + 1;
+        const a2 = range[2] + 1;
         const b = range[3] - range[2] - 1;
-        map.add(a, b, []);
+        map.add(a2, b, []);
       }
     }
     map.add(range[3] + 1, 0, [["exit", valueToken, context]]);
@@ -46347,7 +46377,7 @@ function detectLocalePosition(urls) {
     }
   }
   for (const [pos, counts3] of positionCounts) {
-    const codes = [...counts3.entries()].sort((a, b) => b[1] - a[1]).map(([code]) => code);
+    const codes = [...counts3.entries()].sort((a2, b) => b[1] - a2[1]).map(([code]) => code);
     if (codes.some((code) => hasStructuralDuplication(urls, pos, code))) {
       return pos;
     }
@@ -46811,7 +46841,7 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
     const isPreRelease = (v) => /^(dev|next|nightly|canary)$/i.test(v ?? "");
     const stable = group.filter((g) => !isPreRelease(g.version));
     if (stable.length > 0) {
-      const sorted = [...stable].sort((a, b) => (b.version ?? "").localeCompare(a.version ?? "", void 0, { numeric: true }));
+      const sorted = [...stable].sort((a2, b) => (b.version ?? "").localeCompare(a2.version ?? "", void 0, { numeric: true }));
       result2.push(sorted[0].url);
     } else {
       result2.push(group[0].url);
@@ -48598,7 +48628,7 @@ async function check6(ctx) {
   if (pageResults.length === 0) {
     return { id, category: category2, status: "skip", message: "No markdown pages available to measure" };
   }
-  const sizes = pageResults.map((r) => r.characters).sort((a, b) => a - b);
+  const sizes = pageResults.map((r) => r.characters).sort((a2, b) => a2 - b);
   const median2 = sizes[Math.floor(sizes.length / 2)];
   const max = sizes[sizes.length - 1];
   const passBucket = pageResults.filter((r) => r.status === "pass").length;
@@ -48743,10 +48773,10 @@ async function check7(ctx) {
       }
     };
   }
-  const convertedSizes = successful.map((r) => r.convertedCharacters).sort((a, b) => a - b);
+  const convertedSizes = successful.map((r) => r.convertedCharacters).sort((a2, b) => a2 - b);
   const median2 = convertedSizes[Math.floor(convertedSizes.length / 2)];
   const max = convertedSizes[convertedSizes.length - 1];
-  const htmlSizes = successful.map((r) => r.htmlCharacters).sort((a, b) => a - b);
+  const htmlSizes = successful.map((r) => r.htmlCharacters).sort((a2, b) => a2 - b);
   const medianHtml = htmlSizes[Math.floor(htmlSizes.length / 2)];
   const maxHtml = htmlSizes[htmlSizes.length - 1];
   const avgRatio = Math.round(successful.reduce((sum, r) => sum + r.conversionRatio, 0) / successful.length);
@@ -48897,11 +48927,11 @@ async function check8(ctx) {
       }
     };
   }
-  const servedSizes = successful.map((r) => r.servedBytes).sort((a, b) => a - b);
+  const servedSizes = successful.map((r) => r.servedBytes).sort((a2, b) => a2 - b);
   const medianServed = median(servedSizes);
   const maxServed = servedSizes[servedSizes.length - 1];
-  const largest = successful.reduce((a, b) => b.servedBytes > a.servedBytes ? b : a);
-  const medianPage = successful.slice().sort((a, b) => a.servedBytes - b.servedBytes)[Math.floor(successful.length / 2)];
+  const largest = successful.reduce((a2, b) => b.servedBytes > a2.servedBytes ? b : a2);
+  const medianPage = successful.slice().sort((a2, b) => a2.servedBytes - b.servedBytes)[Math.floor(successful.length / 2)];
   const ratios = successful.map((r) => r.ratio).filter((r) => r !== void 0);
   const maxRatio = ratios.length > 0 ? Math.max(...ratios) : void 0;
   const overallStatus = worstStatus4(successful.map((r) => r.status));
@@ -49128,7 +49158,7 @@ async function check9(ctx) {
     };
   }
   const percents = successful.map((r) => r.contentStartPercent);
-  const medianPercent = percents.sort((a, b) => a - b)[Math.floor(percents.length / 2)];
+  const medianPercent = percents.sort((a2, b) => a2 - b)[Math.floor(percents.length / 2)];
   const maxPercent = Math.max(...percents);
   const overallStatus = worstStatus5(successful.map((r) => r.status));
   const pageLabel2 = wasSampled ? "sampled pages" : "pages";
@@ -49433,10 +49463,10 @@ function detectPagination(content3, options) {
   if (headerNext) {
     signals.push({ type: "link-header", text: `Link: rel="next"`, url: headerNext });
   }
-  signals.sort((a, b) => (a.offset ?? Number.MAX_SAFE_INTEGER) - (b.offset ?? Number.MAX_SAFE_INTEGER));
+  signals.sort((a2, b) => (a2.offset ?? Number.MAX_SAFE_INTEGER) - (b.offset ?? Number.MAX_SAFE_INTEGER));
   let continuation;
   if (candidates2.length > 0) {
-    continuation = candidates2.reduce((a, b) => (b.offset ?? 0) < (a.offset ?? 0) ? b : a);
+    continuation = candidates2.reduce((a2, b) => (b.offset ?? 0) < (a2.offset ?? 0) ? b : a2);
   } else if (headerNext) {
     continuation = {
       url: headerNext,
@@ -50340,8 +50370,8 @@ async function check12(ctx) {
       message: "Tab groups have fewer than 2 panels; header quality check not applicable"
     };
   }
-  const groupsWithGenericMajority = analyses.filter((a) => a.hasGenericMajority).length;
-  const groupsWithHeaders = analyses.filter((a) => a.totalHeaders > 0).length;
+  const groupsWithGenericMajority = analyses.filter((a2) => a2.hasGenericMajority).length;
+  const groupsWithHeaders = analyses.filter((a2) => a2.totalHeaders > 0).length;
   if (groupsWithHeaders === 0 && crossGroupTotalGroupCount === 0) {
     return {
       id,
@@ -50350,10 +50380,10 @@ async function check12(ctx) {
       message: `${pagesWithGroups.length} page(s) with tabs found, but no section headers inside tab panels to evaluate`
     };
   }
-  const pagesWithWithinGroupIssues = new Set(analyses.filter((a) => a.hasGenericMajority).map((a) => a.url));
+  const pagesWithWithinGroupIssues = new Set(analyses.filter((a2) => a2.hasGenericMajority).map((a2) => a2.url));
   const pagesWithCrossGroupIssues = new Set(crossGroupRepeatedHeaders.map((h) => h.url));
   const affectedPages = /* @__PURE__ */ new Set([...pagesWithWithinGroupIssues, ...pagesWithCrossGroupIssues]);
-  const pagesWithHeaders = new Set(analyses.filter((a) => a.totalHeaders > 0).map((a) => a.url));
+  const pagesWithHeaders = new Set(analyses.filter((a2) => a2.totalHeaders > 0).map((a2) => a2.url));
   let withinStatus = "pass";
   if (groupsWithHeaders > 0) {
     const wRatio = groupsWithGenericMajority / groupsWithHeaders;
@@ -50376,7 +50406,7 @@ async function check12(ctx) {
   if (affectedPages.size === 0) {
     message = `${pagesWithHeaders.size} page(s) with tab headers checked; headers include variant context`;
   } else {
-    const worstHeader = crossGroupRepeatedHeaders.length > 0 ? [...crossGroupRepeatedHeaders].sort((a, b) => b.groupCount - a.groupCount)[0] : null;
+    const worstHeader = crossGroupRepeatedHeaders.length > 0 ? [...crossGroupRepeatedHeaders].sort((a2, b) => b.groupCount - a2.groupCount)[0] : null;
     const pageSummary = `${affectedPages.size} of ${pagesWithHeaders.size} page(s) with tab headers don't distinguish between variants`;
     if (worstHeader) {
       message = `${pageSummary} (e.g. "${worstHeader.header}" repeats across ${worstHeader.groupCount} tab groups)`;
@@ -51013,7 +51043,7 @@ function overlapsAny(start, end, ranges) {
   return ranges.some(([s, e]) => start < e && end > s);
 }
 function unionLength(ranges) {
-  const sorted = [...ranges].sort((a, b) => a[0] - b[0]);
+  const sorted = [...ranges].sort((a2, b) => a2[0] - b[0]);
   let total = 0;
   let curStart = -1;
   let curEnd = -1;
@@ -51047,7 +51077,7 @@ function detectBulkData(text6, thresholds) {
       bulkRanges.push([start, end]);
     }
   }
-  raw.sort((a, b) => a.start - b.start);
+  raw.sort((a2, b) => a2.start - b.start);
   const bulkChars = unionLength(bulkRanges);
   const proseChars = totalChars - bulkChars;
   const proseBeforeBulk = raw.length > 0 ? raw[0].start : proseChars;
@@ -51132,7 +51162,7 @@ async function analyzePage2(ctx, url, thresholds) {
   const converted = page.isHtml ? htmlToMarkdown(page.body) : page.body;
   const detection = detectBulkData(converted, thresholds);
   const { bucket, source } = sizeBucketFor(ctx, url, converted.length);
-  const bySize = [...detection.elements].sort((a, b) => b.chars - a.chars);
+  const bySize = [...detection.elements].sort((a2, b) => b.chars - a2.chars);
   return {
     url,
     status: verdict(bucket, detection.elements.length > 0, detection.dominant),
@@ -51233,7 +51263,7 @@ async function check15(ctx) {
   } else if (overallStatus === "pass") {
     message = `Bulk data on ${pagesWithBulk.length} of ${successful.length} ${pageLabel2}, but no page is oversized because of it${suffix}`;
   } else {
-    const worst = flagged.reduce((a, b) => b.convertedCharacters > a.convertedCharacters ? b : a);
+    const worst = flagged.reduce((a2, b) => b.convertedCharacters > a2.convertedCharacters ? b : a2);
     const band = overallStatus === "warn" ? `convert to ${formatSize4(passThreshold)}\u2013${formatSize4(failThreshold)} chars` : `convert to over ${formatSize4(failThreshold)} chars`;
     const count6 = overallStatus === "warn" ? warnBucket : failBucket;
     message = `${count6} of ${successful.length} ${pageLabel2} ${band} mainly because of embedded data (worst: ${describeWorst(worst)})${suffix}`;
@@ -52110,7 +52140,7 @@ function extractHtmlText(html, parityExclusions) {
     const links3 = el.querySelectorAll("a");
     if (links3.length < NAV_MIN_LINK_COUNT)
       continue;
-    const linkTextLen = links3.reduce((sum, a) => sum + (a.text?.length || 0), 0);
+    const linkTextLen = links3.reduce((sum, a2) => sum + (a2.text?.length || 0), 0);
     if (linkTextLen / text7.length > NAV_LINK_DENSITY_THRESHOLD) {
       el.remove();
     }
@@ -53271,8 +53301,8 @@ function sectionHeaderExtractor(result2, weight) {
   const analyses = d.analyses;
   if (!analyses || analyses.length === 0)
     return void 0;
-  const items = analyses.map((a) => ({
-    status: a.hasGenericMajority ? "fail" : a.hasCrossGroupGeneric ? "warn" : "pass"
+  const items = analyses.map((a2) => ({
+    status: a2.hasGenericMajority ? "fail" : a2.hasCrossGroupGeneric ? "warn" : "pass"
   }));
   return countByStatus(items, weight.warnCoefficient);
 }
@@ -54747,7 +54777,7 @@ function computeCap(checkScores, results, triggeredDiagnostics) {
   }
   if (caps.length === 0)
     return void 0;
-  caps.sort((a, b) => a.cap - b.cap);
+  caps.sort((a2, b) => a2.cap - b.cap);
   return caps[0];
 }
 function toGrade(score) {
@@ -56208,16 +56238,16 @@ async function judgePage(url, checks, context) {
   return { url, findings, unread: "page" in read ? null : read.finding.message };
 }
 async function judgePages(checks, context) {
-  const judged9 = [];
+  const judged10 = [];
   const left = context.pages.entries();
   const work = async () => {
     for (const [index2, url] of left) {
-      judged9[index2] = await judgePage(url, checks, context);
+      judged10[index2] = await judgePage(url, checks, context);
       await nextTurn();
     }
   };
   await Promise.all(Array.from({ length: PAGES_AT_ONCE }, work));
-  return judged9;
+  return judged10;
 }
 var result = (check24, finding, pages2) => ({
   scanner: "rollcall",
@@ -56230,11 +56260,11 @@ async function siteResult(check24, context) {
   return result(check24, await attempt(() => check24.run(context)), []);
 }
 function pageResult(check24, all2) {
-  const judged9 = all2.map(({ url, findings }) => ({ url, ...findings.get(check24.rule) }));
-  const { status, message } = judged9.reduce((worst, next) => RANK[next.status] > RANK[worst.status] ? next : worst);
-  const messages2 = [...new Set(judged9.filter((page) => isProblem(page.status)).map((page) => page.message))];
+  const judged10 = all2.map(({ url, findings }) => ({ url, ...findings.get(check24.rule) }));
+  const { status, message } = judged10.reduce((worst, next) => RANK[next.status] > RANK[worst.status] ? next : worst);
+  const messages2 = [...new Set(judged10.filter((page) => isProblem(page.status)).map((page) => page.message))];
   return {
-    ...result(check24, { status, message }, judged9.map((page) => ({
+    ...result(check24, { status, message }, judged10.map((page) => ({
       url: page.url,
       status: page.status,
       ...page.status === "error" && { reason: page.message }
@@ -56261,14 +56291,14 @@ async function run4(checks, catalog2, version2, input2, deps) {
     rules: new Set(chosen.map((check24) => check24.rule))
   };
   const pageChecks = chosen.filter((check24) => check24.judges === "page");
-  const [siteResults, judged9] = await Promise.all([
+  const [siteResults, judged10] = await Promise.all([
     Promise.all(chosen.filter((check24) => check24.judges === "site").map((check24) => siteResult(check24, context))),
     pageChecks.length === 0 ? [] : judgePages(pageChecks, context)
   ]);
-  const [first] = judged9;
-  const unjudged3 = first !== void 0 && judged9.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
+  const [first] = judged10;
+  const unjudged3 = first !== void 0 && judged10.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
   const results = new Map(
-    [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged9))].map((each) => [each.checkId, each])
+    [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged10))].map((each) => [each.checkId, each])
   );
   return {
     scanner: "rollcall",
@@ -56356,7 +56386,7 @@ function rank(severity2) {
   return SEVERITIES2.indexOf(severity2);
 }
 function bySeverity(rows) {
-  return rows.toSorted((a, b) => rank(a.severity) - rank(b.severity));
+  return rows.toSorted((a2, b) => rank(a2.severity) - rank(b.severity));
 }
 function jobsOf(report, jobs) {
   const failing = bySeverity(
@@ -56366,7 +56396,7 @@ function jobsOf(report, jobs) {
     const rows = failing.filter((row) => row.job === id);
     const [worst] = rows;
     return worst === void 0 ? [] : [{ id, title, severity: worst.severity, rows }];
-  }).toSorted((a, b) => rank(a.severity) - rank(b.severity));
+  }).toSorted((a2, b) => rank(a2.severity) - rank(b.severity));
 }
 
 // src/render/html-style.ts
@@ -56885,7 +56915,7 @@ function badPages(row) {
       page.scanners.push(id);
     }
   }
-  return [...pages2.values()].sort((a, b) => RANK[b.status] - RANK[a.status]);
+  return [...pages2.values()].sort((a2, b) => RANK[b.status] - RANK[a2.status]);
 }
 function pagesTitle(bad) {
   if (!bad.some(({ status }) => status === "error")) return "Pages to fix";
@@ -57205,7 +57235,7 @@ function pages(report) {
   const unchecked = all2.some(({ error }) => error.length > 0);
   const toFix = all2.filter(({ fail, warn }) => fail.length + warn.length > 0).length;
   const others = all2.length - toFix;
-  const rows = all2.sort((a, b) => b.fail.length - a.fail.length || b.warn.length - a.warn.length).map(({ url, fail, warn, error }) => [
+  const rows = all2.sort((a2, b) => b.fail.length - a2.fail.length || b.warn.length - a2.warn.length).map(({ url, fail, warn, error }) => [
     anchor(pageLabel(report, url), url),
     names2(fail),
     names2(warn),
@@ -57292,7 +57322,7 @@ function category(report, name, rows) {
     `<summary><span class="name">${text5(name)}</span>`,
     `<span class="dots">${dots.join(" ")}</span>`,
     `<span class="counts">${counts3}${taken > 0 ? `, ${taken} accepted` : ""}</span></summary>`,
-    rulesTable(report, `Rules: ${name}`, rows.toSorted((a, b) => urgency(b) - urgency(a))),
+    rulesTable(report, `Rules: ${name}`, rows.toSorted((a2, b) => urgency(b) - urgency(a2))),
     "</details>"
   ].join("\n");
 }
@@ -58204,10 +58234,10 @@ var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "
 var ENOUGH = 200;
 var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
 var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
-var sameHostname = (a, b) => bare2(a) === bare2(b);
+var sameHostname = (a2, b) => bare2(a2) === bare2(b);
 var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
 var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
-var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
+var samePage = (a2, b) => sameHostname(a2.hostname, b.hostname) && a2.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a2.search === b.search;
 var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
 var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
 var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
@@ -58396,7 +58426,7 @@ function readJsonLd(root, url) {
   for (const { block: block2, ids } of untyped) {
     if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
   }
-  data.bare.sort((a, b) => a - b);
+  data.bare.sort((a2, b) => a2 - b);
   for (const id of nested) if (atTop.has(id)) data.references.add(id);
   data.entities = gathered.map(({ types, id, values, top }) => ({
     types: [...types],
@@ -58676,6 +58706,101 @@ function editorial(page, data) {
   if (found2.some(({ all: all2 }) => all2 > 1)) return null;
   const kind = pageKind(page);
   return kind?.kind === "article" ? { why: kind.why, declared: false } : null;
+}
+var ARCHIVES = /* @__PURE__ */ new Set(["category", "tag", "post-type-archive"]);
+var CATEGORY_CLASSES = /* @__PURE__ */ new Set(["catalog-category-view", "template-collection"]);
+var LIST_PARTS = /* @__PURE__ */ new Set(["category", "categories", "collections", "tag", "tags", "product-category", "product-tag"]);
+var CARD_TAGS = /* @__PURE__ */ new Set(["li", "article", "div", "section"]);
+var CARD_HEADINGS = /* @__PURE__ */ new Set(["h2", "h3", "h4", "h5", "h6"]);
+var BESIDE = /* @__PURE__ */ new Set(["nav", "aside"]);
+var FRAME = /* @__PURE__ */ new Set(["header", "footer"]);
+var MIN_CARDS = 5;
+var bodyClasses = (found2) => {
+  const body = found2.find((element) => tagOf(element) === "body");
+  return body === void 0 ? [] : wordsOf(body, "class");
+};
+var isSearch = (found2) => bodyClasses(found2).some((word) => word === "search" || word === "search-results");
+function sureMark(found2) {
+  const classes = bodyClasses(found2);
+  const kind = classes.includes("archive") ? classes.find((word) => ARCHIVES.has(word) || word.startsWith("tax-")) : void 0;
+  const mark = kind ?? classes.find((word) => CATEGORY_CLASSES.has(word));
+  if (mark !== void 0) return `its body has the class ${cut(mark)}`;
+  return metaOf(found2).get("og:type") === "product.group" ? "its markup has the og:type product.group" : null;
+}
+function addressMark(address) {
+  const parts = new URL(address).pathname.split("/").filter((part) => part !== "");
+  if (parts.at(-2)?.toLowerCase() === "page" && /^\d+$/.test(parts.at(-1))) parts.splice(-2);
+  const before = parts.at(-2)?.toLowerCase();
+  return before !== void 0 && LIST_PARTS.has(before) ? `its address has the part /${before}/` : null;
+}
+function cardAddress(href, page) {
+  const url = URL.parse(href.trim(), page);
+  if (url === null || url.origin !== new URL(page).origin) return "";
+  url.hash = "";
+  return sameUrl(url.href, page) ? "" : url.href;
+}
+var heldBy = (held3, element) => {
+  const found2 = held3.get(element) ?? { heading: false, byHeading: null, first: null };
+  held3.set(element, found2);
+  return found2;
+};
+function cardsOf(root, page) {
+  const shown = elements(root, isUnshown);
+  const main2 = shown.find((element) => tagOf(element) === "main" || roleOf(element) === "main");
+  const scope = main2 ?? shown.find((element) => tagOf(element) === "body") ?? root;
+  const content3 = elements(scope, (element) => isUnshown(element) || BESIDE.has(tagOf(element)) || main2 === void 0 && FRAME.has(tagOf(element)) && tagOf(element.parentNode) !== "article");
+  const held3 = /* @__PURE__ */ new Map();
+  const sets = /* @__PURE__ */ new Map();
+  for (let index2 = content3.length - 1; index2 >= 0; index2 -= 1) {
+    const element = content3[index2];
+    const tag = tagOf(element);
+    const own3 = heldBy(held3, element);
+    if (CARD_HEADINGS.has(tag)) {
+      own3.heading = true;
+      own3.byHeading = own3.first;
+    }
+    const href = tag === "a" ? element.getAttribute("href") : void 0;
+    if (href !== void 0) {
+      own3.first = cardAddress(href, page);
+      if (own3.heading) own3.byHeading ??= own3.first;
+    }
+    const parent = element.parentNode;
+    const address = own3.byHeading ?? own3.first;
+    if (CARD_TAGS.has(tag) && own3.heading && address) {
+      const named4 = sets.get(parent) ?? /* @__PURE__ */ new Map();
+      sets.set(parent, named4);
+      const set = named4.get(tag) ?? { cards: 0, addresses: /* @__PURE__ */ new Set() };
+      named4.set(tag, set);
+      set.cards += 1;
+      set.addresses.add(address);
+    }
+    const above = heldBy(held3, parent);
+    if (own3.heading) {
+      above.heading = true;
+      above.byHeading = own3.byHeading;
+    }
+    if (own3.first !== null) above.first = own3.first;
+  }
+  let most = 0;
+  for (const named4 of sets.values()) {
+    for (const { cards, addresses } of named4.values()) {
+      if (addresses.size >= MIN_CARDS) most = Math.max(most, cards);
+    }
+  }
+  return most;
+}
+function listing(page, data) {
+  if (atRoot(page)) return null;
+  const root = pageHtml(page);
+  const { finalUrl } = page.response;
+  const found2 = elements(root, isHidden);
+  if (isSearch(found2)) return null;
+  const sure = sureMark(found2);
+  const mark = sure ?? addressMark(finalUrl);
+  if (mark === null) return null;
+  const cards = cardsOf(root, finalUrl);
+  if (cards === 0 || pageKind(page) !== null || editorial(page, data) !== null) return null;
+  return { why: `${mark}, and it shows ${cards} cards`, sure: sure !== null };
 }
 
 // src/own/commerce.ts
@@ -60734,8 +60859,8 @@ function plain3(address) {
   const url = URL.parse(address);
   return url === null ? null : `${url.protocol}//${url.host}${url.pathname.replace(/\/$/, "")}${url.search}${url.hash}`;
 }
-function sameAddress(a, b) {
-  const address = plain3(a);
+function sameAddress(a2, b) {
+  const address = plain3(a2);
   return address !== null && address === plain3(b);
 }
 function leadsTo(within2, address) {
@@ -62321,6 +62446,51 @@ var contentDates = {
   }
 };
 
+// src/rules/content-refreshed.ts
+var DATED = /* @__PURE__ */ new Set([
+  "NewsArticle",
+  "AnalysisNewsArticle",
+  "BackgroundNewsArticle",
+  "OpinionNewsArticle",
+  "ReportageNewsArticle",
+  "ReviewNewsArticle",
+  "LiveBlogPosting",
+  "SatiricalArticle",
+  "AdvertiserContentArticle",
+  "ScholarlyArticle",
+  "Report"
+]);
+var DAY3 = 864e5;
+var MOST_DAYS = 366;
+var AHEAD = 2 * DAY3;
+var FIRST_YEAR = 1990;
+var contentRefreshed = {
+  rule: "content-refreshed",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const data = readJsonLd(root, page.response.finalUrl);
+    if (editorial(page, data) === null) return { status: "skip", message: "the page is not clearly an article" };
+    const type = [...data.entities.flatMap(({ types }) => types), ...microdataTypes(root), ...rdfaTypes(root)].find((each) => DATED.has(each));
+    if (type !== void 0) {
+      return { status: "skip", message: `the article is of the type ${type}, which belongs to its date` };
+    }
+    const now = Date.now();
+    let newest;
+    for (const { place, value } of datesOf(root, data)) {
+      const at = lastMoment(value);
+      if (at === null || at > now + AHEAD || Number(value.slice(0, 4)) < FIRST_YEAR) continue;
+      if (newest === void 0 || at > newest.at) newest = { place, value, at };
+    }
+    if (newest === void 0) {
+      return { status: "skip", message: "the article states no date that can be read; content-dates judges that" };
+    }
+    const is = `${newest.place}, the newest date, is ${cut(newest.value)}`;
+    const age = now - newest.at;
+    return age <= MOST_DAYS * DAY3 ? { status: "pass", message: is } : { status: "warn", message: `${is}, ${Math.floor(age / DAY3)} days ago; the article may need a review` };
+  }
+};
+
 // src/rules/content-security-policy.ts
 var NAME4 = "Content-Security-Policy";
 var REPORT = `${NAME4}-Report-Only`;
@@ -62560,7 +62730,7 @@ var READ = 5;
 var GONE = /* @__PURE__ */ new Set([404, 410]);
 var rank2 = ({ url, text: text6 }) => (docsAddress(url) ? 2 : 0) + (namesDocs(text6) ? 1 : 0);
 async function working(ctx, links3) {
-  const best = [...new Set([...links3].sort((a, b) => rank2(b) - rank2(a)).map(({ url }) => url.href))];
+  const best = [...new Set([...links3].sort((a2, b) => rank2(b) - rank2(a2)).map(({ url }) => url.href))];
   for (const url of best.slice(0, ASKED)) {
     try {
       const { status } = await ctx.fetcher.get(url, { body: false });
@@ -63362,6 +63532,84 @@ var linkText3 = {
   }
 };
 
+// src/rules/listing-structured-data.ts
+var LISTS = /* @__PURE__ */ new Set(["ItemList", "OfferCatalog"]);
+var COLLECTIONS = /* @__PURE__ */ new Set([
+  "CollectionPage",
+  "MediaGallery",
+  "ImageGallery",
+  "VideoGallery",
+  "Blog",
+  "Collection",
+  "ProductCollection"
+]);
+var PARTS = ["hasPart", "blogPost", "blogPosts", "mainEntity", "itemListElement", "includesObject"];
+var PART_NAMES = /* @__PURE__ */ new Set(["hasPart", "blogPost", "blogPosts", "mainEntity", "includesObject"]);
+var OFFERS = /* @__PURE__ */ new Set(["Offer", "AggregateOffer"]);
+var ONE_PRODUCT = /* @__PURE__ */ new Set(["Product", "ProductGroup"]);
+var MANY2 = 5;
+var FEW2 = 2;
+var some = (count6) => `${count6} ${count6 === 1 ? "entry" : "entries"}`;
+var a = (type) => `${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`;
+var valuesOf = (value) => [value].flat().flatMap((each) => isObject(each) && ("@list" in each || "@set" in each) ? [each["@list"] ?? each["@set"]].flat() : [each]);
+var entriesOf = ({ properties }) => valuesOf(properties["itemListElement"]).filter((each) => each !== void 0 && each !== null && each !== "").length;
+var partsOf2 = ({ properties }) => PARTS.reduce((sum, name) => sum + valuesOf(properties[name]).filter(isObject).length, 0);
+var typeIn = (types, of) => [...types].find((type) => of.has(type));
+function listOf4(root, data) {
+  for (const entity of data.entities) {
+    const type2 = typeIn(entity.types, LISTS);
+    const count6 = type2 === void 0 ? 0 : entriesOf(entity);
+    if (count6 > 0) return `${a(type2)} with ${some(count6)}`;
+  }
+  for (const entity of data.entities) {
+    const type2 = typeIn(entity.types, COLLECTIONS);
+    const count6 = type2 === void 0 ? 0 : partsOf2(entity);
+    if (count6 >= FEW2) return `${a(type2)} that names ${some(count6)}`;
+  }
+  const written = /* @__PURE__ */ new Set([...microdataTypes(root), ...rdfaTypes(root)]);
+  const named4 = elements(root).filter((element) => ["itemprop", "property"].some((attribute2) => wordsOf(element, attribute2).some((word) => PART_NAMES.has(typeName(word))))).length;
+  const type = typeIn(written, LISTS) ?? (named4 >= FEW2 ? typeIn(written, COLLECTIONS) : void 0);
+  return type === void 0 ? null : `the type ${type} in its markup`;
+}
+var emptyList = (root, data) => typeIn(
+  [...data.entities.flatMap(({ types }) => types), ...microdataTypes(root), ...rdfaTypes(root)],
+  /* @__PURE__ */ new Set([...LISTS, ...COLLECTIONS])
+);
+var isEntry = (type) => (ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type)) && !OFFERS.has(type);
+function markedUp(root, data) {
+  const found2 = [data.entities.map(({ types }) => types), elements(root).map(itemTypes)].map((items) => ({
+    entries: items.filter((types) => types.some(isEntry)).length,
+    products: items.filter((types) => types.some((type) => ONE_PRODUCT.has(type))).length
+  }));
+  return {
+    entries: Math.max(...found2.map(({ entries }) => entries)),
+    products: Math.max(...found2.map(({ products }) => products))
+  };
+}
+function judged4(root, data, is, sure) {
+  const warn = (rest) => ({ status: "warn", message: `${is}${rest}` });
+  const empty = emptyList(root, data);
+  if (empty !== void 0) return warn(`, and its ${empty} gives no list of entries`);
+  const { entries, products } = markedUp(root, data);
+  if (entries >= MANY2) return warn(`, and it marks up ${some(entries)} without a list`);
+  const none = " and has no ItemList or other list of its entries";
+  if (!sure) return warn(none);
+  if (products === 1) return warn(", but its structured data describes one product");
+  return data.broken.length > 0 ? warn(" and no list was read; fix structured-data-valid first, as a block is broken") : { status: "fail", message: `${is}${none}` };
+}
+var listingStructuredData = {
+  rule: "listing-structured-data",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const data = readJsonLd(root, page.response.finalUrl);
+    const list4 = listOf4(root, data);
+    if (list4 !== null) return { status: "pass", message: `the page has ${list4}` };
+    const found2 = listing(page, data);
+    return found2 === null ? { status: "skip", message: "the page is not clearly a listing and has no list with entries" } : judged4(root, data, `the page is a listing (${found2.why})`, found2.sure);
+  }
+};
+
 // src/own/sitemaps.ts
 var NAMED5 = 50;
 async function namedByRobots(ctx) {
@@ -63482,39 +63730,39 @@ async function readLinked(ctx, url) {
   }
 }
 async function listingOf(ctx, first) {
-  const listing = { keys: /* @__PURE__ */ new Set(), unread: 0, more: false, full: false };
+  const listing2 = { keys: /* @__PURE__ */ new Set(), unread: 0, more: false, full: false };
   const files = [new URL("/llms.txt", ctx.site).href];
   const known = new Set(files);
   for (let index2 = 0; index2 < files.length; index2 += 1) {
     const file = index2 === 0 ? first : await readLinked(ctx, files[index2]);
     if (file === null) {
-      listing.unread += 1;
+      listing2.unread += 1;
       continue;
     }
     const links3 = linksOf2(readMarkdown2(file.body)).map((link3) => link3.address);
     for (const link3 of webAddresses(links3, file.finalUrl)) {
       const url = new URL(link3);
       if (!onSite3(ctx, url)) continue;
-      listing.keys.add(keyOf2(segmentsOf3(url)));
+      listing2.keys.add(keyOf2(segmentsOf3(url)));
       if (!LLMS_FILE.test(url.pathname) || known.has(link3)) continue;
-      listing.full ||= /\/llms-full\.txt$/i.test(url.pathname);
+      listing2.full ||= /\/llms-full\.txt$/i.test(url.pathname);
       known.add(link3);
-      if (files.length === FILES) listing.more = true;
+      if (files.length === FILES) listing2.more = true;
       else files.push(link3);
     }
   }
-  return listing;
+  return listing2;
 }
 function inSection(key, listed2) {
   const segments = key.split("/", SECTION_DEPTH + 1);
   return segments.slice(0, -1).some((_, index2) => listed2.has(segments.slice(0, index2 + 1).join("/")));
 }
-function tally(judged9, keys) {
-  const missing2 = judged9.filter(([key]) => !keys.has(key));
+function tally(judged10, keys) {
+  const missing2 = judged10.filter(([key]) => !keys.has(key));
   return {
-    total: judged9.length,
+    total: judged10.length,
     missing: missing2,
-    covered: judged9.length - missing2.length,
+    covered: judged10.length - missing2.length,
     sectioned: missing2.filter(([key]) => inSection(key, keys)).length
   };
 }
@@ -64028,18 +64276,18 @@ async function test2(ctx, link3) {
   return { link: link3, state };
 }
 var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, markdown }, ctx) => {
-  const judged9 = [...new Set(linksOf2(markdown).map((link3) => link3.address))].flatMap((address) => {
+  const judged10 = [...new Set(linksOf2(markdown).map((link3) => link3.address))].flatMap((address) => {
     const form = formOf(address);
     return form === null ? [] : [{ address, form }];
   });
-  if (judged9.length === 0) return { status: "pass", message: `${url} has no link to judge` };
+  if (judged10.length === 0) return { status: "pass", message: `${url} has no link to judge` };
   const { origin } = new URL(ctx.site);
-  const candidates2 = webAddresses(judged9.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
+  const candidates2 = webAddresses(judged10.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
   const answers = await Promise.allSettled(evenly(candidates2, TESTED4).map((link3) => test2(ctx, link3)));
   const read = answers.flatMap((answer2) => answer2.status === "fulfilled" ? [answer2.value] : []);
   const broken = read.filter(({ state }) => state === "broken");
   const pages2 = read.filter(({ state }) => state === "page");
-  const of = (wanted) => judged9.filter(({ form }) => form === wanted).map(({ address }) => address);
+  const of = (wanted) => judged10.filter(({ form }) => form === wanted).map(({ address }) => address);
   const [root, path, other] = [of("root"), of("path"), of("other")];
   const found2 = [
     ...path.length > 0 ? [`${path.length} depend on the folder of the page, such as ${cut(path[0])}`] : [],
@@ -64047,13 +64295,13 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
     ...other.length > 0 ? [`${other.length} are no full address, such as ${cut(other[0])}`] : []
   ];
   const allFull = found2.length === 0;
-  let message = `${url}: ${judged9.length} links, ${allFull ? "all with a full address" : found2.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
+  let message = `${url}: ${judged10.length} links, ${allFull ? "all with a full address" : found2.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
   if (broken.length > 0) message += `: ${broken.map(({ link: link3 }) => cut(link3)).join(", ")}`;
   if (pages2.length > 0) {
     message += `; ${pages2.length} markdown addresses lead to a web page, such as ${cut(pages2[0].link)}`;
   }
   if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
-  if (path.length >= 2 && path.length * 10 >= judged9.length || broken.length >= 2 && broken.length * 2 >= read.length) {
+  if (path.length >= 2 && path.length * 10 >= judged10.length || broken.length >= 2 && broken.length * 2 >= read.length) {
     return { status: "fail", message };
   }
   return { status: allFull && broken.length === 0 && pages2.length === 0 ? "pass" : "warn", message };
@@ -64106,11 +64354,11 @@ var AROUND_WORDS = /* @__PURE__ */ new Set([
 ]);
 var UNSELECTABLE = /user-select\s*:\s*none/i;
 var CONTENT = /^(?:section|article|main|h[1-6])$/;
-var BESIDE = /(?:^|[^a-z0-9])(?:sidebar|book-summary|toc|comments|related|share|newsletter)(?![a-z0-9])/;
+var BESIDE2 = /(?:^|[^a-z0-9])(?:sidebar|book-summary|toc|comments|related|share|newsletter)(?![a-z0-9])/;
 var HOLDER = /^(?:has|with|no|without)-|:/;
 function namesBeside(word) {
   const name = word.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
-  return BESIDE.test(name) && !HOLDER.test(name);
+  return BESIDE2.test(name) && !HOLDER.test(name);
 }
 var isMain = (element) => tagOf(element) === "main" || roleOf(element) === "main";
 function aroundIn(root) {
@@ -64338,7 +64586,7 @@ var mcpServerCardComplete = {
 };
 
 // src/rules/mcp-server-responds.ts
-async function judged4(ctx, { endpoint, transport, card, noCard, held: held3 }) {
+async function judged5(ctx, { endpoint, transport, card, noCard, held: held3 }) {
   if (endpoint === null) {
     const why = held3?.why ?? noCard?.why ?? `the card at ${cut(card.url)} names none`;
     return { status: "skip", message: `no endpoint to ask: ${why}` };
@@ -64366,7 +64614,7 @@ var mcpServerResponds = {
   async run(ctx) {
     const survey = await mcpServers(ctx);
     const { servers, failed } = survey;
-    const worst = await worstOf(servers.map((server) => judged4(ctx, server)));
+    const worst = await worstOf(servers.map((server) => judged5(ctx, server)));
     if (worst === void 0) {
       if (failed !== null) throw failed.error;
       return { status: "skip", message: noServer(survey) };
@@ -64532,7 +64780,7 @@ var noBotInterference = {
 
 // src/rules/no-login-wall.ts
 var STATUS = { gated: "fail", maybe: "warn", "sign-in-page": "skip" };
-function judged5(url, response, root) {
+function judged6(url, response, root) {
   const gate = gateOf(url, response, root);
   return gate === null ? null : { status: STATUS[gate.kind], message: gate.why };
 }
@@ -64540,12 +64788,12 @@ var noLoginWall = {
   rule: "no-login-wall",
   judges: "page",
   async run(page) {
-    return judged5(page.url, page.response, pageHtml(page)) ?? { status: "pass", message: `${page.url} opens without a login` };
+    return judged6(page.url, page.response, pageHtml(page)) ?? { status: "pass", message: `${page.url} opens without a login` };
   },
   async judgeUnread(response, ctx) {
     const elsewhere3 = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
     if (!elsewhere3 && response.status !== 401 && response.status !== 403) return null;
-    return judged5(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
+    return judged6(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
   }
 };
 
@@ -64570,7 +64818,7 @@ function grantsIn(value) {
   if (names2.length === 0) return "an empty list of grant types";
   return `the grant ${names2.length === 1 ? "type" : "types"} ${cut(names2.join(", "))}`;
 }
-async function judged6(ctx, server, scoped, failed) {
+async function judged7(ctx, server, scoped, failed) {
   const found2 = await serverMetadata(ctx, server.issuer);
   if ("none" in found2) {
     if (!found2.sure || server.guessed) return { status: "skip", message: `no authorization server could be judged: ${found2.none}` };
@@ -64599,7 +64847,7 @@ var oauthChainComplete = {
     const survey = await signIn(ctx);
     const { documents, issuers, failed } = survey;
     const scoped = documents.some(({ value }) => hasScopes(value));
-    const worst = await worstOf(issuers.map((server) => judged6(ctx, server, scoped, failed)));
+    const worst = await worstOf(issuers.map((server) => judged7(ctx, server, scoped, failed)));
     if (worst !== void 0 && worst.status !== "skip") return worst;
     if (failed !== null) throw failed.error;
     return worst ?? skipOf(survey, "the site names no authorization server that may be asked");
@@ -64608,7 +64856,7 @@ var oauthChainComplete = {
 
 // src/rules/oauth-protected-resource.ts
 var isAddress = (value) => typeof value === "string" && ["http:", "https:"].includes(URL.parse(value)?.protocol ?? "");
-function judged7(document3, addresses) {
+function judged8(document3, addresses) {
   const { url, finalUrl, asked: asked2, value: { resource } } = document3;
   const at = cut(url);
   if (!isAddress(resource)) return { status: "fail", message: `${at} has no resource that is an address` };
@@ -64629,7 +64877,7 @@ var oauthProtectedResource = {
     const survey = await signIn(ctx);
     const { resources, addresses, documents, lacking, failed } = survey;
     const files = [...new Map(documents.map((document3) => [document3.url, document3])).values()];
-    const verdicts = files.map((document3) => judged7(document3, addresses));
+    const verdicts = files.map((document3) => judged8(document3, addresses));
     const wrong = verdicts.find(({ status }) => status === "fail") ?? verdicts.find(({ status }) => status === "warn");
     if (wrong !== void 0) return wrong;
     const missing2 = lacking.find(({ sure }) => sure);
@@ -64658,7 +64906,7 @@ function serversOf3(site, issuers) {
   const others = own3.filter((issuer) => issuer !== itself);
   return [{ issuer: site, guessed: itself?.guessed ?? false, named: itself !== void 0 }, ...others.map((each) => ({ ...each, named: true }))];
 }
-async function judged8(ctx, server, other) {
+async function judged9(ctx, server, other) {
   const { issuer, guessed, named: named4 } = server;
   const found2 = await serverMetadata(ctx, issuer);
   const at = cut(issuer);
@@ -64680,7 +64928,7 @@ var oauthServerMetadata = {
     const { issuers, failed } = survey;
     const servers = serversOf3(new URL(ctx.site).origin, issuers);
     const other = async () => (await Promise.all(servers.map(async ({ issuer }) => "value" in await serverMetadata(ctx, issuer)))).includes(true);
-    const all2 = servers.map((server) => judged8(ctx, server, other));
+    const all2 = servers.map((server) => judged9(ctx, server, other));
     const worst = await worstOf(all2);
     if (worst.status === "fail" || worst.status === "skip") {
       if (failed !== null) throw failed.error;
@@ -64942,7 +65190,7 @@ function pricingLinks(ctx, pages2) {
     return ranks.length === 0 || mayAsk(ctx, link3.url) === null ? [] : [{ url: link3.url.href, rank: Math.min(...ranks) }];
   });
   const best = /* @__PURE__ */ new Map();
-  for (const { url, rank: rank4 } of ranked.sort((a, b) => a.rank - b.rank)) {
+  for (const { url, rank: rank4 } of ranked.sort((a2, b) => a2.rank - b.rank)) {
     if (!best.has(url)) best.set(url, rank4 === 0);
   }
   return [...best].slice(0, TRIED2).map(([url, exact]) => ({ url, exact }));
@@ -65193,7 +65441,7 @@ var siteIdentity = {
     const { origin } = new URL(url);
     if (origin !== new URL(ctx.site).origin) return { status: "skip", message: `${ctx.site} redirects to ${origin}` };
     const data = readJsonLd(root, url);
-    const found2 = data.entities.filter(identifies).sort((a, b) => rank3(a) - rank3(b));
+    const found2 = data.entities.filter(identifies).sort((a2, b) => rank3(a2) - rank3(b));
     for (const { types, properties } of found2) {
       const name = nameOf(properties["name"], data);
       if (name !== null) {
@@ -65505,12 +65753,12 @@ var tabbedContentHeadings = {
   async run(page) {
     let all2 = 0;
     let generic = 0;
-    let judged9 = false;
+    let judged10 = false;
     const repeated = /* @__PURE__ */ new Map();
     for (const group of panelGroups(pageHtml(page))) {
       if (group.kind !== "tabs") continue;
       const panels2 = group.panels.map((panel) => ({ label: panel.label.toLowerCase(), headings: headingsOf(panel) }));
-      judged9 ||= panels2.filter(({ headings }) => headings.length > 0).length > 1;
+      judged10 ||= panels2.filter(({ headings }) => headings.length > 0).length > 1;
       const inPanels = /* @__PURE__ */ new Map();
       for (const { headings } of panels2) {
         for (const text7 of new Set(headings)) inPanels.set(text7, (inPanels.get(text7) ?? 0) + 1);
@@ -65524,7 +65772,7 @@ var tabbedContentHeadings = {
         }
       }
     }
-    if (!judged9) return { status: "skip", message: "no tabs with headings in two or more of their panels" };
+    if (!judged10) return { status: "skip", message: "no tabs with headings in two or more of their panels" };
     const found2 = `${generic} of ${all2} headings in tabs are the same in several tabs and name none`;
     if (generic === 0) return { status: "pass", message: found2 };
     const [text6, panels] = [...repeated].reduce((one2, other) => other[1] > one2[1] ? other : one2);
@@ -65608,9 +65856,9 @@ var trainingCrawlerPolicy = {
     const { url, lines, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no policy for training crawlers: ${url} ${why}` };
     const { ruled } = namedAgents(lines);
-    const judged9 = ruled.has(TRAINING_TOKEN) ? [...TRAINING, TRAINING_TOKEN] : TRAINING;
-    if (judged9.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, "*", "/")) {
-      const blocked = judged9.filter((agent) => !isAllowed(robots, productToken(agent), "/"));
+    const judged10 = ruled.has(TRAINING_TOKEN) ? [...TRAINING, TRAINING_TOKEN] : TRAINING;
+    if (judged10.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, "*", "/")) {
+      const blocked = judged10.filter((agent) => !isAllowed(robots, productToken(agent), "/"));
       return {
         status: "pass",
         message: blocked.length > 0 ? `${url} does not allow ${listedAgents(blocked)} to fetch /` : `${url} has rules for training crawlers and blocks none from /`
@@ -65696,7 +65944,7 @@ function linksFor(kind, pages2) {
     const ranks = [matchOf2(kind, link3.text), matchOf2(kind, link3.segment)].filter((rank4) => rank4 !== null);
     return ranks.length === 0 ? [] : [{ url: link3.url, rank: 2 * Math.min(...ranks) + (link3.frame ? 0 : 1) }];
   });
-  return [...new Map(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED3);
+  return [...new Map(ranked.sort((a2, b) => a2.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED3);
 }
 async function ask2(ctx, kind, url, home) {
   try {
@@ -66025,8 +66273,10 @@ var CHECKS = new Map([
   structuredDataPageType,
   structuredDataLinked,
   faqStructuredData,
+  listingStructuredData,
   siteIdentity,
   contentDates,
+  contentRefreshed,
   docsPagesStructured,
   authorAttribution,
   trustPages,

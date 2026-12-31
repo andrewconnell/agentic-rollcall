@@ -1,0 +1,130 @@
+import { describe, expect, it } from 'vitest';
+import { judgePage, SITE } from './context.ts';
+import { BROKEN, ld } from './ld.ts';
+import { HOSTILE } from './pages.ts';
+
+const LIST = `${SITE}shop`;
+const CATEGORY = `${SITE}category/news`;
+const run = (html: string, url = LIST) => judgePage('listing-structured-data', html, {}, { url });
+
+const cards = (count: number, inner = (i: number) => `<h2><a href="/item-${i}">Item ${i}</a></h2>`): string =>
+  `<ul>${Array.from({ length: count }, (_, i) => `<li>${inner(i)}</li>`).join('')}</ul>`;
+// a listing that its content system marks
+const marked = (head = '', body = cards(6), klass = 'archive category') => `${head}<body class="${klass}"><main>${body}</main></body>`;
+const items = (count: number) => Array.from({ length: count }, (_, i) => ({ '@type': 'ListItem', position: i + 1 }));
+const products = (count: number, type = 'Product') => ld(...Array.from({ length: count }, (_, i) => ({ '@type': type, name: `P${i}` })));
+const list = ld({ '@type': 'ItemList', itemListElement: items(3) });
+const crumbs = ld({ '@type': 'BreadcrumbList', itemListElement: items(2) });
+
+const WHY = 'the page is a listing (its body has the class category, and it shows 6 cards)';
+
+describe('listing-structured-data', () => {
+  it.each([
+    [list, 'an ItemList with 3 entries'],
+    [ld({ '@type': 'OfferCatalog', itemListElement: { '@type': 'Offer' } }), 'an OfferCatalog with 1 entry'],
+    [ld({ '@type': 'WebPage' }, { '@type': 'ItemList', itemListElement: items(2) }), 'an ItemList with 2 entries'],
+    [ld({ '@type': 'CollectionPage', mainEntity: { '@type': 'ItemList', itemListElement: items(4) } }),
+      'an ItemList with 4 entries'],
+    [ld({ '@type': 'ItemList', itemListElement: { '@list': ['a', 'b'] } }), 'an ItemList with 2 entries'],
+    [ld({ '@type': 'ItemList', itemListElement: { '@set': ['a'] } }), 'an ItemList with 1 entry'],
+    [ld({ '@type': 'ItemList', itemListElement: ['https://a.test/1', null, ''] }), 'an ItemList with 1 entry'],
+    [ld({ '@type': 'Blog', blogPost: [{ '@type': 'BlogPosting' }, { '@type': 'BlogPosting' }] }), 'a Blog that names 2 entries'],
+    [ld({ '@type': 'Blog', blogPosts: [{ '@id': '#a' }, { '@id': '#b' }] }), 'a Blog that names 2 entries'],
+    [ld({ '@type': 'CollectionPage', hasPart: [{ '@id': '#a' }, { '@id': '#b' }] }), 'a CollectionPage that names 2 entries'],
+    [ld({ '@type': 'CollectionPage', mainEntity: { '@list': [{ '@id': '#a' }, { '@id': '#b' }] } }),
+      'a CollectionPage that names 2 entries'],
+    [ld({ '@type': 'ImageGallery', hasPart: [{ '@type': 'ImageObject' }, { '@type': 'ImageObject' }] }),
+      'an ImageGallery that names 2 entries'],
+    [ld({ '@type': 'ProductCollection', includesObject: [{ '@type': 'TypeAndQuantityNode' }, { '@id': '#b' }] }),
+      'a ProductCollection that names 2 entries'],
+    ['<ul itemscope itemtype="https://schema.org/ItemList"></ul>', 'the type ItemList in its markup'],
+    ['<div typeof="schema:OfferCatalog"></div>', 'the type OfferCatalog in its markup'],
+    ['<div itemscope itemtype="https://schema.org/Blog"><article itemprop="blogPost"></article><article itemprop="blogPost"></article></div>',
+      'the type Blog in its markup'],
+    ['<div typeof="CollectionPage"><a property="schema:hasPart"></a><a property="hasPart"></a></div>',
+      'the type CollectionPage in its markup'],
+  ])('passes a listing with %s', async (markup, what) => {
+    await expect(run(marked(markup))).resolves.toEqual({ status: 'pass', message: `the page has ${what}` });
+  });
+
+  it('passes a list on a page that is no listing', async () => {
+    await expect(run(`${list}<p>Text</p>`)).resolves.toHaveProperty('status', 'pass');
+  });
+
+  it.each([
+    ['an ItemList that only counts', ld({ '@type': 'ItemList', numberOfItems: 6 }), 'ItemList'],
+    ['an ItemList with an empty list', ld({ '@type': 'ItemList', itemListElement: [] }), 'ItemList'],
+    ['an OfferCatalog with an empty @list', ld({ '@type': 'OfferCatalog', itemListElement: { '@list': [] } }), 'OfferCatalog'],
+    ['a Blog with 1 post', ld({ '@type': 'Blog', blogPost: [{ '@type': 'BlogPosting' }] }), 'Blog'],
+    ['a CollectionPage as Yoast writes it', ld({ '@type': 'CollectionPage', name: 'News' }, { '@type': 'BreadcrumbList', itemListElement: items(2) }), 'CollectionPage'],
+    ['a CollectionPage with addresses as text', ld({ '@type': 'CollectionPage', hasPart: ['https://a.test/1', 'https://a.test/2'] }), 'CollectionPage'],
+    ['a Blog in microdata, as GeneratePress writes it', '<div itemscope itemtype="https://schema.org/Blog"></div>', 'Blog'],
+  ])('warns about %s', async (_name, markup, type) => {
+    await expect(run(marked(markup))).resolves.toEqual({ status: 'warn', message: `${WHY}, and its ${type} gives no list of entries` });
+    await expect(run(`${markup}<p>x</p>`)).resolves.toHaveProperty('status', 'skip');
+  });
+
+  it.each([
+    ['Product entities', products(5)],
+    ['BlogPosting entities', products(5, 'BlogPosting')],
+    ['microdata items', '<div itemscope itemtype="https://schema.org/Product"></div>'.repeat(5)],
+  ])('warns about 5 %s without a list', async (_name, markup) => {
+    await expect(run(marked(markup))).resolves
+      .toEqual({ status: 'warn', message: `${WHY}, and it marks up 5 entries without a list` });
+  });
+
+  it.each([
+    ['4 products', products(4)],
+    ['5 offers', products(5, 'Offer')],
+    ['breadcrumbs only', crumbs],
+    ['the steps of a how-to', ld({ '@type': 'HowToSection', itemListElement: items(5) })],
+    ['nothing', ''],
+  ])('fails a listing that a sure mark names with %s', async (_name, markup) => {
+    await expect(run(marked(markup))).resolves
+      .toEqual({ status: 'fail', message: `${WHY} and has no ItemList or other list of its entries` });
+  });
+
+  it('warns where only the address marks the listing', async () => {
+    await expect(run(marked(crumbs, cards(6), 'x'), CATEGORY)).resolves.toEqual({
+      status: 'warn',
+      message: 'the page is a listing (its address has the part /category/, and it shows 6 cards) and has no ItemList or other list of its entries',
+    });
+  });
+
+  it('warns where the structured data describes one product, as on a page with related products', async () => {
+    const head = `<meta property="og:type" content="product.group">${ld({ '@type': 'ProductGroup', name: 'Shoe' })}`;
+    await expect(run(marked(head, cards(6), 'x'))).resolves.toEqual({
+      status: 'warn',
+      message: 'the page is a listing (its markup has the og:type product.group, and it shows 6 cards), but its structured data describes one product',
+    });
+    await expect(run(marked('<div itemscope itemtype="https://schema.org/Product"></div>'))).resolves.toHaveProperty('status', 'warn');
+  });
+
+  it('warns in place of fail beside a broken block', async () => {
+    await expect(run(marked(BROKEN))).resolves.toEqual({
+      status: 'warn',
+      message: `${WHY} and no list was read; fix structured-data-valid first, as a block is broken`,
+    });
+  });
+
+  it.each([
+    ['a post at /category/news/my-post', marked('', `<article><h1>A</h1></article>${cards(6)}`, 'single single-post'),
+      `${CATEGORY}/my-post`],
+    ['a landing page with 6 feature boxes', marked('', cards(6, (i) => `<h3>Feature ${i}</h3><a href="/f-${i}">More</a>`), 'page'),
+      `${SITE}features`],
+    ['an article with a "read next" grid', marked(ld({ '@type': 'BlogPosting' }), cards(6), 'x'), CATEGORY],
+    ['a home page with recent posts', marked(), SITE],
+    ['a documentation index', marked('', cards(6), 'x'), `${SITE}docs`],
+    ['a search results page', marked('', cards(6), 'search search-results archive post-type-archive'), `${SITE}?s=a`],
+  ])('does not judge %s', async (_name, html, url) => {
+    await expect(run(html, url)).resolves.toEqual({
+      status: 'skip', message: 'the page is not clearly a listing and has no list with entries',
+    });
+  });
+
+  it('judges a hostile page of 4 MB at once', async () => {
+    const started = Date.now();
+    await run(HOSTILE);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+});

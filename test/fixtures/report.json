@@ -53,7 +53,7 @@
     "pass": 49,
     "warn": 10,
     "fail": 16,
-    "skip": 36,
+    "skip": 38,
     "applicable": 75
   },
   "rows": [
@@ -2538,6 +2538,20 @@
       }
     },
     {
+      "ruleId": "listing-structured-data",
+      "title": "Listing pages describe their list",
+      "category": "content",
+      "job": "structured-data",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/ItemList"
+      ],
+      "cells": {}
+    },
+    {
       "ruleId": "content-dates",
       "title": "Editorial pages state their dates",
       "category": "content",
@@ -2563,6 +2577,20 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "content-refreshed",
+      "title": "Articles are kept up to date",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/dateModified"
+      ],
+      "cells": {}
     },
     {
       "ruleId": "modified-date-accurate",

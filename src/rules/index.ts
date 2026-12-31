@@ -22,6 +22,7 @@ import { bulkDataKeptOut } from './bulk-data-kept-out.ts';
 import { buttonNames } from './button-names.ts';
 import { cacheHeaders } from './cache-headers.ts';
 import { contentDates } from './content-dates.ts';
+import { contentRefreshed } from './content-refreshed.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
 import { contentStartsEarly } from './content-starts-early.ts';
@@ -44,6 +45,7 @@ import { imageAltText } from './image-alt-text.ts';
 import { indexingAllowed } from './indexing-allowed.ts';
 import { linkHeaders } from './link-headers.ts';
 import { linkText } from './link-text.ts';
+import { listingStructuredData } from './listing-structured-data.ts';
 import { llmsTxtCoverage } from './llms-txt-coverage.ts';
 import { llmsTxtLinksMarkdown } from './llms-txt-links-markdown.ts';
 import { llmsTxtLinksResolve } from './llms-txt-links-resolve.ts';
@@ -112,8 +114,8 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   webmcpFormDescriptions, webmcpSafeSubmit, markdownNegotiation, markdownUrlsCheck,
   markdownSize, markdownCodeFences, markdownLinksPortable, markdownComplete, markdownParity, bulkDataKeptOut,
   tabbedContentSize, tabbedContentHeadings, llmsTxtPointerMarkdown, llmsTxtPointerHtml, developerDocsLinked,
-  structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, siteIdentity,
-  contentDates, docsPagesStructured, authorAttribution, trustPages, sdkOrCli,
+  structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, listingStructuredData,
+  siteIdentity, contentDates, contentRefreshed, docsPagesStructured, authorAttribution, trustPages, sdkOrCli,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
   aiCatalogCheck, personalAgentProtocol, a2aAgentCard, dnsAid, pricingPage,

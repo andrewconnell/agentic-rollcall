@@ -265,6 +265,11 @@ describe('listing', () => {
       expect(found(marked(cards(6)), url, finalUrl)).toBeNull();
     });
 
+  it.each(['search search-results archive post-type-archive', 'archive category search', 'search-results template-collection'])(
+    'is null for a search results page (%s)', (klass) => {
+      expect(found(marked(cards(6), klass))).toBeNull();
+    });
+
   it('takes a long time for neither a deep nor a wide page', () => {
     const deep = `<body class="template-collection">${'<div>'.repeat(100_000)}<h2><a href="/x">x</a></h2></body>`;
     const wide = marked(cards(100_000), 'template-collection');

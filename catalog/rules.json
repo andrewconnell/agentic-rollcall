@@ -972,6 +972,21 @@
       }
     },
     {
+      "id": "listing-structured-data",
+      "title": "Listing pages describe their list",
+      "description": "A category, tag or collection page gives its entries as a schema.org ItemList, so a machine gets the set without reading the layout.",
+      "judging": "A listing has a mark and at least 5 cards: like elements side by side, each with a heading of level 2 to 6 and a link to another page of the site. A sure mark is the class that WordPress, Magento or Shopify gives the body of a category, tag or collection page, or the og:type product.group. A likely mark is /category/, /tag/, /collections/ or a like part before the last one of the address. The home page, an article, a product page and search results are no listing. Any page passes with an ItemList or OfferCatalog that has an entry, or a CollectionPage, gallery, Blog, Collection or ProductCollection that names 2, in JSON-LD, microdata or RDFa. Breadcrumbs and how-to steps do not count, and only entries that the page shows are asked for. A listing without a list fails when its mark is sure. It warns when the mark is only likely, when a list names too few entries, when 5 entries are marked up one by one, when the data describes one product, or when a JSON-LD block is broken.",
+      "category": "content",
+      "job": "structured-data",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/ItemList"],
+      "profiles": ["content", "ecommerce"],
+      "reach": "local",
+      "judges": "page",
+      "checks": {}
+    },
+    {
       "id": "content-dates",
       "title": "Editorial pages state their dates",
       "description": "An editorial page gives its publication or modification date in a form a machine can read.",
@@ -987,6 +1002,21 @@
       "checks": {
         "isagentready": ["ia.content-freshness"]
       }
+    },
+    {
+      "id": "content-refreshed",
+      "title": "Articles are kept up to date",
+      "description": "An article was published or revised within the last 12 months, so an agent does not repeat what no longer holds. News, scholarly articles and reports belong to their date and need none.",
+      "judging": "An article is recognized as for content-dates. Read are datePublished and dateModified in JSON-LD and microdata, the meta elements article:published_time and article:modified_time, and the time elements in main and article. The newest counts; a date that only the text mentions is not read, nor one more than 2 days ahead or before 1990. News of any kind, live blogs, satire, advertiser content, scholarly articles, reports and articles without a readable date are not judged. A newest date more than 366 days old warns and never fails, because some texts stay true. The warning asks for a review of the text, not for a new date.",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/dateModified"],
+      "profiles": ["content", "docs"],
+      "reach": "local",
+      "judges": "page",
+      "checks": {}
     },
     {
       "id": "modified-date-accurate",

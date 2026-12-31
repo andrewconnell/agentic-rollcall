@@ -1,6 +1,6 @@
 ## 16 rules fail on https://www.andrewconnell.com/, in 8 jobs
 
-🔴 16 fail · 🟡 10 warn · 🟢 49 pass · ⚪ 36 skipped
+🔴 16 fail · 🟡 10 warn · 🟢 49 pass · ⚪ 38 skipped
 
 Full report: [report.html](report.html)
 
@@ -160,7 +160,7 @@ Full report: [report.html](report.html)
 
 </details>
 
-<details><summary><b>All rules (111)</b></summary>
+<details><summary><b>All rules (113)</b></summary>
 
 Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. (n/m pages) means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. † means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.
 
@@ -222,7 +222,9 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 |  | Structured data describes the main content |  | ⚪ |  |
 |  | Structured data entities refer to each other |  | 🟢 |  |
 |  | Visible FAQs have FAQPage markup |  | ⚪ |  |
+|  | Listing pages describe their list |  |  |  |
 |  | Editorial pages state their dates |  | 🔴 |  |
+|  | Articles are kept up to date |  |  |  |
 |  | The modification date follows the content |  |  |  |
 |  | Each page says something of its own |  |  |  |
 |  | Documentation pages are structured text |  | ⚪ |  |
