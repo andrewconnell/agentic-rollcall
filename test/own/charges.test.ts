@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { MOST_ASKED, paywallOf, readCharges } from '../../src/own/charges.ts';
 import type { Fetched } from '../../src/own/fetcher.ts';
+import { readAcp, readUcp } from '../../src/own/commerce.ts';
 import { context, SITE, type Answer, type Canned } from '../rules/context.ts';
 
 const json = (value: unknown, over: Answer = {}): Answer => ({ body: JSON.stringify(value), type: 'application/json', ...over });
@@ -219,14 +220,83 @@ describe('readCharges', () => {
     expect((await read({ '/': { status: 500 }, '/p': { body: '' } }, [SITE, `${SITE}p`])).unread).toBeNull();
   });
 
-  it('reads a document of 100,000 operations in linear time', async () => {
+  it('reads no more than 10,000 operations, and says so', async () => {
     const paths: Record<string, unknown> = {};
-    for (let i = 0; i < 100_000; i += 1) paths[`/r${i}`] = { get: { 'x-payment-info': {} } };
-    const { ctx, asked } = context({ '/openapi.json': doc(paths, { servers: [{ url: `https://b.example/${'/'.repeat(100_000)}x` }] }) });
-    const started = performance.now();
+    for (let i = 0; i < 10_001; i += 1) paths[`/r${i}`] = { get: { 'x-payment-info': {} } };
+    const { ctx } = context({ '/openapi.json': doc(paths, { servers: [{ url: 'https://b.example/' }] }) });
     const charges = await readCharges(ctx);
-    expect(charges.operations).toHaveLength(100_000);
+    expect(charges.operations).toHaveLength(10_000);
+    expect(charges.unread).toBe(`${SITE}openapi.json has more than 10000 operations; the rest were not read`);
+  });
+
+  it.each([
+    ['a server on the site under a checkout', `/checkout/${'a'.repeat(1_000_000)}`],
+    ['a long server on the site', `/v1/${'a'.repeat(1_000_000)}`],
+  ])('takes %s in linear time', async (_name, url) => {
+    const paths: Record<string, unknown> = {};
+    for (let i = 0; i < 2_000; i += 1) paths[`/r${i}`] = get();
+    const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc(paths, { servers: [{ url }] }) });
+    const started = performance.now();
+    await readCharges(ctx);
     expect(asked).toHaveLength(2);
-    expect(performance.now() - started).toBeLessThan(5_000);
+    expect(performance.now() - started).toBeLessThan(1_000);
+  });
+
+  it.each([
+    '/cart', '/Checkout', '/api/checkoutSessions', '/CheckoutAPI', '/APIOrder', '/v1/orders', '/buy-now', '/pay_invoice',
+    '/purchases', '/payment', '/payments', '/charge', '/charges', '/createSubscribe', '/subscribe',
+  ])('does not ask GET %s, and says so', async (path) => {
+    const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc({ [path]: get() }) });
+    const { unread, operations: found } = await readCharges(ctx);
+    expect(asked).toEqual([SITE, `${SITE}openapi.json`]);
+    expect(unread).toBe(`GET ${path} was not asked: its address names a cart, an order or a payment`);
+    expect(found[0]!.answer).toBeNull();
+  });
+
+  it('judges a path that leaves its server by where it leads', async () => {
+    const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc({ '/../r': get() }, { servers: [{ url: '/v1' }] }) });
+    expect((await readCharges(ctx)).unread).toBeNull();
+    expect(asked.at(-1)).toBe(`${SITE}r`);
+    const { unread } = await read({ '/openapi.json': doc({ '/../checkout': get() }, { servers: [{ url: '/v1' }] }) });
+    expect(unread).toContain('was not asked');
+  });
+
+  it('says so for what a server under a checkout leaves out', async () => {
+    const { unread } = await read({ '/openapi.json': doc({ '/r': get() }, { servers: [{ url: '/checkout' }] }) });
+    expect(unread).toBe('GET /r was not asked: its address names a cart, an order or a payment');
+  });
+
+  const ACP = json({ protocol: { name: 'acp' }, api_base_url: 'https://www.a.test/agentic/' });
+  const UCP = json({ ucp: { version: '2026-04-08', services: {
+    'dev.ucp.shopping': [{ rest: { endpoint: '/ucp/v1' }, mcp: { endpoint: 7 } }, { endpoint: 'https://[' }],
+  } } });
+
+  it.each(['/agentic', '/agentic/items', '/ucp/v1/items'])('does not ask %s, under an API address', async (path) => {
+    const { ctx, asked } = context({
+      '/': { body: '' }, '/openapi.json': doc({ [path]: get() }), '/.well-known/acp.json': ACP, '/.well-known/ucp': UCP,
+    });
+    await Promise.all([readAcp(ctx), readUcp(ctx)]);
+    const { unread } = await readCharges(ctx);
+    expect(asked).not.toContain(new URL(path, SITE).href);
+    expect(unread).toBe(`GET ${path} was not asked: it is under an API address of the ACP or UCP file`);
+  });
+
+  it('asks what only looks like an address under an API address', async () => {
+    const { ctx, asked } = context({
+      '/': { body: '' }, '/openapi.json': doc({ '/agentic-news': get(), '/ucp': get() }),
+      '/.well-known/acp.json': ACP, '/.well-known/ucp': UCP,
+    });
+    await Promise.all([readAcp(ctx), readUcp(ctx)]);
+    expect((await readCharges(ctx)).unread).toBeNull();
+    expect(asked).toEqual(expect.arrayContaining([`${SITE}agentic-news`, `${SITE}ucp`]));
+  });
+
+  it('asks for no ACP or UCP file itself, and goes on when one could not be read', async () => {
+    const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc({ '/agentic': get() }) });
+    await readCharges(ctx);
+    expect(asked).toEqual([SITE, `${SITE}openapi.json`, `${SITE}agentic`]);
+    const failed = context({ '/': { body: '' }, '/openapi.json': doc({ '/r': get() }), '/.well-known/acp.json': { status: 503 } });
+    await expect(readAcp(failed.ctx)).rejects.toThrow();
+    expect((await readCharges(failed.ctx)).unread).toBeNull();
   });
 });

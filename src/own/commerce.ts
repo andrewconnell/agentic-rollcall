@@ -45,9 +45,55 @@ const isUcp = ({ ucp }: Record<string, unknown>): boolean => isObject(ucp) && ('
 const isAgentCard = (json: Record<string, unknown>): boolean =>
   typeof json['name'] === 'string' && (Array.isArray(json['skills']) || isObject(json['capabilities']));
 
-export const readAcp = (ctx: SiteContext): Promise<Published> => publishedJson(ctx, '/.well-known/acp.json', isAcp);
+// what of the protocols' two files a run has asked for, so that `apiAddresses` asks for nothing itself
+const files = new WeakMap<SiteContext, Map<string, Promise<Published>>>();
 
-export const readUcp = (ctx: SiteContext): Promise<Published> => publishedJson(ctx, '/.well-known/ucp', isUcp);
+function protocolFile(
+  ctx: SiteContext, path: string, isKind: (json: Record<string, unknown>) => boolean,
+): Promise<Published> {
+  let asked = files.get(ctx);
+  if (asked === undefined) {
+    asked = new Map();
+    files.set(ctx, asked);
+  }
+  let file = asked.get(path);
+  if (file === undefined) {
+    file = publishedJson(ctx, path, isKind);
+    asked.set(path, file);
+  }
+  return file;
+}
+
+export const readAcp = (ctx: SiteContext): Promise<Published> => protocolFile(ctx, '/.well-known/acp.json', isAcp);
+
+export const readUcp = (ctx: SiteContext): Promise<Published> => protocolFile(ctx, '/.well-known/ucp', isUcp);
+
+const MOST_ADDRESSES = 100;
+
+/**
+ * The API addresses that the ACP and UCP files name, as `api_base_url` or
+ * `endpoint`: what the run has asked for of them. No request is added.
+ */
+export async function apiAddresses(ctx: SiteContext): Promise<URL[]> {
+  const found = new Map<string, URL>();
+  for (const file of files.get(ctx)?.values() ?? []) {
+    const read = await file.catch(() => null);
+    if (read === null || !('json' in read)) continue;
+    // a list of its own, as a file can nest deeper than a call stack
+    const left: unknown[] = [read.json];
+    while (left.length > 0 && found.size < MOST_ADDRESSES) {
+      const value = left.pop();
+      if (typeof value !== 'object' || value === null) continue;
+      for (const [key, under] of Object.entries(value)) {
+        const url = (key === 'api_base_url' || key === 'endpoint') && typeof under === 'string'
+          ? URL.parse(under, ctx.site) : null;
+        if (url !== null) found.set(url.href, url);
+        left.push(under);
+      }
+    }
+  }
+  return [...found.values()];
+}
 
 /** The agent card, at its path or at the older one. */
 export async function readAgentCard(ctx: SiteContext): Promise<Published> {
@@ -129,8 +175,6 @@ const CART_WORDS: ReadonlySet<string> = new Set([
   'cart', 'basket', 'bag', 'checkout', 'warenkorb', 'panier', 'carrito', 'cesta', 'carrello', 'winkelwagen', 'carrinho',
 ]);
 const FORM_SEGMENTS = ['cart', 'basket', 'cart.php'];
-// an address under one of these is writing about a cart, or a list of posts
-const WRITING: ReadonlySet<string> = new Set(['blog', 'category', 'categories', 'docs', 'tag', 'tags']);
 const BUY_TEXTS: ReadonlySet<string> = new Set([
   'add to cart', 'add to bag', 'add to basket', 'in den warenkorb', 'ajouter au panier', 'añadir al carrito',
   'aggiungi al carrello', 'in winkelwagen', 'adicionar ao carrinho', 'カートに入れる', '加入购物车', '加入購物車',
@@ -143,10 +187,17 @@ const segmentsOf = (path: string): string[] => path.toLowerCase().split('/').fil
 export const isCartSegment = (segment: string): boolean =>
   CART_WORDS.has(segment.toLowerCase().replace(/\.(html?|php|aspx)$/, ''));
 
+const LANGUAGE = /^[a-z]{2}([-_][a-z]{2,4})?$/;
+const SHOP: ReadonlySet<string> = new Set(['shop', 'store']);
+
+// The whole path is the word for a cart, after at most a language and a shop.
+// A deeper address is a topic or a product of that name, and a checkout alone is
+// also where a plan of software is bought.
 function isCartLink(url: URL): boolean {
   const segments = segmentsOf(url.pathname);
-  return segments.length > 0 && segments.length <= 3 && isCartSegment(segments.at(-1)!)
-    && !segments.slice(0, -1).some((segment) => WRITING.has(segment));
+  if (LANGUAGE.test(segments[0] ?? '')) segments.shift();
+  if (SHOP.has(segments[0] ?? '')) segments.shift();
+  return segments.length === 1 && isCartSegment(segments[0]!) && !/^checkout(\.|$)/.test(segments[0]!);
 }
 
 // the attribute by which an element leads somewhere
@@ -158,6 +209,16 @@ function addressOf(element: HTMLElement, name: string, base: string): URL | null
   return value ? URL.parse(value, base) : null;
 }
 
+// all under the elements that `holds` names, each walked once
+function within(found: HTMLElement[], holds: (element: HTMLElement) => boolean): Set<HTMLElement> {
+  const under = new Set<HTMLElement>();
+  for (const element of found) {
+    if (under.has(element) || !holds(element)) continue;
+    for (const each of elements(element)) under.add(each);
+  }
+  return under;
+}
+
 function hasCart(root: HTMLElement, base: string, site: string): boolean {
   // a form or a link that leads to another site, with what it holds, is that site's
   const elsewhere = (element: HTMLElement): boolean => {
@@ -166,8 +227,13 @@ function hasCart(root: HTMLElement, base: string, site: string): boolean {
     // `javascript:` leads nowhere else
     return url !== null && ['http:', 'https:'].includes(url.protocol) && !onSite(url, site);
   };
-  return elements(root, elsewhere).some((element) => {
-    if (element.getAttribute('name')?.toLowerCase() === 'add-to-cart') return true;
+  const found = elements(root, elsewhere);
+  // what holds `add to cart` in a link is a way to another page, unless a form holds it too
+  const linked = within(found, (element) => tagOf(element) === 'a' && element.hasAttribute('href'));
+  const formed = within(found, (element) => tagOf(element) === 'form');
+  return found.some((element) => {
+    const adds = (): boolean => formed.has(element) || !linked.has(element);
+    if (element.getAttribute('name')?.toLowerCase() === 'add-to-cart') return adds();
     const tag = tagOf(element);
     if (tag === 'form') {
       const url = addressOf(element, 'action', base);
@@ -178,18 +244,21 @@ function hasCart(root: HTMLElement, base: string, site: string): boolean {
       return url !== null && isCartLink(url);
     }
     // a button in a button is read for itself, so that no text is read twice
-    return tag === 'button' && BUY_TEXTS.has(oneLine(visibleText(element, {
+    return tag === 'button' && adds() && BUY_TEXTS.has(oneLine(visibleText(element, {
       skips: (under) => under !== element && tagOf(under) === 'button',
     })).toLowerCase());
   });
 }
 
 function hasProduct(url: string, response: Fetched, root: HTMLElement): boolean {
-  const offered = readJsonLd(root, response.finalUrl).entities.some(({ types, properties }) =>
+  const { entities } = readJsonLd(root, response.finalUrl);
+  const offered = entities.some(({ types, properties }) =>
     types.some((type) => STORE_TYPES.has(type)) && !types.some((type) => NOT_GOODS.has(type))
     && [properties['offers'], properties['hasVariant']].flat().some(isObject));
   if (offered) return true;
   const microdata = microdataTypes(root);
+  // microdata and meta tags do not say which thing they price: on a page about software, not goods
+  if ([...microdata, ...entities.flatMap(({ types }) => types)].some((type) => NOT_GOODS.has(type))) return false;
   if ([...STORE_TYPES].some((type) => microdata.has(type)) && OFFER_TYPES.some((type) => microdata.has(type))) {
     return true;
   }

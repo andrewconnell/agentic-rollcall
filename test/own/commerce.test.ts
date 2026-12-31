@@ -175,7 +175,11 @@ describe('storeSigns', () => {
     ['a button in a form of the site', '<form action="/x"><button>Add to bag</button></form>'],
     ['a button in a script form', '<form action="javascript:void(0)"><button>Add to cart</button></form>'],
     ['a button in an element named like an object key', '<constructor><button>Add to cart</button></constructor>'],
-    ['a hidden drawer', '<div hidden><a href="/checkout">x</a></div>'],
+    ['a hidden drawer', '<div hidden><a href="/cart">x</a></div>'],
+    ['a shop segment', '<a href="/shop/basket">x</a>'],
+    ['a language and a store segment', '<a href="/en-gb/store/cart.php">x</a>'],
+    ['a button in a link inside a form of the site', '<form action="/x"><a href="/y"><button>Add to cart</button></a></form>'],
+    ['a button beside a link', '<a href="/y">y</a><button>Add to cart</button>'],
   ];
 
   it.each(PRODUCTS)('takes %s with a cart', async (_name, product) => {
@@ -204,6 +208,14 @@ describe('storeSigns', () => {
     ['a docs address of four segments', PRODUCT + '<a href="/docs/api/v2/checkout">x</a>'],
     ['documentation about a checkout', PRODUCT + '<a href="/docs/checkout">x</a>'],
     ['a tag of a blog', PRODUCT + '<a href="/tag/bag">x</a><a href="/blog/basket">y</a>'],
+    ['a pricing page with a Product and a checkout link', PRODUCT + '<a href="/checkout?plan=pro">Buy</a><a href="/de/checkout.html">x</a>'],
+    ['software in microdata', '<div itemtype="https://schema.org/Product https://schema.org/SoftwareApplication"><div itemtype="https://schema.org/Offer"></div></div>' + CART],
+    ['a service beside a product in microdata', '<div itemtype="https://schema.org/Product"></div><div itemtype="https://schema.org/Service"></div><div itemtype="https://schema.org/Offer"></div>' + CART],
+    ['software marked as a product by og:type', '<meta property="og:type" content="product">' + ld({ '@type': 'SoftwareApplication' }) + CART],
+    ['software priced in the markup', '<meta property="product:price:amount" content="9"><div itemtype="https://schema.org/WebApplication"></div>' + CART],
+    ['topic slugs', PRODUCT + '<a href="/gear/bag">a</a><a href="/recipes/panier">b</a><a href="/de/blog/cesta">c</a><a href="/products/cart">d</a><a href="/en/x/basket">e</a>'],
+    ['a redirect link around the button', PRODUCT + '<a href="/go/widget"><button>Add to cart</button></a><a href="#"><span><button name="add-to-cart">x</button></span></a>'],
+    ['links to the home page and the shop', PRODUCT + '<a href="/">a</a><a href="/shop">b</a><a href="/de">c</a>'],
     ['a donation page', ld({ '@type': 'WebPage' }) + '<form action="/donate"><button>Donate</button></form><a href="/checkout">x</a>'],
     ['a menu', ld({ '@type': 'Menu' }) + '<a href="/order">Order</a>'],
     ['a longer button text', PRODUCT + '<button>Add to cartoon list</button>'],

@@ -4,7 +4,8 @@
 // the OpenAPI document is small on purpose, and may be merged with #48's.
 import { isObject } from '../adapters/shared.ts';
 import { cut, readJson, reasonOf, requireAnswer, type SiteContext } from './check.ts';
-import { isCartSegment, onSite, publishedJson, type Published } from './commerce.ts';
+import { sameHostname } from './access.ts';
+import { apiAddresses, isCartSegment, onSite, publishedJson, type Published } from './commerce.ts';
 import type { Fetched } from './fetcher.ts';
 
 export interface Paywall { url: string; x402: 'terms' | 'incomplete' | null; mpp: boolean }   // one answer 402
@@ -25,6 +26,8 @@ export interface Charges {
 
 /** The most operations that are asked. */
 export const MOST_ASKED = 5;
+const MOST_OPERATIONS = 10_000;     // of a document, that are read
+const MOST_OF_BASE = 2_000;         // characters of a server's URL, which every operation under it repeats
 
 // ---- One answer 402 ----
 
@@ -115,10 +118,10 @@ const METHODS = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'pat
 // beside the words for a cart: words that name an order, a purchase or a payment
 const ORDERING: ReadonlySet<string> = new Set([
   'checkout', 'checkouts', 'cart', 'carts', 'order', 'orders', 'purchase', 'purchases', 'payment', 'payments',
-  'pay', 'buy',
+  'pay', 'buy', 'charge', 'charges', 'subscribe',
 ]);
-// the words of `checkout_sessions`, `place-order` or `createOrder`
-const WORD_ENDS = /[-_.]|(?<=[a-z])(?=[A-Z])/;
+// the words of `checkout_sessions`, `createOrder` or `APIOrder`
+const WORD_ENDS = /[-_.]|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
 
 /** Whether an address's path names a cart, a checkout, an order, a purchase or a payment. */
 const orders = (path: string): boolean => path.split('/').some((segment) =>
@@ -132,12 +135,16 @@ interface Found {
   body: Record<string, unknown>;
 }
 
-function paidOperations(document: Record<string, unknown>): Found[] {
+// those of the first operations of the document that are priced or declare a 402, and whether there are more
+function paidOperations(document: Record<string, unknown>): { found: Found[]; more: boolean } {
   const found: Found[] = [];
+  let read = 0;
   for (const [path, item] of Object.entries(document['paths'] as Record<string, unknown>)) {
     if (!path.startsWith('/') || !isObject(item)) continue;
     for (const [method, body] of Object.entries(item)) {
       if (!METHODS.has(method) || !isObject(body)) continue;
+      if (read === MOST_OPERATIONS) return { found, more: true };
+      read += 1;
       const info = body['x-payment-info'];
       const priced = isObject(info);
       const declares402 = isObject(body['responses']) && '402' in body['responses'];
@@ -147,7 +154,7 @@ function paidOperations(document: Record<string, unknown>): Found[] {
       found.push({ operation: { name, priced, ...terms, declares402, answer: null }, method, path, item, body });
     }
   }
-  return found;
+  return { found, more: false };
 }
 
 // whether a parameter must be given, or may have to
@@ -158,28 +165,42 @@ const firstServers = (...levels: Array<Record<string, unknown>>): unknown[] | un
   .map((level) => level['servers'])
   .find((servers): servers is unknown[] => Array.isArray(servers) && servers.length > 0);
 
-// the server's URL without a closing slash, or null when it must not be asked
-function baseOf(server: unknown, from: string, site: string): string | null {
+// a server's URL without a closing slash, and whether its path orders or pays
+interface Base { url: string; path: string; orders: boolean }
+
+// null when nothing under the server is asked
+function baseOf(server: unknown, from: string, site: string): Base | null {
   const url = isObject(server) ? server['url'] : undefined;
   if (typeof url !== 'string' || url.includes('{')) return null;
   const base = URL.parse(url, from);
   if (base === null || !onSite(base, site)) return null;
   let end = base.pathname.length;
   while (base.pathname[end - 1] === '/') end -= 1;   // a pattern would take the square of their number
-  return base.origin + base.pathname.slice(0, end);
+  const path = base.pathname.slice(0, end);
+  const whole = base.origin + path;
+  return whole.length > MOST_OF_BASE ? null : { url: whole, path, orders: orders(path) };
 }
 
-// Up to the most operations that a plain GET may ask, those that are priced first.
-function toAsk(
-  found: Found[], document: Record<string, unknown>, from: string, site: string,
-): Array<{ operation: PaidOperation; url: string }> {
-  const chosen: Array<{ operation: PaidOperation; url: string }> = [];
+const trimmed = (path: string): string => (path.endsWith('/') ? path.slice(0, -1) : path);
+
+function isUnder(url: URL, address: URL): boolean {
+  const path = trimmed(address.pathname);
+  return sameHostname(url.hostname, address.hostname) && url.port === address.port
+    && (url.pathname === path || url.pathname.startsWith(`${path}/`));
+}
+
+interface Chosen { asked: Array<{ operation: PaidOperation; url: string }>; left: string | null }
+
+// Up to the most operations that a plain GET may ask, those that are priced
+// first, and why the first one that must not be asked for its address is left out.
+function toAsk(found: Found[], document: Record<string, unknown>, from: string, site: string, apis: URL[]): Chosen {
+  const chosen: Chosen = { asked: [], left: null };
   // one server can be long and belong to every operation: read once
-  const bases = new Map<unknown, string | null>();
+  const bases = new Map<unknown, Base | null>();
   const ordered = [...found.filter(({ operation }) => operation.priced), ...found.filter(({ operation }) => !operation.priced)];
   for (const { operation, method, path, item, body } of ordered) {
-    if (chosen.length === MOST_ASKED) break;
-    // never what names a cart or a payment, nor what needs a value to be asked
+    if (chosen.asked.length === MOST_ASKED) break;
+    // never what needs a value to be asked
     if (method !== 'get' || path.includes('{') || required(item['parameters']) || required(body['parameters'])) continue;
     const server = firstServers(body, item, document)?.[0] ?? { url: '/' };
     let base = bases.get(server);
@@ -187,9 +208,15 @@ function toAsk(
       base = baseOf(server, from, site);
       bases.set(server, base);
     }
-    const url = base === null ? null : URL.parse(base + path);
-    if (url === null || !onSite(url, site) || orders(url.pathname)) continue;
-    chosen.push({ operation, url: url.href });
+    const url = base === null ? null : URL.parse(base.url + path);
+    if (base === null || url === null || !onSite(url, site)) continue;
+    // the server's part was judged once; a path with `..` can leave it
+    const own = url.pathname.startsWith(`${base.path}/`) ? url.pathname.slice(base.path.length) : null;
+    const why = (own === null ? orders(url.pathname) : base.orders || orders(own))
+      ? 'its address names a cart, an order or a payment'
+      : apis.some((api) => isUnder(url, api)) ? 'it is under an API address of the ACP or UCP file' : null;
+    if (why === null) chosen.asked.push({ operation, url: url.href });
+    else chosen.left ??= `${operation.name} was not asked: ${why}`;
   }
   return chosen;
 }
@@ -228,20 +255,24 @@ async function workOut(ctx: SiteContext): Promise<Charges> {
   }
   const document = 'json' in published
     ? { url, none: null, unsure: false } : { url, none: published.none, unsure: published.unsure };
-  const found = 'json' in published ? paidOperations(published.json) : [];
-  const chosen = 'json' in published ? toAsk(found, published.json, published.response.finalUrl, ctx.site) : [];
-  const answers = await Promise.all(chosen.map((each) => ask(ctx, each.url)));
-  answers.forEach(({ paywall, status }, index) => { chosen[index]!.operation.answer = paywall ?? status; });
+  const { found, more } = 'json' in published ? paidOperations(published.json) : { found: [], more: false };
+  const chosen: Chosen = 'json' in published
+    ? toAsk(found, published.json, published.response.finalUrl, ctx.site, await apiAddresses(ctx))
+    : { asked: [], left: null };
+  const answers = await Promise.all(chosen.asked.map((each) => ask(ctx, each.url)));
+  answers.forEach(({ paywall, status }, index) => { chosen.asked[index]!.operation.answer = paywall ?? status; });
 
   const paywalls = new Map<string, Paywall>();
   for (const { paywall } of [...pages, ...answers]) if (paywall !== null) paywalls.set(paywall.url, paywall);
   // one page that cannot be read says little; all of them say that the site was not seen
   const pageFailure = pages.every(({ failure }) => failure !== null) ? pages[0]!.failure : null;
+  const unreadRest = more ? `${url} has more than ${MOST_OPERATIONS} operations; the rest were not read` : null;
   return {
     paywalls: [...paywalls.values()],
     document,
     operations: found.map(({ operation }) => operation),
-    unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure,
+    unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure
+      ?? unreadRest ?? chosen.left,
   };
 }
 

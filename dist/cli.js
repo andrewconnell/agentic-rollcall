@@ -35029,7 +35029,7 @@ var rules_default = {
       id: "agent-checkout",
       title: "Checkout accepts agent payments",
       description: "A store lets an agent complete a purchase through a payment method made for agents.",
-      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 paid operations and never one that names a cart, checkout, order, purchase or payment. It looks for a checkout, AP2 or payment terms, and stops at the first. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. A store takes a product with an offer and its own cart or checkout.",
+      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 paid operations and never one whose address names a cart, checkout, order, purchase, payment, charge or subscription, or is under an API address of the ACP or UCP file. It looks for a checkout, AP2 or payment terms, and stops at the first. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. A store takes a product with an offer and a cart, basket or add-to-cart sign of its own.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35046,7 +35046,7 @@ var rules_default = {
       id: "acp",
       title: "ACP support is announced",
       description: "A store that supports the Agentic Commerce Protocol says so in /.well-known/acp.json.",
-      judging: "Asks for /.well-known/acp.json once, with GET, and never for the API it names. A file with a required field missing warns. Without the file, a store fails, or gets a warning when the server refuses the address or sends broken JSON, and another site is skipped. A store takes a product with an offer and a cart or checkout of its own, on the home page and up to 50 scanned pages. A product also typed as software or a service does not count, nor does a cart sign that leads to another site, or a cart link under a blog, docs, category or tag address.",
+      judging: "Asks for /.well-known/acp.json once, with GET, and never for the API it names. A file with a required field missing warns. Without the file, a store fails, or gets a warning when the server refuses the address or sends broken JSON, and another site is skipped. A store takes a product with an offer and, of its own, a cart or basket link or form or an add-to-cart button, on the home page and up to 50 scanned pages. A product of software or a service does not count. Nor does a cart sign that leads to another site, a link to a checkout, a link deeper than a cart address after a language or shop segment, or an add-to-cart button in a link outside a form.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35064,7 +35064,7 @@ var rules_default = {
       id: "ucp",
       title: "A UCP profile is published",
       description: "A store that supports the Universal Commerce Protocol publishes its profile at /.well-known/ucp.",
-      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. Without the file, a store fails, or gets a warning when the server refuses the address or sends broken JSON, and another site is skipped. A store takes a product with an offer and a cart or checkout of its own, on the home page and up to 50 scanned pages. A product also typed as software or a service does not count, nor does a cart sign that leads to another site, or a cart link under a blog, docs, category or tag address.",
+      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. Without the file, a store fails, or gets a warning when the server refuses the address or sends broken JSON, and another site is skipped. A store takes a product with an offer and, of its own, a cart or basket link or form or an add-to-cart button, on the home page and up to 50 scanned pages. A product of software or a service does not count. Nor does a cart sign that leads to another site, a link to a checkout, a link deeper than a cart address after a language or shop segment, or an add-to-cart button in a link outside a form.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35082,7 +35082,7 @@ var rules_default = {
       id: "x402",
       title: "x402 payments are supported",
       description: "A site that charges per request asks for payment with HTTP status 402 and x402 payment terms.",
-      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 read operations described as paid, never one that names a cart, checkout, order, purchase or payment. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, and does not fail.",
+      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 read operations described as paid, never one whose address names a cart, checkout, order, purchase, payment, charge or subscription, or is under an API address of the ACP or UCP file. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, and does not fail.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35100,7 +35100,7 @@ var rules_default = {
       id: "mpp",
       title: "MPP payment terms are published",
       description: "A site that charges for API calls states its Machine Payments Protocol terms in its OpenAPI document.",
-      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 read operations described as paid, never one that names a cart, checkout, order, purchase or payment. It fails only a site that asks for payment by MPP and states no terms, and skips one that shows no sign of charging or charges by another protocol only.",
+      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 read operations described as paid, never one whose address names a cart, checkout, order, purchase, payment, charge or subscription, or is under an API address of the ACP or UCP file. It fails only a site that asks for payment by MPP and states no terms, and skips one that shows no sign of charging or charges by another protocol only.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35118,7 +35118,7 @@ var rules_default = {
       id: "ap2",
       title: "AP2 support is announced",
       description: "A store agent that supports the Agent Payments Protocol declares it in its A2A agent card.",
-      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. A card without AP2 fails only on a store. A store takes a product with an offer and a cart or checkout of its own, on the home page and up to 50 scanned pages. A product also typed as software or a service does not count, nor does a cart sign that leads to another site, or a cart link under a blog, docs, category or tag address.",
+      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. A card without AP2 fails only on a store. A store takes a product with an offer and, of its own, a cart or basket link or form or an add-to-cart button, on the home page and up to 50 scanned pages. A product of software or a service does not count. Nor does a cart sign that leads to another site, a link to a checkout, a link deeper than a cart address after a language or shop segment, or an add-to-cart button in a link outside a form.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -37483,8 +37483,8 @@ async function checkLlmsTxtExists(ctx) {
       });
       if (response.ok && isText5) {
         const content3 = await response.text();
-        const trimmed = content3.trimStart().toLowerCase();
-        const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
+        const trimmed2 = content3.trimStart().toLowerCase();
+        const looksLikeHtml2 = trimmed2.startsWith("<!") || trimmed2.startsWith("<html");
         if (!looksLikeHtml2 && content3.trim().length > 0) {
           const crossHost = response.redirected && isCrossHostRedirect(url, response.url);
           discovered.push({
@@ -37538,8 +37538,8 @@ async function checkLlmsTxtExists(ctx) {
         });
         if (response.ok && isText5) {
           const content3 = await response.text();
-          const trimmed = content3.trimStart().toLowerCase();
-          const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
+          const trimmed2 = content3.trimStart().toLowerCase();
+          const looksLikeHtml2 = trimmed2.startsWith("<!") || trimmed2.startsWith("<html");
           if (!looksLikeHtml2 && content3.trim().length > 0) {
             discovered.push({
               url: fallbackUrl,
@@ -46072,7 +46072,7 @@ function normalizePageUrl(url, pattern) {
   }
   return { url };
 }
-function extractLinksFromLlmsTxtFiles(files, pattern) {
+function extractLinksFromLlmsTxtFiles(files2, pattern) {
   const seen = /* @__PURE__ */ new Map();
   function record2(rawUrl) {
     const { url, originalMdUrl } = normalizePageUrl(rawUrl, pattern);
@@ -46083,7 +46083,7 @@ function extractLinksFromLlmsTxtFiles(files, pattern) {
       seen.set(url, originalMdUrl);
     }
   }
-  for (const file of files) {
+  for (const file of files2) {
     const links3 = extractMarkdownLinks(file.content);
     for (const link3 of links3) {
       if (link3.url.startsWith("http://") || link3.url.startsWith("https://")) {
@@ -46153,8 +46153,8 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
       if (!contentType.includes("text/"))
         continue;
       const content3 = await response.text();
-      const trimmed = content3.trimStart().toLowerCase();
-      if (trimmed.startsWith("<!") || trimmed.startsWith("<html"))
+      const trimmed2 = content3.trimStart().toLowerCase();
+      if (trimmed2.startsWith("<!") || trimmed2.startsWith("<html"))
         continue;
       if (content3.trim().length === 0)
         continue;
@@ -46201,8 +46201,8 @@ async function fetchLlmsTxtUrls(ctx) {
       if (!contentType.includes("text/"))
         continue;
       const content3 = await response.text();
-      const trimmed = content3.trimStart().toLowerCase();
-      if (trimmed.startsWith("<!") || trimmed.startsWith("<html"))
+      const trimmed2 = content3.trimStart().toLowerCase();
+      if (trimmed2.startsWith("<!") || trimmed2.startsWith("<html"))
         continue;
       if (content3.trim().length === 0)
         continue;
@@ -48140,11 +48140,11 @@ async function fetchLlmsTxtLinkedMarkdown(ctx) {
 }
 async function fetchLlmsTxtLinkedMarkdownUncached(ctx) {
   const existsResult = ctx.previousResults.get("llms-txt-exists");
-  const files = getLlmsTxtFilesForAnalysis(existsResult);
-  if (files.length === 0)
+  const files2 = getLlmsTxtFilesForAnalysis(existsResult);
+  if (files2.length === 0)
     return [];
   const linked = /* @__PURE__ */ new Set();
-  for (const file of files) {
+  for (const file of files2) {
     for (const link3 of extractMarkdownLinks(file.content)) {
       if (/^https?:\/\//i.test(link3.url))
         linked.add(link3.url);
@@ -48677,12 +48677,12 @@ function findContentStart(markdown) {
   let charPos = 0;
   for (let idx = 0; idx < lines.length; idx++) {
     const line = lines[idx];
-    const trimmed = line.trim();
-    if (trimmed.length === 0) {
+    const trimmed2 = line.trim();
+    if (trimmed2.length === 0) {
       charPos += line.length + 1;
       continue;
     }
-    if (/^#{1,4}\s+\S/.test(trimmed) && !/^#{5,6}\s/.test(trimmed)) {
+    if (/^#{1,4}\s+\S/.test(trimmed2) && !/^#{5,6}\s/.test(trimmed2)) {
       if (headingFollowedByContent(lines, idx)) {
         return charPos;
       }
@@ -48690,29 +48690,29 @@ function findContentStart(markdown) {
       continue;
     }
     const nextLine = idx + 1 < lines.length ? lines[idx + 1].trim() : "";
-    if (/^[=-]+$/.test(nextLine) && nextLine.length >= 2 && trimmed.length > 0) {
+    if (/^[=-]+$/.test(nextLine) && nextLine.length >= 2 && trimmed2.length > 0) {
       if (headingFollowedByContent(lines, idx)) {
         return charPos;
       }
       charPos += line.length + 1;
       continue;
     }
-    if (isBoilerplateLine(trimmed)) {
+    if (isBoilerplateLine(trimmed2)) {
       charPos += line.length + 1;
       continue;
     }
-    if (linkDensity(trimmed) > 0.5) {
+    if (linkDensity(trimmed2) > 0.5) {
       charPos += line.length + 1;
       continue;
     }
-    if (/^\]\(/.test(trimmed)) {
+    if (/^\]\(/.test(trimmed2)) {
       charPos += line.length + 1;
       continue;
     }
-    if (trimmed.length >= 80 && linkDensity(trimmed) < 0.5) {
+    if (trimmed2.length >= 80 && linkDensity(trimmed2) < 0.5) {
       return charPos;
     }
-    if (/[.!?]$/.test(trimmed) && trimmed.length >= 40 && linkDensity(trimmed) < 0.5) {
+    if (/[.!?]$/.test(trimmed2) && trimmed2.length >= 40 && linkDensity(trimmed2) < 0.5) {
       return charPos;
     }
     charPos += line.length + 1;
@@ -50499,19 +50499,19 @@ function splitLines(text6) {
 function isJsonLike(body, lang) {
   if (lang && JSON_LANGS.has(lang.toLowerCase()))
     return true;
-  const trimmed = body.trim();
-  if (trimmed.length === 0)
+  const trimmed2 = body.trim();
+  if (trimmed2.length === 0)
     return false;
-  const first = trimmed[0];
-  const last = trimmed[trimmed.length - 1];
+  const first = trimmed2[0];
+  const last = trimmed2[trimmed2.length - 1];
   if (!(first === "{" && last === "}" || first === "[" && last === "]"))
     return false;
   try {
-    JSON.parse(trimmed);
+    JSON.parse(trimmed2);
     return true;
   } catch {
-    const keys = trimmed.match(/"[^"\n]{1,200}"\s*:/g)?.length ?? 0;
-    return keys >= 10 && keys >= trimmed.length * JSON_KEY_DENSITY;
+    const keys = trimmed2.match(/"[^"\n]{1,200}"\s*:/g)?.length ?? 0;
+    return keys >= 10 && keys >= trimmed2.length * JSON_KEY_DENSITY;
   }
 }
 var DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
@@ -50651,8 +50651,8 @@ function scanBlocks(text6, lines, thresholds) {
       i = lastContent + 1;
       continue;
     }
-    const trimmed = line.text.trim();
-    if ((trimmed.startsWith("{") || trimmed.startsWith("[")) && trimmed.length > 1) {
+    const trimmed2 = line.text.trim();
+    if ((trimmed2.startsWith("{") || trimmed2.startsWith("[")) && trimmed2.length > 1) {
       let j = i;
       while (j + 1 < lines.length && lines[j + 1].text.trim() !== "")
         j++;
@@ -57447,8 +57447,41 @@ var isAcp = (json) => {
 };
 var isUcp = ({ ucp: ucp2 }) => isObject(ucp2) && ("version" in ucp2 || "services" in ucp2);
 var isAgentCard = (json) => typeof json["name"] === "string" && (Array.isArray(json["skills"]) || isObject(json["capabilities"]));
-var readAcp = (ctx) => publishedJson(ctx, "/.well-known/acp.json", isAcp);
-var readUcp = (ctx) => publishedJson(ctx, "/.well-known/ucp", isUcp);
+var files = /* @__PURE__ */ new WeakMap();
+function protocolFile(ctx, path, isKind) {
+  let asked2 = files.get(ctx);
+  if (asked2 === void 0) {
+    asked2 = /* @__PURE__ */ new Map();
+    files.set(ctx, asked2);
+  }
+  let file = asked2.get(path);
+  if (file === void 0) {
+    file = publishedJson(ctx, path, isKind);
+    asked2.set(path, file);
+  }
+  return file;
+}
+var readAcp = (ctx) => protocolFile(ctx, "/.well-known/acp.json", isAcp);
+var readUcp = (ctx) => protocolFile(ctx, "/.well-known/ucp", isUcp);
+var MOST_ADDRESSES = 100;
+async function apiAddresses(ctx) {
+  const found = /* @__PURE__ */ new Map();
+  for (const file of files.get(ctx)?.values() ?? []) {
+    const read = await file.catch(() => null);
+    if (read === null || !("json" in read)) continue;
+    const left = [read.json];
+    while (left.length > 0 && found.size < MOST_ADDRESSES) {
+      const value = left.pop();
+      if (typeof value !== "object" || value === null) continue;
+      for (const [key, under] of Object.entries(value)) {
+        const url = (key === "api_base_url" || key === "endpoint") && typeof under === "string" ? URL.parse(under, ctx.site) : null;
+        if (url !== null) found.set(url.href, url);
+        left.push(under);
+      }
+    }
+  }
+  return [...found.values()];
+}
 async function readAgentCard(ctx) {
   const card = await publishedJson(ctx, "/.well-known/agent-card.json", isAgentCard);
   if ("json" in card) return card;
@@ -57514,7 +57547,6 @@ var CART_WORDS = /* @__PURE__ */ new Set([
   "carrinho"
 ]);
 var FORM_SEGMENTS = ["cart", "basket", "cart.php"];
-var WRITING = /* @__PURE__ */ new Set(["blog", "category", "categories", "docs", "tag", "tags"]);
 var BUY_TEXTS = /* @__PURE__ */ new Set([
   "add to cart",
   "add to bag",
@@ -57531,14 +57563,26 @@ var BUY_TEXTS = /* @__PURE__ */ new Set([
 ]);
 var segmentsOf = (path) => path.toLowerCase().split("/").filter((segment) => segment !== "");
 var isCartSegment = (segment) => CART_WORDS.has(segment.toLowerCase().replace(/\.(html?|php|aspx)$/, ""));
+var LANGUAGE = /^[a-z]{2}([-_][a-z]{2,4})?$/;
+var SHOP = /* @__PURE__ */ new Set(["shop", "store"]);
 function isCartLink(url) {
   const segments = segmentsOf(url.pathname);
-  return segments.length > 0 && segments.length <= 3 && isCartSegment(segments.at(-1)) && !segments.slice(0, -1).some((segment) => WRITING.has(segment));
+  if (LANGUAGE.test(segments[0] ?? "")) segments.shift();
+  if (SHOP.has(segments[0] ?? "")) segments.shift();
+  return segments.length === 1 && isCartSegment(segments[0]) && !/^checkout(\.|$)/.test(segments[0]);
 }
 var LEADS = /* @__PURE__ */ new Map([["form", "action"], ["a", "href"]]);
 function addressOf(element, name, base) {
   const value = element.getAttribute(name)?.trim();
   return value ? URL.parse(value, base) : null;
+}
+function within(found, holds2) {
+  const under = /* @__PURE__ */ new Set();
+  for (const element of found) {
+    if (under.has(element) || !holds2(element)) continue;
+    for (const each of elements(element)) under.add(each);
+  }
+  return under;
 }
 function hasCart(root, base, site) {
   const elsewhere2 = (element) => {
@@ -57546,8 +57590,12 @@ function hasCart(root, base, site) {
     const url = attribute2 === void 0 ? null : addressOf(element, attribute2, base);
     return url !== null && ["http:", "https:"].includes(url.protocol) && !onSite2(url, site);
   };
-  return elements(root, elsewhere2).some((element) => {
-    if (element.getAttribute("name")?.toLowerCase() === "add-to-cart") return true;
+  const found = elements(root, elsewhere2);
+  const linked = within(found, (element) => tagOf(element) === "a" && element.hasAttribute("href"));
+  const formed = within(found, (element) => tagOf(element) === "form");
+  return found.some((element) => {
+    const adds = () => formed.has(element) || !linked.has(element);
+    if (element.getAttribute("name")?.toLowerCase() === "add-to-cart") return adds();
     const tag = tagOf(element);
     if (tag === "form") {
       const url = addressOf(element, "action", base);
@@ -57557,15 +57605,17 @@ function hasCart(root, base, site) {
       const url = addressOf(element, "href", base);
       return url !== null && isCartLink(url);
     }
-    return tag === "button" && BUY_TEXTS.has(oneLine(visibleText(element, {
+    return tag === "button" && adds() && BUY_TEXTS.has(oneLine(visibleText(element, {
       skips: (under) => under !== element && tagOf(under) === "button"
     })).toLowerCase());
   });
 }
 function hasProduct(url, response, root) {
-  const offered = readJsonLd(root, response.finalUrl).entities.some(({ types, properties }) => types.some((type) => STORE_TYPES.has(type)) && !types.some((type) => NOT_GOODS.has(type)) && [properties["offers"], properties["hasVariant"]].flat().some(isObject));
+  const { entities } = readJsonLd(root, response.finalUrl);
+  const offered = entities.some(({ types, properties }) => types.some((type) => STORE_TYPES.has(type)) && !types.some((type) => NOT_GOODS.has(type)) && [properties["offers"], properties["hasVariant"]].flat().some(isObject));
   if (offered) return true;
   const microdata = microdataTypes(root);
+  if ([...microdata, ...entities.flatMap(({ types }) => types)].some((type) => NOT_GOODS.has(type))) return false;
   if ([...STORE_TYPES].some((type) => microdata.has(type)) && OFFER_TYPES.some((type) => microdata.has(type))) {
     return true;
   }
@@ -57643,6 +57693,8 @@ var acp = {
 
 // src/own/charges.ts
 var MOST_ASKED = 5;
+var MOST_OPERATIONS = 1e4;
+var MOST_OF_BASE = 2e3;
 function termsOf(body) {
   const value = readJson2({ body })?.value;
   if (!isObject(value) || typeof value["x402Version"] !== "number") return null;
@@ -57710,16 +57762,22 @@ var ORDERING = /* @__PURE__ */ new Set([
   "payment",
   "payments",
   "pay",
-  "buy"
+  "buy",
+  "charge",
+  "charges",
+  "subscribe"
 ]);
-var WORD_ENDS = /[-_.]|(?<=[a-z])(?=[A-Z])/;
+var WORD_ENDS = /[-_.]|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
 var orders = (path) => path.split("/").some((segment) => isCartSegment(segment) || segment.split(WORD_ENDS).some((word) => ORDERING.has(word.toLowerCase())));
 function paidOperations(document3) {
   const found = [];
+  let read = 0;
   for (const [path, item2] of Object.entries(document3["paths"])) {
     if (!path.startsWith("/") || !isObject(item2)) continue;
     for (const [method, body] of Object.entries(item2)) {
       if (!METHODS.has(method) || !isObject(body)) continue;
+      if (read === MOST_OPERATIONS) return { found, more: true };
+      read += 1;
       const info = body["x-payment-info"];
       const priced = isObject(info);
       const declares402 = isObject(body["responses"]) && "402" in body["responses"];
@@ -57729,7 +57787,7 @@ function paidOperations(document3) {
       found.push({ operation: { name, priced, ...terms, declares402, answer: null }, method, path, item: item2, body });
     }
   }
-  return found;
+  return { found, more: false };
 }
 var required = (parameters) => Array.isArray(parameters) && parameters.some((each) => isObject(each) && ("$ref" in each || each["required"] === true));
 var firstServers = (...levels) => levels.map((level) => level["servers"]).find((servers) => Array.isArray(servers) && servers.length > 0);
@@ -57740,14 +57798,21 @@ function baseOf(server, from, site) {
   if (base === null || !onSite2(base, site)) return null;
   let end = base.pathname.length;
   while (base.pathname[end - 1] === "/") end -= 1;
-  return base.origin + base.pathname.slice(0, end);
+  const path = base.pathname.slice(0, end);
+  const whole = base.origin + path;
+  return whole.length > MOST_OF_BASE ? null : { url: whole, path, orders: orders(path) };
 }
-function toAsk(found, document3, from, site) {
-  const chosen = [];
+var trimmed = (path) => path.endsWith("/") ? path.slice(0, -1) : path;
+function isUnder(url, address) {
+  const path = trimmed(address.pathname);
+  return sameHostname(url.hostname, address.hostname) && url.port === address.port && (url.pathname === path || url.pathname.startsWith(`${path}/`));
+}
+function toAsk(found, document3, from, site, apis) {
+  const chosen = { asked: [], left: null };
   const bases = /* @__PURE__ */ new Map();
   const ordered = [...found.filter(({ operation }) => operation.priced), ...found.filter(({ operation }) => !operation.priced)];
   for (const { operation, method, path, item: item2, body } of ordered) {
-    if (chosen.length === MOST_ASKED) break;
+    if (chosen.asked.length === MOST_ASKED) break;
     if (method !== "get" || path.includes("{") || required(item2["parameters"]) || required(body["parameters"])) continue;
     const server = firstServers(body, item2, document3)?.[0] ?? { url: "/" };
     let base = bases.get(server);
@@ -57755,9 +57820,12 @@ function toAsk(found, document3, from, site) {
       base = baseOf(server, from, site);
       bases.set(server, base);
     }
-    const url = base === null ? null : URL.parse(base + path);
-    if (url === null || !onSite2(url, site) || orders(url.pathname)) continue;
-    chosen.push({ operation, url: url.href });
+    const url = base === null ? null : URL.parse(base.url + path);
+    if (base === null || url === null || !onSite2(url, site)) continue;
+    const own3 = url.pathname.startsWith(`${base.path}/`) ? url.pathname.slice(base.path.length) : null;
+    const why = (own3 === null ? orders(url.pathname) : base.orders || orders(own3)) ? "its address names a cart, an order or a payment" : apis.some((api) => isUnder(url, api)) ? "it is under an API address of the ACP or UCP file" : null;
+    if (why === null) chosen.asked.push({ operation, url: url.href });
+    else chosen.left ??= `${operation.name} was not asked: ${why}`;
   }
   return chosen;
 }
@@ -57783,20 +57851,21 @@ async function workOut(ctx) {
     published = { url, none: documentFailure, unsure: true };
   }
   const document3 = "json" in published ? { url, none: null, unsure: false } : { url, none: published.none, unsure: published.unsure };
-  const found = "json" in published ? paidOperations(published.json) : [];
-  const chosen = "json" in published ? toAsk(found, published.json, published.response.finalUrl, ctx.site) : [];
-  const answers = await Promise.all(chosen.map((each) => ask(ctx, each.url)));
+  const { found, more } = "json" in published ? paidOperations(published.json) : { found: [], more: false };
+  const chosen = "json" in published ? toAsk(found, published.json, published.response.finalUrl, ctx.site, await apiAddresses(ctx)) : { asked: [], left: null };
+  const answers = await Promise.all(chosen.asked.map((each) => ask(ctx, each.url)));
   answers.forEach(({ paywall, status }, index2) => {
-    chosen[index2].operation.answer = paywall ?? status;
+    chosen.asked[index2].operation.answer = paywall ?? status;
   });
   const paywalls = /* @__PURE__ */ new Map();
   for (const { paywall } of [...pages2, ...answers]) if (paywall !== null) paywalls.set(paywall.url, paywall);
   const pageFailure = pages2.every(({ failure }) => failure !== null) ? pages2[0].failure : null;
+  const unreadRest = more ? `${url} has more than ${MOST_OPERATIONS} operations; the rest were not read` : null;
   return {
     paywalls: [...paywalls.values()],
     document: document3,
     operations: found.map(({ operation }) => operation),
-    unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure
+    unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure ?? unreadRest ?? chosen.left
   };
 }
 var charges = /* @__PURE__ */ new WeakMap();
@@ -58072,11 +58141,11 @@ var TYPES = ["skill-md", "archive"];
 var isText4 = (value) => typeof value === "string" && value.trim() !== "";
 function faultOf2(skill) {
   if (!isObject(skill)) return "entry";
-  const { name, description, url, type, digest, files } = skill;
+  const { name, description, url, type, digest, files: files2 } = skill;
   if (typeof name !== "string" || name.length > 64 || !NAME2.test(name)) return "name";
   if (!isText4(description)) return "description";
-  if (Array.isArray(files) && files.some((each) => typeof each === "string")) return null;
-  if (!isText4(url)) return url === void 0 && files !== void 0 ? "files" : "url";
+  if (Array.isArray(files2) && files2.some((each) => typeof each === "string")) return null;
+  if (!isText4(url)) return url === void 0 && files2 !== void 0 ? "files" : "url";
   if (!TYPES.includes(type)) return "type";
   return typeof digest === "string" && DIGEST.test(digest) ? null : "digest";
 }
@@ -60052,10 +60121,10 @@ async function readLinked(ctx, url) {
 }
 async function listingOf(ctx, first) {
   const listing = { keys: /* @__PURE__ */ new Set(), unread: 0, more: false, full: false };
-  const files = [new URL("/llms.txt", ctx.site).href];
-  const known = new Set(files);
-  for (let index2 = 0; index2 < files.length; index2 += 1) {
-    const file = index2 === 0 ? first : await readLinked(ctx, files[index2]);
+  const files2 = [new URL("/llms.txt", ctx.site).href];
+  const known = new Set(files2);
+  for (let index2 = 0; index2 < files2.length; index2 += 1) {
+    const file = index2 === 0 ? first : await readLinked(ctx, files2[index2]);
     if (file === null) {
       listing.unread += 1;
       continue;
@@ -60068,8 +60137,8 @@ async function listingOf(ctx, first) {
       if (!LLMS_FILE.test(url.pathname) || known.has(link3)) continue;
       listing.full ||= /\/llms-full\.txt$/i.test(url.pathname);
       known.add(link3);
-      if (files.length === FILES) listing.more = true;
-      else files.push(link3);
+      if (files2.length === FILES) listing.more = true;
+      else files2.push(link3);
     }
   }
   return listing;
@@ -62460,32 +62529,32 @@ async function run5(options, env) {
     fullReport: "Full report: [report.html](report.html)"
   };
   const scorecard = renderScorecard(report, rendering);
-  const files = {
+  const files2 = {
     json: join2(options.outputDir, "report.json"),
     scorecard: join2(options.outputDir, "scorecard.md"),
     html: join2(options.outputDir, "report.html"),
     badge: join2(options.outputDir, "badge.svg"),
     failingPages: join2(options.outputDir, "failing-pages.md")
   };
-  await env.writeFile(files.json, renderJson(report));
-  await env.writeFile(files.scorecard, scorecard);
-  await env.writeFile(files.html, renderHtml(report, { detail: detail4, catalog: env.catalog, font: env.font }));
-  await env.writeFile(files.badge, renderBadge(report));
-  await env.writeFile(files.failingPages, renderFailingPages(report));
+  await env.writeFile(files2.json, renderJson(report));
+  await env.writeFile(files2.scorecard, scorecard);
+  await env.writeFile(files2.html, renderHtml(report, { detail: detail4, catalog: env.catalog, font: env.font }));
+  await env.writeFile(files2.badge, renderBadge(report));
+  await env.writeFile(files2.failingPages, renderFailingPages(report));
   const brief = renderBrief(report, rendering);
   const summary2 = renderSummary(report, {
     ...rendering,
     fullReport: reportPlace(env.runUrl),
-    path: files.scorecard
+    path: files2.scorecard
   });
   const { fail } = report.tally;
-  const failure = options.failOn === "fail" && fail > 0 ? `${fail} ${fail === 1 ? "rule fails" : "rules fail"}, and fail-on is fail. See "Fix first" in the scorecard: ${files.scorecard}` : null;
+  const failure = options.failOn === "fail" && fail > 0 ? `${fail} ${fail === 1 ? "rule fails" : "rules fail"}, and fail-on is fail. See "Fix first" in the scorecard: ${files2.scorecard}` : null;
   return {
     report,
     scorecard,
     brief,
     summary: summary2,
-    files,
+    files: files2,
     exitCode: failure === null ? 0 : 1,
     failure
   };
