@@ -98,6 +98,10 @@ export function namedAgents(lines: RobotsLine[]): { named: Set<string>; ruled: S
   return { named, ruled };
 }
 
+/** Agent names as a message lists them, a long list cut short. */
+export const listedAgents = (agents: string[]): string => (agents.length > 5
+  ? `${agents.slice(0, 5).join(', ')} and ${agents.length - 5} more` : agents.join(', '));
+
 export type Preference = { use: string; allowed: boolean };
 
 // both preference lines may start with the path that they apply to

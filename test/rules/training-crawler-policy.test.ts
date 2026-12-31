@@ -21,7 +21,10 @@ describe('training-crawler-policy', () => {
   });
 
   it('passes a rule that shuts every crawler out, and not one that lets every crawler in', async () => {
-    expect((await robots('User-agent: *\nDisallow: /')).status).toBe('pass');
+    expect(await robots('User-agent: *\nDisallow: /')).toEqual({
+      status: 'pass',
+      message: `${URL_} does not allow GPTBot, ClaudeBot, Google-Extended, Amazonbot, Applebot-Extended and 13 more to fetch /`,
+    });
     expect(await robots('User-agent: *\nAllow: /')).toEqual({
       status: 'fail', message: `${URL_} states no policy for training crawlers`,
     });

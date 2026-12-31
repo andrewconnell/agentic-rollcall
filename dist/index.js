@@ -56891,6 +56891,7 @@ function namedAgents(lines) {
   }
   return { named, ruled };
 }
+var listedAgents = (agents) => agents.length > 5 ? `${agents.slice(0, 5).join(", ")} and ${agents.length - 5} more` : agents.join(", ");
 var afterPath = (value) => value.trim().replace(/^\/\S*/, "");
 function signalsOf(value) {
   return afterPath(value).split(",").flatMap((member) => {
@@ -56950,11 +56951,10 @@ var aiCrawlerRules = {
     if (why !== null) return { status: "fail", message: `no rules for AI crawlers: ${url} ${why}` };
     const { named, ruled } = namedAgents(lines);
     const among = (tokens) => KNOWN.filter((agent) => tokens.has(productToken(agent)));
-    const listed = (agents) => agents.length > 5 ? `${agents.slice(0, 5).join(", ")} and ${agents.length - 5} more` : agents.join(", ");
     const withRules = among(ruled);
-    if (withRules.length > 0) return { status: "pass", message: `${url} has rules for ${listed(withRules)}` };
+    if (withRules.length > 0) return { status: "pass", message: `${url} has rules for ${listedAgents(withRules)}` };
     const only = among(named);
-    return only.length > 0 ? { status: "warn", message: `${url} names ${listed(only)}, but no group that does has an Allow or Disallow line` } : { status: "fail", message: `${url} names no known AI crawler` };
+    return only.length > 0 ? { status: "warn", message: `${url} names ${listedAgents(only)}, but no group that does has an Allow or Disallow line` } : { status: "fail", message: `${url} names no known AI crawler` };
   }
 };
 
@@ -57563,7 +57563,7 @@ var sitemap = {
 };
 
 // src/rules/training-crawler-policy.ts
-var TRAINING = [...TRAINING_CRAWLERS, ...OTHER_TRAINING_AGENTS, TRAINING_TOKEN];
+var TRAINING = [...TRAINING_CRAWLERS, ...OTHER_TRAINING_AGENTS];
 var aboutTraining = ({ key, value }) => key === "content-signal" && signalsOf(value).some(({ use }) => use === "ai-train") || key === "content-usage" && usageOf(value).some(({ use }) => use === "train-ai");
 var trainingCrawlerPolicy = {
   rule: "training-crawler-policy",
@@ -57572,11 +57572,12 @@ var trainingCrawlerPolicy = {
     const { url, lines, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no policy for training crawlers: ${url} ${why}` };
     const { ruled } = namedAgents(lines);
-    if (TRAINING.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, "*", "/")) {
-      const blocked = TRAINING.filter((agent) => !isAllowed(robots, productToken(agent), "/"));
+    const judged = ruled.has(TRAINING_TOKEN) ? [...TRAINING, TRAINING_TOKEN] : TRAINING;
+    if (judged.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, "*", "/")) {
+      const blocked = judged.filter((agent) => !isAllowed(robots, productToken(agent), "/"));
       return {
         status: "pass",
-        message: blocked.length > 0 ? `${url} does not allow ${blocked.join(", ")} to fetch /` : `${url} has rules for training crawlers and blocks none from /`
+        message: blocked.length > 0 ? `${url} does not allow ${listedAgents(blocked)} to fetch /` : `${url} has rules for training crawlers and blocks none from /`
       };
     }
     const preference = lines.find(aboutTraining);

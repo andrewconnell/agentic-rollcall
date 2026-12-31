@@ -2,11 +2,11 @@
 // not to train on what it fetched, and blocks none, so it only warns.
 import { cut, type Check } from '../own/check.ts';
 import {
-  isAllowed, namedAgents, OTHER_TRAINING_AGENTS, productToken, readRobots, signalsOf, TRAINING_CRAWLERS,
+  isAllowed, listedAgents, namedAgents, OTHER_TRAINING_AGENTS, productToken, readRobots, signalsOf, TRAINING_CRAWLERS,
   TRAINING_TOKEN, usageOf, type RobotsLine,
 } from '../own/robots.ts';
 
-const TRAINING = [...TRAINING_CRAWLERS, ...OTHER_TRAINING_AGENTS, TRAINING_TOKEN];
+const TRAINING = [...TRAINING_CRAWLERS, ...OTHER_TRAINING_AGENTS];
 
 const aboutTraining = ({ key, value }: RobotsLine): boolean =>
   (key === 'content-signal' && signalsOf(value).some(({ use }) => use === 'ai-train'))
@@ -19,12 +19,14 @@ export const trainingCrawlerPolicy: Check = {
     const { url, lines, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: 'fail', message: `no policy for training crawlers: ${url} ${why}` };
     const { ruled } = namedAgents(lines);
-    if (TRAINING.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, '*', '/')) {
-      const blocked = TRAINING.filter((agent) => !isAllowed(robots, productToken(agent), '/'));
+    // the shared token counts only by its own group, never by the group for `*`
+    const judged = ruled.has(TRAINING_TOKEN) ? [...TRAINING, TRAINING_TOKEN] : TRAINING;
+    if (judged.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, '*', '/')) {
+      const blocked = judged.filter((agent) => !isAllowed(robots, productToken(agent), '/'));
       return {
         status: 'pass',
         message: blocked.length > 0
-          ? `${url} does not allow ${blocked.join(', ')} to fetch /`
+          ? `${url} does not allow ${listedAgents(blocked)} to fetch /`
           : `${url} has rules for training crawlers and blocks none from /`,
       };
     }
