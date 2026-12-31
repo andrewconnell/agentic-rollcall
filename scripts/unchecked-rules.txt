@@ -17,7 +17,6 @@ cors-policy
 developer-docs-linked
 dns-aid
 docs-pages-structured
-faq-structured-data
 form-autocomplete
 form-labels
 link-headers
@@ -43,10 +42,6 @@ openapi-works
 personal-agent-protocol
 pricing-page
 sdk-or-cli
-site-identity
-structured-data-linked
-structured-data-page-type
-structured-data-valid
 tabbed-content-headings
 tabbed-content-size
 trust-pages

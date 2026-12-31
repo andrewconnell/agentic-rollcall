@@ -4206,8 +4206,8 @@ var require_resolve_flow_collection = __commonJS({
       const NodeClass = tag?.nodeClass ?? (isMap ? YAMLMap.YAMLMap : YAMLSeq.YAMLSeq);
       const coll = new NodeClass(ctx.schema);
       coll.flow = true;
-      const atRoot = ctx.atRoot;
-      if (atRoot)
+      const atRoot2 = ctx.atRoot;
+      if (atRoot2)
         ctx.atRoot = false;
       if (ctx.atKey)
         ctx.atKey = false;
@@ -4357,8 +4357,8 @@ var require_resolve_flow_collection = __commonJS({
         cePos = ce.offset + ce.source.length;
       else {
         const name = fcName[0].toUpperCase() + fcName.substring(1);
-        const msg = atRoot ? `${name} must end with a ${expectedEnd}` : `${name} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
-        onError(offset, atRoot ? "MISSING_CHAR" : "BAD_INDENT", msg);
+        const msg = atRoot2 ? `${name} must end with a ${expectedEnd}` : `${name} in block collection must be sufficiently indented and end with a ${expectedEnd}`;
+        onError(offset, atRoot2 ? "MISSING_CHAR" : "BAD_INDENT", msg);
         if (ce && ce.source.length !== 1)
           ee.unshift(ce);
       }
@@ -11017,9 +11017,9 @@ var require_compile = __commonJS({
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.generate = exports.compile = void 0;
     var boolbase_1 = __importDefault(require_boolbase());
-    function compile(parsed) {
-      var a = parsed[0];
-      var b = parsed[1] - 1;
+    function compile(parsed2) {
+      var a = parsed2[0];
+      var b = parsed2[1] - 1;
       if (b < 0 && a <= 0)
         return boolbase_1.default.falseFunc;
       if (a === -1)
@@ -11043,9 +11043,9 @@ var require_compile = __commonJS({
       };
     }
     exports.compile = compile;
-    function generate(parsed) {
-      var a = parsed[0];
-      var b = parsed[1] - 1;
+    function generate(parsed2) {
+      var a = parsed2[0];
+      var b = parsed2[1] - 1;
       var n = 0;
       if (a < 0) {
         var aPos_1 = -a;
@@ -33520,14 +33520,14 @@ var require_picomatch = __commonJS({
       if (!input || typeof input !== "string") {
         throw new TypeError("Expected a non-empty string");
       }
-      let parsed = { negated: false, fastpaths: true };
+      let parsed2 = { negated: false, fastpaths: true };
       if (options.fastpaths !== false && (input[0] === "." || input[0] === "*")) {
-        parsed.output = parse9.fastpaths(input, options);
+        parsed2.output = parse9.fastpaths(input, options);
       }
-      if (!parsed.output) {
-        parsed = parse9(input, options);
+      if (!parsed2.output) {
+        parsed2 = parse9(input, options);
       }
-      return picomatch2.compileRe(parsed, options, returnOutput, returnState);
+      return picomatch2.compileRe(parsed2, options, returnOutput, returnState);
     };
     picomatch2.toRegex = (source, options) => {
       try {
@@ -34417,7 +34417,7 @@ var rules_default = {
     {
       id: "structured-data-valid",
       title: "Structured data is valid",
-      description: "Each JSON-LD block parses and has the properties its type needs.",
+      description: "Each JSON-LD block parses and has the properties its type needs. Rollcall's own check fails a block that is not JSON, and warns about one without @context or @type, and about an entity without a basic property such as its name.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34433,7 +34433,7 @@ var rules_default = {
     {
       id: "structured-data-page-type",
       title: "Structured data describes the main content",
-      description: "A page about an article, product or service describes it with the schema.org type that fits.",
+      description: "A page about an article, product or service describes it with the schema.org type that fits. Rollcall's own check judges a page whose markup shows that it is an article or a product page, and does not guess at the others.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34449,7 +34449,7 @@ var rules_default = {
     {
       id: "structured-data-linked",
       title: "Structured data entities refer to each other",
-      description: "Entities in JSON-LD have an @id, and other entities use it to point to them.",
+      description: "Entities in JSON-LD have an @id, and other entities use it to point to them. Rollcall's own check warns, and never fails, when no entity of the page points to another. A page with fewer than two entities of its own is not judged.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34465,7 +34465,7 @@ var rules_default = {
     {
       id: "faq-structured-data",
       title: "Visible FAQs have FAQPage markup",
-      description: "A page that shows questions and answers also describes them as a schema.org FAQPage.",
+      description: "A page that shows questions and answers also describes them as a schema.org FAQPage. A page counts as an FAQ when at least 2 questions follow an FAQ heading. Three questions in a list of questions without such a heading only give a warning.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -36008,7 +36008,7 @@ function parseScanners(value) {
 }
 function parseUrls(value, hosted, ownRun2, site) {
   const urls = [];
-  const given = site !== null;
+  const given2 = site !== null;
   let host = "";
   const secretive = value.includes("@");
   for (const [index2, entry] of list(value, /[\n,]/).entries()) {
@@ -36026,7 +36026,7 @@ function parseUrls(value, hosted, ownRun2, site) {
       );
     }
     if (site !== null && `${url.origin}/` !== site) {
-      const on = secretive && !given ? "the origin of the first" : site;
+      const on = secretive && !given2 ? "the origin of the first" : site;
       throw new Error(`urls: ${name} is not on ${on}`);
     }
     if (ownRun2) site ??= `${url.origin}/`;
@@ -36146,9 +36146,9 @@ function cell(text6) {
   return inline(text6).replaceAll("|", "\\|");
 }
 function webUrl(url) {
-  const parsed = URL.parse(url);
-  if (parsed?.protocol !== "https:" && parsed?.protocol !== "http:") return null;
-  return parsed.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found) => `%${found.charCodeAt(0).toString(16).toUpperCase()}`);
+  const parsed2 = URL.parse(url);
+  if (parsed2?.protocol !== "https:" && parsed2?.protocol !== "http:") return null;
+  return parsed2.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found) => `%${found.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 function link(text6, url) {
   const href = webUrl(url);
@@ -36996,10 +36996,10 @@ function isBlockedPort(port) {
 }
 function getBlockedPort(url) {
   try {
-    const parsed = new URL(url);
-    if (!parsed.port)
+    const parsed2 = new URL(url);
+    if (!parsed2.port)
       return null;
-    const port = parseInt(parsed.port, 10);
+    const port = parseInt(parsed2.port, 10);
     return isBlockedPort(port) ? port : null;
   } catch {
     return null;
@@ -37099,8 +37099,8 @@ function normalizeUrl(url) {
   return url;
 }
 function normalizeCanonical(raw) {
-  const parsed = new URL(raw);
-  return `${parsed.origin}${parsed.pathname}`.replace(/\/+$/, "");
+  const parsed2 = new URL(raw);
+  return `${parsed2.origin}${parsed2.pathname}`.replace(/\/+$/, "");
 }
 function createContext(baseUrl, options) {
   if (options) {
@@ -37345,30 +37345,30 @@ function isCrossHostRedirect(originalUrl, finalUrl) {
   return !isSameSite(originalUrl, finalUrl);
 }
 function isNonPageUrl(url) {
-  const parsed = new URL(url);
-  const lastSegment = parsed.pathname.split("/").pop() ?? "";
+  const parsed2 = new URL(url);
+  const lastSegment = parsed2.pathname.split("/").pop() ?? "";
   return /\.[a-z0-9]*[a-z][a-z0-9]*$/i.test(lastSegment) && !/\.html?$/i.test(lastSegment) && !lastSegment.endsWith(".md") && !lastSegment.endsWith(".mdx");
 }
 function toHtmlUrl(url, pattern = "clean") {
   if (pattern === "md")
     return url;
   try {
-    const parsed = new URL(url);
+    const parsed2 = new URL(url);
     if (pattern === "html") {
-      if (/\.mdx?$/i.test(parsed.pathname)) {
-        const stripped = parsed.pathname.replace(/\.mdx?$/i, "");
-        parsed.pathname = /\.html?$/i.test(stripped) ? stripped : stripped + ".html";
-        return parsed.toString();
+      if (/\.mdx?$/i.test(parsed2.pathname)) {
+        const stripped = parsed2.pathname.replace(/\.mdx?$/i, "");
+        parsed2.pathname = /\.html?$/i.test(stripped) ? stripped : stripped + ".html";
+        return parsed2.toString();
       }
       return url;
     }
-    if (parsed.pathname.endsWith("/index.md") || parsed.pathname.endsWith("/index.mdx")) {
-      parsed.pathname = parsed.pathname.replace(/\/index\.mdx?$/, "/");
-      return parsed.toString();
+    if (parsed2.pathname.endsWith("/index.md") || parsed2.pathname.endsWith("/index.mdx")) {
+      parsed2.pathname = parsed2.pathname.replace(/\/index\.mdx?$/, "/");
+      return parsed2.toString();
     }
-    if (/\.mdx?$/i.test(parsed.pathname)) {
-      parsed.pathname = parsed.pathname.replace(/\.mdx?$/i, "");
-      return parsed.toString();
+    if (/\.mdx?$/i.test(parsed2.pathname)) {
+      parsed2.pathname = parsed2.pathname.replace(/\.mdx?$/i, "");
+      return parsed2.toString();
     }
   } catch {
   }
@@ -37376,26 +37376,26 @@ function toHtmlUrl(url, pattern = "clean") {
 }
 function isMdUrl(url) {
   try {
-    const parsed = new URL(url);
-    return /\.mdx?$/i.test(parsed.pathname);
+    const parsed2 = new URL(url);
+    return /\.mdx?$/i.test(parsed2.pathname);
   } catch {
     return false;
   }
 }
 function toMdUrls(url) {
-  const parsed = new URL(url);
-  if (parsed.pathname.endsWith(".md") || parsed.pathname.endsWith(".mdx")) {
+  const parsed2 = new URL(url);
+  if (parsed2.pathname.endsWith(".md") || parsed2.pathname.endsWith(".mdx")) {
     return [url];
   }
   if (isNonPageUrl(url)) {
     return [];
   }
-  const pathname = parsed.pathname.replace(/\/$/, "") || "";
+  const pathname = parsed2.pathname.replace(/\/$/, "") || "";
   const candidates = [];
-  const directMd = new URL(parsed.toString());
+  const directMd = new URL(parsed2.toString());
   directMd.pathname = pathname.replace(/\.html?$/, "") + ".md";
   candidates.push(directMd.toString());
-  const indexMd = new URL(parsed.toString());
+  const indexMd = new URL(parsed2.toString());
   indexMd.pathname = pathname + "/index.md";
   candidates.push(indexMd.toString());
   return candidates;
@@ -45406,12 +45406,12 @@ function describe(rawUrl, text6, baseUrl) {
   if (linkClass === "fragment" || linkClass === "other-scheme")
     return link3;
   try {
-    const resolved = new URL(url, baseUrl);
-    link3.resolvedUrl = resolved.toString();
-    resolved.hash = "";
-    link3.fetchUrl = resolved.toString();
-    link3.crossOrigin = resolved.origin !== new URL(baseUrl).origin;
-    link3.promisesMarkdown = MARKDOWN_EXTENSION.test(resolved.pathname);
+    const resolved2 = new URL(url, baseUrl);
+    link3.resolvedUrl = resolved2.toString();
+    resolved2.hash = "";
+    link3.fetchUrl = resolved2.toString();
+    link3.crossOrigin = resolved2.origin !== new URL(baseUrl).origin;
+    link3.promisesMarkdown = MARKDOWN_EXTENSION.test(resolved2.pathname);
   } catch {
     link3.unresolvable = true;
   }
@@ -46045,8 +46045,8 @@ function extractLinksFromLlmsTxtFiles(files, pattern) {
 }
 function txtUrlKey(url) {
   try {
-    const parsed = new URL(url);
-    return `${canonicalHost(parsed.hostname)}:${parsed.port}${parsed.pathname}${parsed.search}`;
+    const parsed2 = new URL(url);
+    return `${canonicalHost(parsed2.hostname)}:${parsed2.port}${parsed2.pathname}${parsed2.search}`;
   } catch {
     return null;
   }
@@ -46074,8 +46074,8 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
   };
   for (const entry of entries) {
     try {
-      const parsed = new URL(entry.url);
-      if (/\.txt$/i.test(parsed.pathname)) {
+      const parsed2 = new URL(entry.url);
+      if (/\.txt$/i.test(parsed2.pathname)) {
         if (isAcceptedOrigin(entry.url) && firstSighting(entry.url)) {
           aggregateUrls.push(entry.url);
         }
@@ -46111,10 +46111,10 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
       const subEntries = extractLinksFromLlmsTxtFiles([subFile], ctx.options.urlPathPattern);
       for (const subEntry of subEntries) {
         try {
-          const parsed = new URL(subEntry.url);
+          const parsed2 = new URL(subEntry.url);
           if (!isAcceptedOrigin(subEntry.url))
             continue;
-          if (/\.txt$/i.test(parsed.pathname)) {
+          if (/\.txt$/i.test(parsed2.pathname)) {
             if (firstSighting(subEntry.url))
               omittedTxtUrls.push(subEntry.url);
           } else if (!isNonPageUrl(subEntry.url)) {
@@ -46339,7 +46339,7 @@ function extractVersionFromUrl(url) {
 function deduplicateVersionedUrls(urls, preferredVersion) {
   if (urls.length < 2)
     return urls;
-  const parsed = [];
+  const parsed2 = [];
   for (const url of urls) {
     try {
       const u = new URL(url);
@@ -46354,7 +46354,7 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
       if (versionIdx >= 0) {
         const prefix = segments.slice(0, versionIdx).join("/");
         const suffix = segments.slice(versionIdx + 1).join("/");
-        parsed.push({
+        parsed2.push({
           url,
           prefix,
           version: segments[versionIdx],
@@ -46362,7 +46362,7 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
           key: [prefix, suffix].filter(Boolean).join("/")
         });
       } else {
-        parsed.push({
+        parsed2.push({
           url,
           prefix: segments.join("/"),
           version: null,
@@ -46371,11 +46371,11 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
         });
       }
     } catch {
-      parsed.push({ url, prefix: "", version: null, suffix: "", key: url });
+      parsed2.push({ url, prefix: "", version: null, suffix: "", key: url });
     }
   }
   const groups = /* @__PURE__ */ new Map();
-  for (const p of parsed) {
+  for (const p of parsed2) {
     if (!groups.has(p.key))
       groups.set(p.key, []);
     groups.get(p.key).push(p);
@@ -46385,7 +46385,7 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
     return urls;
   const result2 = [];
   const seen = /* @__PURE__ */ new Set();
-  for (const p of parsed) {
+  for (const p of parsed2) {
     if (seen.has(p.key))
       continue;
     seen.add(p.key);
@@ -46494,20 +46494,20 @@ async function getUrlsFromSitemap(ctx, warnings3, opts = {}) {
   sitemapWalk: for (const sitemapUrl of sitemapUrls) {
     if (urls.length >= collectLimit)
       break;
-    const parsed = await fetchWithinBudget(sitemapUrl);
-    if (!parsed)
+    const parsed2 = await fetchWithinBudget(sitemapUrl);
+    if (!parsed2)
       break;
-    for (const url of parsed.urls) {
+    for (const url of parsed2.urls) {
       if (urls.length >= collectLimit)
         break;
       if (shouldInclude(url)) {
         urls.push(url);
       }
     }
-    if (parsed.sitemapIndexUrls.length > 0 && urls.length < collectLimit) {
+    if (parsed2.sitemapIndexUrls.length > 0 && urls.length < collectLimit) {
       const knownLocale = ctx.options.preferredLocale ?? extractLocaleFromUrl(ctx.baseUrl);
       const scopeLocales = prefixPaths.slice(1).map((p) => extractLocaleFromUrl(`${matchOrigin}${p}`)).filter((l) => l !== null);
-      const filteredSubSitemaps = skipRefinement && !knownLocale ? parsed.sitemapIndexUrls : [knownLocale, ...scopeLocales].reduce((kept, locale) => mergeUrlSets(kept, filterLocaleSitemaps(parsed.sitemapIndexUrls, locale)), []);
+      const filteredSubSitemaps = skipRefinement && !knownLocale ? parsed2.sitemapIndexUrls : [knownLocale, ...scopeLocales].reduce((kept, locale) => mergeUrlSets(kept, filterLocaleSitemaps(parsed2.sitemapIndexUrls, locale)), []);
       for (const subSitemapUrl of filteredSubSitemaps) {
         if (urls.length >= collectLimit)
           break;
@@ -46576,8 +46576,8 @@ function matchesPathPrefix(url, baseUrlPath) {
   if (!baseUrlPath || baseUrlPath === "")
     return true;
   try {
-    const parsed = new URL(url);
-    return parsed.pathname === baseUrlPath || parsed.pathname.startsWith(baseUrlPath + "/");
+    const parsed2 = new URL(url);
+    return parsed2.pathname === baseUrlPath || parsed2.pathname.startsWith(baseUrlPath + "/");
   } catch {
     return true;
   }
@@ -48882,9 +48882,9 @@ function pointsToLaterWindow(url) {
 function hasPagingShape(url) {
   return PAGINATION_PARAM.test(url) || PAGINATION_PATH.test(url);
 }
-function sameHost(resolved, ...bases) {
+function sameHost(resolved2, ...bases) {
   try {
-    const host = new URL(resolved).host;
+    const host = new URL(resolved2).host;
     return bases.some((b) => {
       try {
         return new URL(b).host === host;
@@ -48899,9 +48899,9 @@ function sameHost(resolved, ...bases) {
 function stripExtension(pathname) {
   return pathname.replace(/\/$/, "").replace(/\.(?:mdx?|html?)$/i, "");
 }
-function sameDocumentDifferentQuery(resolved, ...bases) {
+function sameDocumentDifferentQuery(resolved2, ...bases) {
   try {
-    const target2 = new URL(resolved);
+    const target2 = new URL(resolved2);
     return bases.some((b) => {
       try {
         const base = new URL(b);
@@ -48966,11 +48966,11 @@ function detectPagination(content3, options) {
     });
   };
   for (const link3 of links3) {
-    const resolved = resolveUrl(link3.url, baseUrl);
+    const resolved2 = resolveUrl(link3.url, baseUrl);
     const explicitNext = EXPLICIT_NEXT_TEXT.test(link3.text);
     const genericNext = !explicitNext && GENERIC_NEXT_TEXT.test(link3.text);
     const pagedShape = hasPagingShape(link3.url);
-    const onThisSite = !isAbsoluteUrl(link3.url) || resolved !== null && sameHost(resolved, ...bases);
+    const onThisSite = !isAbsoluteUrl(link3.url) || resolved2 !== null && sameHost(resolved2, ...bases);
     if (explicitNext && onThisSite) {
       signals.push({
         type: "next-link",
@@ -48981,7 +48981,7 @@ function detectPagination(content3, options) {
       addCandidate(link3.url, link3.offset);
       continue;
     }
-    if (genericNext && onThisSite && resolved !== null && (pagedShape || sameDocumentDifferentQuery(resolved, ...bases))) {
+    if (genericNext && onThisSite && resolved2 !== null && (pagedShape || sameDocumentDifferentQuery(resolved2, ...bases))) {
       signals.push({
         type: "next-link",
         text: shorten3(link3.text),
@@ -51131,8 +51131,8 @@ registerCheck({
 var import_picomatch = __toESM(require_picomatch2(), 1);
 function normalizeUrlPath(url) {
   try {
-    const parsed = new URL(url);
-    let path = parsed.pathname;
+    const parsed2 = new URL(url);
+    let path = parsed2.pathname;
     path = path.replace(/\/index\.(?:md|mdx|html?)$/i, "/");
     path = path.replace(/\.(?:md|mdx|html?)$/i, "");
     if (path.length > 1 && path.endsWith("/")) {
@@ -51192,8 +51192,8 @@ function extractOmittedPrefixes(omittedTxtUrls) {
   const prefixes = [];
   for (const url of omittedTxtUrls) {
     try {
-      const parsed = new URL(url);
-      const dir = parsed.pathname.replace(/\/[^/]+$/, "");
+      const parsed2 = new URL(url);
+      const dir = parsed2.pathname.replace(/\/[^/]+$/, "");
       if (dir)
         prefixes.push(dir.toLowerCase());
     } catch {
@@ -51262,11 +51262,11 @@ async function fetchDocsSitemap(ctx, warnings3) {
 function scopeUrls(urls, origin, baseUrlPath) {
   return urls.filter((url) => {
     try {
-      const parsed = new URL(url);
+      const parsed2 = new URL(url);
       if (!isSameSite(url, origin))
         return false;
       if (baseUrlPath && baseUrlPath !== "/") {
-        if (!parsed.pathname.startsWith(baseUrlPath + "/") && parsed.pathname !== baseUrlPath) {
+        if (!parsed2.pathname.startsWith(baseUrlPath + "/") && parsed2.pathname !== baseUrlPath) {
           return false;
         }
       }
@@ -51342,14 +51342,14 @@ async function check18(ctx) {
     const preferred = ctx.options.preferredLocale?.toLowerCase();
     if (preferred) {
       const exact = filterByLocale(scopedSitemapUrls, preferred, localePosition);
-      const resolved = exact.length > 0 ? preferred : resolveLocaleVariant(preferred, countLocaleCodesAt(scopedSitemapUrls, localePosition)) ?? preferred;
-      const byPreferred = exact.length > 0 ? exact : filterByLocale(scopedSitemapUrls, resolved, localePosition);
+      const resolved2 = exact.length > 0 ? preferred : resolveLocaleVariant(preferred, countLocaleCodesAt(scopedSitemapUrls, localePosition)) ?? preferred;
+      const byPreferred = exact.length > 0 ? exact : filterByLocale(scopedSitemapUrls, resolved2, localePosition);
       const before = scopedSitemapUrls.length;
       if (byPreferred.length > 0) {
         scopedSitemapUrls = byPreferred;
         localeFiltered = scopedSitemapUrls.length < before;
         if (localeFiltered)
-          detectedLocale = resolved;
+          detectedLocale = resolved2;
       } else {
         scopedSitemapUrls = filterToUnprefixedLocale(scopedSitemapUrls, localePosition);
         localeFiltered = scopedSitemapUrls.length < before;
@@ -51405,10 +51405,10 @@ async function check18(ctx) {
   for (const url of llmsTxtUrls) {
     const norm = normalizeUrlPath(url);
     try {
-      const parsed = new URL(url);
-      if (parsed.origin !== effectiveOrigin)
+      const parsed2 = new URL(url);
+      if (parsed2.origin !== effectiveOrigin)
         continue;
-      if (baseUrlPath && baseUrlPath !== "/" && !parsed.pathname.startsWith(baseUrlPath + "/") && parsed.pathname !== baseUrlPath) {
+      if (baseUrlPath && baseUrlPath !== "/" && !parsed2.pathname.startsWith(baseUrlPath + "/") && parsed2.pathname !== baseUrlPath) {
         continue;
       }
     } catch {
@@ -52060,11 +52060,11 @@ function classifyCache(result2) {
     return "warn";
   return "fail";
 }
-function getEffectiveMaxAge(parsed, expires) {
-  if (parsed.sMaxAge !== null)
-    return parsed.sMaxAge;
-  if (parsed.maxAge !== null)
-    return parsed.maxAge;
+function getEffectiveMaxAge(parsed2, expires) {
+  if (parsed2.sMaxAge !== null)
+    return parsed2.sMaxAge;
+  if (parsed2.maxAge !== null)
+    return parsed2.maxAge;
   if (expires) {
     try {
       const expiresMs = new Date(expires).getTime();
@@ -52107,19 +52107,19 @@ async function check20(ctx) {
       try {
         const response = await ctx.http.fetch(url);
         const ccHeader = response.headers.get("cache-control");
-        const parsed = parseCacheControl(ccHeader);
+        const parsed2 = parseCacheControl(ccHeader);
         const etag = response.headers.get("etag");
         const lastModified = response.headers.get("last-modified");
         const expires = response.headers.get("expires");
-        const effectiveMaxAge = getEffectiveMaxAge(parsed, expires);
+        const effectiveMaxAge = getEffectiveMaxAge(parsed2, expires);
         const partial = {
           url,
           cacheControl: ccHeader,
-          maxAge: parsed.maxAge,
-          sMaxAge: parsed.sMaxAge,
-          mustRevalidate: parsed.mustRevalidate,
-          noCache: parsed.noCache,
-          noStore: parsed.noStore,
+          maxAge: parsed2.maxAge,
+          sMaxAge: parsed2.sMaxAge,
+          mustRevalidate: parsed2.mustRevalidate,
+          noCache: parsed2.noCache,
+          noStore: parsed2.noStore,
           etag,
           lastModified,
           expires,
@@ -53839,17 +53839,17 @@ var RESOLUTION_TEMPLATES = {
   },
   "llms-txt-coverage": {
     warn: (d) => {
-      const missing = d.missingCount ?? 0;
+      const missing2 = d.missingCount ?? 0;
       const coverage = d.coverageRate ?? 0;
       const warnThreshold = d.coverageWarnThreshold ?? 80;
       const passThreshold = d.coveragePassThreshold ?? 95;
-      return `Your llms.txt covers ${coverage}% of your site's pages (${warnThreshold}-${passThreshold}% is warn). ${missing} live pages are not represented in the index. Review missing pages and add them, or adjust --coverage-pass-threshold/--coverage-warn-threshold if they are intentionally excluded.`;
+      return `Your llms.txt covers ${coverage}% of your site's pages (${warnThreshold}-${passThreshold}% is warn). ${missing2} live pages are not represented in the index. Review missing pages and add them, or adjust --coverage-pass-threshold/--coverage-warn-threshold if they are intentionally excluded.`;
     },
     fail: (d) => {
-      const missing = d.missingCount ?? 0;
+      const missing2 = d.missingCount ?? 0;
       const coverage = d.coverageRate ?? 0;
       const warnThreshold = d.coverageWarnThreshold ?? 80;
-      return `Your llms.txt covers ${coverage}% of your site's pages (below ${warnThreshold}% threshold). ${missing} live pages are missing from the index. If unintentional, regenerate llms.txt from your sitemap or build pipeline. If intentional, lower the threshold or set it to 0 to make the check informational.`;
+      return `Your llms.txt covers ${coverage}% of your site's pages (below ${warnThreshold}% threshold). ${missing2} live pages are missing from the index. If unintentional, regenerate llms.txt from your sitemap or build pipeline. If intentional, lower the threshold or set it to 0 to make the check informational.`;
     }
   },
   "markdown-content-parity": {
@@ -54530,11 +54530,11 @@ var validateUrl2 = (input) => {
   const target2 = input.trim();
   const url = SCHEME2.test(target2) ? target2 : `https://${target2}`;
   try {
-    const parsed = new URL(url);
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    const parsed2 = new URL(url);
+    if (parsed2.protocol !== "https:" && parsed2.protocol !== "http:") {
       throw new ValidationError("URL must use http:// or https://");
     }
-    return parsed.toString();
+    return parsed2.toString();
   } catch (err) {
     if (err instanceof ValidationError)
       throw err;
@@ -55322,24 +55322,24 @@ function elements(root, skips = () => false) {
 function visibleText(root, reading = {}) {
   const { skips = () => false, ends = () => false, standsFor = () => void 0 } = reading;
   let text6 = "";
-  let apart = false;
+  let apart2 = false;
   let spaced = true;
   const left = [root];
   for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
     if (node2 === null) {
-      apart = true;
+      apart2 = true;
     } else if (typeof node2 === "string" || node2 instanceof import_node_html_parser6.TextNode) {
       const next = typeof node2 === "string" ? node2 : node2.text.replaceAll(SET_APART, "/>");
-      if (apart && !spaced && !/^\s/.test(next)) text6 += " ";
+      if (apart2 && !spaced && !/^\s/.test(next)) text6 += " ";
       text6 += next;
       spaced = /\s$/.test(next);
-      apart = false;
+      apart2 = false;
     } else {
       const element = node2;
       if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
       if (element !== root && ends(element)) break;
       if (isBlock(element)) {
-        apart = true;
+        apart2 = true;
         left.push(null);
       }
       const instead = standsFor(element);
@@ -56340,7 +56340,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     ...report.own?.mixed ? [MIXED_NOTE, ""] : [],
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip} skipped${accepted2 > 0 ? ` \xB7 \u2611\uFE0F ${accepted2} accepted` : ""}`,
     "",
-    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [inline(shorten(words2)), ""]),
+    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words3) => [inline(shorten(words3)), ""]),
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
@@ -56501,7 +56501,7 @@ function summary(report, open) {
     `<p class="target">Rollcall for Agent Readiness: ${anchor(target2.primary, target2.primary)}</p>`,
     `<h1>${what}${jobs}</h1>`,
     ...own3?.mixed ? [`<p class="intro">${text5(MIXED_NOTE)}</p>`] : [],
-    ...own3 === void 0 ? [] : extentWords(own3).map((words2) => `<p class="intro">${text5(words2)}</p>`),
+    ...own3 === void 0 ? [] : extentWords(own3).map((words3) => `<p class="intro">${text5(words3)}</p>`),
     '<div class="card tally">',
     // the list below says the same
     ...parts.length === 0 ? [] : [`<div class="bar" aria-hidden="true">${parts.join("")}</div>`],
@@ -57039,11 +57039,11 @@ var aiTxt = {
   rule: "ai-txt",
   judges: "site",
   async run(ctx) {
-    const asked = [];
+    const asked2 = [];
     let file;
     for (const path of PATHS) {
       const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
-      asked.push(response);
+      asked2.push(response);
       if (noPolicy(response) === null) {
         file = response;
         break;
@@ -57053,9 +57053,9 @@ var aiTxt = {
     if (file !== void 0 && robotsLines(file.body).some(({ key, value }) => key !== "" && value !== "")) {
       return { status: "pass", message: `${file.url} states a policy` };
     }
-    for (const response of asked) requireAnswer(response);
+    for (const response of asked2) requireAnswer(response);
     if (file !== void 0) return { status: "warn", message: `${file.url} has no "key: value" line` };
-    const why = asked.map((response) => `${response.url} ${noPolicy(response)}`);
+    const why = asked2.map((response) => `${response.url} ${noPolicy(response)}`);
     return { status: "fail", message: `no policy: ${why.join("; ")}` };
   }
 };
@@ -57353,6 +57353,257 @@ var documentTitle = {
   }
 };
 
+// src/own/json-ld.ts
+var ARTICLE_TYPES = /* @__PURE__ */ new Set([
+  "Article",
+  "NewsArticle",
+  "AnalysisNewsArticle",
+  "BackgroundNewsArticle",
+  "OpinionNewsArticle",
+  "ReportageNewsArticle",
+  "ReviewNewsArticle",
+  "BlogPosting",
+  "LiveBlogPosting",
+  "TechArticle",
+  "ScholarlyArticle",
+  "Report",
+  "AdvertiserContentArticle",
+  "SatiricalArticle"
+]);
+var PRODUCT_TYPES = /* @__PURE__ */ new Set([
+  "Product",
+  "ProductGroup",
+  "ProductModel",
+  "IndividualProduct",
+  "Vehicle",
+  "Car",
+  "Book",
+  "SoftwareApplication",
+  "WebApplication",
+  "MobileApplication",
+  "VideoGame",
+  "Service",
+  "Offer",
+  "AggregateOffer"
+]);
+var MOST_NODES = 1e4;
+var SCHEMA = /^(?:schema:|https?:\/\/(?:www\.)?schema\.org\/)/i;
+var typeName = (type) => type.trim().replace(SCHEMA, "");
+var WRAPPED = /^(?:\/\/|\/\*)?\s*(?:<!--|<!\[CDATA\[)\s*(?:\*\/)?/;
+function unwrapped(text6) {
+  const open = WRAPPED.exec(text6);
+  if (open === null) return text6;
+  let rest = text6.slice(open[0].length).trimEnd();
+  for (const end of [["*/"], ["-->", "]]>"], ["//", "/*"]]) {
+    const found = end.find((each) => rest.endsWith(each));
+    if (found !== void 0) rest = rest.slice(0, -found.length).trimEnd();
+  }
+  return rest;
+}
+function parsed(text6) {
+  let value;
+  try {
+    value = JSON.parse(unwrapped(text6));
+  } catch {
+    return { reason: "is not JSON" };
+  }
+  return typeof value === "object" && value !== null ? { value } : { reason: "is not an object or a list" };
+}
+function resolved(id, url) {
+  try {
+    return new URL(id, url).href;
+  } catch {
+    return id;
+  }
+}
+var isScript = (element) => tagOf(element) === "script" && (element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase() === "application/ld+json";
+function readJsonLd(root, url) {
+  const data = { blocks: 0, broken: [], bare: [], entities: [], references: /* @__PURE__ */ new Set() };
+  const gathered = [];
+  const byId = /* @__PURE__ */ new Map();
+  const untyped = [];
+  let left = MOST_NODES;
+  for (const script of elements(root).filter(isScript)) {
+    const text6 = scriptText(script).trim();
+    if (text6 === "") continue;
+    data.blocks += 1;
+    const block2 = data.blocks;
+    const read = parsed(text6);
+    if ("reason" in read) {
+      data.broken.push({ block: block2, reason: read.reason });
+      continue;
+    }
+    const roots = Array.isArray(read.value) ? read.value : [read.value];
+    const context = roots.length > 0 && roots.every((each) => !isObject(each) || "@context" in each);
+    let typed = false;
+    const ids = [];
+    const stack = [];
+    const push2 = (values, top) => {
+      const list4 = Array.isArray(values) ? values : [values];
+      for (let index2 = list4.length - 1; index2 >= 0; index2 -= 1) {
+        const value = list4[index2];
+        if (typeof value === "object" && value !== null) stack.push({ value, top });
+      }
+    };
+    push2(read.value, true);
+    for (let next = stack.pop(); next !== void 0 && left > 0; next = stack.pop()) {
+      left -= 1;
+      const { value, top } = next;
+      if (!isObject(value)) {
+        push2(value, top);
+        continue;
+      }
+      if ("@value" in value) continue;
+      const id = typeof value["@id"] === "string" ? resolved(value["@id"], url) : null;
+      if (id !== null) value["@id"] = id;
+      const written = [value["@type"]].flat();
+      const types = written.filter((type) => typeof type === "string").map(typeName);
+      const keys = Object.keys(value).filter((key) => !key.startsWith("@"));
+      typed ||= types.length > 0;
+      if (id !== null) ids.push(id);
+      if (types.length === 0 && keys.length === 0 && id !== null && !("@graph" in value)) {
+        if (!top) data.references.add(id);
+      } else if (types.length > 0 || id !== null) {
+        let entity = id === null ? void 0 : byId.get(id);
+        if (entity === void 0) {
+          entity = { types: /* @__PURE__ */ new Set(), id, values: /* @__PURE__ */ new Map(), top };
+          gathered.push(entity);
+          if (id !== null) byId.set(id, entity);
+        }
+        entity.top ||= top;
+        for (const type of types) entity.types.add(type);
+        for (const key of keys) {
+          const values = entity.values.get(key);
+          if (values === void 0) entity.values.set(key, [value[key]]);
+          else values.push(value[key]);
+        }
+      }
+      const under = keys.concat(["@graph", "@list", "@set"].filter((key) => key in value));
+      for (let index2 = under.length - 1; index2 >= 0; index2 -= 1) {
+        const key = under[index2];
+        push2(value[key], key === "@graph");
+      }
+    }
+    if (!context) data.bare.push(block2);
+    else if (!typed) untyped.push({ block: block2, ids });
+  }
+  for (const { block: block2, ids } of untyped) {
+    if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
+  }
+  data.bare.sort((a, b) => a - b);
+  data.entities = gathered.map(({ types, id, values, top }) => ({
+    types: [...types],
+    id,
+    properties: Object.fromEntries([...values].map(([key, all2]) => [key, all2.length === 1 ? all2[0] : all2.flat()])),
+    top
+  }));
+  return data;
+}
+var words2 = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
+var typesIn = (root, attribute) => new Set(elements(root).flatMap((element) => words2(element, attribute).map(typeName)));
+var microdataTypes = (root) => typesIn(root, "itemtype");
+var rdfaTypes = (root) => typesIn(root, "typeof");
+var indexes = /* @__PURE__ */ new WeakMap();
+function entityOf(data, id) {
+  let index2 = indexes.get(data);
+  if (index2 === void 0) {
+    index2 = new Map(data.entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
+    indexes.set(data, index2);
+  }
+  return index2.get(id);
+}
+function nameOf(value, data) {
+  const followed = /* @__PURE__ */ new Set();
+  let next = value;
+  while (!followed.has(next)) {
+    followed.add(next);
+    if (typeof next === "string") return oneLine(next) || null;
+    if (Array.isArray(next)) {
+      next = next[0];
+    } else if (!isObject(next)) {
+      break;
+    } else if ("@value" in next) {
+      next = next["@value"];
+    } else if ("name" in next) {
+      next = next["name"];
+    } else {
+      next = entityOf(data, next["@id"])?.properties["name"];
+    }
+  }
+  return null;
+}
+
+// src/rules/faq-structured-data.ts
+var FAQ_PAGES = ["FAQPage", "QAPage"];
+var TITLE = /^(faqs?$|frequently asked questions)/i;
+var CANDIDATE = /^(h[1-6]|summary|dt|button)$/;
+var ASKS = /[?\uFF1F]$/;
+var ASIDE = /* @__PURE__ */ new Set(["nav", "footer", "aside"]);
+var apart = (element) => isHidden(element) || ASIDE.has(tagOf(element));
+function shownFaq(root) {
+  const outside = new Set(elements(root, (element) => apart(element) || tagOf(element) === "header"));
+  const read = /* @__PURE__ */ new Set();
+  let section2 = null;
+  let first = "";
+  let titled2 = false;
+  let listed = 0;
+  for (const element of elements(root, apart)) {
+    const tag = tagOf(element);
+    if (!CANDIDATE.test(tag) || read.has(element)) continue;
+    for (const under of elements(element)) read.add(under);
+    const text6 = oneLine(visibleText(element, { skips: isHidden }));
+    const level = tag.startsWith("h") ? Number(tag[1]) : null;
+    if (level !== null && level <= 4 && TITLE.test(text6)) {
+      section2 = { level, asked: 0 };
+    } else if (ASKS.test(text6) && outside.has(element)) {
+      first ||= text6;
+      if (tag === "summary" || tag === "dt") listed += 1;
+      if (section2 !== null) {
+        section2.asked += 1;
+        titled2 ||= section2.asked >= 2;
+      }
+    } else if (level !== null && section2 !== null && level <= section2.level) {
+      section2 = null;
+    }
+  }
+  return titled2 || listed >= 3 ? { first, titled: titled2, listed } : null;
+}
+function markup(root, data) {
+  const byId = new Map(data.entities.map((entity) => [entity.id, entity]));
+  const isQuestion = (node2) => {
+    if (!isObject(node2)) return false;
+    const id = node2["@id"];
+    const types = [...[node2["@type"]].flat(), ...typeof id === "string" ? byId.get(id)?.types ?? [] : []];
+    return types.some((type) => typeof type === "string" && type.endsWith("Question"));
+  };
+  const pages2 = data.entities.filter(({ types }) => types.some((type) => FAQ_PAGES.includes(type)));
+  const written = /* @__PURE__ */ new Set([...microdataTypes(root), ...rdfaTypes(root)]);
+  const marked2 = FAQ_PAGES.some((type) => written.has(type));
+  if (pages2.some(({ properties }) => [properties["mainEntity"]].flat().some(isQuestion)) || marked2 && written.has("Question")) return "question";
+  return pages2.length > 0 || marked2 ? "empty" : "none";
+}
+var faqStructuredData = {
+  rule: "faq-structured-data",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const data = readJsonLd(root, page.response.finalUrl);
+    const found = markup(root, data);
+    if (found === "question") return { status: "pass", message: "the FAQ markup holds a question" };
+    if (found === "empty") return { status: "warn", message: "the FAQ markup has no Question" };
+    const shown = shownFaq(root);
+    if (shown === null) return { status: "skip", message: "no visible FAQ and no FAQ markup" };
+    if (!shown.titled) {
+      return {
+        status: "warn",
+        message: `the page lists ${shown.listed} questions (first: ${cut(shown.first)}) without FAQ markup`
+      };
+    }
+    const is = `the page shows an FAQ (first question: ${cut(shown.first)})`;
+    return data.broken.length > 0 ? { status: "warn", message: `${is} and no FAQ markup was read; fix structured-data-valid first, as a block is broken` } : { status: "fail", message: `${is} and has no FAQPage or QAPage markup` };
+  }
+};
+
 // src/rules/frame-protection.ts
 var CSP = "Content-Security-Policy";
 var XFO = "X-Frame-Options";
@@ -57588,7 +57839,7 @@ var indexingAllowed = {
 
 // src/rules/link-text.ts
 var VAGUE = /* @__PURE__ */ new Set(["click here", "here", "read more", "more", "link"]);
-function nameOf(link3, labelledBy) {
+function nameOf2(link3, labelledBy) {
   return labelledBy(link3) || textOf3(link3, { skips: isHidden, ends: (inner) => tagOf(inner) === "a" }) || titled(link3);
 }
 var count2 = (links3) => `${links3} link${links3 === 1 ? "" : "s"}`;
@@ -57598,7 +57849,7 @@ var linkText2 = {
   async run(page) {
     const root = pageHtml(page);
     const labelledBy = labelReader(elements(root));
-    const links3 = elements(root, isHidden).filter((element) => tagOf(element) === "a" && element.hasAttribute("href")).map((element) => ({ href: cut(element.getAttribute("href")), name: nameOf(element, labelledBy) }));
+    const links3 = elements(root, isHidden).filter((element) => tagOf(element) === "a" && element.hasAttribute("href")).map((element) => ({ href: cut(element.getAttribute("href")), name: nameOf2(element, labelledBy) }));
     const unnamed = links3.filter(({ name: name2 }) => name2 === "");
     if (unnamed.length > 0) {
       const { href: href2 } = unnamed[0];
@@ -57848,16 +58099,16 @@ function textBesideForms(root) {
   }
   return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
 }
-function gateOf(asked, response, root) {
-  const from = new URL(asked);
+function gateOf(asked2, response, root) {
+  const from = new URL(asked2);
   const to = new URL(response.finalUrl);
-  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked} is a sign-in page` };
-  if (response.status === 401) return { kind: "gated", why: `${asked} answered 401` };
+  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
+  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
   if (response.status === 403) {
-    return { kind: "maybe", why: `${asked} answered 403, as for a login or for bot protection` };
+    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
   }
   const redirected = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked} redirects to ${response.finalUrl}`;
+  const sent = `${asked2} redirects to ${response.finalUrl}`;
   if (redirected && signInHost(to) && to.hostname !== from.hostname) {
     return { kind: "gated", why: `${sent}, on a sign-in host` };
   }
@@ -57867,7 +58118,7 @@ function gateOf(asked, response, root) {
     if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
     return textBesideForms(root) < ENOUGH ? { kind: "gated", why: `${sent}, which has little but a sign-in form` } : null;
   }
-  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked} has little but a form that asks for a password` } : null;
+  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
 }
 var CHALLENGE_HEADERS = [
   ["cf-mitigated", /challenge/i],
@@ -57940,9 +58191,9 @@ var markdownNegotiation = {
     const url = page.response.finalUrl;
     const { response, kind } = await negotiated(ctx, url);
     const type = cut(typeOf(response)) || "no media type";
-    const asked = `${url} answers a request for text/markdown`;
-    if (kind === "typed") return { status: "pass", message: `${asked} with markdown` };
-    return kind === "untyped" ? { status: "warn", message: `${asked} with markdown as ${type}` } : { status: "fail", message: `${asked} without markdown: ${response.status} and ${type}` };
+    const asked2 = `${url} answers a request for text/markdown`;
+    if (kind === "typed") return { status: "pass", message: `${asked2} with markdown` };
+    return kind === "untyped" ? { status: "warn", message: `${asked2} with markdown as ${type}` } : { status: "fail", message: `${asked2} without markdown: ${response.status} and ${type}` };
   }
 };
 
@@ -58277,6 +58528,52 @@ var sharedTrainingToken = {
   }
 };
 
+// src/rules/site-identity.ts
+var IDENTITY = /* @__PURE__ */ new Set([
+  "WebSite",
+  "Organization",
+  "Corporation",
+  "LocalBusiness",
+  "NewsMediaOrganization",
+  "EducationalOrganization",
+  "GovernmentOrganization",
+  "NGO",
+  "OnlineBusiness",
+  "OnlineStore",
+  "Store",
+  "ProfessionalService",
+  "Restaurant",
+  "Person"
+]);
+var CONTACT = ["address", "telephone", "contactPoint", "logo"];
+var identifies = ({ types, properties }) => types.some((type) => IDENTITY.has(type)) || "name" in properties && CONTACT.some((key) => key in properties);
+var siteIdentity = {
+  rule: "site-identity",
+  judges: "site",
+  async run(ctx) {
+    const { url, root } = await homePage(ctx);
+    const { origin } = new URL(url);
+    if (origin !== new URL(ctx.site).origin) return { status: "skip", message: `${ctx.site} redirects to ${origin}` };
+    const data = readJsonLd(root, url);
+    const found = data.entities.filter(identifies);
+    for (const { types, properties } of found) {
+      const name = nameOf(properties["name"], data);
+      if (name !== null) {
+        const type = types.find((each) => IDENTITY.has(each)) ?? types[0] ?? "entity";
+        return { status: "pass", message: `${url} names the site: the ${type} ${cut(name)}` };
+      }
+    }
+    const [nameless] = found;
+    if (nameless !== void 0) {
+      return { status: "warn", message: `the ${nameless.types[0] ?? "entity"} that names the site on ${url} has no name` };
+    }
+    if ([...microdataTypes(root), ...rdfaTypes(root)].some((type) => IDENTITY.has(type))) {
+      return { status: "warn", message: `${url} identifies the site in microdata or RDFa, not in JSON-LD` };
+    }
+    return data.broken.length > 0 ? { status: "warn", message: `no identity was read from ${url}; fix structured-data-valid first, as a block is broken` } : { status: "fail", message: `${url} has no structured data that names the site or its organization` };
+  }
+};
+
 // src/rules/sitemap.ts
 var NAMED = 50;
 async function namedByRobots(ctx) {
@@ -58315,6 +58612,136 @@ var sitemap = {
     }
     if (unjudged2 !== void 0) throw unjudged2;
     return { status: "fail", message: `no sitemap: ${failed.join("; ")}` };
+  }
+};
+
+// src/rules/structured-data-linked.ts
+var APART = /* @__PURE__ */ new Set(["BreadcrumbList", "WebPageElement", "SiteNavigationElement"]);
+var structuredDataLinked = {
+  rule: "structured-data-linked",
+  judges: "page",
+  async run(page) {
+    const data = readJsonLd(pageHtml(page), page.response.finalUrl);
+    if (data.broken.length > 0) {
+      return { status: "skip", message: "a JSON-LD block is broken; fix structured-data-valid first" };
+    }
+    const own3 = data.entities.filter(({ top, types }) => top && !types.some((type) => APART.has(type)));
+    if (own3.length < 2) return { status: "skip", message: "fewer than two entities of its own to link" };
+    if (data.entities.some(({ id, types }) => id !== null && types.length > 0 && data.references.has(id))) {
+      return { status: "pass", message: "entities of the page point to each other by @id" };
+    }
+    const why = data.references.size > 0 || data.entities.some(({ id }) => id !== null) ? "no reference leads to one of them" : "no node has an @id to point to";
+    return { status: "warn", message: `${own3.length} entities of the page, and ${why}` };
+  }
+};
+
+// src/own/page-kind.ts
+var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
+var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
+function datedAndTitled(article) {
+  const under = elements(article, isHidden);
+  return under.some((element) => tagOf(element) === "h1") && under.some((element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "");
+}
+function pageKind(page) {
+  if (atRoot(page)) return null;
+  const found = elements(pageHtml(page), isHidden);
+  const meta = new Map(found.filter((element) => tagOf(element) === "meta").map((element) => [
+    (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
+    (element.getAttribute("content") ?? "").trim().toLowerCase()
+  ]));
+  if (PRODUCT_OG.has(meta.get("og:type") ?? "") || meta.has("product:price:amount")) {
+    return { kind: "product", why: "its markup names a product" };
+  }
+  if (meta.get("article:published_time")) return { kind: "article", why: "it has article:published_time" };
+  const [article, second] = found.filter((element) => tagOf(element) === "article");
+  return article !== void 0 && second === void 0 && datedAndTitled(article) ? { kind: "article", why: "its one <article> has a heading and a date" } : null;
+}
+
+// src/rules/structured-data-page-type.ts
+var FITS2 = {
+  article: /* @__PURE__ */ new Set([
+    ...ARTICLE_TYPES,
+    "SocialMediaPosting",
+    "DiscussionForumPosting",
+    "QAPage",
+    "FAQPage",
+    "HowTo",
+    "Recipe",
+    "Review",
+    "Course",
+    "LearningResource",
+    "Event",
+    "JobPosting",
+    "VideoObject",
+    "PodcastEpisode",
+    "Dataset"
+  ]),
+  product: PRODUCT_TYPES
+};
+var NAMED2 = { article: "an article", product: "a product page" };
+var structuredDataPageType = {
+  rule: "structured-data-page-type",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const data = readJsonLd(root, page.response.finalUrl);
+    const types = [.../* @__PURE__ */ new Set([
+      ...data.entities.flatMap((entity) => entity.types),
+      ...microdataTypes(root),
+      ...rdfaTypes(root)
+    ])];
+    const kind = pageKind(page);
+    const fitting = types.find((type) => kind === null ? ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type) : FITS2[kind.kind].has(type));
+    if (fitting !== void 0) return { status: "pass", message: `the structured data has the type ${fitting}` };
+    if (kind === null) return { status: "skip", message: "no sign that the page is an article or a product page" };
+    const is = `the page is ${NAMED2[kind.kind]} (${kind.why})`;
+    if (types.length > 0) {
+      return { status: "warn", message: `${is}, and its structured data has only ${cut(types.join(", "))}` };
+    }
+    return data.broken.length > 0 ? {
+      status: "warn",
+      message: `${is} and no structured data type was read; fix structured-data-valid first, as a block is broken`
+    } : { status: "fail", message: `${is} and has no structured data type` };
+  }
+};
+
+// src/rules/structured-data-valid.ts
+var NEEDS = new Map([
+  ...["WebSite", "Organization", "Person", "Product", "Recipe", "VideoObject"].map((type) => [type, [["name"]]]),
+  ...[...ARTICLE_TYPES].map((type) => [type, [["headline", "name"]]]),
+  ["FAQPage", [["mainEntity"]]],
+  ["Question", [["acceptedAnswer", "suggestedAnswer"]]],
+  ["BreadcrumbList", [["itemListElement"]]],
+  ["Offer", [["price", "priceSpecification", "lowPrice"]]],
+  ["AggregateOffer", [["price", "priceSpecification", "lowPrice"]]],
+  ["Event", [["name"], ["startDate"]]]
+]);
+var given = (value) => value !== void 0 && value !== null && value !== "" && !(Array.isArray(value) && value.length === 0);
+function asked({ id, top, properties }) {
+  const described = Object.keys(properties).length > 0;
+  return id === null ? top : described;
+}
+var missing = (entity) => entity.types.flatMap((type) => (NEEDS.get(type) ?? []).filter((names) => !names.some((name) => given(entity.properties[name]))).map((names) => `the ${type} entity has no ${names.join(" or ")}`));
+var structuredDataValid = {
+  rule: "structured-data-valid",
+  judges: "page",
+  async run(page) {
+    const data = readJsonLd(pageHtml(page), page.response.finalUrl);
+    if (data.blocks === 0) return { status: "skip", message: "the page has no JSON-LD" };
+    const [broken] = data.broken;
+    if (broken !== void 0) {
+      const more = data.broken.length === 1 ? "" : ` (${data.broken.length} blocks are broken)`;
+      return { status: "fail", message: `JSON-LD block ${broken.block} ${broken.reason}${more}` };
+    }
+    const [bare2] = data.bare;
+    if (bare2 !== void 0) return { status: "warn", message: `JSON-LD block ${bare2} has no @context or no @type` };
+    const lacking = data.entities.filter(asked).flatMap(missing);
+    if (lacking.length > 0) {
+      const more = lacking.length === 1 ? "" : ` (${lacking.length} properties are missing)`;
+      return { status: "warn", message: `${lacking[0]}${more}` };
+    }
+    const blocks = data.blocks === 1 ? "block parses, and its" : "blocks parse, and their";
+    return { status: "pass", message: `${data.blocks} JSON-LD ${blocks} entities have their basic properties` };
   }
 };
 
@@ -58452,6 +58879,11 @@ var CHECKS = new Map([
   linkText2,
   markdownNegotiation,
   markdownUrlsCheck,
+  structuredDataValid,
+  structuredDataPageType,
+  structuredDataLinked,
+  faqStructuredData,
+  siteIdentity,
   noLoginWall,
   loginWallAlternative,
   noBotInterference,
@@ -58598,8 +59030,8 @@ async function run5(options, env) {
     ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
   if (consolidated.own !== void 0) {
-    for (const words2 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
-      if (words2 !== null) env.deps.log(`rollcall: ${words2}`);
+    for (const words3 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
+      if (words3 !== null) env.deps.log(`rollcall: ${words3}`);
     }
   }
   const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs2));

@@ -12,6 +12,7 @@ import { contentSignals } from './content-signals.ts';
 import { contentStartsEarly } from './content-starts-early.ts';
 import { contentUsage } from './content-usage.ts';
 import { documentTitle } from './document-title.ts';
+import { faqStructuredData } from './faq-structured-data.ts';
 import { frameProtection } from './frame-protection.ts';
 import { headingOrder } from './heading-order.ts';
 import { hsts } from './hsts.ts';
@@ -40,7 +41,11 @@ import { robotsTxt } from './robots-txt.ts';
 import { semanticLandmarks } from './semantic-landmarks.ts';
 import { serverRenderedContent } from './server-rendered-content.ts';
 import { sharedTrainingToken } from './shared-training-token.ts';
+import { siteIdentity } from './site-identity.ts';
 import { sitemap } from './sitemap.ts';
+import { structuredDataLinked } from './structured-data-linked.ts';
+import { structuredDataPageType } from './structured-data-page-type.ts';
+import { structuredDataValid } from './structured-data-valid.ts';
 import { tdmrep } from './tdmrep.ts';
 import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
 import { webBotAuth } from './web-bot-auth.ts';
@@ -52,6 +57,7 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
+  structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, siteIdentity,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
 ].map((check) => [check.rule, check]));

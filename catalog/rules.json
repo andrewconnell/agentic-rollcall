@@ -830,7 +830,7 @@
     {
       "id": "structured-data-valid",
       "title": "Structured data is valid",
-      "description": "Each JSON-LD block parses and has the properties its type needs.",
+      "description": "Each JSON-LD block parses and has the properties its type needs. Rollcall's own check fails a block that is not JSON, and warns about one without @context or @type, and about an entity without a basic property such as its name.",
       "category": "content",
       "job": "structured-data",
       "severity": "medium",
@@ -846,7 +846,7 @@
     {
       "id": "structured-data-page-type",
       "title": "Structured data describes the main content",
-      "description": "A page about an article, product or service describes it with the schema.org type that fits.",
+      "description": "A page about an article, product or service describes it with the schema.org type that fits. Rollcall's own check judges a page whose markup shows that it is an article or a product page, and does not guess at the others.",
       "category": "content",
       "job": "structured-data",
       "severity": "medium",
@@ -862,7 +862,7 @@
     {
       "id": "structured-data-linked",
       "title": "Structured data entities refer to each other",
-      "description": "Entities in JSON-LD have an @id, and other entities use it to point to them.",
+      "description": "Entities in JSON-LD have an @id, and other entities use it to point to them. Rollcall's own check warns, and never fails, when no entity of the page points to another. A page with fewer than two entities of its own is not judged.",
       "category": "content",
       "job": "structured-data",
       "severity": "medium",
@@ -878,7 +878,7 @@
     {
       "id": "faq-structured-data",
       "title": "Visible FAQs have FAQPage markup",
-      "description": "A page that shows questions and answers also describes them as a schema.org FAQPage.",
+      "description": "A page that shows questions and answers also describes them as a schema.org FAQPage. A page counts as an FAQ when at least 2 questions follow an FAQ heading. Three questions in a list of questions without such a heading only give a warning.",
       "category": "content",
       "job": "structured-data",
       "severity": "medium",
