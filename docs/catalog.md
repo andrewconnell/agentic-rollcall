@@ -64,6 +64,19 @@ Every rule with `reach: local` or `reach: public` has a check of Rollcall's own 
 | `webmcp-coverage` | `reach: browser` |
 | `webmcp-tool-safety` | `reach: browser` |
 
+## Rules without a check
+
+Every rule with `reach: local` or `reach: public` has a check of Rollcall's own scanner. [`scripts/unchecked-rules.txt`](../scripts/unchecked-rules.txt) lists any that has none. These rules are not checked yet, because a check needs a rendered page:
+
+| Rule | Reason |
+| --- | --- |
+| `keyboard-access` | `reach: browser` |
+| `widget-state` | `reach: browser` |
+| `mcp-apps` | `reach: browser` |
+| `webmcp-tools` | `reach: browser` |
+| `webmcp-coverage` | `reach: browser` |
+| `webmcp-tool-safety` | `reach: browser` |
+
 ## Categories
 
 | Category | What belongs in it |
