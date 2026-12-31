@@ -26,3 +26,6 @@ accept:
 
   - rule: agent-search
     reason: The site is static files on GitHub Pages, which cannot answer a query.
+
+  - rule: webmcp-tools
+    reason: The site is for reading. It has no form or task that an agent needs a tool for.

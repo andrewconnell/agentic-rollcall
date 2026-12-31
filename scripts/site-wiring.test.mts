@@ -123,6 +123,7 @@ test('the accept list of the site holds only the rules that cannot apply to it',
     'oauth-protected-resource',
     'oauth-server-metadata',
     'sdk-or-cli',
+    'webmcp-tools',
   ]);
 });
 
