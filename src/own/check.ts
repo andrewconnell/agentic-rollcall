@@ -3,7 +3,7 @@
 import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
 import type { Deps, Status } from '../types.ts';
-import type { Fetched, Fetcher } from './fetcher.ts';
+import type { Fetched, Fetcher, FetchVariant } from './fetcher.ts';
 
 export interface Finding { status: Status; message: string }
 export interface Page { url: string; response: Fetched; html: HTMLElement | null }   // null when not HTML
@@ -73,13 +73,22 @@ export function isHtml(response: Pick<Fetched, 'headers' | 'body'>): boolean {
     .test(response.body.trimStart());
 }
 
-/** A file of the site. Throws when the server gave no answer to judge, or too large a file to read whole. */
-export async function readFile(ctx: SiteContext, path: string, accept?: string): Promise<Fetched> {
-  const response = await ctx.fetcher.get(new URL(path, ctx.site).href, { accept });
+async function fileAt(ctx: SiteContext, path: string, variant: FetchVariant): Promise<Fetched> {
+  const response = await ctx.fetcher.get(new URL(path, ctx.site).href, variant);
   requireAnswer(response);
   if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
   return response;
 }
+
+/** A file of the site. Throws when the server gave no answer to judge, or too large a file to read whole. */
+export const readFile = (ctx: SiteContext, path: string, accept?: string): Promise<Fetched> => fileAt(ctx, path, { accept });
+
+/**
+ * As `readFile`, for a file at an address that nothing names and a survey only tries. A redirect to
+ * another site is not followed, so the answer is then the redirect and there is no such file.
+ */
+export const readGuess = (ctx: SiteContext, path: string, accept?: string): Promise<Fetched> =>
+  fileAt(ctx, path, { accept, redirects: 'same-site' });
 
 /** Why the response is not a text file of the site, or null when it is one. */
 export function notTextFile(response: Fetched): string | null {

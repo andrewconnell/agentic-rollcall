@@ -5,7 +5,7 @@ import { isObject } from '../adapters/shared.ts';
 import { bare, sameHostname } from './access.ts';
 import { aiCatalog, poppy, poppyApis } from './agent-files.ts';
 import {
-  cut, homePage, isHtml, MISSING_PATH, notTextFile, perRun, readFile, readJson, readJsonObject, requireAnswer, typeOf, type Failed,
+  cut, homePage, isHtml, jsonObjectOf, MISSING_PATH, notTextFile, perRun, readFile, readGuess, readJson, requireAnswer, typeOf, type Failed,
   type SiteContext,
 } from './check.ts';
 import type { Fetched } from './fetcher.ts';
@@ -325,18 +325,18 @@ export function placeOfCard(ctx: SiteContext, { url: base, value }: McpCard): Pl
 type Found = McpCard | { none: string };
 
 // throws as `readJsonObject` does
-async function cardAt(ctx: SiteContext, address: string): Promise<Found> {
-  const file = await readJsonObject(ctx, address, `${CARD_TYPE}, application/json;q=0.9`);
+async function cardAt(ctx: SiteContext, address: string, read = readFile): Promise<Found> {
+  const file = jsonObjectOf(await read(ctx, address, `${CARD_TYPE}, application/json;q=0.9`));
   if ('none' in file) return { none: `${cut(address)} ${file.none}` };
   return isCard(file.value) ? { url: file.response.finalUrl, value: file.value } : { none: `${cut(address)} is not a server card` };
 }
 
 // at an address that the site did not name, so its server may give any address the same answer
 async function guessedCard(ctx: SiteContext, address: string): Promise<Found> {
-  const found = await cardAt(ctx, address);
+  const found = await cardAt(ctx, address, readGuess);
   if ('none' in found) return found;
   try {
-    const beside = await cardAt(ctx, new URL(MISSING_PATH, address).href);
+    const beside = await cardAt(ctx, new URL(MISSING_PATH, address).href, readGuess);
     return 'none' in beside ? found : { none: `${cut(address)} answers as an address that does not exist` };
   } catch {
     return found;
@@ -478,7 +478,7 @@ export const mcpServers = perRun(async (ctx): Promise<McpSurvey> => {
     links.push(...pageLinks(root, new URL(url)).pages.map((link) => link.url.href));
   });
   await attempt(async () => {
-    const file = await readFile(ctx, '/llms.txt');
+    const file = await readGuess(ctx, '/llms.txt');
     if (notTextFile(file) === null) links.push(...webAddresses(markdownLinks(file.body), file.finalUrl));
   });
   const site = bare(new URL(ctx.site).hostname);

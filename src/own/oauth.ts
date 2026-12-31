@@ -19,7 +19,7 @@ const RESOURCE = '/.well-known/oauth-protected-resource';
 const SERVER = '/.well-known/oauth-authorization-server';
 const OPENID = '/.well-known/openid-configuration';
 
-const HOPS = 2;            // redirects followed: to https, and to `www.`
+const HOPS = 5;            // redirects followed
 const ISSUERS = 3;         // authorization servers looked at
 const LISTED = 50;         // entries read of a list in a document
 
@@ -50,6 +50,12 @@ export function ownHost(ctx: SiteContext, { hostname }: URL): boolean {
   return bare(hostname) === site || hostname.endsWith(`.${site}`);
 }
 
+// the last part of a path, and what comes before it
+const partsOf = ({ pathname }: URL): { folder: string; name: string } => {
+  const end = pathname.lastIndexOf('/') + 1;
+  return { folder: pathname.slice(0, end), name: pathname.slice(end) };
+};
+
 const pathOf = ({ pathname }: URL): string => pathname.replace(/\/$/, '');
 
 /** Where the metadata of an issuer can be, in the order in which a client tries. */
@@ -62,48 +68,82 @@ export function metadataUrls(issuer: string): string[] {
 
 // ---- What may be asked ----
 
-const KNOWN = /\/\.well-known\/(?:oauth-authorization-server|openid-configuration|oauth-protected-resource)(?=\/|$)/;
-// segments that the addresses of issuers have and that ask for no sign-in by themselves
-const USUAL = /^(?:oauth2?|oidc|openid|openid-connect|auth|authn|auth-?server|authorization-server|identity|idp|sso|login|signin)$/i;
+// a well-known segment of a server's metadata, or of a protected resource
+const KNOWN = /\/\.well-known\/(?:(?:oauth-authorization-server|openid-configuration)|(oauth-protected-resource))(?=\/|$)/;
+const MOST_LENGTH = 2_000;     // characters of an address
 
-// the usual names of endpoints that `refusalOf` has no word for: an issuer does not end in one
-const ENDPOINT = /\/(?:token|introspect|introspection|userinfo|device|device_code|jwks|jwks\.json|certs|par)\/?$/i;
+// The usual names of endpoints: neither an issuer nor a resource ends in one. Its words are not
+// read otherwise, as an issuer can have any name, such as that of a policy for signing up.
+const ENDPOINT = new RegExp(`/(?:${[
+  'authorize', 'token', 'register', 'revoke', 'introspect', 'introspection', 'userinfo', 'device', 'device_code',
+  'device_authorization', 'jwks', 'jwks\\.json', 'certs', 'par', 'logout', 'end_session',
+].join('|')})/?$`, 'i');
 
 type Refusal = (url: URL) => string | null;
 
-// the words of a path that is not the well-known part, without the usual segments of an issuer
-const refusalOfPath = ({ origin }: URL, path: string): string | null =>
-  refusalOf(new URL(`${origin}/${path.split('/').filter((segment) => segment !== '' && !USUAL.test(segment)).join('/')}`));
-
-const refusalOfMetadata: Refusal = (url) => {
-  if (url.href.includes('?') || url.href.includes('#')) return 'its address holds a query or a fragment';
-  if (!KNOWN.test(url.pathname)) return 'it is not a well-known address of OAuth metadata';
-  const path = url.pathname.replace(KNOWN, '');
-  return ENDPOINT.test(path) ? 'its address is that of an endpoint' : refusalOfPath(url, path);
+const refusalOfMetadata: Refusal = ({ href, pathname }) => {
+  if (href.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  if (/[?#]/.test(href)) return 'its address holds a query or a fragment';
+  if (/%7b/i.test(pathname)) return 'its address holds a path template';
+  if (!KNOWN.test(pathname)) return 'it is not a well-known address of OAuth metadata';
+  return ENDPOINT.test(pathname.replace(KNOWN, '')) ? 'its address is that of an endpoint' : null;
 };
 
 const refusalOfText = (ctx: SiteContext): Refusal => (url) => {
   if (!ownHost(ctx, url)) return 'it is not on the site';
-  if (url.href.includes('?') || url.href.includes('#')) return 'its address holds a query or a fragment';
-  const [, folder, name] = /^(.*\/)([^/]*)$/.exec(url.pathname)!;
-  return /^[\w.-]+\.(?:md|markdown|txt)$/i.test(name!) ? refusalOfPath(url, folder!) : 'its address is not that of a text file';
+  const { folder, name } = partsOf(url);
+  if (!/^[\w.-]+\.(?:md|markdown|txt)$/i.test(name)) return 'its address is not that of a text file';
+  return refusalOf(new URL(url.origin + folder + url.search));
 };
 
-// Many sites send every address that they do not have to a sign-in page, which can be the address
-// that starts a sign-in. So a redirect is followed only to another place for the same kind of file,
-// on the same host or the site. The last answer is given back, a redirect too.
-async function askFor(ctx: SiteContext, start: URL, refusal: Refusal, accept?: string): Promise<Fetched> {
-  let url = start;
-  for (let hop = 0; ; hop += 1) {
-    const response = await ctx.fetcher.get(url.href, { accept, redirects: false });
-    requireAnswer(response);
-    if (response.status === 200 && response.truncated) throw new Error(`${url.href} is larger than 5 MB`);
-    const location = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
-    const next = location === null ? null : mayAsk(ctx, URL.parse(location, url) ?? '');
-    if (hop === HOPS || next === null || refusal(next) !== null
-      || !(sameHostname(next.hostname, url.hostname) || ownHost(ctx, next))) return response;
-    url = next;
+// ---- What a run may ask for these documents ----
+
+const DOCUMENTS = 24;          // looked for
+const REQUESTS = 40;           // in all: with redirects, and the address that no site has
+const HOSTS = 3;               // beside that of the site; one with `www.` is the same
+
+const SPENT = `Rollcall asks for at most ${DOCUMENTS} such documents and ${REQUESTS} such addresses in a run`;
+const FULL = `Rollcall asks at most ${HOSTS} other hosts in a run for such documents`;
+
+/** Counts what the checks of one run ask, whichever of them asks it. */
+class Budget {
+  readonly #asked = new Set<string>();
+  readonly #documents = new Set<string>();
+  readonly #hosts = new Set<string>();
+  readonly #site: string;
+
+  constructor(site: string) {
+    this.#site = bare(new URL(site).hostname);
   }
+
+  /** Why the host is one too many, or null when it is one of those that may be asked from now on. */
+  host({ hostname }: URL): string | null {
+    const host = bare(hostname);
+    if (host === this.#site || this.#hosts.has(host)) return null;
+    if (this.#hosts.size === HOSTS) return FULL;
+    this.#hosts.add(host);
+    return null;
+  }
+
+  /** Why the request may not be sent, or null when it may and is counted. An answer that is kept costs nothing. */
+  request(url: URL, accept: string | undefined, isDocument: boolean): string | null {
+    const key = `${accept ?? ''} ${url.href}`;
+    const costs = !this.#asked.has(key);
+    if (costs && this.#asked.size === REQUESTS) return SPENT;
+    if (isDocument && !this.#documents.has(key) && this.#documents.size === DOCUMENTS) return SPENT;
+    const full = this.host(url);
+    if (full !== null) return full;
+    this.#asked.add(key);
+    if (isDocument) this.#documents.add(key);
+    return null;
+  }
+}
+
+const budgets = new WeakMap<SiteContext, Budget>();
+function budgetOf(ctx: SiteContext): Budget {
+  const budget = budgets.get(ctx) ?? new Budget(ctx.site);
+  budgets.set(ctx, budget);
+  return budget;
 }
 
 export type Absent = { none: string; sure: boolean };     // not sure when the thing may exist
@@ -111,30 +151,92 @@ export type Document = { url: string; finalUrl: string; value: Record<string, un
 
 const held = (address: string, why: string): Absent => ({ none: `${cut(address)} was not asked: ${why}`, sure: false });
 
-async function documentAt(
-  ctx: SiteContext, address: string, isOne: (value: Record<string, unknown>) => boolean, refusal: Refusal = refusalOfMetadata,
-): Promise<Document | Absent> {
+const locationOf = ({ status, headers }: Fetched): string | null =>
+  (status >= 300 && status < 400 ? headers.get('location') : null);
+
+// What the host of `beside` answers for an address that no site has: null when that is not known,
+// `spent` when it may not be asked.
+async function missingAt(ctx: SiteContext, beside: string, accept?: string): Promise<Fetched | 'spent' | null> {
+  const url = new URL(MISSING_PATH, beside);
+  if (budgetOf(ctx).request(url, accept, false) !== null) return 'spent';
+  try {
+    return await ctx.fetcher.get(url.href, { accept, redirects: false });
+  } catch {
+    return null;
+  }
+}
+
+const placeOf = (location: string, base: string): string | null => {
+  const url = URL.parse(location, base);
+  return url === null ? null : url.origin + url.pathname;
+};
+
+// The answer for a document, or why there is none. Many sites send every address that they do not
+// have to a sign-in page, which can be the address that starts a sign-in. So a redirect is followed
+// only when `isSame` takes the next address for the same document at another place. Another redirect
+// shows absence when any address gets it, and else leaves open what is there.
+async function askFor(
+  ctx: SiteContext, start: URL, isSame: (next: URL) => boolean, accept?: string,
+): Promise<{ response: Fetched } | Absent> {
+  const at = cut(start.href);
+  let url = start;
+  for (let hop = 0; ; hop += 1) {
+    const refused = budgetOf(ctx).request(url, accept, hop === 0);
+    if (refused !== null) return held(url.href, refused);
+    const response = await ctx.fetcher.get(url.href, { accept, redirects: false });
+    requireAnswer(response);
+    if (response.status === 200 && response.truncated) throw new Error(`${url.href} is larger than 5 MB`);
+    const location = locationOf(response);
+    if (location === null) return { response };
+    const next = mayAsk(ctx, URL.parse(location, url) ?? '');
+    if (hop === HOPS || next === null || !isSame(next)) {
+      const missing = await missingAt(ctx, url.href, accept);
+      const usual = missing === null || missing === 'spent' ? null : locationOf(missing);
+      const everywhere = usual !== null && placeOf(usual, url.href) === placeOf(location, url.href);
+      return everywhere ? { none: `${at} redirects as an address that does not exist`, sure: true }
+        : { none: `${at} redirects to ${cut(next?.href ?? location)}, which was not followed`, sure: false };
+    }
+    url = next;
+  }
+}
+
+/** One kind of document. `gated`: the statuses that leave open whether it exists. */
+interface Kind { isOne: (value: Record<string, unknown>) => boolean; gated: number[]; refusal: Refusal }
+
+async function documentAt(ctx: SiteContext, address: string, { isOne, gated, refusal }: Kind): Promise<Document | Absent> {
   const url = mayAsk(ctx, address);
   if (url === null) return held(address, 'it is not a public http(s) address');
   const refused = refusal(url);
   if (refused !== null) return held(address, refused);
-  const response = await askFor(ctx, url, refusalOfMetadata, 'application/json');
+  const kind = (path: string): string | undefined => KNOWN.exec(path)?.[1];
+  const accept = 'application/json';
+  const answer = await askFor(ctx, url, (next) => refusalOfMetadata(next) === null && kind(next.pathname) === kind(url.pathname), accept);
+  if ('none' in answer) return answer;
+  const { response } = answer;
+  const at = cut(address);
   const file = jsonObjectOf(response);
-  if ('none' in file) return { none: `${cut(address)} ${file.none}`, sure: response.status !== 403 };
-  return isOne(file.value) ? { url: url.href, finalUrl: response.url, value: file.value }
-    : { none: `${cut(address)} is not OAuth metadata`, sure: true };
+  if ('none' in file) return { none: `${at} ${file.none}`, sure: !gated.includes(response.status) };
+  if (!isOne(file.value)) return { none: `${at} is not OAuth metadata`, sure: true };
+  const missing = await missingAt(ctx, response.url, accept);
+  if (missing === 'spent') return { none: `${at} could not be told from an address that does not exist: ${SPENT}`, sure: false };
+  const beside = missing === null ? { none: '' } : jsonObjectOf(missing);
+  return 'none' in beside || !isOne(beside.value) ? { url: url.href, finalUrl: response.url, value: file.value }
+    : { none: `${at} answers as an address that does not exist`, sure: true };
 }
 
 // ---- The metadata of a server ----
 
 export type ServerMetadata = Document | Absent;
 
-// what `issuer` must be: the address that it was asked for, on the host that answered
+// what `issuer` must be: the address that it was asked for, or its twin with or without `www.` that answered
 const namesIssuer = (issuer: string, { url, finalUrl, value }: Document): boolean => {
   const given = String(value['issuer']);
-  const { pathname } = new URL(issuer);
-  return sameAddress(given, issuer) || (finalUrl !== url && sameAddress(given, new URL(finalUrl).origin + pathname));
+  const [{ hostname, pathname }, final] = [new URL(issuer), new URL(finalUrl)];
+  return sameAddress(given, issuer)
+    || (finalUrl !== url && sameHostname(hostname, final.hostname) && sameAddress(given, final.origin + pathname));
 };
+
+const SERVERS: Kind = { isOne: (value) => isText(value['issuer']), gated: [401, 403], refusal: refusalOfMetadata };
 
 /**
  * The metadata of the authorization server at `issuer`, at the first place that names this issuer,
@@ -148,7 +250,7 @@ export const serverMetadata: (ctx: SiteContext, issuer: string) => Promise<Serve
   let failed: Failed = null;
   for (const address of metadataUrls(issuer)) {
     try {
-      const found = await documentAt(ctx, address, (value) => isText(value['issuer']));
+      const found = await documentAt(ctx, address, SERVERS);
       if ('none' in found) absent = absent === null || (absent.sure && !found.sure) ? found : absent;
       else if (namesIssuer(issuer, found)) return found;
       else other ??= found;
@@ -172,14 +274,19 @@ const hasEntry = (value: unknown): boolean => listOf(value)?.some(isText) === tr
 // the grant types that a server offers, `null` when it does not say, which stands for the code and the implicit one
 const grantsOf = (value: Record<string, unknown>): unknown[] | null => listOf(value['grant_types_supported']);
 
-/** The endpoints that the grant types of a server need and that its metadata lacks. */
-export function lacksEndpoints(value: Record<string, unknown>): string[] {
+/** The grant types that the metadata lists, or null when it lists none. */
+export const grantNames = (value: Record<string, unknown>): string[] | null => grantsOf(value)?.filter(isText) ?? null;
+
+/** The endpoints that the grant types of a server need. */
+export function neededEndpoints(value: Record<string, unknown>): string[] {
   const grants = grantsOf(value);
   const authorization = grants === null || grants.includes('authorization_code') || grants.includes('implicit');
   const token = grants === null || grants.length === 0 || grants.some((grant) => grant !== 'implicit');
-  return [...(token ? ['token_endpoint'] : []), ...(authorization ? ['authorization_endpoint'] : [])]
-    .filter((name) => !isText(value[name]));
+  return [...(token ? ['token_endpoint'] : []), ...(authorization ? ['authorization_endpoint'] : [])];
 }
+
+export const lacksEndpoints = (value: Record<string, unknown>): string[] =>
+  neededEndpoints(value).filter((name) => !isText(value[name]));
 
 /** The required members that the metadata lacks: of RFC 8414, and of OpenID Connect at its address. */
 export function lacksMembers({ url, value }: Document): string[] {
@@ -210,12 +317,11 @@ export function wrongAddresses(ctx: SiteContext, { issuer, guessed }: Pick<Issue
   ];
 }
 
-/** Whether the server offers the authorization code grant without saying that it takes S256. */
-export function lacksS256(value: Record<string, unknown>): boolean {
-  const grants = grantsOf(value);
-  return (grants === null || grants.includes('authorization_code'))
-    && listOf(value['code_challenge_methods_supported'])?.includes('S256') !== true;
-}
+/** Whether the server offers the authorization code grant, which S256 protects. */
+export const needsS256 = (value: Record<string, unknown>): boolean => grantsOf(value)?.includes('authorization_code') ?? true;
+
+export const hasS256 = (value: Record<string, unknown>): boolean =>
+  listOf(value['code_challenge_methods_supported'])?.includes('S256') === true;
 
 export const hasScopes = (value: Record<string, unknown>): boolean => hasEntry(value['scopes_supported']);
 
@@ -284,8 +390,11 @@ export const isAtRoot = ({ url }: Pick<Document, 'url'>): boolean => pathOf(new 
 // a challenge can name any host, and those that a run asks have a fixed number
 const refusalOfResource = (ctx: SiteContext): Refusal => (url) => (ownHost(ctx, url) ? refusalOfMetadata(url) : 'it is not on the site');
 
-const isResource = (value: Record<string, unknown>): boolean =>
-  isText(value['resource']) || Array.isArray(value['authorization_servers']);
+// a client without a token gets nothing from a document that asks for one, so a 401 shows a fault
+const resourcesOf = (ctx: SiteContext): Kind => ({
+  isOne: (value) => isText(value['resource']) || Array.isArray(value['authorization_servers']),
+  gated: [403], refusal: refusalOfResource(ctx),
+});
 
 // a challenge that a token answers; without one, an MCP server still means a token
 const isBearer = (challenge: string): boolean => /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(challenge);
@@ -325,9 +434,7 @@ export const signIn = perRun(async (ctx): Promise<SignIn> => {
   await attempt(async () => {
     const { status, headers } = await ctx.fetcher.get(ctx.site);
     const challenge = status === 401 ? headers.get('www-authenticate') : null;
-    if (challenge === null) return;
-    accounts.push(`${cut(ctx.site)} asks for sign-in`);
-    if (isBearer(challenge)) resources.push({ address: origin, why: 'the home page asks for a token', named: metadataIn(challenge) });
+    if (challenge !== null && isBearer(challenge)) resources.push({ address: origin, why: 'the home page asks for a token', named: metadataIn(challenge) });
   });
 
   const { document, bases, failed: unread } = await apiSite(ctx);
@@ -349,7 +456,7 @@ export const signIn = perRun(async (ctx): Promise<SignIn> => {
     let found: Document | null = null;
     for (const place of new Set(places)) {
       await attempt(async () => {
-        const read = await documentAt(ctx, place, isResource, refusalOfResource(ctx));
+        const read = await documentAt(ctx, place, resourcesOf(ctx));
         if (!('none' in read)) found = read;
         // the first reason, or the first that leaves it open
         else if (absent === null || (absent.sure && !read.sure)) absent = read;
@@ -368,11 +475,16 @@ export const signIn = perRun(async (ctx): Promise<SignIn> => {
       .filter(isText).map((issuer): Named => ({ issuer, guessed: false, from }))),
     ...(document === null ? [] : issuersOfApi(document, schemes)),
   ];
+  const declared = named.filter(({ guessed }) => !guessed);
+  const origins = new Set(declared.map(({ issuer }) => URL.parse(issuer)?.origin));
   const issuers: Issuer[] = [];
-  for (const each of named) {
+  // the origin of an endpoint says nothing more where a server is known by its name
+  for (const each of [...declared, ...named.filter(({ issuer, guessed }) => guessed && !origins.has(issuer))]) {
     const url = mayAsk(ctx, each.issuer);
     if (url === null || issuers.length === ISSUERS || issuers.some(({ issuer }) => sameAddress(issuer, each.issuer))) continue;
     issuers.push({ ...each, own: ownHost(ctx, url) });
+    // the hosts are given out here, in this order, and not to the check that asks first
+    budgetOf(ctx).host(url);
   }
   return {
     resources: resources.map(({ address, why }) => ({ address, why })),
@@ -391,21 +503,20 @@ export const skipOf = ({ unasked }: SignIn, message: string): Finding =>
 /** A text file that tells an agent how to register, at `address`, or why there is none. Throws when it cannot be read. */
 export async function authFile(ctx: SiteContext, address: string): Promise<{ url: string; body: string } | Absent> {
   const url = mayAsk(ctx, address);
-  const refusal = refusalOfText(ctx);
-  const refused = url === null ? 'it is not a public http(s) address' : refusal(url);
+  const refused = url === null ? 'it is not a public http(s) address' : refusalOfText(ctx)(url);
   if (refused !== null) return held(address, refused);
-  const response = await askFor(ctx, url!, refusal);
+  const { name } = partsOf(url!);
+  const answer = await askFor(ctx, url!, (next) => next.search === '' && partsOf(next).name === name);
+  if ('none' in answer) return answer;
+  const { response } = answer;
   const { status, body } = response;
   const none = (why: string): Absent => ({ none: `${cut(address)} ${why}`, sure: status !== 403 });
   if (status !== 200) return none(`answered ${status}`);
   if (isHtml(response)) return none('is HTML, not a text file');
   if (body.trim() === '') return none('is empty');
   if (readJson(response) !== null) return none('is JSON, not a text file');
-  try {
-    const missing = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href, { redirects: false });
-    if (missing.status === 200 && missing.body === body) return none('answers as an address that does not exist');
-  } catch {
-    // nothing to compare with
-  }
-  return { url: response.url, body };
+  const missing = await missingAt(ctx, response.url);
+  if (missing === 'spent') return { none: `${cut(address)} could not be told from an address that does not exist: ${SPENT}`, sure: false };
+  return missing?.status === 200 && missing.body === body ? none('answers as an address that does not exist')
+    : { url: response.url, body };
 }

@@ -67,6 +67,12 @@ describe('auth-md', () => {
     await expect(run({ ...agentAuth(), '/auth.md': { status: 403 } })).resolves.toEqual({ status: 'skip', message: `${AT} answered 403` });
   });
 
+  it('does not fail a site whose file is behind a redirect that was not followed', async () => {
+    await expect(run({ ...gated('Bearer'), '/auth.md': { to: '/agents' } })).resolves
+      .toEqual({ status: 'skip', message: `${AT} redirects to ${SITE}agents, which was not followed` });
+    await expect(run({ '/auth.md': { to: '/docs/register/auth.md' }, '/docs/register/auth.md': REGISTER })).resolves.toHaveProperty('status', 'pass');
+  });
+
   it('gives no verdict when something could not be read', async () => {
     await expect(run({ '/auth.md': { status: 503 } })).rejects.toThrow('503');
     await expect(run({ [SERVER]: { status: 503 } })).rejects.toThrow('503');

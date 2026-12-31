@@ -2,7 +2,7 @@
 // without one never fails.
 import { poppy } from '../own/agent-files.ts';
 import { apiSite } from '../own/api.ts';
-import { cut, homePage, type Check, type Failed, type SiteContext } from '../own/check.ts';
+import { cut, homePage, readGuess, type Check, type Failed, type SiteContext } from '../own/check.ts';
 import { pageLinks } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 import { mcpServers, noServer, type McpServer } from '../own/mcp.ts';
@@ -37,7 +37,7 @@ async function homeSource(ctx: SiteContext): Promise<Source> {
 }
 
 async function llmsSource(ctx: SiteContext): Promise<Source | null> {
-  const { finalUrl, body, why } = await readLlmsTxt(ctx);
+  const { finalUrl, body, why } = await readLlmsTxt(ctx, readGuess);
   return why === null ? { url: finalUrl, text: body, links: linksOf(readMarkdown(body)) } : null;
 }
 

@@ -1,7 +1,14 @@
 import { cut, worstOf, type Check, type Failed, type Finding, type SiteContext } from '../own/check.ts';
 import {
-  hasScopes, lacksEndpoints, lacksS256, serverMetadata, signIn, skipOf, wrongAddresses, type Issuer,
+  grantNames, hasS256, hasScopes, lacksEndpoints, neededEndpoints, needsS256, serverMetadata, signIn, skipOf, wrongAddresses, type Issuer,
 } from '../own/oauth.ts';
+
+function grantsIn(value: Record<string, unknown>): string {
+  const names = grantNames(value);
+  if (names === null) return 'the grant types that hold when none is listed';
+  if (names.length === 0) return 'an empty list of grant types';
+  return `the grant ${names.length === 1 ? 'type' : 'types'} ${cut(names.join(', '))}`;
+}
 
 async function judged(ctx: SiteContext, server: Issuer, scoped: boolean, failed: Failed): Promise<Finding> {
   const found = await serverMetadata(ctx, server.issuer);
@@ -14,14 +21,17 @@ async function judged(ctx: SiteContext, server: Issuer, scoped: boolean, failed:
   const { url, value } = found;
   const at = cut(url);
   const lacks = lacksEndpoints(value);
-  if (lacks.length > 0) return { status: 'fail', message: `${at} lacks ${lacks.join(', ')}` };
+  if (lacks.length > 0) return { status: server.guessed ? 'warn' : 'fail', message: `${at} lacks ${lacks.join(', ')}` };
   const faults = [
     ...wrongAddresses(ctx, server, found),
-    ...(lacksS256(value) ? ['does not say that it takes S256'] : []),
+    ...(needsS256(value) && !hasS256(value) ? ['does not say that it takes S256'] : []),
     ...(scoped || hasScopes(value) ? [] : ['lists no scopes']),
   ];
-  return faults.length === 0 ? { status: 'pass', message: `${at} has the endpoints, S256 and scopes` }
-    : { status: 'warn', message: `${at} ${faults.join('; ')}` };
+  if (faults.length === 0) {
+    const has = [...neededEndpoints(value), ...(needsS256(value) ? ['S256'] : [])].join(', ');
+    return { status: 'pass', message: `${at} has ${has} and scopes, for ${grantsIn(value)}` };
+  }
+  return { status: 'warn', message: `${at} ${faults.join('; ')}` };
 }
 
 export const oauthChainComplete: Check = {

@@ -42,6 +42,17 @@ describe('oauth-protected-resource', () => {
     await expect(run({ [RESOURCE]: { to: www }, [www]: resource('https://www.a.test') })).resolves.toHaveProperty('status', 'pass');
   });
 
+  it('follows the document to another place on the site, and does not fail one that it did not follow', async () => {
+    await expect(run({ [RESOURCE]: { to: `/meta${RESOURCE}` }, [`/meta${RESOURCE}`]: resource(SITE) })).resolves.toHaveProperty('status', 'pass');
+    const files = { ...gated('Bearer'), [`${RESOURCE}/mcp`]: { to: '/meta.json' } };
+    await expect(run(files)).resolves.toMatchObject({ status: 'skip', message: expect.stringContaining('was not followed') as string });
+  });
+
+  it('fails a resource whose documents redirect as every address does, or ask for the token themselves', async () => {
+    await expect(run({ ...gated('Bearer'), '/login': html('Log in') }, { rest: { to: '/login' } })).resolves.toHaveProperty('status', 'fail');
+    await expect(run({ ...gated('Bearer'), [`${RESOURCE}/mcp`]: { status: 401 } })).resolves.toHaveProperty('status', 'fail');
+  });
+
   it('warns when one resource has a document and another has none', async () => {
     const files = { [POPPY]: poppyWith('/a', '/b'), '/a': gate('Bearer'), '/b': gate('Bearer') };
     const message = `${SITE}b has no document of its own`;
@@ -79,7 +90,7 @@ describe('oauth-protected-resource', () => {
     const none = { status: 'skip', message: 'the site has no protected-resource document, and no resource of its own is known to need a token' };
     await expect(run({})).resolves.toEqual(none);
     await expect(run({ '/': html('<form action="/login"><input type="password"></form>') })).resolves.toEqual(none);
-    for (const rest of [html('Hi'), json({ ok: true })]) await expect(run({}, { rest })).resolves.toEqual(none);
+    for (const rest of [html('Hi'), json({ ok: true }), json({ error: 'none', resource: '/x' })]) await expect(run({}, { rest })).resolves.toEqual(none);
   });
 
   it('gives no verdict on absence when something could not be read', async () => {

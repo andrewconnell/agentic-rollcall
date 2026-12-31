@@ -1,7 +1,7 @@
 // The files that a site publishes for agents, read once for the run:
 // ai-catalog.json and the discovery file of the Personal Agent Protocol.
 import { isObject } from '../adapters/shared.ts';
-import { homePage, perRun, readJsonObject, type SiteContext } from './check.ts';
+import { homePage, jsonObjectOf, perRun, readGuess, readJsonObject, type SiteContext } from './check.ts';
 import { relLinks } from './links.ts';
 import { mayAsk } from './local.ts';
 
@@ -35,7 +35,7 @@ function entryOf(value: unknown, base: string): CatalogEntry {
 
 // the catalog at an address, or why it holds none. Throws as `readJsonObject` does
 async function catalogAt(ctx: SiteContext, address: string, wellKnown: boolean): Promise<AiCatalog | { none: string }> {
-  const file = await readJsonObject(ctx, address);
+  const file = wellKnown ? jsonObjectOf(await readGuess(ctx, address)) : await readJsonObject(ctx, address);
   if ('none' in file) return { none: `${address} ${file.none}` };
   const { entries, specVersion } = file.value;
   if (!Array.isArray(entries)) return { none: `${address} has no list of entries` };
@@ -69,7 +69,7 @@ export const aiCatalog = perRun(async (ctx): Promise<AiCatalog | { none: string 
 
 export const poppy = perRun(async (ctx) => {
   const address = new URL(POPPY, ctx.site).href;
-  const file = await readJsonObject(ctx, address);
+  const file = jsonObjectOf(await readGuess(ctx, address));
   if ('none' in file) return { none: `${address} ${file.none}` };
   const { value } = file;
   if (value.protocol_version === undefined && value.organization === undefined) {

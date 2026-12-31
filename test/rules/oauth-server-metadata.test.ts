@@ -76,11 +76,19 @@ describe('oauth-server-metadata', () => {
   });
 
   it('skips a server that was not asked, or refuses the scanner', async () => {
-    await expect(run({ [RESOURCE]: resource(SITE, `${OWN}/logout`) })).resolves.toMatchObject({
+    await expect(run({ [RESOURCE]: resource(SITE, `${OWN}/oauth/authorize`) })).resolves.toMatchObject({
       status: 'skip', message: expect.stringMatching(/^no metadata could be judged: .* was not asked: /) as string,
     });
     await expect(run({ [RESOURCE]: resource(SITE, OWN), [`${OWN}${SERVER}`]: { status: 403 } })).resolves
       .toEqual({ status: 'skip', message: `no metadata could be judged: ${OWN}${SERVER} answered 403` });
+  });
+
+  it('does not fail an own server whose metadata a hosted provider has', async () => {
+    const files = { [RESOURCE]: resource(SITE, OWN), [`${OWN}${SERVER}`]: { to: `${IDP}${SERVER}` } };
+    await expect(run({ ...files, [`${IDP}${SERVER}`]: metadata(IDP) })).resolves
+      .toEqual({ status: 'warn', message: `${OWN}${SERVER} names the issuer ${IDP}, not ${OWN}` });
+    await expect(run({ ...files, [`${OWN}${SERVER}`]: { to: `${IDP}/metadata` } })).resolves
+      .toEqual({ status: 'skip', message: `no metadata could be judged: ${OWN}${SERVER} redirects to ${IDP}/metadata, which was not followed` });
   });
 
   it('skips a site without a server of its own', async () => {
@@ -89,7 +97,7 @@ describe('oauth-server-metadata', () => {
       { '/': html('<a href="/login">Log in</a>') },
     ];
     for (const files of sites) await expect(run(files)).resolves.toEqual(NONE);
-    for (const rest of [html('Hi'), json({ ok: true })]) await expect(run({}, { rest })).resolves.toEqual(NONE);
+    for (const rest of [html('Hi'), json({ ok: true }), json({ issuer: 'x' })]) await expect(run({}, { rest })).resolves.toEqual(NONE);
   });
 
   it('gives no verdict when a server fails, or on absence when a file could not be read', async () => {

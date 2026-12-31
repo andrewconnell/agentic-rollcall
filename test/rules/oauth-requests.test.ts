@@ -1,21 +1,23 @@
 // What the four checks of sign-in send together, on a site that names all it can.
 import { describe, expect, it } from 'vitest';
 import { CHECKS } from '../../src/rules/index.ts';
-import { judge, SITE, type Canned, type World } from './context.ts';
+import { judge, SITE, type Canned, type Sent, type World } from './context.ts';
 import { current, gate, POPPY, poppyWith, postsOf } from './mcp.ts';
 import { api, endpointsOf, forbidden, IDP, metadata, metadataOf, oauth2, OPENID, RESOURCE, resource, SERVER, site } from './oauth.ts';
 
 const RULES = ['oauth-server-metadata', 'oauth-protected-resource', 'oauth-chain-complete', 'auth-md'];
 
-async function all(files: Record<string, Canned>, world: World = {}) {
+// runs the checks at once, as the scanner does
+async function run(files: Record<string, Canned>, world: World = {}, rules = RULES) {
   const { ctx, sent } = site(files, world);
-  for (const rule of RULES) {
+  const verdicts = await Promise.all(rules.map(async (rule) => {
     const check = CHECKS.get(rule);
     if (check?.judges !== 'site') throw new Error(`no site check ${rule}`);
-    await check.run(ctx).catch(() => null);
-  }
-  return sent;
+    return check.run(ctx).then(({ status }) => status, () => 'error' as const);
+  }));
+  return { sent, verdicts };
 }
+const all = async (files: Record<string, Canned>, world: World = {}) => (await run(files, world)).sent;
 
 describe('the checks of sign-in', () => {
   const issuers = ['https://auth.a.test', IDP, 'https://c.test', 'https://d.test', 'https://e.test'];
@@ -28,12 +30,13 @@ describe('the checks of sign-in', () => {
       '/openapi.json': api({ o: oauth2(IDP) }), ...Object.fromEntries(issuers.map((issuer) => [`${issuer}${SERVER}`, metadata(issuer)])),
     });
     expect(forbidden(sent, ['https://a.test', ...issuers], mcp)).toEqual([]);
-    // each of the first 3 servers is asked for its metadata alone
+    // the first 2 servers, as the API is the third other host. The last two requests tell their files from a catch-all answer
     expect(sent.filter(({ url }) => issuers.includes(new URL(url).origin)).map(({ method, url }) => `${method} ${url}`))
-      .toEqual(issuers.slice(0, 3).map((issuer) => `GET ${issuer}${SERVER}`));
+      .toEqual([SERVER, '/rollcall-missing-page-check-7f3a9c'].flatMap((path) => issuers.slice(0, 2).map((issuer) => `GET ${issuer}${path}`)));
+    expect(sent.filter(({ url }) => issuers.slice(2).includes(new URL(url).origin))).toEqual([]);
     // the exchange with the MCP servers is the one of the MCP checks
     expect(postsOf(sent).every(({ url }) => mcp.includes(url))).toBe(true);
-    expect(postsOf(sent).length).toBeLessThanOrEqual(12);
+    expect(postsOf(sent).length).toBeLessThanOrEqual(15);
   });
 
   it('send no POST in a run without mcp-server-responds, and say what they do not know', async () => {
@@ -56,23 +59,62 @@ describe('the checks of sign-in', () => {
       .toMatchObject({ status: 'skip', message: expect.stringContaining(`; ${SITE}mcp may be an MCP server: it was not asked`) });
   });
 
-  it('ask for at most 20 documents when none is there', async () => {
-    const paths = ['https://auth.a.test/t', `${IDP}/t`, 'https://c.test/t', 'https://d.test/t'];
-    const sent = await all({ ...servers, [POPPY]: poppyWith('/a', '/b', '/c'), [RESOURCE]: resource('https://a.test/x', ...paths), '/openapi.json': api({ o: oauth2(IDP) }) });
-    const documents = metadataOf(sent);
-    expect(new Set(documents).size).toBe(documents.length);
-    // the site's own 3, one for each MCP server, 2 for the API, and 3 for each of 3 servers
-    expect(documents).toHaveLength(3 + 3 + 2 + 9);
-    expect(new Set(documents.map((url) => new URL(url).host))).toEqual(new Set(['a.test', 'api.a.test', 'auth.a.test', 'idp.test', 'c.test']));
+  // the documents of sign-in, and the address that no site has when these checks ask for it
+  const spent = (sent: Sent[]) => sent.filter(({ url, headers }) => url.endsWith('/auth.md')
+    // the surveys of the MCP servers and the API follow redirects to such an address too, with another header
+    || (metadataOf([{ url } as Sent]).length > 0 && headers['accept'] === 'application/json')
+    || (url.includes('rollcall-missing-page-check') && ['application/json', undefined].includes(headers['accept'])));
+  const hostsOf = (sent: Sent[]) => new Set(sent.map(({ url }) => new URL(url).hostname.replace(/^www\./, '')));
+  const many = (over: Record<string, Canned>): Record<string, Canned> => {
+    const names = [1, 2, 3].map((n) => `https://m${n}.a.test/mcp`);
+    return {
+      ...Object.fromEntries(names.map((url) => [url, gate(`Bearer resource_metadata="https://a.test/named${RESOURCE}"`)])), [POPPY]: poppyWith(...names),
+      '/': { status: 401, headers: { 'www-authenticate': `Bearer resource_metadata="https://a.test/home${RESOURCE}"` } },
+      '/openapi.json': api({ o: oauth2(IDP), ...Object.fromEntries(['x', 'y', 'z'].map((name) =>
+        [name, { type: 'openIdConnect', openIdConnectUrl: `https://${name}.test/t${OPENID}` }])) }), ...over,
+    };
+  };
+
+  it('keep to 24 documents, 40 requests and 3 other hosts on a site that names all it can', async () => {
+    const sent = spent(await all(many({})));
+    expect(sent.length).toBeGreaterThan(10);
+    expect(sent.length).toBeLessThanOrEqual(24);
+    expect(hostsOf(sent)).toEqual(new Set(['a.test', 'm1.a.test', 'm2.a.test', 'm3.a.test']));
   });
 
-  it('do not follow a site that sends every address to the start of a sign-in', async () => {
-    const start = `${endpointsOf(IDP)['authorization_endpoint']}?client_id=1&response_type=code`;
-    const paths = [RESOURCE, SERVER, OPENID, '/auth.md'];
-    const sent = await all(Object.fromEntries(paths.map((path) => [path, { to: start }])));
-    expect(sent.map(({ url }) => url)).toEqual(expect.arrayContaining(paths.map((path) => new URL(path, SITE).href)));
-    expect(sent.filter(({ url }) => new URL(url).host !== 'a.test')).toEqual([]);
+  it('keep to the same numbers when every document redirects again and again', async () => {
+    let step = 0;
+    const deeper: Canned = () => ({ to: `/${step += 1}${RESOURCE}` });
+    const { sent, verdicts } = await run(many({ '/auth.md': { to: '/1/auth.md' }, '/1/auth.md': { to: 'https://a.test/2/auth.md' } }), {
+      rest: deeper,
+    });
+    expect(spent(sent)).toHaveLength(40);
+    expect(hostsOf(spent(sent)).size).toBeLessThanOrEqual(4);
+    expect(verdicts).not.toContain('fail');
   });
+
+  it('ask no fourth host, by a name or a redirect, and do not fail for it', async () => {
+    const names = ['b', 'c', 'd'].map((name) => `https://${name}.test`);
+    const files = {
+      [RESOURCE]: resource(SITE, ...names), [`${names[0]}${SERVER}`]: { to: `https://e.test${SERVER}` },
+      ...Object.fromEntries(names.slice(1).map((name) => [`${name}${SERVER}`, { to: `https://www.${new URL(name).host}${SERVER}` }])),
+      ...Object.fromEntries(names.slice(1).map((name) => [`https://www.${new URL(name).host}${SERVER}`, metadata(name)])),
+    };
+    const { sent, verdicts } = await run(files, {}, RULES.slice(0, 3));
+    expect(hostsOf(sent)).toEqual(new Set(['a.test', 'b.test', 'c.test', 'd.test']));
+    expect(verdicts).not.toContain('fail');
+  });
+
+  it.each([...RULES, 'mcp-server-card', 'agent-task-access', 'openapi-published'])(
+    '%s alone does not follow a site that sends every address to the start of a sign-in', async (rule) => {
+      const start = `${endpointsOf(IDP)['authorization_endpoint']}?client_id=1&response_type=code`;
+      for (const rest of [{ to: start }, { status: 307, headers: { location: start } }]) {
+        const { sent, verdicts } = await run({ '/': { body: '<!doctype html>', type: 'text/html' } }, { rest }, [rule]);
+        expect(sent.length).toBeGreaterThan(1);
+        expect(sent.filter(({ url }) => new URL(url).host !== 'a.test')).toEqual([]);
+        expect(verdicts).toEqual(['skip']);
+      }
+    });
 
   it('do not take an endpoint for a document, wherever it is named', async () => {
     const { authorization_endpoint: authorize, token_endpoint: token, registration_endpoint: register } = endpointsOf('https://a.test');

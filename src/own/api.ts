@@ -4,8 +4,8 @@ import { isObject } from '../adapters/shared.ts';
 import { sameHostname } from './access.ts';
 import { aiCatalog, poppy, poppyApis } from './agent-files.ts';
 import {
-  cut, homePage, isHtml, oneLine, parseHtml, perRun, readFile, readJsonObject, requireAnswer, typeOf,
-  type Failed, type SiteContext,
+  cut, homePage, isHtml, jsonObjectOf, oneLine, parseHtml, perRun, readFile, readGuess, requireAnswer, typeOf,
+  type Failed, type JsonFile, type SiteContext,
 } from './check.ts';
 import { ownSite } from './developer.ts';
 import { headerLinks, pageLinks, plainAddress, relLinks, type PageLink } from './links.ts';
@@ -61,9 +61,9 @@ function targets(value: unknown, base: string): { urls: string[]; shaped: boolea
 async function readCatalog(ctx: SiteContext): Promise<Catalog> {
   const address = new URL(CATALOG, ctx.site).href;
   const found: Catalog = { catalog: { none: '' }, described: [], documented: [] };
-  let file: Awaited<ReturnType<typeof readJsonObject>>;
+  let file: JsonFile;
   try {
-    file = await readJsonObject(ctx, address, 'application/linkset+json, application/json;q=0.9');
+    file = jsonObjectOf(await readGuess(ctx, address, 'application/linkset+json, application/json;q=0.9'));
   } catch (error) {
     return { ...found, catalog: { none: `${address} could not be read`, unread: { error } } };
   }
@@ -155,8 +155,8 @@ async function listedByPoppy(ctx: SiteContext): Promise<string[]> {
 interface Read { document: OpenApi | null; other: string | null }
 
 // what one address holds. Throws when it could not be read
-async function documentAt(ctx: SiteContext, address: string): Promise<Read> {
-  const response = await readFile(ctx, address);
+async function documentAt(ctx: SiteContext, address: string, readAt = readFile): Promise<Read> {
+  const response = await readAt(ctx, address);
   const { status, finalUrl } = response;
   if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}` };
   if (status !== 200) return { document: null, other: null };
@@ -193,7 +193,7 @@ async function guessedDocument(ctx: SiteContext): Promise<{ document: OpenApi | 
   let large: Failed = null;
   for (const path of GUESSES) {
     try {
-      const { document } = await documentAt(ctx, new URL(path, ctx.site).href);
+      const { document } = await documentAt(ctx, new URL(path, ctx.site).href, readGuess);
       if (document !== null) return { document, failed, large };
     } catch (error) {
       if (error instanceof TooLargeError) large ??= { error };

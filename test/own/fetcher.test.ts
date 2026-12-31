@@ -479,3 +479,61 @@ describe('createFetcher', () => {
     expect(pages).toEqual(['https://a.test/x']);
   });
 });
+
+describe('a redirect to another site', () => {
+  const answers = (to: string) => stub((url) => (url === URL_A ? redirect(to) : new Response('there')));
+
+  it('is the answer when only the same site is wanted', async () => {
+    for (const to of ['https://b.test/', 'https://a.co.uk/', 'https://xa.test/']) {
+      const { asked, fetcher } = answers(to);
+      await expect(fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 301, finalUrl: URL_A });
+      expect(asked).toHaveLength(1);
+    }
+  });
+
+  it('is followed within the site, on any of its hosts', async () => {
+    for (const to of ['/b', 'https://www.a.test/', 'https://docs.a.test/', 'http://a.test/']) {
+      await expect(answers(to).fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 200, body: 'there' });
+    }
+  });
+
+  it('is judged from the first address, not hop by hop', async () => {
+    const { asked, fetcher } = stub((url) => redirect(url === URL_A ? '/b' : 'https://b.test/'));
+    await expect(fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 301, finalUrl: `${URL_A}b` });
+    expect(asked).toHaveLength(2);
+  });
+
+  it('is asked for again only when the kept answer is not the one wanted', async () => {
+    const same = answers('/b');
+    await same.fetcher.get(URL_A);
+    await same.fetcher.get(URL_A, { redirects: 'same-site' });
+    expect(same.asked).toHaveLength(2);
+    const back = answers('/b');
+    await back.fetcher.get(URL_A, { redirects: 'same-site' });
+    await back.fetcher.get(URL_A);
+    expect(back.asked).toHaveLength(2);
+
+    const away = answers('https://b.test/');
+    await expect(away.fetcher.get(URL_A)).resolves.toMatchObject({ body: 'there' });
+    await expect(away.fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 301 });
+    const later = answers('https://b.test/');
+    await later.fetcher.get(URL_A, { redirects: 'same-site' });
+    await expect(later.fetcher.get(URL_A)).resolves.toMatchObject({ body: 'there' });
+  });
+
+  it('does not hide behind the failure of the other site', async () => {
+    const { fetcher } = stub((url) => {
+      if (url !== URL_A) throw new Error('reset');
+      return redirect('https://b.test/');
+    });
+    await expect(fetcher.get(URL_A)).rejects.toThrow('reset');
+    await expect(fetcher.get(URL_A, { redirects: 'same-site' })).resolves.toMatchObject({ status: 301 });
+  });
+
+  it('shares a failure within the site', async () => {
+    const { asked, fetcher } = stub(() => { throw new Error('reset'); });
+    await expect(fetcher.get(URL_A, { redirects: 'same-site' })).rejects.toThrow('reset');
+    await expect(fetcher.get(URL_A)).rejects.toThrow('reset');
+    expect(asked).toHaveLength(1);
+  });
+});

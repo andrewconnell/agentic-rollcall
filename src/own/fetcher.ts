@@ -2,6 +2,7 @@
 // and a host is not hit harder than the limits here.
 import type { Deps } from '../types.ts';
 import { isHtml } from './check.ts';
+import { registrable } from './docs-address.ts';
 import { isPrivateHost, type Allowed } from './local.ts';
 
 const AT_ONCE = 4;
@@ -21,8 +22,10 @@ export interface FetchVariant {
   // 'markdown': a file is wanted and not a web page, of which only the first 64 KB are kept
   body?: false | 'markdown';
   // `false`: a redirect is the answer, with its status and headers, and is not followed. For an address
-  // that the site chose, where the next one could be any
-  redirects?: false;
+  // that the site chose, where the next one could be any.
+  // 'same-site': so is a redirect that leaves the registrable domain of the address, for a file at an
+  // address that the scanner guesses: many sites send those they do not have to a sign-in elsewhere
+  redirects?: false | 'same-site';
 }
 export interface Fetched {
   url: string;
@@ -138,13 +141,32 @@ interface Ask {
   redirect: (response: Response, from: string) => string | null;   // the location to follow
 }
 
-const anyRedirect: Ask['redirect'] = ({ status, headers }) => (REDIRECTS.has(status) ? headers.get('location') : null);
+const anyRedirect = ({ status, headers }: Pick<Fetched, 'status' | 'headers'>): string | null =>
+  (REDIRECTS.has(status) ? headers.get('location') : null);
+
+const isSameSite = (url: string, from: string): boolean =>
+  registrable(new URL(url).hostname) === registrable(new URL(from).hostname);
+
+const withinSite = (start: string): Ask['redirect'] => (response, from) => {
+  const location = anyRedirect(response);
+  const to = location === null ? null : URL.parse(location, from);
+  return to !== null && isSameSite(to.href, start) ? location : null;
+};
 
 const noRedirect: Ask['redirect'] = () => null;
 
 /** `allowed` says which private or local hosts may be asked; a request to another, or a redirect to it, rejects. */
 export function createFetcher(deps: Deps, version: string, { local, trusted }: Allowed): Fetcher {
   const kept = new Map<string, Promise<Fetched>>();
+  // The answer kept for the same request, with its redirects followed within the site or anywhere,
+  // when it is the same for both: no redirect left the site. Else `send` asks again.
+  const shared = async (other: Promise<Fetched>, within: boolean, send: () => Promise<Fetched>): Promise<Fetched> => {
+    // what failed within the site fails for both
+    const answer = within ? await other.catch(() => null) : await other;
+    const same = answer !== null && (within ? answer.redirects.every(({ to }) => isSameSite(to, answer.url))
+      : anyRedirect(answer) === null);
+    return same ? answer : send();
+  };
   const turns = new Map<string, Promise<void>>();  // per host, the last request's
   const waiting: Array<() => void> = [];
   let active = 0;
@@ -217,14 +239,19 @@ export function createFetcher(deps: Deps, version: string, { local, trusted }: A
 
   return {
     get(url, { accept, userAgent, again, body, origin, redirects } = {}) {
-      const key = JSON.stringify([url, accept, userAgent, again, body, origin, redirects]);
+      const keyWith = (followed: FetchVariant['redirects']): string =>
+        JSON.stringify([url, accept, userAgent, again, body, origin, followed]);
+      const key = keyWith(redirects);
       let answer = kept.get(key);
       if (answer === undefined) {
         const headers = new Headers({ 'user-agent': userAgent ?? USER_AGENT(version) });
         if (accept !== undefined) headers.set('accept', accept);
         if (origin !== undefined) headers.set('origin', origin);
         const read: Ask['read'] = body === false ? dropBody : body === 'markdown' ? readMarkdown : (response) => readBody(response);
-        answer = queued(url, { init: { headers }, read, redirect: redirects === false ? noRedirect : anyRedirect });
+        const redirect = redirects === false ? noRedirect : redirects === undefined ? anyRedirect : withinSite(url);
+        const send = (): Promise<Fetched> => queued(url, { init: { headers }, read, redirect });
+        const other = redirects === false ? undefined : kept.get(keyWith(redirects === undefined ? 'same-site' : undefined));
+        answer = other === undefined ? send() : shared(other, redirects === 'same-site', send);
         kept.set(key, answer);
       }
       return answer;

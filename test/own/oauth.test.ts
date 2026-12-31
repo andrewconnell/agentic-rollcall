@@ -43,7 +43,7 @@ describe('serverMetadata', () => {
   it('takes the first place that has metadata', async () => {
     const first = await at(IDP, { [`${IDP}${SERVER}`]: metadata(IDP) });
     expect(first.found).toMatchObject({ url: `${IDP}${SERVER}`, value: { issuer: IDP } });
-    expect(first.asked).toEqual([`${IDP}${SERVER}`]);
+    expect(first.asked).toEqual([`${IDP}${SERVER}`, `${IDP}/rollcall-missing-page-check-7f3a9c`]);
     const second = await at(IDP, { [`${IDP}${OPENID}`]: metadata(IDP) });
     expect(second.found).toMatchObject({ url: `${IDP}${OPENID}` });
   });
@@ -64,9 +64,18 @@ describe('serverMetadata', () => {
     expect(asked).toHaveLength(2);
   });
 
-  it('is not sure of a server that refuses the scanner', async () => {
-    await expect(at(IDP, { [`${IDP}${SERVER}`]: { status: 403 } })).resolves
-      .toMatchObject({ found: { none: `${IDP}${SERVER} answered 403`, sure: false } });
+  it.each([401, 403])('is not sure of a server that answers %s', async (status) => {
+    await expect(at(IDP, { [`${IDP}${SERVER}`]: { status } })).resolves
+      .toMatchObject({ found: { none: `${IDP}${SERVER} answered ${status}`, sure: false } });
+  });
+
+  it('takes what every address has for no metadata, unless that cannot be compared', async () => {
+    const everywhere = await at(IDP, {}, { rest: json({ issuer: 'x' }) });
+    expect(everywhere.found).toMatchObject({ none: `${IDP}${SERVER} answers as an address that does not exist`, sure: true });
+    const missing = `${IDP}/rollcall-missing-page-check-7f3a9c`;
+    for (const answer of [new Error('reset'), json({ error: 'none' }), html('none'), { to: '/' }]) {
+      await expect(at(IDP, { [`${IDP}${SERVER}`]: metadata(IDP), [missing]: answer })).resolves.toHaveProperty('found.value');
+    }
   });
 
   it('throws for a busy or failing server, unless the other place has it', async () => {
@@ -78,7 +87,7 @@ describe('serverMetadata', () => {
   });
 
   it.each([
-    `${IDP}/t?a=1`, `${IDP}/t#a`, `${IDP}/cart/add`, `${IDP}/oauth/authorize`, `${IDP}/{tenant}/v2.0`, `${IDP}/a%252525zz`,
+    `${IDP}/t?a=1`, `${IDP}/t#a`, `${IDP}/oauth/authorize`, `${IDP}/token/`, `${IDP}/{tenant}/v2.0`, `${IDP}/${'a'.repeat(2000)}`,
     'http://10.0.0.1/', 'https://user:pw@idp.test/', 'ftp://idp.test', 'x',
   ])('does not ask for the issuer %s', async (issuer) => {
     const { found, asked } = await at(issuer, {});
@@ -86,33 +95,49 @@ describe('serverMetadata', () => {
     expect(asked).toEqual([]);
   });
 
-  it.each(['/oauth2/default', '/auth/realms/shop', '/api/auth', '/login/oauth'])('asks for an issuer at the usual path %s', async (path) => {
+  it.each(['/oauth2/default', '/auth/realms/shop', '/api/auth', '/login/oauth', '/t.onmicrosoft.com/B2C_1_signupsignin/v2.0', '/ausb1paytx'])('asks for an issuer at the usual path %s', async (path) => {
     const issuer = IDP + path;
     await expect(at(issuer, { [`${issuer}${OPENID}`]: metadata(issuer) })).resolves.toMatchObject({ found: { url: `${issuer}${OPENID}` } });
   });
 
-  it('follows a redirect only to another metadata address of the same host or the site', async () => {
+  it('follows a redirect to another address of the same kind, also on another host', async () => {
     const www = 'https://www.idp.test';
     const moved = await at(IDP, { [`${IDP}${SERVER}`]: { to: `${www}${SERVER}` }, [`${www}${SERVER}`]: metadata(www) });
     expect(moved.found).toMatchObject({ url: `${IDP}${SERVER}`, finalUrl: `${www}${SERVER}` });
     const own = await at(SITE, { [SERVER]: { to: `https://auth.a.test${OPENID}` }, [`https://auth.a.test${OPENID}`]: metadata('https://auth.a.test') });
     expect(own.found).toMatchObject({ finalUrl: `https://auth.a.test${OPENID}` });
+    const hosted = 'https://hosted.test';
+    const other = await at(IDP, { [`${IDP}${SERVER}`]: { to: `${hosted}${SERVER}` }, [`${hosted}${SERVER}`]: metadata(hosted) });
+    expect(other.found).toMatchObject({ finalUrl: `${hosted}${SERVER}` });
+  });
+
+  it('does not follow a redirect elsewhere, which leaves open whether there is metadata', async () => {
+    const missing = `${IDP}/rollcall-missing-page-check-7f3a9c`;
     for (const to of [
-      `${IDP}/authorize?client_id=1`, `${IDP}/token`, `https://other.test${SERVER}`, `http://127.0.0.1${SERVER}`, `${IDP}${SERVER}?a=1`, 'https://',
+      `${IDP}/authorize?client_id=1`, `${IDP}/token`, `${IDP}${RESOURCE}`, `http://127.0.0.1${SERVER}`, `${IDP}${SERVER}?a=1`, 'https://',
     ]) {
       const { found, asked } = await at(IDP, { [`${IDP}${SERVER}`]: { to } });
-      expect(found).toMatchObject({ none: `${IDP}${SERVER} answered 302`, sure: true });
-      expect(asked).toEqual([`${IDP}${SERVER}`, `${IDP}${OPENID}`]);
+      expect(found).toMatchObject({ none: expect.stringContaining(`${IDP}${SERVER} redirects to `) as string, sure: false });
+      expect(asked).toEqual([`${IDP}${SERVER}`, missing, `${IDP}${OPENID}`]);
     }
   });
 
-  it('gives up on a chain of redirects', async () => {
-    const www = `https://www.idp.test${SERVER}`;
-    const { found, asked } = await at(IDP, {
-      [`${IDP}${SERVER}`]: { to: `${SERVER}/` }, [`${IDP}${SERVER}/`]: { to: www }, [www]: { to: `${www}/` }, [`${www}/`]: metadata(IDP),
-    });
-    expect(found).toMatchObject({ none: `${IDP}${SERVER} answered 302` });
-    expect(asked).toHaveLength(4);
+  it('takes the redirect that every address of the host gives for absence', async () => {
+    const { found, asked } = await at(IDP, {}, { rest: (_, headers) => ({ to: `${IDP}/authorize?client_id=${headers.get('accept')!.length}` }) });
+    expect(found).toMatchObject({ none: `${IDP}${SERVER} redirects as an address that does not exist`, sure: true });
+    expect(asked).toHaveLength(3);
+    await expect(at(IDP, {}, { rest: { to: 'http://' } })).resolves.toMatchObject({ found: { sure: true } });
+  });
+
+  it('follows 5 redirects and no more', async () => {
+    const step = (count: number) => `${IDP}/${'x/'.repeat(count)}${SERVER.slice(1)}`;
+    const chain = Object.fromEntries([0, 1, 2, 3, 4].map((count) => [step(count), { to: step(count + 1) }]));
+    await expect(at(IDP, { ...chain, [step(5)]: metadata(IDP) })).resolves.toMatchObject({ found: { finalUrl: step(5) } });
+    const { found, asked } = await at(IDP, { ...chain, [step(5)]: { to: step(6) }, [step(6)]: metadata(IDP) });
+    expect(found).toMatchObject({ sure: false });
+    expect(asked).not.toContain(step(6));
+    // a redirect that leads nowhere is an answer without a document
+    await expect(at(IDP, { [`${IDP}${SERVER}`]: { status: 302 } })).resolves.toMatchObject({ found: { none: `${IDP}${SERVER} answered 302` } });
   });
 });
 
@@ -149,9 +174,9 @@ describe('signIn: resources', () => {
     const answer = (challenge: string) => ({ '/': { status: 401, headers: { 'www-authenticate': challenge } }, [RESOURCE]: resource(SITE) });
     const found = await survey(answer('Bearer'));
     expect(found.resources).toEqual([{ address: 'https://a.test', why: 'the home page asks for a token' }]);
-    expect(found.accounts).toBe(`${SITE} asks for sign-in`);
+    expect(found.accounts).toBeNull();
     expect(found.lacking).toEqual([]);
-    await expect(survey(answer('Basic'))).resolves.toMatchObject({ resources: [], accounts: `${SITE} asks for sign-in` });
+    await expect(survey(answer('Basic'))).resolves.toMatchObject({ resources: [], accounts: null });
     await expect(survey({ '/': { status: 401 } })).resolves.toMatchObject({ resources: [], accounts: null });
   });
 
@@ -276,6 +301,13 @@ describe('signIn: issuers', () => {
     ]);
   });
 
+  it('takes the name of a server over a guess at the same origin', async () => {
+    const found = await survey({ '/openapi.json': api({
+      a: oauth2(IDP), b: { type: 'openIdConnect', openIdConnectUrl: `${IDP}/t${OPENID}` },
+    }) });
+    expect(found.issuers).toMatchObject([{ issuer: `${IDP}/t`, guessed: false }]);
+  });
+
   it('asks no endpoint, sends no credentials and no POST but the exchange with the MCP server', async () => {
     const { sent, issuers } = await survey({
       ...gated(BEARER), [`${RESOURCE}/mcp`]: resource(`${SITE}mcp`, IDP), '/openapi.json': api({ o: oauth2(IDP) }),
@@ -315,14 +347,17 @@ describe('authFile', () => {
       .toMatchObject({ file: { none: `${SITE}auth.md answers as an address that does not exist` } });
   });
 
-  it('follows a redirect to another file of the site, and to nothing else', async () => {
+  it('follows a redirect to a file of the same name, and to nothing else', async () => {
     const moved = await read({ '/auth.md': { to: 'https://www.a.test/docs/auth.md' }, 'https://www.a.test/docs/auth.md': AUTH });
     expect(moved.file).toMatchObject({ url: 'https://www.a.test/docs/auth.md' });
-    for (const to of ['/oauth/authorize?client_id=1', '/login', 'https://other.test/auth.md', '/cart/add/auth.md', '/auth.md?a=1']) {
+    await expect(read({ '/auth.md': { to: '/docs/register/auth.md' }, '/docs/register/auth.md': AUTH })).resolves.toHaveProperty('file.body');
+    for (const to of ['/oauth/authorize?client_id=1', '/login', '/docs/other.md', '/auth.md?a=1']) {
       const { file, asked } = await read({ '/auth.md': { to } });
-      expect(file).toMatchObject({ none: `${SITE}auth.md answered 302` });
-      expect(asked).toEqual([`${SITE}auth.md`]);
+      expect(file).toMatchObject({ none: `${SITE}auth.md redirects to ${new URL(to, SITE).href}, which was not followed`, sure: false });
+      expect(asked).toEqual([`${SITE}auth.md`, `${SITE}rollcall-missing-page-check-7f3a9c`]);
     }
+    await expect(read({}, undefined, { rest: { to: '/login' } })).resolves
+      .toMatchObject({ file: { none: `${SITE}auth.md redirects as an address that does not exist`, sure: true } });
   });
 
   it.each(['https://other.test/auth.md', `${SITE}register`, 'http://localhost/auth.md', `${SITE}logout/auth.md`])(
@@ -331,4 +366,40 @@ describe('authFile', () => {
       expect(file).toMatchObject({ none: expect.stringContaining('was not asked') as string, sure: false });
       expect(asked).toEqual([]);
     });
+});
+
+describe('what a run may ask for these documents', () => {
+  const FILE = { body: 'Register here.', type: 'text/markdown' };
+  const LIMIT = 'Rollcall asks for at most 24 such documents and 40 such addresses in a run';
+  // a context that has asked `count` addresses, two for each file of them
+  const after = async (count: number, files: Record<string, Canned>) => {
+    const steps = Array.from({ length: Math.ceil(count / 2) }, (_, index) => index);
+    const moved = Object.fromEntries(steps.filter((step) => step * 2 + 1 < count).map((step) => [`/${step}/auth.md`, { to: `/${step}/x/auth.md` }]));
+    const world = site({ ...moved, ...files });
+    for (const step of steps) await authFile(world.ctx, `${SITE}${step}/auth.md`);
+    expect(world.asked).toHaveLength(count);
+    return world;
+  };
+
+  it('is 24 documents, and none again that was asked before', async () => {
+    const { ctx, asked } = site({});
+    for (let index = 0; index < 24; index += 1) await authFile(ctx, `${SITE}${index}.md`);
+    await expect(authFile(ctx, `${SITE}24.md`)).resolves.toEqual({ none: `${SITE}24.md was not asked: ${LIMIT}`, sure: false });
+    await expect(serverMetadata(ctx, IDP)).resolves.toEqual({ none: `${IDP}${SERVER} was not asked: ${LIMIT}`, sure: false });
+    await expect(authFile(ctx, `${SITE}0.md`)).resolves.toMatchObject({ none: `${SITE}0.md answered 404` });
+    expect(asked).toHaveLength(24);
+  });
+
+  it('is 40 requests, and says nothing of a file that it could not compare', async () => {
+    const files = { '/auth.md': FILE, [SERVER]: metadata('https://a.test') };
+    const text = await after(39, files);
+    await expect(authFile(text.ctx, `${SITE}auth.md`)).resolves
+      .toEqual({ none: `${SITE}auth.md could not be told from an address that does not exist: ${LIMIT}`, sure: false });
+    const server = await after(39, files);
+    await expect(serverMetadata(server.ctx, 'https://a.test')).resolves
+      .toEqual({ none: `https://a.test${SERVER} could not be told from an address that does not exist: ${LIMIT}`, sure: false });
+    const away = await after(39, { '/auth.md': { to: '/login' } });
+    await expect(authFile(away.ctx, `${SITE}auth.md`)).resolves.toMatchObject({ none: expect.stringContaining('was not followed') as string, sure: false });
+    for (const { asked } of [text, server, away]) expect(asked).toHaveLength(40);
+  });
 });

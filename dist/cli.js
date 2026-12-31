@@ -34635,7 +34635,7 @@ var rules_default = {
       id: "oauth-server-metadata",
       title: "OAuth server metadata is published",
       description: "A site with its own OAuth or OpenID Connect server publishes that server's metadata at a well-known address.",
-      judging: "Rollcall's own check asks the well-known addresses of RFC 8414 and OpenID Connect at the site and at the authorization servers on its host or a subdomain that its resource document or OpenAPI document names, 3 servers at most. It sends only GET requests for these documents, never to an endpoint in them, and follows a redirect only to another such address. It warns when a member that the grant types need is missing, the issuer is not the address it was asked for, or an address is not https. It fails when such a server has no metadata and no other has. A server known only by an endpoint in the OpenAPI document warns instead. One that refuses the scanner, or whose address was not asked, is not judged. A site without such a server is skipped. To learn which servers there are, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
+      judging: "Rollcall's own check asks the well-known addresses of RFC 8414 and OpenID Connect at the site, and at the servers on its host or a subdomain that its resource document or OpenAPI document names. It sends only GETs for such documents, never to an endpoint in them. The four sign-in rules share at most 24 documents, 40 requests and 3 other hosts in a run. It warns when a member that the grant types need is missing, the issuer is not the address it was asked for, or an address is not https. It fails when such a server has no metadata and no other has, and warns when only an endpoint in the OpenAPI document shows the server. A server that answers 401 or 403, was not asked, or redirects to another kind of address is not judged. The same answer for every address is no metadata. A site without such a server is skipped. To learn which servers there are, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "medium",
@@ -34655,7 +34655,7 @@ var rules_default = {
       id: "oauth-protected-resource",
       title: "The protected-resource document names the right resource",
       description: "A site with protected resources serves /.well-known/oauth-protected-resource, and the resource value in it matches the address that agents call.",
-      judging: "Rollcall's own check asks for the document of the site, and of each MCP server or API on its host or a subdomain that asks for a token: 3 MCP servers and 1 API at most. It tries the address in the WWW-Authenticate challenge when that is a well-known address on the site, then the well-known address with the path of the resource, then the one at the root. It fails when a document names another origin or no resource, or when a resource needs a token and no document exists. It warns when a document names another address on the origin, or when only some resources have one. A document at the root may name any API or MCP address there. A sign-in form is no sign of such a resource, and a site without one is skipped. To learn whether an MCP server asks for a token, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
+      judging: "Rollcall's own check asks for the document of the site, and of up to 3 MCP servers and 1 API on its host or a subdomain that ask for a token: at the well-known address on the site that the WWW-Authenticate challenge names, then behind the path of the resource, then at the root. The limits of oauth-server-metadata hold. It fails when a document names another origin or no resource, or a resource needs a token and has no document. It warns when a document names another address on the origin, or only some resources have one. A document at the root may name any API or MCP address there. A document that was not asked, answers 403 or redirects to another kind of address is not judged. A sign-in form is no sign of a resource, and a site without one is skipped. To learn whether an MCP server asks for a token, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "medium",
@@ -34672,7 +34672,7 @@ var rules_default = {
       id: "oauth-chain-complete",
       title: "OAuth metadata is complete enough to sign in",
       description: "The authorization server that the site names publishes full metadata, including PKCE with S256 and the scopes a client may request.",
-      judging: "Rollcall's own check reads the metadata of the first 3 authorization servers that the resource documents or the OpenAPI document of the site name, also on other hosts, so at most 3 other hosts in a run. It asks each only for its well-known metadata, with GET, and never an endpoint in it. It fails when a server has no metadata, or lacks a token or authorization endpoint that its grant types need. It warns when S256 or the scopes are missing, the issuer is not the address it was asked for, or an address is not https. Scopes in a resource document count too. A server that is known only by an endpoint in the OpenAPI document and has no metadata at its origin, that refuses the scanner, or whose address was not asked, is not judged. A site that names no server is skipped.",
+      judging: "Rollcall's own check reads the metadata of the first 3 authorization servers that the resource documents or the OpenAPI document of the site name, also on other hosts, within the limits of oauth-server-metadata. It asks each only for its well-known metadata, with GET, and never an endpoint in it. It fails when a server has no metadata, or lacks a token or authorization endpoint that its grant types need. It warns when S256 or the scopes are missing, the issuer is not the address it was asked for, or an address is not https. S256 is asked for only with the authorization code grant, and scopes in a resource document count too. A server that only an endpoint in the OpenAPI document shows never fails, and is not judged without metadata. Nor is one that answers 401 or 403, was not asked, or redirects to another kind of address. A site that names no server is skipped.",
       category: "interfaces",
       job: "sign-in",
       severity: "medium",
@@ -34900,7 +34900,7 @@ var rules_default = {
       id: "auth-md",
       title: "auth.md explains agent registration",
       description: "The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.",
-      judging: "Rollcall's own check reads /auth.md, or else the file on the site that agent_auth.skill in the site's OAuth metadata names. It warns when the text has no word of registering, such as register, sign up, API key, access token or claim. Without the file, it fails when callers sign in: an MCP server or the home page asks for it, the OpenAPI document has a security scheme, or the site serves OAuth metadata. It only warns when a link of the home page to a login or sign-up page is the one sign of accounts, and skips a site without any sign. It registers nothing and asks no endpoint. Without the file, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
+      judging: "Rollcall's own check reads /auth.md, or else the file on the site that agent_auth.skill in the site's OAuth metadata names. It follows a redirect only to a file of the same name, and does not judge a file behind another one. It warns when the text has no word of registering, such as register, sign up, API key, access token or claim. Without the file, it fails when callers sign in: an MCP server asks for it, the OpenAPI document has a security scheme, or the site serves OAuth metadata. It only warns when a link of the home page to a login or sign-up page is the one sign of accounts, and skips a site without any sign. It registers nothing and asks no endpoint. The limits of oauth-server-metadata hold. Without the file, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "low",
@@ -55551,12 +55551,14 @@ function readJson2({ body }) {
 function isHtml(response) {
   return (typeOf(response) === "text/html" ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(response.body.trimStart());
 }
-async function readFile(ctx, path, accept) {
-  const response = await ctx.fetcher.get(new URL(path, ctx.site).href, { accept });
+async function fileAt(ctx, path, variant) {
+  const response = await ctx.fetcher.get(new URL(path, ctx.site).href, variant);
   requireAnswer(response);
   if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
   return response;
 }
+var readFile = (ctx, path, accept) => fileAt(ctx, path, { accept });
+var readGuess = (ctx, path, accept) => fileAt(ctx, path, { accept, redirects: "same-site" });
 function notTextFile(response) {
   if (response.status !== 200) return `answered ${response.status}`;
   return isHtml(response) ? "is HTML, not a text file" : null;
@@ -55768,6 +55770,44 @@ function visibleText(root, reading = {}) {
   return text6;
 }
 
+// src/own/docs-address.ts
+var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
+var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
+  "developer",
+  "developers",
+  "dev-docs",
+  "api-docs",
+  "apidocs",
+  "api-reference",
+  "sdk",
+  "sdks"
+]);
+var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
+var HOSTS = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
+function wordStrength(segment) {
+  if (UNMISTAKABLE.has(segment)) return "unmistakable";
+  return LIKELY.has(segment) ? "likely" : null;
+}
+var namesDeveloperDocs = (word) => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
+var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
+function registrable(hostname) {
+  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
+  const labels = hostname.replace(/\.$/, "").split(".");
+  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
+}
+function subdomainsOf(hostname) {
+  const host = hostname.replace(/\.$/, "");
+  return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
+}
+function docsStrength(segments, hostname) {
+  if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
+  const found2 = segments.map(wordStrength);
+  return found2.find((strength) => strength === "unmistakable") ?? found2.find((strength) => strength !== null) ?? null;
+}
+var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
+var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
+var isLanguage = (segment) => LANGUAGES.has(CODE.exec(segment)?.[1] ?? "");
+
 // src/own/fetcher.ts
 var AT_ONCE = 4;
 var PAUSE_MS2 = 100;
@@ -55836,9 +55876,20 @@ async function readBody(response, unwanted = () => false, complete = () => false
 }
 var readMarkdown = (response) => readBody(response, (body) => isHtml({ headers: response.headers, body }));
 var anyRedirect = ({ status, headers }) => REDIRECTS.has(status) ? headers.get("location") : null;
+var isSameSite2 = (url, from) => registrable(new URL(url).hostname) === registrable(new URL(from).hostname);
+var withinSite = (start) => (response, from) => {
+  const location = anyRedirect(response);
+  const to = location === null ? null : URL.parse(location, from);
+  return to !== null && isSameSite2(to.href, start) ? location : null;
+};
 var noRedirect = () => null;
 function createFetcher(deps, version2, { local, trusted }) {
   const kept = /* @__PURE__ */ new Map();
+  const shared3 = async (other, within2, send2) => {
+    const answer2 = within2 ? await other.catch(() => null) : await other;
+    const same = answer2 !== null && (within2 ? answer2.redirects.every(({ to }) => isSameSite2(to, answer2.url)) : anyRedirect(answer2) === null);
+    return same ? answer2 : send2();
+  };
   const turns = /* @__PURE__ */ new Map();
   const waiting = [];
   let active = 0;
@@ -55901,14 +55952,18 @@ function createFetcher(deps, version2, { local, trusted }) {
   };
   return {
     get(url, { accept, userAgent, again, body, origin, redirects } = {}) {
-      const key = JSON.stringify([url, accept, userAgent, again, body, origin, redirects]);
+      const keyWith = (followed) => JSON.stringify([url, accept, userAgent, again, body, origin, followed]);
+      const key = keyWith(redirects);
       let answer2 = kept.get(key);
       if (answer2 === void 0) {
         const headers = new Headers({ "user-agent": userAgent ?? USER_AGENT2(version2) });
         if (accept !== void 0) headers.set("accept", accept);
         if (origin !== void 0) headers.set("origin", origin);
         const read = body === false ? dropBody : body === "markdown" ? readMarkdown : (response) => readBody(response);
-        answer2 = queued(url, { init: { headers }, read, redirect: redirects === false ? noRedirect : anyRedirect });
+        const redirect = redirects === false ? noRedirect : redirects === void 0 ? anyRedirect : withinSite(url);
+        const send2 = () => queued(url, { init: { headers }, read, redirect });
+        const other = redirects === false ? void 0 : kept.get(keyWith(redirects === void 0 ? "same-site" : void 0));
+        answer2 = other === void 0 ? send2() : shared3(other, redirects === "same-site", send2);
         kept.set(key, answer2);
       }
       return answer2;
@@ -57481,7 +57536,7 @@ function entryOf(value, base) {
   return { type: named4, url: address, data: isObject(data) ? data : null, fault };
 }
 async function catalogAt(ctx, address, wellKnown) {
-  const file = await readJsonObject(ctx, address);
+  const file = wellKnown ? jsonObjectOf(await readGuess(ctx, address)) : await readJsonObject(ctx, address);
   if ("none" in file) return { none: `${address} ${file.none}` };
   const { entries, specVersion } = file.value;
   if (!Array.isArray(entries)) return { none: `${address} has no list of entries` };
@@ -57513,7 +57568,7 @@ var aiCatalog = perRun(async (ctx) => {
 });
 var poppy = perRun(async (ctx) => {
   const address = new URL(POPPY, ctx.site).href;
-  const file = await readJsonObject(ctx, address);
+  const file = jsonObjectOf(await readGuess(ctx, address));
   if ("none" in file) return { none: `${address} ${file.none}` };
   const { value } = file;
   if (value.protocol_version === void 0 && value.organization === void 0) {
@@ -57979,8 +58034,8 @@ async function markdownAt(ctx, pageUrl) {
 }
 
 // src/rules/llms-txt.ts
-async function readLlmsTxt(ctx) {
-  const response = await readFile(ctx, "/llms.txt");
+async function readLlmsTxt(ctx, read = readFile) {
+  const response = await read(ctx, "/llms.txt");
   const { url, finalUrl, body } = response;
   return { url, finalUrl, body, why: notTextFile(response) ?? (body.trim() === "" ? "is empty" : null) };
 }
@@ -59659,46 +59714,6 @@ var agentSkillsIndex = {
 
 // src/own/developer.ts
 var import_node_html_parser10 = __toESM(require_dist2(), 1);
-
-// src/own/docs-address.ts
-var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
-var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
-  "developer",
-  "developers",
-  "dev-docs",
-  "api-docs",
-  "apidocs",
-  "api-reference",
-  "sdk",
-  "sdks"
-]);
-var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
-var HOSTS = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
-function wordStrength(segment) {
-  if (UNMISTAKABLE.has(segment)) return "unmistakable";
-  return LIKELY.has(segment) ? "likely" : null;
-}
-var namesDeveloperDocs = (word) => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
-var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
-function registrable(hostname) {
-  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
-  const labels = hostname.replace(/\.$/, "").split(".");
-  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
-}
-function subdomainsOf(hostname) {
-  const host = hostname.replace(/\.$/, "");
-  return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
-}
-function docsStrength(segments, hostname) {
-  if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
-  const found2 = segments.map(wordStrength);
-  return found2.find((strength) => strength === "unmistakable") ?? found2.find((strength) => strength !== null) ?? null;
-}
-var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
-var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
-var isLanguage = (segment) => LANGUAGES.has(CODE.exec(segment)?.[1] ?? "");
-
-// src/own/developer.ts
 var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
 var STORED = "docs.google.com";
 var NEVER = /* @__PURE__ */ new Set([
@@ -60071,7 +60086,7 @@ async function readCatalog(ctx) {
   const found2 = { catalog: { none: "" }, described: [], documented: [] };
   let file;
   try {
-    file = await readJsonObject(ctx, address, "application/linkset+json, application/json;q=0.9");
+    file = jsonObjectOf(await readGuess(ctx, address, "application/linkset+json, application/json;q=0.9"));
   } catch (error) {
     return { ...found2, catalog: { none: `${address} could not be read`, unread: { error } } };
   }
@@ -60137,8 +60152,8 @@ async function listedByPoppy(ctx) {
   const file = await poppy(ctx);
   return "none" in file ? [] : poppyApis(file.value).filter(({ type }) => type.toLowerCase() === "openapi").flatMap(({ url }) => URL.parse(url, file.finalUrl)?.href ?? []);
 }
-async function documentAt(ctx, address) {
-  const response = await readFile(ctx, address);
+async function documentAt(ctx, address, readAt = readFile) {
+  const response = await readAt(ctx, address);
   const { status, finalUrl } = response;
   if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}` };
   if (status !== 200) return { document: null, other: null };
@@ -60171,7 +60186,7 @@ async function guessedDocument(ctx) {
   let large = null;
   for (const path of GUESSES) {
     try {
-      const { document: document3 } = await documentAt(ctx, new URL(path, ctx.site).href);
+      const { document: document3 } = await documentAt(ctx, new URL(path, ctx.site).href, readGuess);
       if (document3 !== null) return { document: document3, failed, large };
     } catch (error) {
       if (error instanceof TooLargeError) large ??= { error };
@@ -60491,16 +60506,16 @@ function placeOfCard(ctx, { url: base, value }) {
   if (best !== void 0) return best;
   return older["type"] === "stdio" || Array.isArray(packages) && packages.length > 0 ? { endpoint: null, transport: "http", held: { why: "the server runs on the machine of its caller", fault: false } } : null;
 }
-async function cardAt2(ctx, address) {
-  const file = await readJsonObject(ctx, address, `${CARD_TYPE}, application/json;q=0.9`);
+async function cardAt2(ctx, address, read = readFile) {
+  const file = jsonObjectOf(await read(ctx, address, `${CARD_TYPE}, application/json;q=0.9`));
   if ("none" in file) return { none: `${cut(address)} ${file.none}` };
   return isCard2(file.value) ? { url: file.response.finalUrl, value: file.value } : { none: `${cut(address)} is not a server card` };
 }
 async function guessedCard(ctx, address) {
-  const found2 = await cardAt2(ctx, address);
+  const found2 = await cardAt2(ctx, address, readGuess);
   if ("none" in found2) return found2;
   try {
-    const beside = await cardAt2(ctx, new URL(MISSING_PATH, address).href);
+    const beside = await cardAt2(ctx, new URL(MISSING_PATH, address).href, readGuess);
     return "none" in beside ? found2 : { none: `${cut(address)} answers as an address that does not exist` };
   } catch {
     return found2;
@@ -60606,7 +60621,7 @@ var mcpServers = perRun(async (ctx) => {
     links3.push(...pageLinks(root, new URL(url)).pages.map((link3) => link3.url.href));
   });
   await attempt3(async () => {
-    const file = await readFile(ctx, "/llms.txt");
+    const file = await readGuess(ctx, "/llms.txt");
     if (notTextFile(file) === null) links3.push(...webAddresses(markdownLinks(file.body), file.finalUrl));
   });
   const site = bare2(new URL(ctx.site).hostname);
@@ -60629,7 +60644,7 @@ var mcpServers = perRun(async (ctx) => {
 var RESOURCE = "/.well-known/oauth-protected-resource";
 var SERVER = "/.well-known/oauth-authorization-server";
 var OPENID = "/.well-known/openid-configuration";
-var HOPS = 2;
+var HOPS = 5;
 var ISSUERS = 3;
 var LISTED3 = 50;
 var isText8 = (value) => typeof value === "string" && value.trim() !== "";
@@ -60649,6 +60664,10 @@ function ownHost(ctx, { hostname }) {
   const site = bare2(new URL(ctx.site).hostname);
   return bare2(hostname) === site || hostname.endsWith(`.${site}`);
 }
+var partsOf = ({ pathname }) => {
+  const end = pathname.lastIndexOf("/") + 1;
+  return { folder: pathname.slice(0, end), name: pathname.slice(end) };
+};
 var pathOf = ({ pathname }) => pathname.replace(/\/$/, "");
 function metadataUrls(issuer) {
   const url = new URL(issuer);
@@ -60656,50 +60675,140 @@ function metadataUrls(issuer) {
   const urls = [`${url.origin}${SERVER}${path}`, `${url.origin}${OPENID}${path}`];
   return path === "" ? urls : [...urls, `${url.origin}${path}${OPENID}`];
 }
-var KNOWN2 = /\/\.well-known\/(?:oauth-authorization-server|openid-configuration|oauth-protected-resource)(?=\/|$)/;
-var USUAL = /^(?:oauth2?|oidc|openid|openid-connect|auth|authn|auth-?server|authorization-server|identity|idp|sso|login|signin)$/i;
-var ENDPOINT2 = /\/(?:token|introspect|introspection|userinfo|device|device_code|jwks|jwks\.json|certs|par)\/?$/i;
-var refusalOfPath = ({ origin }, path) => refusalOf(new URL(`${origin}/${path.split("/").filter((segment) => segment !== "" && !USUAL.test(segment)).join("/")}`));
-var refusalOfMetadata = (url) => {
-  if (url.href.includes("?") || url.href.includes("#")) return "its address holds a query or a fragment";
-  if (!KNOWN2.test(url.pathname)) return "it is not a well-known address of OAuth metadata";
-  const path = url.pathname.replace(KNOWN2, "");
-  return ENDPOINT2.test(path) ? "its address is that of an endpoint" : refusalOfPath(url, path);
+var KNOWN2 = /\/\.well-known\/(?:(?:oauth-authorization-server|openid-configuration)|(oauth-protected-resource))(?=\/|$)/;
+var MOST_LENGTH2 = 2e3;
+var ENDPOINT2 = new RegExp(`/(?:${[
+  "authorize",
+  "token",
+  "register",
+  "revoke",
+  "introspect",
+  "introspection",
+  "userinfo",
+  "device",
+  "device_code",
+  "device_authorization",
+  "jwks",
+  "jwks\\.json",
+  "certs",
+  "par",
+  "logout",
+  "end_session"
+].join("|")})/?$`, "i");
+var refusalOfMetadata = ({ href, pathname }) => {
+  if (href.length > MOST_LENGTH2) return `its address is longer than ${MOST_LENGTH2} characters`;
+  if (/[?#]/.test(href)) return "its address holds a query or a fragment";
+  if (/%7b/i.test(pathname)) return "its address holds a path template";
+  if (!KNOWN2.test(pathname)) return "it is not a well-known address of OAuth metadata";
+  return ENDPOINT2.test(pathname.replace(KNOWN2, "")) ? "its address is that of an endpoint" : null;
 };
 var refusalOfText = (ctx) => (url) => {
   if (!ownHost(ctx, url)) return "it is not on the site";
-  if (url.href.includes("?") || url.href.includes("#")) return "its address holds a query or a fragment";
-  const [, folder, name] = /^(.*\/)([^/]*)$/.exec(url.pathname);
-  return /^[\w.-]+\.(?:md|markdown|txt)$/i.test(name) ? refusalOfPath(url, folder) : "its address is not that of a text file";
+  const { folder, name } = partsOf(url);
+  if (!/^[\w.-]+\.(?:md|markdown|txt)$/i.test(name)) return "its address is not that of a text file";
+  return refusalOf(new URL(url.origin + folder + url.search));
 };
-async function askFor(ctx, start, refusal2, accept) {
+var DOCUMENTS = 24;
+var REQUESTS = 40;
+var HOSTS2 = 3;
+var SPENT = `Rollcall asks for at most ${DOCUMENTS} such documents and ${REQUESTS} such addresses in a run`;
+var FULL = `Rollcall asks at most ${HOSTS2} other hosts in a run for such documents`;
+var Budget = class {
+  #asked = /* @__PURE__ */ new Set();
+  #documents = /* @__PURE__ */ new Set();
+  #hosts = /* @__PURE__ */ new Set();
+  #site;
+  constructor(site) {
+    this.#site = bare2(new URL(site).hostname);
+  }
+  /** Why the host is one too many, or null when it is one of those that may be asked from now on. */
+  host({ hostname }) {
+    const host = bare2(hostname);
+    if (host === this.#site || this.#hosts.has(host)) return null;
+    if (this.#hosts.size === HOSTS2) return FULL;
+    this.#hosts.add(host);
+    return null;
+  }
+  /** Why the request may not be sent, or null when it may and is counted. An answer that is kept costs nothing. */
+  request(url, accept, isDocument2) {
+    const key = `${accept ?? ""} ${url.href}`;
+    const costs = !this.#asked.has(key);
+    if (costs && this.#asked.size === REQUESTS) return SPENT;
+    if (isDocument2 && !this.#documents.has(key) && this.#documents.size === DOCUMENTS) return SPENT;
+    const full = this.host(url);
+    if (full !== null) return full;
+    this.#asked.add(key);
+    if (isDocument2) this.#documents.add(key);
+    return null;
+  }
+};
+var budgets = /* @__PURE__ */ new WeakMap();
+function budgetOf(ctx) {
+  const budget = budgets.get(ctx) ?? new Budget(ctx.site);
+  budgets.set(ctx, budget);
+  return budget;
+}
+var held2 = (address, why) => ({ none: `${cut(address)} was not asked: ${why}`, sure: false });
+var locationOf = ({ status, headers }) => status >= 300 && status < 400 ? headers.get("location") : null;
+async function missingAt(ctx, beside, accept) {
+  const url = new URL(MISSING_PATH, beside);
+  if (budgetOf(ctx).request(url, accept, false) !== null) return "spent";
+  try {
+    return await ctx.fetcher.get(url.href, { accept, redirects: false });
+  } catch {
+    return null;
+  }
+}
+var placeOf = (location, base) => {
+  const url = URL.parse(location, base);
+  return url === null ? null : url.origin + url.pathname;
+};
+async function askFor(ctx, start, isSame, accept) {
+  const at = cut(start.href);
   let url = start;
   for (let hop = 0; ; hop += 1) {
+    const refused = budgetOf(ctx).request(url, accept, hop === 0);
+    if (refused !== null) return held2(url.href, refused);
     const response = await ctx.fetcher.get(url.href, { accept, redirects: false });
     requireAnswer(response);
     if (response.status === 200 && response.truncated) throw new Error(`${url.href} is larger than 5 MB`);
-    const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
-    const next = location === null ? null : mayAsk(ctx, URL.parse(location, url) ?? "");
-    if (hop === HOPS || next === null || refusal2(next) !== null || !(sameHostname(next.hostname, url.hostname) || ownHost(ctx, next))) return response;
+    const location = locationOf(response);
+    if (location === null) return { response };
+    const next = mayAsk(ctx, URL.parse(location, url) ?? "");
+    if (hop === HOPS || next === null || !isSame(next)) {
+      const missing2 = await missingAt(ctx, url.href, accept);
+      const usual = missing2 === null || missing2 === "spent" ? null : locationOf(missing2);
+      const everywhere = usual !== null && placeOf(usual, url.href) === placeOf(location, url.href);
+      return everywhere ? { none: `${at} redirects as an address that does not exist`, sure: true } : { none: `${at} redirects to ${cut(next?.href ?? location)}, which was not followed`, sure: false };
+    }
     url = next;
   }
 }
-var held2 = (address, why) => ({ none: `${cut(address)} was not asked: ${why}`, sure: false });
-async function documentAt2(ctx, address, isOne, refusal2 = refusalOfMetadata) {
+async function documentAt2(ctx, address, { isOne, gated, refusal: refusal2 }) {
   const url = mayAsk(ctx, address);
   if (url === null) return held2(address, "it is not a public http(s) address");
   const refused = refusal2(url);
   if (refused !== null) return held2(address, refused);
-  const response = await askFor(ctx, url, refusalOfMetadata, "application/json");
+  const kind = (path) => KNOWN2.exec(path)?.[1];
+  const accept = "application/json";
+  const answer2 = await askFor(ctx, url, (next) => refusalOfMetadata(next) === null && kind(next.pathname) === kind(url.pathname), accept);
+  if ("none" in answer2) return answer2;
+  const { response } = answer2;
+  const at = cut(address);
   const file = jsonObjectOf(response);
-  if ("none" in file) return { none: `${cut(address)} ${file.none}`, sure: response.status !== 403 };
-  return isOne(file.value) ? { url: url.href, finalUrl: response.url, value: file.value } : { none: `${cut(address)} is not OAuth metadata`, sure: true };
+  if ("none" in file) return { none: `${at} ${file.none}`, sure: !gated.includes(response.status) };
+  if (!isOne(file.value)) return { none: `${at} is not OAuth metadata`, sure: true };
+  const missing2 = await missingAt(ctx, response.url, accept);
+  if (missing2 === "spent") return { none: `${at} could not be told from an address that does not exist: ${SPENT}`, sure: false };
+  const beside = missing2 === null ? { none: "" } : jsonObjectOf(missing2);
+  return "none" in beside || !isOne(beside.value) ? { url: url.href, finalUrl: response.url, value: file.value } : { none: `${at} answers as an address that does not exist`, sure: true };
 }
 var namesIssuer = (issuer, { url, finalUrl, value }) => {
   const given2 = String(value["issuer"]);
-  const { pathname } = new URL(issuer);
-  return sameAddress(given2, issuer) || finalUrl !== url && sameAddress(given2, new URL(finalUrl).origin + pathname);
+  const [{ hostname, pathname }, final] = [new URL(issuer), new URL(finalUrl)];
+  return sameAddress(given2, issuer) || finalUrl !== url && sameHostname(hostname, final.hostname) && sameAddress(given2, final.origin + pathname);
 };
+var SERVERS2 = { isOne: (value) => isText8(value["issuer"]), gated: [401, 403], refusal: refusalOfMetadata };
 var serverMetadata = perRun(async (ctx, issuer) => {
   if (mayAsk(ctx, issuer) === null) return held2(issuer, "it is not a public http(s) address");
   if (/[?#]/.test(issuer)) return held2(issuer, "its address holds a query or a fragment");
@@ -60708,7 +60817,7 @@ var serverMetadata = perRun(async (ctx, issuer) => {
   let failed = null;
   for (const address of metadataUrls(issuer)) {
     try {
-      const found2 = await documentAt2(ctx, address, (value) => isText8(value["issuer"]));
+      const found2 = await documentAt2(ctx, address, SERVERS2);
       if ("none" in found2) absent = absent === null || absent.sure && !found2.sure ? found2 : absent;
       else if (namesIssuer(issuer, found2)) return found2;
       else other ??= found2;
@@ -60723,12 +60832,14 @@ var serverMetadata = perRun(async (ctx, issuer) => {
 var listOf3 = (value) => Array.isArray(value) ? value : null;
 var hasEntry2 = (value) => listOf3(value)?.some(isText8) === true;
 var grantsOf = (value) => listOf3(value["grant_types_supported"]);
-function lacksEndpoints(value) {
+var grantNames = (value) => grantsOf(value)?.filter(isText8) ?? null;
+function neededEndpoints(value) {
   const grants = grantsOf(value);
   const authorization = grants === null || grants.includes("authorization_code") || grants.includes("implicit");
   const token = grants === null || grants.length === 0 || grants.some((grant) => grant !== "implicit");
-  return [...token ? ["token_endpoint"] : [], ...authorization ? ["authorization_endpoint"] : []].filter((name) => !isText8(value[name]));
+  return [...token ? ["token_endpoint"] : [], ...authorization ? ["authorization_endpoint"] : []];
 }
+var lacksEndpoints = (value) => neededEndpoints(value).filter((name) => !isText8(value[name]));
 function lacksMembers({ url, value }) {
   const grants = grantsOf(value);
   const responds = grants === null || grants.includes("authorization_code") || grants.includes("implicit");
@@ -60761,10 +60872,8 @@ function wrongAddresses(ctx, { issuer, guessed }, found2) {
     ...open === void 0 ? [] : [`has a value of ${open} that is not https`]
   ];
 }
-function lacksS256(value) {
-  const grants = grantsOf(value);
-  return (grants === null || grants.includes("authorization_code")) && listOf3(value["code_challenge_methods_supported"])?.includes("S256") !== true;
-}
+var needsS256 = (value) => grantsOf(value)?.includes("authorization_code") ?? true;
+var hasS256 = (value) => listOf3(value["code_challenge_methods_supported"])?.includes("S256") === true;
 var hasScopes = (value) => hasEntry2(value["scopes_supported"]);
 function schemesOf({ root }) {
   const { components, securityDefinitions } = root;
@@ -60799,7 +60908,11 @@ function issuersOfApi({ url: from }, schemes) {
 }
 var isAtRoot = ({ url }) => pathOf(new URL(url)) === RESOURCE;
 var refusalOfResource = (ctx) => (url) => ownHost(ctx, url) ? refusalOfMetadata(url) : "it is not on the site";
-var isResource = (value) => isText8(value["resource"]) || Array.isArray(value["authorization_servers"]);
+var resourcesOf = (ctx) => ({
+  isOne: (value) => isText8(value["resource"]) || Array.isArray(value["authorization_servers"]),
+  gated: [403],
+  refusal: refusalOfResource(ctx)
+});
 var isBearer = (challenge) => /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(challenge);
 function metadataIn(challenge) {
   const [, quoted4, bareword] = /(?:^|[\s,])resource_metadata=(?:"([^"]*)"|([^\s,"]+))/i.exec(challenge) ?? [];
@@ -60834,9 +60947,7 @@ var signIn = perRun(async (ctx) => {
   await attempt3(async () => {
     const { status, headers } = await ctx.fetcher.get(ctx.site);
     const challenge = status === 401 ? headers.get("www-authenticate") : null;
-    if (challenge === null) return;
-    accounts.push(`${cut(ctx.site)} asks for sign-in`);
-    if (isBearer(challenge)) resources.push({ address: origin, why: "the home page asks for a token", named: metadataIn(challenge) });
+    if (challenge !== null && isBearer(challenge)) resources.push({ address: origin, why: "the home page asks for a token", named: metadataIn(challenge) });
   });
   const { document: document3, bases, failed: unread } = await apiSite(ctx);
   const schemes = document3 === null ? [] : schemesOf(document3);
@@ -60856,7 +60967,7 @@ var signIn = perRun(async (ctx) => {
     let found2 = null;
     for (const place of new Set(places2)) {
       await attempt3(async () => {
-        const read = await documentAt2(ctx, place, isResource, refusalOfResource(ctx));
+        const read = await documentAt2(ctx, place, resourcesOf(ctx));
         if (!("none" in read)) found2 = read;
         else if (absent === null || absent.sure && !read.sure) absent = read;
       });
@@ -60872,11 +60983,14 @@ var signIn = perRun(async (ctx) => {
     ...documents.flatMap(({ url: from, value }) => (listOf3(value["authorization_servers"]) ?? []).slice(0, LISTED3).filter(isText8).map((issuer) => ({ issuer, guessed: false, from }))),
     ...document3 === null ? [] : issuersOfApi(document3, schemes)
   ];
+  const declared2 = named4.filter(({ guessed }) => !guessed);
+  const origins = new Set(declared2.map(({ issuer }) => URL.parse(issuer)?.origin));
   const issuers = [];
-  for (const each of named4) {
+  for (const each of [...declared2, ...named4.filter(({ issuer, guessed }) => guessed && !origins.has(issuer))]) {
     const url = mayAsk(ctx, each.issuer);
     if (url === null || issuers.length === ISSUERS || issuers.some(({ issuer }) => sameAddress(issuer, each.issuer))) continue;
     issuers.push({ ...each, own: ownHost(ctx, url) });
+    budgetOf(ctx).host(url);
   }
   return {
     resources: resources.map(({ address, why }) => ({ address, why })),
@@ -60892,22 +61006,21 @@ var signIn = perRun(async (ctx) => {
 var skipOf = ({ unasked }, message) => ({ status: "skip", message: unasked === null ? message : `${message}; ${unasked}` });
 async function authFile(ctx, address) {
   const url = mayAsk(ctx, address);
-  const refusal2 = refusalOfText(ctx);
-  const refused = url === null ? "it is not a public http(s) address" : refusal2(url);
+  const refused = url === null ? "it is not a public http(s) address" : refusalOfText(ctx)(url);
   if (refused !== null) return held2(address, refused);
-  const response = await askFor(ctx, url, refusal2);
+  const { name } = partsOf(url);
+  const answer2 = await askFor(ctx, url, (next) => next.search === "" && partsOf(next).name === name);
+  if ("none" in answer2) return answer2;
+  const { response } = answer2;
   const { status, body } = response;
   const none = (why) => ({ none: `${cut(address)} ${why}`, sure: status !== 403 });
   if (status !== 200) return none(`answered ${status}`);
   if (isHtml(response)) return none("is HTML, not a text file");
   if (body.trim() === "") return none("is empty");
   if (readJson2(response) !== null) return none("is JSON, not a text file");
-  try {
-    const missing2 = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href, { redirects: false });
-    if (missing2.status === 200 && missing2.body === body) return none("answers as an address that does not exist");
-  } catch {
-  }
-  return { url: response.url, body };
+  const missing2 = await missingAt(ctx, response.url);
+  if (missing2 === "spent") return { none: `${cut(address)} could not be told from an address that does not exist: ${SPENT}`, sure: false };
+  return missing2?.status === 200 && missing2.body === body ? none("answers as an address that does not exist") : { url: response.url, body };
 }
 
 // src/rules/sdk-or-cli.ts
@@ -61213,7 +61326,7 @@ async function homeSource(ctx) {
   return { url, text: codeText2(root), links: links3 };
 }
 async function llmsSource(ctx) {
-  const { finalUrl, body, why } = await readLlmsTxt(ctx);
+  const { finalUrl, body, why } = await readLlmsTxt(ctx, readGuess);
   return why === null ? { url: finalUrl, text: body, links: linksOf2(readMarkdown2(body)) } : null;
 }
 var named = ({ from, held: held3, noCard }) => `${from} names an MCP server: ${held3?.why ?? noCard.why}`;
@@ -62298,7 +62411,7 @@ var corsPolicy = {
 };
 
 // src/rules/dns-aid.ts
-var HOSTS2 = 5;
+var HOSTS3 = 5;
 var LABELS3 = ["_index._agents", "_agents", "_mcp._agents", "_a2a._agents"];
 var TYPES4 = ["SVCB", "TXT"];
 var CONTROL = "cloudflare.com";
@@ -62334,7 +62447,7 @@ var dnsAid = {
   rule: "dns-aid",
   judges: "site",
   async run(ctx) {
-    const hosts = [...new Set(ctx.dns)].slice(0, HOSTS2);
+    const hosts = [...new Set(ctx.dns)].slice(0, HOSTS3);
     const results = await Promise.all(hosts.map(async (host) => ({ host, found: await recordsOf(ctx, host) })));
     const found2 = results.flatMap((result2) => result2.found === null ? [] : [{ host: result2.host, ...result2.found }]);
     const missing2 = results.filter((result2) => result2.found === null).map(({ host }) => host);
@@ -64254,7 +64367,7 @@ var nlwebAsk = {
 };
 
 // src/rules/no-bot-interference.ts
-var REQUESTS = 10;
+var REQUESTS2 = 10;
 var ENOUGH4 = 3;
 var SILENCES = 2;
 function interference(url, response) {
@@ -64267,7 +64380,7 @@ function interference(url, response) {
 var onSite4 = ({ finalUrl, redirects }, site) => [finalUrl, ...redirects.map(({ to }) => to)].every((url) => new URL(url).origin === new URL(site).origin);
 async function readable(ctx, seen) {
   const pages2 = [];
-  for (const url of ctx.pages.slice(0, REQUESTS)) {
+  for (const url of ctx.pages.slice(0, REQUESTS2)) {
     if (seen.length === ENOUGH4) break;
     try {
       const response = await ctx.fetcher.get(url);
@@ -64283,7 +64396,7 @@ async function readable(ctx, seen) {
 async function repeat(ctx, pages2, seen) {
   const silent = [];
   let made = 0;
-  while (pages2.length > 0 && made < REQUESTS && seen.length < ENOUGH4 && silent.length < SILENCES) {
+  while (pages2.length > 0 && made < REQUESTS2 && seen.length < ENOUGH4 && silent.length < SILENCES) {
     const url = pages2[made % pages2.length];
     made += 1;
     try {
@@ -64360,6 +64473,12 @@ var nosniff = {
 };
 
 // src/rules/oauth-chain-complete.ts
+function grantsIn(value) {
+  const names2 = grantNames(value);
+  if (names2 === null) return "the grant types that hold when none is listed";
+  if (names2.length === 0) return "an empty list of grant types";
+  return `the grant ${names2.length === 1 ? "type" : "types"} ${cut(names2.join(", "))}`;
+}
 async function judged6(ctx, server, scoped, failed) {
   const found2 = await serverMetadata(ctx, server.issuer);
   if ("none" in found2) {
@@ -64370,13 +64489,17 @@ async function judged6(ctx, server, scoped, failed) {
   const { url, value } = found2;
   const at = cut(url);
   const lacks = lacksEndpoints(value);
-  if (lacks.length > 0) return { status: "fail", message: `${at} lacks ${lacks.join(", ")}` };
+  if (lacks.length > 0) return { status: server.guessed ? "warn" : "fail", message: `${at} lacks ${lacks.join(", ")}` };
   const faults = [
     ...wrongAddresses(ctx, server, found2),
-    ...lacksS256(value) ? ["does not say that it takes S256"] : [],
+    ...needsS256(value) && !hasS256(value) ? ["does not say that it takes S256"] : [],
     ...scoped || hasScopes(value) ? [] : ["lists no scopes"]
   ];
-  return faults.length === 0 ? { status: "pass", message: `${at} has the endpoints, S256 and scopes` } : { status: "warn", message: `${at} ${faults.join("; ")}` };
+  if (faults.length === 0) {
+    const has = [...neededEndpoints(value), ...needsS256(value) ? ["S256"] : []].join(", ");
+    return { status: "pass", message: `${at} has ${has} and scopes, for ${grantsIn(value)}` };
+  }
+  return { status: "warn", message: `${at} ${faults.join("; ")}` };
 }
 var oauthChainComplete = {
   rule: "oauth-chain-complete",
@@ -64705,7 +64828,7 @@ var WORDS2 = [
   "\uC694\uAE08"
 ];
 var PLANS = /* @__PURE__ */ new Set(["plans", "our plans"]);
-var USUAL2 = ["/pricing", "/plans"];
+var USUAL = ["/pricing", "/plans"];
 var TRIED2 = 4;
 var SIGN2 = "(?:[$\u20AC\xA3\xA5\uFFE5\u20B9\u20A9\u20BD\u20BA]|(?<!\\p{L})(?:z\u0142|kr|USD|EUR|GBP|JPY|CNY|INR|CAD|AUD|CHF|BRL)(?!\\p{L}))";
 var PRICE = new RegExp(`${SIGN2}.{0,2}\\p{Nd}|\\p{Nd}.{0,2}${SIGN2}|\\p{Nd}[\u4E07\u842C\u5343]?\\s?[\u5186\u5143\uC6D0]`, "u");
@@ -64738,7 +64861,7 @@ var statesPrices = (root) => PRICE.test(oneLine(pageText(root, isUnshown)));
 async function ask(ctx, home, links3) {
   const seen = { priced: null, priceless: null, gone: null, other: null, unread: null };
   const named4 = new Map(links3.map(({ url, exact }) => [url, exact]));
-  const usual = USUAL2.map((path) => new URL(path, home.url).href).filter((url) => !named4.has(url));
+  const usual = USUAL.map((path) => new URL(path, home.url).href).filter((url) => !named4.has(url));
   for (const url of [...named4.keys(), ...usual]) {
     const linked = named4.has(url);
     try {
