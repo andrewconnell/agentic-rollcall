@@ -55332,13 +55332,30 @@ var BLOCKS = /* @__PURE__ */ new Set([
 ]);
 var SLASH_END = /(=[^\s"'<>=]*\/)>/g;
 var SET_APART = "/\f>";
+var OPEN_COMMENTS = 100;
+function boundComments(body) {
+  const ended = body.lastIndexOf("-->") + 1;
+  let open = 0;
+  return body.slice(0, ended) + body.slice(ended).replace(/<!--/g, (start) => (open += 1) > OPEN_COMMENTS ? "<\f!--" : start);
+}
+function onlyAdding(work) {
+  const { remove } = import_node_html_parser6.TextNode.prototype;
+  import_node_html_parser6.TextNode.prototype.remove = function kept() {
+    return this;
+  };
+  try {
+    return work();
+  } finally {
+    import_node_html_parser6.TextNode.prototype.remove = remove;
+  }
+}
 function parseHtml(body) {
-  return (0, import_node_html_parser6.parse)(body.replace(SLASH_END, "$1\f>"), {
+  return onlyAdding(() => (0, import_node_html_parser6.parse)(boundComments(body).replace(SLASH_END, "$1\f>"), {
     // the parser's repair of unclosed tags takes minutes for a few kilobytes of them
     parseNoneClosedTags: true,
     // `pre` is left to be parsed, as its content is HTML
     blockTextElements: { script: true, style: true, noscript: true }
-  });
+  }));
 }
 function pageHtml({ url, html }) {
   if (html === null) throw new Error(`${url} is not HTML`);

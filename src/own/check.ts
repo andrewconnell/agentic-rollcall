@@ -123,18 +123,49 @@ export const BLOCKS: ReadonlySet<string> = new Set([
 const SLASH_END = /(=[^\s"'<>=]*\/)>/g;
 const SET_APART = '/\f>';
 
+// The parser looks for the end of a comment again from each `<!--`, to the end
+// of the page when there is none, which takes minutes for a page full of them.
+// After this many without an end, a form feed keeps the rest from being looked
+// at. They stay text, as they are to the parser without it.
+const OPEN_COMMENTS = 100;
+
+function boundComments(body: string): string {
+  const ended = body.lastIndexOf('-->') + 1;
+  let open = 0;
+  return body.slice(0, ended)
+    + body.slice(ended).replace(/<!--/g, (start) => ((open += 1) > OPEN_COMMENTS ? '<\f!--' : start));
+}
+
+/**
+ * Runs `work`, a parse, without the parser's removal of each new text from its
+ * parent before it is added there. That removal copies the list of the
+ * parent's children, so the time grew with the square of their number, and it
+ * never finds the text: a parse only adds. The parser is shared with afdocs,
+ * so it gets its method back; a parse gives no other code a turn.
+ */
+function onlyAdding<T>(work: () => T): T {
+  const { remove } = TextNode.prototype;
+  TextNode.prototype.remove = function kept() { return this; };
+  try {
+    return work();
+  } finally {
+    TextNode.prototype.remove = remove;
+  }
+}
+
 /**
  * A page's HTML as a tree, near to the one a browser makes but not the same:
  * the parser repairs less, and takes a `/>` after a quoted value or a space
- * for the end of the element. Unclosed tags do not stall it.
+ * for the end of the element. Takes time in proportion to the page's size,
+ * whatever is in it.
  */
 export function parseHtml(body: string): HTMLElement {
-  return parse(body.replace(SLASH_END, '$1\f>'), {
+  return onlyAdding(() => parse(boundComments(body).replace(SLASH_END, '$1\f>'), {
     // the parser's repair of unclosed tags takes minutes for a few kilobytes of them
     parseNoneClosedTags: true,
     // `pre` is left to be parsed, as its content is HTML
     blockTextElements: { script: true, style: true, noscript: true },
-  });
+  }));
 }
 
 /** A page check's tree. The engine gives page checks only pages that it parsed. */

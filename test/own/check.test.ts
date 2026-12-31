@@ -1,5 +1,6 @@
+import { TextNode } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
-import { homePage, isEarly, lengthOf, parseHtml, readJson, scriptText, typeOf, visibleText } from '../../src/own/check.ts';
+import { elements, homePage, isEarly, lengthOf, parseHtml, readJson, scriptText, typeOf, visibleText } from '../../src/own/check.ts';
 import { context, HUGE, SITE } from '../rules/context.ts';
 
 describe('isEarly', () => {
@@ -65,6 +66,40 @@ describe('parseHtml', () => {
     parseHtml(part.repeat(5 * 1024 * 1024 / part.length));
     parseHtml(`=${'/'.repeat(5 * 1024 * 1024)}`);
     expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  // 0.4 s where it was written; the parser alone takes well over a minute
+  it.each([
+    ['side by side', `<pre>${'<span>x</span> '.repeat(133_000)}</pre>`],
+    ['never closed', `<pre>${'<span></p>x '.repeat(133_000)}`],
+  ])('reads 133,000 elements with text between them, %s, without stalling', (_name, html) => {
+    const started = Date.now();
+    const root = parseHtml(html);
+    expect(elements(root)).toHaveLength(133_001);
+    expect(visibleText(root)).toBe('x '.repeat(133_000));
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('reads 5 MB of comments that never end without stalling', () => {
+    const started = Date.now();
+    parseHtml('<!--'.repeat(5 * 1024 * 1024 / 4));
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('takes a comment that never ends for text, and one that ends for a comment', () => {
+    expect(visibleText(parseHtml('<p>a<!-- b --><!-- c</p><i>d</i>'))).toBe('a<!-- c d');
+    const many = visibleText(parseHtml(`<!-- x -->${'<!--<b>a</b>'.repeat(150)}`));
+    expect(many.replaceAll('\f', '')).toBe('<!--a'.repeat(150));
+  });
+
+  it('gives the parser its method back, also when the parse throws', () => {
+    const { remove } = TextNode.prototype;
+    const root = parseHtml('<p>a</p>');
+    expect(TextNode.prototype.remove).toBe(remove);
+    expect(() => parseHtml(undefined as unknown as string)).toThrow(TypeError);
+    expect(TextNode.prototype.remove).toBe(remove);
+    root.querySelector('p')!.childNodes[0]!.remove();
+    expect(visibleText(root)).toBe('');
   });
 
   it('parses the content of pre, and not that of script', () => {
