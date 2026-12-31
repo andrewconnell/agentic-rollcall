@@ -22,8 +22,9 @@ async function timeOf(url: string, { site, fetcher }: SiteContext): Promise<Time
         ? { userAgent: BOT } : { userAgent: BOT, again, body: false };
       const answer = await fetcher.get(url, variant);
       requireAnswer(answer, BOT);
-      // a refusal or a challenge can be quicker than the page, so it is no time
-      if (answer.status >= 400 || challengeOf(answer) !== null || new URL(answer.finalUrl).origin !== new URL(site).origin) break;
+      // a refusal, a challenge or a redirect to a sign-in can be quicker than the page, so it is no time
+      if (answer.status >= 400 || answer.unfollowed !== undefined || challengeOf(answer) !== null
+        || new URL(answer.finalUrl).origin !== new URL(site).origin) break;
       fastest = Math.min(fastest ?? Infinity, Math.round(answer.waited));
     } catch (error) {
       if (fastest === null) return { error };

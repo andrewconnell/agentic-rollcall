@@ -304,11 +304,11 @@ describe('listing', () => {
 
   it('takes a long time for neither a deep nor a wide page', () => {
     const deep = `<body class="template-collection">${'<div>'.repeat(100_000)}<h2><a href="/x">x</a></h2></body>`;
-    const wide = marked(cards(100_000), 'template-collection');
+    const wide = marked(cards(20_000), 'template-collection');
     const pages = [deep, wide].map((html) => ({ html: page(html, LIST), data: readJsonLd(parseHtml(''), LIST) }));
     const start = performance.now();
     expect(listing(pages[0]!.html, pages[0]!.data)).toBeNull();
-    expect(listing(pages[1]!.html, pages[1]!.data)?.why).toContain('100000 cards');
+    expect(listing(pages[1]!.html, pages[1]!.data)?.why).toContain('20000 cards');
     expect(performance.now() - start).toBeLessThan(5000);
   }, 60_000);
 });

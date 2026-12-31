@@ -1,6 +1,7 @@
 // What the checks send, on sites that would lead a request to an address that
 // does something. Each test goes by the list of requests that were sent.
 import { describe, expect, it } from 'vitest';
+import { MISSING_PATH, parseHtml } from '../../src/own/check.ts';
 import { findingFrom } from '../../src/own/files.ts';
 import { CHECKS } from '../../src/rules/index.ts';
 import { context, SITE, type Canned, type World } from './context.ts';
@@ -92,6 +93,36 @@ describe('one usual file that is on another domain', () => {
     await expect(judge('x402', away('/openapi.json'))).resolves.toHaveProperty('status', 'skip');
     await expect(judge('sdk-or-cli', { ...away('/docs'), '/': html('<a href="/docs">Docs</a>') })).resolves.toHaveProperty('status', 'warn');
     for (const path of ['/docs', '/llms.txt']) await expect(judge('sdk-or-cli', away(path)), path).resolves.toHaveProperty('status', 'skip');
+  });
+});
+
+describe('the rules on AI crawlers, listings and the age of articles', () => {
+  const RULES = ['listing-structured-data', 'content-refreshed', 'pages-open-to-ai-search', 'training-policy-consistent', 'ai-crawler-response-time'];
+  const pages = [SITE, `${SITE}category/a`, `${SITE}moved`, `${SITE}private`];
+
+  async function judgeAll(robots: Canned) {
+    const { ctx, sent } = context({
+      '/': html('Hi'), '/category/a': html('<a href="/logout">Out</a>'), '/robots.txt': robots,
+      '/moved': { to: '/login?next=1' }, '/private': { to: 'http://10.0.0.5/' },
+    }, pages);
+    for (const rule of RULES) {
+      const check = CHECKS.get(rule)!;
+      const work = check.judges === 'site' ? () => check.run(ctx) : async () => {
+        const response = await ctx.fetcher.get(pages[1]!);
+        return check.run({ url: pages[1]!, response, html: parseHtml(response.body) }, ctx);
+      };
+      await findingFrom(work);
+    }
+    return sent.map(({ url, method, headers }) => `${method} ${url} ${headers['user-agent']!.split('/')[0]}`).sort();
+  }
+
+  it('ask for pages of the run and robots.txt, and for nothing that these lead to', async () => {
+    const bot = pages.map((url) => `GET ${url} GPTBot`);
+    const plain = [`GET ${pages[1]} agentic-rollcall`, `GET ${SITE}robots.txt agentic-rollcall`];
+    await expect(judgeAll({ body: 'User-agent: *' })).resolves.toEqual([...bot, ...plain].sort());
+    // one more request tells a robots.txt on another domain from an address that does not exist
+    const missing = `GET ${new URL(MISSING_PATH, SITE).href} agentic-rollcall`;
+    await expect(judgeAll({ to: 'https://b.test/robots.txt' })).resolves.toEqual([...bot, ...plain, missing].sort());
   });
 });
 

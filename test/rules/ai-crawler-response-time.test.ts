@@ -68,6 +68,17 @@ describe(RULE, () => {
     expect(mixed.finding).toMatchObject({ status: 'pass', message: expect.stringContaining('1 of 1 tested pages') });
   });
 
+  it.each(['/login?next=%2Fa', 'https://sso.test/authorize?client_id=1', '/logout', '/cart/add'])(
+    'does not time a page that leads to a sign-in or an act, nor follow it there: %s', async (to) => {
+      const { finding, asked } = await run({ [A]: { to } }, [A]);
+      expect(finding).toEqual({ status: 'skip', message: 'none of the 1 tested pages answered GPTBot with a page' });
+      expect(asked).toEqual([A]);
+    });
+
+  it('follows no redirect to a private address', async () => {
+    await expect(run({ [A]: { to: 'http://10.0.0.5/' } }, [A])).rejects.toThrow('a private or local address is not asked');
+  });
+
   it('does not time a challenge, whatever its status', async () => {
     const challenge: Answer = { status: 202, headers: { 'cf-mitigated': 'challenge' } };
     const { finding, asked } = await run({ [A]: challenge });
