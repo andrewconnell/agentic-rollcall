@@ -63,9 +63,9 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It follows redirects. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks a few of the operations that your `/openapi.json` describes as paid. The document can name a subdomain of your site as their server. It follows redirects. |
 
-To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index or a redirect names.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index, an OpenAPI document or a redirect names.
 
 ## Inputs
 
@@ -169,6 +169,23 @@ A mistake in the file stops the run before any request: the action fails the ste
 A profile is a kind of site: `content`, `docs`, `ecommerce` or `app`. A run judges the rules that every site needs (`base` in the catalog) and the rules of each profile you pick. `all` picks every rule and is the default. Rollcall does not guess the kind of site, so pick the profiles that fit yours.
 
 The `profile` input takes the place of `profiles` in the config file. A rule outside the profiles is not run and is in no count. The scorecard names the profiles and says how many rules they left out.
+
+#### Rules about agent payments
+
+The `ecommerce` profile has the rules about agent payments. Rollcall recognizes a store only from two signs together, on the home page and the pages of the run:
+
+- A product for sale, in structured data or product meta tags. Software and services do not count.
+- A cart or basket link or form, or an add-to-cart button, of the site's own. A link to a checkout and a cart of another site do not count.
+
+The `judging` field of `acp` in [`catalog/rules.json`](catalog/rules.json) has the exact rule. To have your store recognized, include a product page in the pages of the run. A store that does not want a protocol [excludes](#exclude-a-rule) its rule.
+
+| Rule | Fails when | Does not fail |
+| --- | --- | --- |
+| `acp`, `ucp` | A store has no file at the well-known address | An incomplete file warns. So does a store when the server refuses the address or sends broken JSON. A site that is not a store and has no file is skipped. |
+| `ap2` | A store has an agent card, and neither the card nor a UCP profile declares AP2 | A site without a card, or a site that is not a store, is skipped. |
+| `mpp` | A `402` answer asks for payment by MPP, and `/openapi.json` states no MPP terms | Incomplete terms or an unreadable document warn. A site that does not charge, or charges by another protocol only, is skipped. |
+| `x402` | Never | Incomplete terms warn. So does a `402` answer without known terms. A site that asks for no payment, or charges by MPP, is skipped. |
+| `agent-checkout` | Never | A store that shows no way for an agent to pay gets a warning. A site that is not a store and shows no way is skipped. |
 
 ### Choose the pages
 
@@ -294,7 +311,11 @@ With the `docs` or `all` profile, the checks that read the markdown version add 
 - Up to 5 requests for links of the markdown version that are on the site.
 - 1 request for the next part, when the markdown version links one.
 
-A run of 200 pages can therefore make up to 1,200 requests for its pages with the `content` profile, and up to 2,400 with `docs` or `all`. A redirect adds a request. The other requests are for the whole site, and their number does not grow with the pages beyond the limits below. Up to 10 pages behind a login get the first two kinds of request in every profile. These requests need your attention:
+A run of 200 pages can therefore make up to 1,200 requests for its pages with the `content` profile, and up to 2,400 with `docs` or `all`. A redirect adds a request. The other requests are for the whole site, and their number does not grow with the pages beyond the limits below. Up to 10 pages behind a login get the first two kinds of request in every profile.
+
+The checks of the [agent-payment rules](#rules-about-agent-payments) send only `GET` requests, with no payment header. They submit no form and send no `POST`. Together they add at most 11 requests to the requests for the pages of the run: the home page, 4 well-known files, `/openapi.json` and 5 operations. A redirect adds a request.
+
+These requests need your attention:
 
 | Check | What it requests |
 | --- | --- |
