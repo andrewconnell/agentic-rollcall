@@ -11,9 +11,7 @@ api-rate-limits
 auth-md
 button-names
 cors-policy
-developer-docs-linked
 dns-aid
-docs-pages-structured
 form-autocomplete
 form-labels
 link-headers
@@ -29,7 +27,6 @@ openapi-published
 openapi-works
 personal-agent-protocol
 pricing-page
-sdk-or-cli
 ucp
 webmcp-form-descriptions
 webmcp-safe-submit

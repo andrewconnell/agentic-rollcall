@@ -14,6 +14,8 @@ import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
 import { contentStartsEarly } from './content-starts-early.ts';
 import { contentUsage } from './content-usage.ts';
+import { developerDocsLinked } from './developer-docs-linked.ts';
+import { docsPagesStructured } from './docs-pages-structured.ts';
 import { documentTitle } from './document-title.ts';
 import { faqStructuredData } from './faq-structured-data.ts';
 import { frameProtection } from './frame-protection.ts';
@@ -50,6 +52,7 @@ import { pageLanguage } from './page-language.ts';
 import { redirectsAreSimple } from './redirects-are-simple.ts';
 import { referrerPolicy } from './referrer-policy.ts';
 import { robotsTxt } from './robots-txt.ts';
+import { sdkOrCli } from './sdk-or-cli.ts';
 import { semanticLandmarks } from './semantic-landmarks.ts';
 import { serverRenderedContent } from './server-rendered-content.ts';
 import { sharedTrainingToken } from './shared-training-token.ts';
@@ -74,9 +77,9 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
   markdownSize, markdownCodeFences, markdownLinksPortable, markdownComplete, markdownParity, bulkDataKeptOut,
-  tabbedContentSize, tabbedContentHeadings, llmsTxtPointerMarkdown, llmsTxtPointerHtml,
+  tabbedContentSize, tabbedContentHeadings, llmsTxtPointerMarkdown, llmsTxtPointerHtml, developerDocsLinked,
   structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, siteIdentity,
-  contentDates, authorAttribution, trustPages,
+  contentDates, docsPagesStructured, authorAttribution, trustPages, sdkOrCli,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
 ].map((check) => [check.rule, check]));

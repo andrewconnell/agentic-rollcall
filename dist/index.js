@@ -12106,7 +12106,7 @@ var require_text = __commonJS({
     var he_1 = require_he();
     var node_1 = __importDefault(require_node());
     var type_1 = __importDefault(require_type());
-    var TextNode7 = class _TextNode extends node_1.default {
+    var TextNode9 = class _TextNode extends node_1.default {
       clone() {
         return new _TextNode(this._rawText, null);
       }
@@ -12163,7 +12163,7 @@ var require_text = __commonJS({
         return this.rawText;
       }
     };
-    exports.default = TextNode7;
+    exports.default = TextNode9;
     function trimText(text6) {
       let i = 0;
       let startPos;
@@ -33813,6 +33813,7 @@ var rules_default = {
       id: "developer-docs-linked",
       title: "The home page links to developer documentation",
       description: "Someone who starts at the front page can reach the developer documentation through a visible link.",
+      judging: "A home page on a docs. or developer. host, or built by a documentation generator, is documentation itself. A link counts when its address is one of documentation, or its text of 40 characters or fewer names it in one of several languages. Up to 3 visible links are asked; one that answers 404 or 410 does not count. A link that only a hidden element holds gives a warning. The check fails only when it finds developer documentation among the pages of the run, at /docs or at /developers, and no link leads there; with a home page that has no link at all, only scripts, that is a warning. A site that shows no sign of any is not judged.",
       category: "discovery",
       job: "site-pages",
       severity: "medium",
@@ -34529,6 +34530,7 @@ var rules_default = {
       id: "docs-pages-structured",
       title: "Documentation pages are structured text",
       description: "Developer documentation arrives as server-rendered text with headings and code blocks that name their language.",
+      judging: "A page is judged as developer documentation when two signs agree: its address or its documentation generator, and then the other one, a code block or TechArticle or APIReference data. Pages under blog, news or posts are not judged. It fails a page with fewer than 20 characters of text and a script that must add the rest, and one with 2,000 or more characters and no heading. It warns about fewer than 200 characters with a script, about a shorter page without a heading, and when fewer than half of the code blocks of 2 lines or 40 characters name a language.",
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -34776,6 +34778,7 @@ var rules_default = {
       id: "sdk-or-cli",
       title: "An SDK or command-line tool is offered",
       description: "The site shows how to install an SDK or a command-line tool for its product.",
+      judging: "The check looks for an install command, or a link to a package registry or a releases page, on the home page, in llms.txt, on up to 5 pages that the home page links and on documentation pages of the run. A name of an SDK or a command-line tool without either gives a warning. It fails only when it finds developer documentation on the site and no such name. A link to documentation where none is found gives a warning, and a site with no sign of any is not judged.",
       category: "interfaces",
       job: "site-pages",
       severity: "medium",
@@ -36467,8 +36470,8 @@ function looksLikeMarkdown(body) {
 var import_node_html_parser = __toESM(require_dist2(), 1);
 var SPA_MARKERS = ['id="___gatsby"', 'id="__next"', 'id="__nuxt"', 'id="root"'];
 function hasSubstantiveContent(signals) {
-  const { contentHeadings, contentParagraphs, codeBlocks, hasMainContent, visibleTextLength } = signals;
-  return visibleTextLength >= 1500 || contentHeadings >= 1 && visibleTextLength >= 500 || contentHeadings >= 3 || contentParagraphs >= 5 || hasMainContent && contentHeadings >= 1 || codeBlocks >= 3;
+  const { contentHeadings, contentParagraphs, codeBlocks: codeBlocks2, hasMainContent, visibleTextLength } = signals;
+  return visibleTextLength >= 1500 || contentHeadings >= 1 && visibleTextLength >= 500 || contentHeadings >= 3 || contentParagraphs >= 5 || hasMainContent && contentHeadings >= 1 || codeBlocks2 >= 3;
 }
 function analyzeRendering(html) {
   const htmlLength = html.length;
@@ -36501,7 +36504,7 @@ function analyzeRendering(html) {
     if (text6.length > 30)
       contentParagraphs++;
   }
-  const codeBlocks = body.querySelectorAll("pre, code").length;
+  const codeBlocks2 = body.querySelectorAll("pre, code").length;
   const main2 = body.querySelector('main, [role="main"]');
   let hasMainContent = false;
   if (main2) {
@@ -36517,7 +36520,7 @@ function analyzeRendering(html) {
   const hasContent = hasSubstantiveContent({
     contentHeadings,
     contentParagraphs,
-    codeBlocks,
+    codeBlocks: codeBlocks2,
     hasMainContent,
     visibleTextLength
   }) || !hasSpaMarkers;
@@ -36527,7 +36530,7 @@ function analyzeRendering(html) {
     spaMarker,
     contentHeadings,
     contentParagraphs,
-    codeBlocks,
+    codeBlocks: codeBlocks2,
     hasMainContent,
     visibleTextLength,
     htmlLength
@@ -37367,8 +37370,8 @@ function isCrossHostRedirect(originalUrl, finalUrl) {
 }
 function isNonPageUrl(url) {
   const parsed2 = new URL(url);
-  const lastSegment2 = parsed2.pathname.split("/").pop() ?? "";
-  return /\.[a-z0-9]*[a-z][a-z0-9]*$/i.test(lastSegment2) && !/\.html?$/i.test(lastSegment2) && !lastSegment2.endsWith(".md") && !lastSegment2.endsWith(".mdx");
+  const lastSegment3 = parsed2.pathname.split("/").pop() ?? "";
+  return /\.[a-z0-9]*[a-z][a-z0-9]*$/i.test(lastSegment3) && !/\.html?$/i.test(lastSegment3) && !lastSegment3.endsWith(".md") && !lastSegment3.endsWith(".mdx");
 }
 function toHtmlUrl(url, pattern = "clean") {
   if (pattern === "md")
@@ -43986,7 +43989,7 @@ function compiler(options) {
       codeFencedFenceInfo: buffer,
       codeFencedFenceMeta: buffer,
       codeIndented: opener(codeFlow, buffer),
-      codeText: opener(codeText2, buffer),
+      codeText: opener(codeText3, buffer),
       codeTextData: onenterdata,
       data: onenterdata,
       codeFlowValue: onenterdata,
@@ -44545,7 +44548,7 @@ function compiler(options) {
       position: void 0
     };
   }
-  function codeText2() {
+  function codeText3() {
     return {
       type: "inlineCode",
       value: "",
@@ -58085,6 +58088,343 @@ var contentUsage = {
   }
 };
 
+// src/own/access.ts
+var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
+  "login",
+  "log-in",
+  "signin",
+  "sign-in",
+  "sign_in",
+  "sso",
+  "wp-login",
+  "register",
+  "signup",
+  "sign-up",
+  "forgot-password",
+  "reset-password"
+]);
+var SIGN_IN_DOMAINS = [
+  "okta.com",
+  "oktapreview.com",
+  "auth0.com",
+  "onelogin.com",
+  "pingone.com",
+  "login.microsoftonline.com",
+  "b2clogin.com",
+  "accounts.google.com",
+  "login.salesforce.com"
+];
+var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
+var ENOUGH = 200;
+var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
+var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
+var sameHostname = (a, b) => bare(a) === bare(b);
+var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
+var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
+var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
+var UNSHOWN3 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+var unseen = (element) => isHidden(element) || UNSHOWN3.test(element.getAttribute("style") ?? "");
+var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
+function textBesideForms(root) {
+  const wrappers = /* @__PURE__ */ new Set();
+  for (const element of elements(root, unseen).reverse()) {
+    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
+  }
+  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
+}
+function gateOf(asked2, response, root) {
+  const from = new URL(asked2);
+  const to = new URL(response.finalUrl);
+  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
+  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
+  if (response.status === 403) {
+    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
+  }
+  const redirected = response.redirects.length > 0 && !samePage(from, to);
+  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
+  if (redirected && signInHost(to) && to.hostname !== from.hostname) {
+    return { kind: "gated", why: `${sent}, on a sign-in host` };
+  }
+  const password = root !== null && hasPassword(root);
+  if (redirected) {
+    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
+    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
+    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
+  }
+  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
+}
+var CHALLENGE_HEADERS = [
+  ["cf-mitigated", /challenge/i],
+  ["x-vercel-mitigated", /challenge/i],
+  ["x-amzn-waf-action", /challenge|captcha/i]
+];
+var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
+var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
+function challengeOf({ status, headers, body }) {
+  for (const [name, value] of CHALLENGE_HEADERS) {
+    const found = headers.get(name);
+    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
+  }
+  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
+  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
+  return mark === void 0 ? null : `${mark} in the body`;
+}
+
+// src/own/developer.ts
+var import_node_html_parser10 = __toESM(require_dist2(), 1);
+
+// src/own/labels.ts
+var IDS = 10;
+function altOf(element) {
+  const label = element.getAttribute("aria-label");
+  if (label !== void 0 && oneLine(label) !== "") return label;
+  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
+}
+var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
+var titled = (element) => oneLine(element.getAttribute("title") ?? "");
+function labelReader(all2) {
+  const byId = /* @__PURE__ */ new Map();
+  for (const element of all2) {
+    const id = element.getAttribute("id");
+    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
+  }
+  const read = /* @__PURE__ */ new Map();
+  const labelOf = (id) => {
+    const element = byId.get(id);
+    if (element === void 0) return "";
+    const text6 = read.get(id) ?? cut(textOf2(element));
+    read.set(id, text6);
+    return text6;
+  };
+  return (element) => {
+    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
+    return oneLine(ids.map(labelOf).join(" "));
+  };
+}
+
+// src/own/developer.ts
+var ADDRESSES = /* @__PURE__ */ new Set([
+  "docs",
+  "doc",
+  "documentation",
+  "developer",
+  "developers",
+  "dev-docs",
+  "api-docs",
+  "apidocs",
+  "api-reference",
+  "reference",
+  "sdk",
+  "sdks"
+]);
+var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
+var STORED = "docs.google.com";
+function docsAddress({ hostname, pathname }) {
+  if (hostname === STORED || DOWNLOAD.test(pathname)) return false;
+  return pathname.toLowerCase().split("/").some((segment) => ADDRESSES.has(segment)) || hostname.split(".").slice(0, -2).some((label) => ADDRESSES.has(label));
+}
+var PLATFORMS = /^(docusaurus|mkdocs|sphinx|mintlify|gitbook|vitepress|vuepress|starlight|antora|docfx|readme)/i;
+function docsPlatform(root) {
+  for (const element of elements(root)) {
+    if (tagOf(element) !== "meta" || element.getAttribute("name")?.toLowerCase() !== "generator") continue;
+    const generator = (element.getAttribute("content") ?? "").trim();
+    if (PLATFORMS.test(generator)) return generator;
+  }
+  return null;
+}
+var SHORT = 40;
+var WORDS = /* @__PURE__ */ new Set([
+  "docs",
+  "documentation",
+  "developer",
+  "developers",
+  "api",
+  "apis",
+  "dokumentation",
+  "entwickler",
+  "documentaci\xF3n",
+  "desarrolladores",
+  "documenta\xE7\xE3o",
+  "desenvolvedores",
+  "documentazione",
+  "sviluppatori",
+  "documentatie",
+  "ontwikkelaars",
+  "d\xE9veloppeurs",
+  "\u0434\u043E\u043A\u0443\u043C\u0435\u043D\u0442\u0430\u0446\u0438\u044F",
+  "\u0440\u0430\u0437\u0440\u0430\u0431\u043E\u0442\u0447\u0438\u043A\u0430\u043C"
+]);
+var UNSPACED = /ドキュメント|開発者|文档|文檔|开发者|開發者|문서|개발자/;
+function namesDocs(text6) {
+  if (lengthOf(text6) > SHORT) return false;
+  const lower = text6.normalize("NFC").toLowerCase();
+  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS.has(word));
+}
+var linkText2 = (element) => textOf2(element, { ends: (inner) => tagOf(inner) === "a" });
+function docsLinks(root, base) {
+  const shown = new Set(elements(root, isHidden));
+  const here = new URL(base);
+  here.hash = "";
+  return elements(root).flatMap((element) => {
+    const href = tagOf(element) === "a" ? element.getAttribute("href")?.trim() : void 0;
+    const url = href === void 0 ? null : URL.parse(href, base);
+    if (url === null || url.protocol !== "http:" && url.protocol !== "https:" || url.hostname === STORED) return [];
+    url.hash = "";
+    if (url.href === here.href) return [];
+    const text6 = linkText2(element);
+    return docsAddress(url) || namesDocs(text6) ? [{ url, text: text6, hidden: !shown.has(element) }] : [];
+  });
+}
+var LANGUAGE_CLASS = /^(language-|lang-|highlight-|brush:)/i;
+var LANGUAGE_ATTRIBUTES = ["language", "data-language", "data-lang", "data-code-lang"];
+var HIGHLIGHTERS = ["hljs", "sourceCode"];
+var namesLanguage = (element) => wordsOf(element, "class").some((word) => LANGUAGE_CLASS.test(word)) || LANGUAGE_ATTRIBUTES.some((name) => (element.getAttribute(name) ?? "").trim() !== "");
+function highlighted(element) {
+  const classes = wordsOf(element, "class");
+  return classes.length > 1 && HIGHLIGHTERS.some((name) => classes.includes(name));
+}
+function codeBlocks(root, skips = isHidden) {
+  const found = [];
+  const left = [{ element: root, named: false }];
+  for (let next = left.pop(); next !== void 0; next = left.pop()) {
+    for (const node2 of next.element.childNodes) {
+      if (node2 instanceof import_node_html_parser10.TextNode) continue;
+      const child = node2;
+      const tag = tagOf(child);
+      if (tag === "template" || tag === "noscript" || skips(child)) continue;
+      const named3 = next.named || tag !== "html" && tag !== "body" && namesLanguage(child);
+      if (tag !== "pre") {
+        left.push({ element: child, named: named3 });
+        continue;
+      }
+      const text6 = visibleText(child, { skips, standsFor: (each) => tagOf(each) === "br" ? "\n" : void 0 }).trim();
+      found.push({
+        text: text6,
+        lines: text6.split("\n").length,
+        named: named3 || highlighted(child) || highlighted(next.element) || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
+      });
+    }
+  }
+  return found;
+}
+var POSTS = /* @__PURE__ */ new Set(["blog", "news", "posts"]);
+var TYPES = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
+var postAddress = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => POSTS.has(segment));
+var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
+function docsPage({ response, html }) {
+  const url = new URL(response.finalUrl);
+  if (html === null || postAddress(url)) return null;
+  const address = docsAddress(url);
+  const platform = docsPlatform(html);
+  if (!address && platform === null) return null;
+  const first = address ? "its address" : `its generator ${cut(platform)}`;
+  if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
+  if (codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "")) return `${first} and a code block`;
+  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES.has(type))) ? `${first} and its structured data` : null;
+}
+var LISTED = 3;
+async function docsSign(ctx) {
+  const site = new URL(ctx.site);
+  const home = (await homePage(ctx)).response.body;
+  const listed = ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED);
+  const usual = ["/docs", "/developers"].map((path) => new URL(path, site).href);
+  let unread = null;
+  for (const url of /* @__PURE__ */ new Set([...listed, ...usual])) {
+    try {
+      const response = await ctx.fetcher.get(url);
+      requireAnswer(response);
+      if (response.status !== 200) continue;
+      if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
+      if (!isHtml(response) || response.body === home || !sameHostname(new URL(response.finalUrl).hostname, site.hostname)) continue;
+      if (docsPage({ url, response, html: parseHtml(response.body) }) !== null) return response.finalUrl;
+    } catch (error) {
+      unread ??= { reason: error };
+    }
+  }
+  if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
+  return null;
+}
+
+// src/rules/developer-docs-linked.ts
+var ASKED = 3;
+var GONE = /* @__PURE__ */ new Set([404, 410]);
+var rank2 = ({ url, text: text6 }) => (docsAddress(url) ? 2 : 0) + (namesDocs(text6) ? 1 : 0);
+async function working(ctx, links3) {
+  const best = [...new Set([...links3].sort((a, b) => rank2(b) - rank2(a)).map(({ url }) => url.href))];
+  for (const url of best.slice(0, ASKED)) {
+    try {
+      const { status } = await ctx.fetcher.get(url, { body: false });
+      if (!GONE.has(status)) return `${cut(url)}, which answered ${status}`;
+    } catch {
+      return `${cut(url)}, which could not be asked`;
+    }
+  }
+  return null;
+}
+var developerDocsLinked = {
+  rule: "developer-docs-linked",
+  judges: "site",
+  async run(ctx) {
+    const { url, root } = await homePage(ctx);
+    const base = new URL(url);
+    if (!sameHostname(base.hostname, new URL(ctx.site).hostname)) {
+      return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
+    }
+    if (docsPlatform(root) !== null || docsAddress(new URL("/", base))) {
+      return { status: "pass", message: `${url} is developer documentation itself` };
+    }
+    const links3 = docsLinks(root, base);
+    const visible = await working(ctx, links3.filter((link3) => !link3.hidden));
+    if (visible !== null) return { status: "pass", message: `${url} links to ${visible}` };
+    const hidden = await working(ctx, links3.filter((link3) => link3.hidden));
+    if (hidden !== null) return { status: "warn", message: `only a hidden link of ${url} leads to ${hidden}` };
+    const found = await docsSign(ctx);
+    if (found === null) {
+      const none = links3.length === 0 ? "links to none" : "has no link to documentation that works";
+      return { status: "skip", message: `no developer documentation was found, and ${url} ${none}` };
+    }
+    const all2 = elements(root);
+    if (!all2.some((element) => tagOf(element) === "a" && element.hasAttribute("href")) && all2.some(runs)) {
+      return {
+        status: "warn",
+        message: `${cut(found)} is developer documentation, and the HTML of ${url} has no link at all, only scripts`
+      };
+    }
+    return {
+      status: "fail",
+      message: `${cut(found)} is developer documentation, and no visible link of ${url} leads there`
+    };
+  }
+};
+
+// src/rules/docs-pages-structured.ts
+var EMPTY = 20;
+var ENOUGH2 = 200;
+var LONG = 2e3;
+var LINE2 = 40;
+var HEADING = /^h[1-6]$/;
+var docsPagesStructured = {
+  rule: "docs-pages-structured",
+  judges: "page",
+  async run(page) {
+    const why = docsPage(page);
+    if (why === null) return { status: "skip", message: "not developer documentation by two signs" };
+    const root = pageHtml(page);
+    const length = lengthOf(pageText(root, isHidden));
+    const found = `developer documentation by ${why}; ${length} characters of text`;
+    const scripted = elements(root).some(runs);
+    if (scripted && length < EMPTY) return { status: "fail", message: `${found}, which a script must add to` };
+    const headed = elements(root, isHidden).some((element) => HEADING.test(tagOf(element)) || roleOf(element) === "heading");
+    if (!headed && length >= LONG) return { status: "fail", message: `${found} and no heading` };
+    if (scripted && length < ENOUGH2) return { status: "warn", message: `${found}, fewer than ${ENOUGH2}, and a script` };
+    if (!headed) return { status: "warn", message: `${found} and no heading` };
+    const blocks2 = codeBlocks(root).filter(({ text: text6, lines }) => lines > 1 || lengthOf(text6) >= LINE2);
+    const named3 = blocks2.filter((block2) => block2.named).length;
+    const code = blocks2.length === 0 ? "no code block" : `${named3} of ${blocks2.length} code blocks name a language`;
+    return { status: named3 * 2 >= blocks2.length ? "pass" : "warn", message: `${found}, headings, ${code}` };
+  }
+};
+
 // src/rules/document-title.ts
 var documentTitle = {
   rule: "document-title",
@@ -58198,7 +58538,7 @@ var frameProtection = {
 };
 
 // src/rules/heading-order.ts
-function textOf2(heading) {
+function textOf3(heading) {
   const own3 = oneLine(visibleText(heading, { ends: (inner) => isBlock(inner) && tagOf(inner) !== "br" }));
   return cut(own3 || oneLine(visibleText(heading)));
 }
@@ -58212,7 +58552,7 @@ var headingOrder = {
     if (second !== void 0) {
       return {
         status: "warn",
-        message: `the page has ${more.length + 2} <h1> elements, the second "${textOf2(second.element)}"`
+        message: `the page has ${more.length + 2} <h1> elements, the second "${textOf3(second.element)}"`
       };
     }
     const skipped = headings.findIndex(({ level: level2 }, index2) => index2 > 0 && level2 > headings[index2 - 1].level + 1);
@@ -58220,7 +58560,7 @@ var headingOrder = {
     const { element, level } = headings[skipped];
     return {
       status: "warn",
-      message: `an <h${level}> "${textOf2(element)}" follows an <h${headings[skipped - 1].level}>`
+      message: `an <h${level}> "${textOf3(element)}" follows an <h${headings[skipped - 1].level}>`
     };
   }
 };
@@ -58334,35 +58674,6 @@ var https = {
   }
 };
 
-// src/own/labels.ts
-var IDS = 10;
-function altOf(element) {
-  const label = element.getAttribute("aria-label");
-  if (label !== void 0 && oneLine(label) !== "") return label;
-  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
-}
-var textOf3 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
-var titled = (element) => oneLine(element.getAttribute("title") ?? "");
-function labelReader(all2) {
-  const byId = /* @__PURE__ */ new Map();
-  for (const element of all2) {
-    const id = element.getAttribute("id");
-    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
-  }
-  const read = /* @__PURE__ */ new Map();
-  const labelOf = (id) => {
-    const element = byId.get(id);
-    if (element === void 0) return "";
-    const text6 = read.get(id) ?? cut(textOf3(element));
-    read.set(id, text6);
-    return text6;
-  };
-  return (element) => {
-    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
-    return oneLine(ids.map(labelOf).join(" "));
-  };
-}
-
 // src/rules/image-alt-text.ts
 var imageAltText = {
   rule: "image-alt-text",
@@ -58370,7 +58681,7 @@ var imageAltText = {
   async run(page) {
     const root = pageHtml(page);
     const labelledBy = labelReader(elements(root));
-    const bare2 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf3(element) || titled(element)) === "");
+    const bare2 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
     if (bare2.length === 0) return { status: "pass", message: "every image that needs alt has it" };
     const src = bare2[0].getAttribute("src");
     const first = src === void 0 ? "no src" : `src="${cut(src)}"`;
@@ -58405,10 +58716,10 @@ var indexingAllowed = {
 // src/rules/link-text.ts
 var VAGUE = /* @__PURE__ */ new Set(["click here", "here", "read more", "more", "link"]);
 function nameOf2(link3, labelledBy) {
-  return labelledBy(link3) || textOf3(link3, { skips: isHidden, ends: (inner) => tagOf(inner) === "a" }) || titled(link3);
+  return labelledBy(link3) || textOf2(link3, { skips: isHidden, ends: (inner) => tagOf(inner) === "a" }) || titled(link3);
 }
 var count2 = (links3) => `${links3} link${links3 === 1 ? "" : "s"}`;
-var linkText2 = {
+var linkText3 = {
   rule: "link-text",
   judges: "page",
   async run(page) {
@@ -58427,88 +58738,6 @@ var linkText2 = {
   }
 };
 
-// src/own/access.ts
-var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
-  "login",
-  "log-in",
-  "signin",
-  "sign-in",
-  "sign_in",
-  "sso",
-  "wp-login",
-  "register",
-  "signup",
-  "sign-up",
-  "forgot-password",
-  "reset-password"
-]);
-var SIGN_IN_DOMAINS = [
-  "okta.com",
-  "oktapreview.com",
-  "auth0.com",
-  "onelogin.com",
-  "pingone.com",
-  "login.microsoftonline.com",
-  "b2clogin.com",
-  "accounts.google.com",
-  "login.salesforce.com"
-];
-var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
-var ENOUGH = 200;
-var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
-var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
-var sameHostname = (a, b) => bare(a) === bare(b);
-var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
-var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
-var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
-var UNSHOWN3 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
-var unseen = (element) => isHidden(element) || UNSHOWN3.test(element.getAttribute("style") ?? "");
-var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
-function textBesideForms(root) {
-  const wrappers = /* @__PURE__ */ new Set();
-  for (const element of elements(root, unseen).reverse()) {
-    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
-  }
-  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
-}
-function gateOf(asked2, response, root) {
-  const from = new URL(asked2);
-  const to = new URL(response.finalUrl);
-  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
-  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
-  if (response.status === 403) {
-    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
-  }
-  const redirected = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
-  if (redirected && signInHost(to) && to.hostname !== from.hostname) {
-    return { kind: "gated", why: `${sent}, on a sign-in host` };
-  }
-  const password = root !== null && hasPassword(root);
-  if (redirected) {
-    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
-    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
-    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
-  }
-  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
-}
-var CHALLENGE_HEADERS = [
-  ["cf-mitigated", /challenge/i],
-  ["x-vercel-mitigated", /challenge/i],
-  ["x-amzn-waf-action", /challenge|captcha/i]
-];
-var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
-var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
-function challengeOf({ status, headers, body }) {
-  for (const [name, value] of CHALLENGE_HEADERS) {
-    const found = headers.get(name);
-    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
-  }
-  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
-  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
-  return mark === void 0 ? null : `${mark} in the body`;
-}
-
 // src/own/links.ts
 function webAddresses(addresses, base) {
   const found = addresses.flatMap((address) => {
@@ -58522,7 +58751,7 @@ function webAddresses(addresses, base) {
 var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
 
 // src/own/markdown.ts
-var import_node_html_parser10 = __toESM(require_dist2(), 1);
+var import_node_html_parser11 = __toESM(require_dist2(), 1);
 var FRONT_LINES = 200;
 var INDENT = 4;
 function splitLines2(text6) {
@@ -58841,7 +59070,7 @@ function plainText(markdown) {
   for (const [index2, line] of raw.entries()) plain2.set(line, plainLine(shown[index2], shown[index2]));
   return markdown.lines.map((line) => {
     if (line.kind === "code") return line.text;
-    return new import_node_html_parser10.TextNode(plain2.get(line) ?? "").text;
+    return new import_node_html_parser11.TextNode(plain2.get(line) ?? "").text;
   }).join("\n");
 }
 function announcedMarkdown(page) {
@@ -59839,7 +60068,7 @@ var nlwebAsk = {
 
 // src/rules/no-bot-interference.ts
 var REQUESTS = 10;
-var ENOUGH2 = 3;
+var ENOUGH3 = 3;
 var SILENCES = 2;
 function interference(url, response) {
   const sign = challengeOf(response);
@@ -59852,7 +60081,7 @@ var onSite3 = ({ finalUrl, redirects }, site) => [finalUrl, ...redirects.map(({ 
 async function readable(ctx, seen) {
   const pages2 = [];
   for (const url of ctx.pages.slice(0, REQUESTS)) {
-    if (seen.length === ENOUGH2) break;
+    if (seen.length === ENOUGH3) break;
     try {
       const response = await ctx.fetcher.get(url);
       if (!onSite3(response, ctx.site)) continue;
@@ -59867,7 +60096,7 @@ async function readable(ctx, seen) {
 async function repeat(ctx, pages2, seen) {
   const silent = [];
   let made = 0;
-  while (pages2.length > 0 && made < REQUESTS && seen.length < ENOUGH2 && silent.length < SILENCES) {
+  while (pages2.length > 0 && made < REQUESTS && seen.length < ENOUGH3 && silent.length < SILENCES) {
     const url = pages2[made % pages2.length];
     made += 1;
     try {
@@ -59901,7 +60130,7 @@ var noBotInterference = {
     }
     const tally = await repeat(ctx, pages2, seen);
     const message = counts(tally);
-    if (seen.length >= ENOUGH2 && seen.some((each) => each.kind !== "rate limited (429)")) {
+    if (seen.length >= ENOUGH3 && seen.some((each) => each.kind !== "rate limited (429)")) {
       return { status: "fail", message };
     }
     if (seen.length > 0 || tally.silent.length >= SILENCES) return { status: "warn", message };
@@ -59958,7 +60187,7 @@ var pageLanguage = {
 };
 
 // src/rules/redirects-are-simple.ts
-var ENOUGH3 = 200;
+var ENOUGH4 = 200;
 var SOON2 = 5;
 var LITERAL = String.raw`(?:"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|\x60[^\x60$\\]*\x60)`;
 var ELSEWHERE2 = String.raw`(?!["'\x60]#)`;
@@ -60000,7 +60229,7 @@ var redirectsAreSimple = {
     const url = page.response.finalUrl;
     const refresh = found.map((element) => refreshOf(element, url)).find((each) => each !== null);
     const script = scriptSends(found);
-    const thin = lengthOf(pageText(root, isHidden)) < ENOUGH3;
+    const thin = lengthOf(pageText(root, isHidden)) < ENOUGH4;
     if (refresh !== void 0) {
       const message = `${url} has a meta refresh to ${cut(refresh)}`;
       return thin ? { status: "fail", message: `${message} and little text` } : { status: "warn", message };
@@ -60059,6 +60288,172 @@ var robotsTxt = {
   }
 };
 
+// src/rules/sdk-or-cli.ts
+var import_node_html_parser12 = __toESM(require_dist2(), 1);
+var LINKED = 5;
+var LISTED2 = 20;
+var NEAR2 = 200;
+var INSTALL = new RegExp("(?<![\\p{L}\\p{N}_-])(?:" + [
+  "npm[ \\t\\xa0]+(?:install|i|add|create)",
+  "(?:pnpm|yarn|bun|poetry|bundle)[ \\t\\xa0]+add",
+  "npx",
+  "(?:pip3?|pipx|gem|brew|apt|apt-get|winget|choco|scoop)[ \\t\\xa0]+install",
+  "uv[ \\t\\xa0]+(?:add|tool[ \\t\\xa0]+install)",
+  "composer[ \\t\\xa0]+require",
+  "cargo[ \\t\\xa0]+(?:add|install)",
+  "go[ \\t\\xa0]+(?:get|install)",
+  "dotnet[ \\t\\xa0]+(?:add[ \\t\\xa0]+package|tool[ \\t\\xa0]+install)",
+  "Install-Package",
+  "docker[ \\t\\xa0]+(?:pull|run)"
+].join("|") + `)[ \\t\\xa0]+[\\p{L}\\p{N}@"'-]`, "u");
+var PIPE = /\|[ \t]*(?:sudo[ \t]+)?(?:ba)?sh(?![\w-])/;
+var PACKAGE = new RegExp("^(?:www\\.)?(?:" + [
+  "npmjs\\.com/package/",
+  "jsr\\.io/@",
+  "pypi\\.org/project/",
+  "rubygems\\.org/gems/",
+  "packagist\\.org/packages/",
+  "crates\\.io/crates/",
+  "pkg\\.go\\.dev/",
+  "nuget\\.org/packages/",
+  "central\\.sonatype\\.com/artifact/",
+  "mvnrepository\\.com/artifact/",
+  "hub\\.docker\\.com/r/",
+  "formulae\\.brew\\.sh/"
+].join("|") + ").|^(?:www\\.)?(?:github\\.com/[^/]+/[^/]+|gitlab\\.com/.+/-)/releases(?:/|$)");
+var NAMED2 = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
+var HEADING2 = /^h[1-6]$/;
+var LIKELY = /* @__PURE__ */ new Set(["sdk", "sdks", "cli", "install", "installation", "quickstart", "libraries", "download"]);
+var FILE2 = /\.(pdf|docx?|zip|gz|tgz|dmg|exe|msi|pkg|deb|rpm|apk|png|jpe?g|svg|mp4)$/i;
+var UNREAD2 = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
+function codeText2(root) {
+  let text6 = "";
+  const left = [root];
+  for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
+    if (node2 === null) text6 += "\n";
+    else if (node2 instanceof import_node_html_parser12.TextNode) text6 += node2.text;
+    else {
+      const element = node2;
+      if (UNREAD2.has(tagOf(element))) continue;
+      if (BLOCKS.has(tagOf(element))) {
+        text6 += "\n";
+        left.push(null);
+      }
+      for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) left.push(element.childNodes[index2]);
+    }
+  }
+  return text6;
+}
+var lineAt = (text6, at) => cut(text6.slice(at, at + NEAR2 + 1).split("\n")[0].trim());
+function commandOf(text6) {
+  const found = INSTALL.exec(text6);
+  if (found !== null) return lineAt(text6, found.index);
+  for (const { index: index2 } of text6.matchAll(/(?<![\w-])(?:curl|wget)[ \t]/g)) {
+    const near = text6.slice(index2, index2 + NEAR2).split("\n")[0];
+    if (PIPE.test(near) && /https?:\/\//.test(near)) return lineAt(text6, index2);
+  }
+  return null;
+}
+function fromHtml(url, root) {
+  const found = { url, text: codeText2(root), links: [], names: [] };
+  for (const element of elements(root)) {
+    const tag = tagOf(element);
+    const href = tag === "a" ? element.getAttribute("href") : void 0;
+    if (href !== void 0) found.links.push(href.trim());
+    if (tag === "a" || HEADING2.test(tag)) {
+      found.names.push(linkText2(element));
+    }
+  }
+  return found;
+}
+function fromMarkdown2(url, body) {
+  const markdown = readMarkdown2(body);
+  const links3 = linksOf2(markdown);
+  const headings = markdown.lines.filter(({ kind, text: text6 }) => kind === "text" && /^ {0,3}#/.test(text6));
+  return {
+    url,
+    text: body,
+    links: links3.map((link3) => link3.address),
+    names: [...links3.map((link3) => link3.text), ...headings.map((line) => line.text)]
+  };
+}
+function evidenceOf({ url, text: text6, links: links3 }) {
+  const command = commandOf(text6);
+  if (command !== null) return `${cut(url)} has the install command "${command}"`;
+  for (const link3 of links3) {
+    const to = URL.parse(link3, url);
+    if (to !== null && /^https?:$/.test(to.protocol) && PACKAGE.test(`${to.hostname}${to.pathname}`)) {
+      return `${cut(url)} links to ${cut(to.href)}`;
+    }
+  }
+  return null;
+}
+var lastSegment = ({ pathname }) => pathname.split("/").filter(Boolean).at(-1) ?? "";
+var likely = (text6) => text6.toLowerCase().split(/[^\p{Script=Latin}\p{N}]+/u).some((word) => LIKELY.has(word));
+function linkedPages(root, base, site) {
+  const onSite4 = (url) => /^https?:$/.test(url.protocol) && sameHostname(url.hostname, site.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
+  const named3 = elements(root).flatMap((element) => {
+    const url = tagOf(element) === "a" ? URL.parse(element.getAttribute("href")?.trim() ?? "", base) : null;
+    if (url === null) return [];
+    url.hash = "";
+    const text6 = linkText2(element);
+    return likely(text6) || likely(lastSegment(url)) ? [url] : [];
+  });
+  const all2 = [...named3, ...docsLinks(root, base).map((link3) => link3.url)];
+  return [...new Set(all2.filter(onSite4).map((url) => url.href))].slice(0, LINKED);
+}
+var sdkOrCli = {
+  rule: "sdk-or-cli",
+  judges: "site",
+  async run(ctx) {
+    const { url, root } = await homePage(ctx);
+    const base = new URL(url);
+    const site = new URL(ctx.site);
+    if (!sameHostname(base.hostname, site.hostname)) {
+      return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
+    }
+    let count4 = 0;
+    let named3 = null;
+    let unread = null;
+    const look = (source) => {
+      count4 += 1;
+      const name = source.names.find((each) => NAMED2.test(each));
+      if (name !== void 0) named3 ??= `${cut(source.url)} names "${cut(name.trim())}"`;
+      return evidenceOf(source);
+    };
+    const rest = /* @__PURE__ */ new Set([
+      new URL("/llms.txt", site).href,
+      ...linkedPages(root, base, site),
+      ...ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED2)
+    ]);
+    rest.delete(url);
+    let found = look(fromHtml(url, root));
+    for (const address of rest) {
+      if (found !== null) break;
+      try {
+        const response = await ctx.fetcher.get(address);
+        requireAnswer(response);
+        const { status, truncated, finalUrl, body } = response;
+        if (status !== 200 || truncated || !sameHostname(new URL(finalUrl).hostname, site.hostname)) continue;
+        const llms = new URL(address).pathname === "/llms.txt";
+        if (isHtml(response) !== llms) {
+          found = look(llms ? fromMarkdown2(finalUrl, body) : fromHtml(finalUrl, parseHtml(body)));
+        }
+      } catch (error) {
+        unread ??= { reason: error };
+      }
+    }
+    if (found !== null) return { status: "pass", message: found };
+    const nothing = `no install command or package link was found in ${count4} ${count4 === 1 ? "page" : "pages"} read`;
+    if (named3 !== null) return { status: "warn", message: `${named3}, but ${nothing}` };
+    if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
+    const docs = await docsSign(ctx);
+    if (docs !== null) return { status: "fail", message: `${cut(docs)} is developer documentation, and ${nothing}` };
+    const link3 = docsLinks(root, base).find((each) => !each.hidden);
+    return link3 === void 0 ? { status: "skip", message: `no developer documentation was found, and ${nothing}` } : { status: "warn", message: `${url} links to documentation at ${cut(link3.url.href)}, but ${nothing}` };
+  }
+};
+
 // src/rules/semantic-landmarks.ts
 var semanticLandmarks = {
   rule: "semantic-landmarks",
@@ -60069,8 +60464,8 @@ var semanticLandmarks = {
 };
 
 // src/rules/server-rendered-content.ts
-var ENOUGH4 = 200;
-var EMPTY = 20;
+var ENOUGH5 = 200;
+var EMPTY2 = 20;
 var serverRenderedContent = {
   rule: "server-rendered-content",
   judges: "page",
@@ -60078,11 +60473,11 @@ var serverRenderedContent = {
     const root = pageHtml(page);
     const length = lengthOf(pageText(root));
     const found = `the HTML has ${length} characters of text`;
-    if (length >= ENOUGH4) return { status: "pass", message: found };
+    if (length >= ENOUGH5) return { status: "pass", message: found };
     if (!elements(root).some(runs)) {
       return { status: "pass", message: `${found}; the page is short and has no script` };
     }
-    return length < EMPTY ? { status: "fail", message: `${found}, fewer than ${EMPTY}` } : { status: "warn", message: `${found}, fewer than ${ENOUGH4}` };
+    return length < EMPTY2 ? { status: "fail", message: `${found}, fewer than ${EMPTY2}` } : { status: "warn", message: `${found}, fewer than ${ENOUGH5}` };
   }
 };
 
@@ -60130,7 +60525,7 @@ function isAtHome({ types, id, properties }, home) {
   };
   return [properties["url"]].flat().some((value) => isHome(isObject(value) ? value["@id"] : value)) || id !== null && isHome(id) && !(isPart(types) && id.includes("#"));
 }
-function rank2({ types }) {
+function rank3({ types }) {
   if (types.some((type) => type !== "Person" && IDENTITY.has(type))) return 0;
   return types.includes("Person") ? 2 : 1;
 }
@@ -60142,7 +60537,7 @@ var siteIdentity = {
     const { origin } = new URL(url);
     if (origin !== new URL(ctx.site).origin) return { status: "skip", message: `${ctx.site} redirects to ${origin}` };
     const data = readJsonLd(root, url);
-    const found = data.entities.filter(identifies).sort((a, b) => rank2(a) - rank2(b));
+    const found = data.entities.filter(identifies).sort((a, b) => rank3(a) - rank3(b));
     for (const { types, properties } of found) {
       const name = nameOf(properties["name"], data);
       if (name !== null) {
@@ -60241,7 +60636,7 @@ var FITS3 = {
   ]),
   product: PRODUCT_TYPES
 };
-var NAMED2 = { article: "an article", product: "a product page" };
+var NAMED3 = { article: "an article", product: "a product page" };
 var structuredDataPageType = {
   rule: "structured-data-page-type",
   judges: "page",
@@ -60257,7 +60652,7 @@ var structuredDataPageType = {
     const fitting = types.find((type) => kind === null ? ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type) : FITS3[kind.kind].has(type));
     if (fitting !== void 0) return { status: "pass", message: `the structured data has the type ${fitting}` };
     if (kind === null) return { status: "skip", message: "no sign that the page is an article or a product page" };
-    const is = `the page is ${NAMED2[kind.kind]} (${kind.why})`;
+    const is = `the page is ${NAMED3[kind.kind]} (${kind.why})`;
     if (types.length > 0) {
       return { status: "warn", message: `${is}, and its structured data has only ${cut(types.join(", "))}` };
     }
@@ -60309,10 +60704,10 @@ var structuredDataValid = {
 };
 
 // src/own/panels.ts
-var import_node_html_parser11 = __toESM(require_dist2(), 1);
+var import_node_html_parser13 = __toESM(require_dist2(), 1);
 var MENUS = /* @__PURE__ */ new Set(["nav", "header", "footer", "aside"]);
 var UNJUDGED2 = /* @__PURE__ */ new Set(["template", "noscript"]);
-var childElements = (element) => element.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser11.TextNode));
+var childElements = (element) => element.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser13.TextNode));
 var hasClass = (element, name) => wordsOf(element, "class").includes(name);
 var isSlide = (element) => element.getAttribute("aria-roledescription")?.toLowerCase() === "slide";
 var isTabPanel = (element) => roleOf(element) === "tabpanel" || hasClass(element, "tabbed-block") || hasClass(element, "sd-tab-content");
@@ -60400,14 +60795,14 @@ function labelled(walk, { kind, elements: elements2, list: list4 }) {
   if (kind === "accordion") {
     return elements2.map((element) => {
       const summary2 = childElements(element).find((each) => tagOf(each) === "summary");
-      return { element, label: summary2 === void 0 ? "" : cut(textOf3(summary2)) };
+      return { element, label: summary2 === void 0 ? "" : cut(textOf2(summary2)) };
     });
   }
   const beside = besideLabels(elements2);
   const read = /* @__PURE__ */ new Map();
   const textFor = (tab) => {
     if (tab === void 0) return "";
-    const text6 = read.get(tab) ?? cut(textOf3(tab));
+    const text6 = read.get(tab) ?? cut(textOf2(tab));
     read.set(tab, text6);
     return text6;
   };
@@ -60426,7 +60821,7 @@ function panelGroups(root) {
 var PASSES2 = 0.25;
 var FAILS2 = 0.5;
 var isHeading = (element) => /^h[1-6]$/.test(tagOf(element)) || roleOf(element) === "heading";
-var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(textOf3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
+var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(textOf2(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
 var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]";
 var STARTS = new RegExp(`^${LETTER}`, "u");
 var ENDS = new RegExp(`${LETTER}$`, "u");
@@ -60619,7 +61014,7 @@ var KNOWN2 = /^(en|de|fr|es|pt|it|nl)(?![a-z])/i;
 var APART2 = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
 var TRIED = 4;
 var LITTLE = 200;
-var EMPTY2 = 20;
+var EMPTY3 = 20;
 var textOfPage = (root) => oneLine(pageText(root, (element) => APART2.has(tagOf(element)) || isHidden(element)));
 function decoded2(text6) {
   try {
@@ -60628,14 +61023,14 @@ function decoded2(text6) {
     return text6;
   }
 }
-var lastSegment = ({ pathname }) => decoded2(pathname.split("/").filter(Boolean).at(-1) ?? "");
+var lastSegment2 = ({ pathname }) => decoded2(pathname.split("/").filter(Boolean).at(-1) ?? "");
 var plain = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
 function matchOf({ words: words2, generic = [] }, text6) {
   let best = null;
   for (const [index2, word] of [...words2, ...generic].entries()) {
     if (!text6.startsWith(word)) continue;
-    const rank3 = (text6.length === word.length ? 0 : new RegExp("^\\p{L}", "u").test(text6.slice(word.length)) ? 2 : 1) + (index2 < words2.length ? 0 : 3);
-    best = Math.min(rank3, best ?? rank3);
+    const rank4 = (text6.length === word.length ? 0 : new RegExp("^\\p{L}", "u").test(text6.slice(word.length)) ? 2 : 1) + (index2 < words2.length ? 0 : 3);
+    best = Math.min(rank4, best ?? rank4);
   }
   return best;
 }
@@ -60661,19 +61056,19 @@ function linksOf3(root, base) {
     url.hash = "";
     const here = url.href === base.href;
     if (here && hash === "") continue;
-    const text6 = plain(textOf3(element, { ends: (inner) => tagOf(inner) === "a" }));
+    const text6 = plain(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
     if (here) {
       sections.push({ text: text6, name: asWords(decoded2(hash.replace(/^#[!/]*/, ""))), hash });
       continue;
     }
-    const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
+    const segment = asWords(lastSegment2(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
     pages2.push({ url, text: text6, segment, frame: framed.has(element) });
   }
   return { pages: pages2, sections, direct };
 }
 function linksFor(kind, pages2) {
   const ranked = pages2.flatMap((link3) => {
-    const ranks = [matchOf(kind, link3.text), matchOf(kind, link3.segment)].filter((rank3) => rank3 !== null);
+    const ranks = [matchOf(kind, link3.text), matchOf(kind, link3.segment)].filter((rank4) => rank4 !== null);
     return ranks.length === 0 ? [] : [{ url: link3.url, rank: 2 * Math.min(...ranks) + (link3.frame ? 0 : 1) }];
   });
   return [...new Map(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED);
@@ -60772,7 +61167,7 @@ var trustPages = {
       };
     }
     const size = lengthOf(home.text);
-    if (missing2.length > 0 && (size < LITTLE && instead.every((each) => each === "home") || size < EMPTY2 && elements(root).some(runs))) {
+    if (missing2.length > 0 && (size < LITTLE && instead.every((each) => each === "home") || size < EMPTY3 && elements(root).some(runs))) {
       return {
         status: "warn",
         message: `the links of the home page cannot be read, as it is an almost empty shell; ${why}`
@@ -60849,7 +61244,7 @@ var CHECKS = new Map([
   semanticLandmarks,
   pageLanguage,
   imageAltText,
-  linkText2,
+  linkText3,
   markdownNegotiation,
   markdownUrlsCheck,
   markdownSize,
@@ -60862,14 +61257,17 @@ var CHECKS = new Map([
   tabbedContentHeadings,
   llmsTxtPointerMarkdown,
   llmsTxtPointerHtml,
+  developerDocsLinked,
   structuredDataValid,
   structuredDataPageType,
   structuredDataLinked,
   faqStructuredData,
   siteIdentity,
   contentDates,
+  docsPagesStructured,
   authorAttribution,
   trustPages,
+  sdkOrCli,
   noLoginWall,
   loginWallAlternative,
   noBotInterference,
