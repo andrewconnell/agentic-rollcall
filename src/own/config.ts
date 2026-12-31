@@ -1,7 +1,8 @@
 // The config file of the own scanner: what to scan, for which kinds of
 // site, and which rules to leave out. parseOwnConfig narrows the YAML by
 // hand. Its errors name the key or the entry, and quote nothing of the
-// file beyond a key, a rule id or a profile name that is short and plain.
+// file beyond a key, a rule id or a profile name that is short and plain. A
+// key that looks like a secret, and all that is under `addons`, is not quoted.
 import { isIP } from 'node:net';
 import { checkKeys, isText, quoted } from '../accept.ts';
 import { isObject } from '../adapters/shared.ts';
@@ -52,9 +53,24 @@ function isTextList(value: unknown): value is string[] {
   return Array.isArray(value) && value.every(isText);
 }
 
+// One long word with a digit, or without anything that parts it into words.
+const looksSecret = (value: unknown): boolean => typeof value === 'string'
+  && /^[\w+/=.~-]{16,}$/.test(value) && (/\d/.test(value) || !/[_.-]/.test(value));
+
+const byPlace = (where: string, at: number, known: string[]): Error =>
+  new Error(`${where}: member ${at + 1} is not known; the known ones are: ${known.join(', ')}`);
+
+// checkKeys, for a section of the file: a name that may be a secret is given by its place.
+function checkNested(map: Record<string, unknown>, known: string[], where: string): void {
+  const names = Object.keys(map);
+  const at = names.findIndex((name) => !known.includes(name));
+  if (looksSecret(names[at])) throw byPlace(where, at, known);
+  checkKeys(map, known, where);
+}
+
 function mapping(value: unknown, known: string[], where: string): Record<string, unknown> {
   if (!isObject(value)) throw new Error(`${where} must be a mapping`);
-  checkKeys(value, known, where);
+  checkNested(value, known, where);
   return value;
 }
 
@@ -171,7 +187,7 @@ function parseExclusions(value: unknown, catalog: Catalog, file: string): Exclus
   return value.map((entry: unknown, index) => {
     const at = `${file}: 'exclude' entry ${index + 1}`;
     if (!isObject(entry)) throw new Error(`${at} is not a mapping`);
-    checkKeys(entry, ['rule', 'reason'], at);
+    checkNested(entry, ['rule', 'reason'], at);
     const { rule, reason } = entry;
     if (!isText(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
     if (!catalog.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule${quoted(rule)}`);
@@ -200,10 +216,6 @@ const KEYS = ['site', 'profiles', 'dns', 'pages', 'exclude', 'max-pages', 'addon
 const MISPLACED = new Map([['ahrefs', 'addons'], ['project', 'addons.ahrefs']]);
 const SECRETS = ['key', 'token', 'api_key', 'apikey', 'secret', 'password'];
 
-// One long word with a digit, or without anything that parts it into words.
-const looksSecret = (value: unknown): boolean => typeof value === 'string'
-  && /^[\w+/=.~-]{16,}$/.test(value) && (/\d/.test(value) || !/[_.-]/.test(value));
-
 // As checkKeys, for the keys of the file itself. A member that may be a
 // secret is named by its place, and no value is quoted.
 function checkMembers(data: Record<string, unknown>, file: string): void {
@@ -217,7 +229,7 @@ function checkMembers(data: Record<string, unknown>, file: string): void {
     throw new Error(`${file}: '${name}' is not a key of this file; a secret goes in the environment`);
   }
   if (looksSecret(name) || looksSecret(value)) {
-    throw new Error(`${file}: member ${at + 1} is not known; the known ones are: ${KEYS.join(', ')}`);
+    throw byPlace(file, at, KEYS);
   }
   throw new Error(`${file}: unknown key${quoted(name)}`);
 }

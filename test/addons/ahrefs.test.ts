@@ -92,7 +92,7 @@ describe('ahrefs: a refusal', () => {
     ['no key', undefined, 'AHREFS_API_KEY is not set'], ['a key of spaces', '  ', 'AHREFS_API_KEY is not set'],
     ['a line break in the key', 'test-key\n-0000', 'AHREFS_API_KEY holds a character that a key cannot have'],
     ['a typographic quote in the key', 'test-key-“0000”', 'AHREFS_API_KEY holds a character that a key cannot have'],
-    ['a key that is too short', 'test-key-0000', 'the key is too short to be an API key of this service'],
+    ['a key that is too short', 'test-key-0000', 'AHREFS_API_KEY is shorter than 20 characters or holds common words, so it is not used'],
     ['a NUL in the key', 'test-key\0-0000', 'AHREFS_API_KEY holds a character that a key cannot have'],
   ])('comes before any request with %s', async (_name, key, reason) => {
     const stub = stubDeps(() => Response.json(FIXTURE));

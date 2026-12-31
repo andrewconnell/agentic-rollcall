@@ -293,9 +293,9 @@ describe('readKey', () => {
     expect(read(value)).toEqual({ reason: 'THE_KEY is not set' });
   });
 
-  const TOO_SHORT = { reason: 'the key is too short to be an API key of this service' };
+  const NOT_USED = { reason: 'THE_KEY is shorter than 20 characters or holds common words, so it is not used' };
   it.each([['ai'], ['response'], ['test-key-0000'], ['Zq7Lw2Vb9Rt4Xc6Np8Y']])('refuses a key under 20 characters: %s', (value) => {
-    expect(read(value)).toEqual(TOO_SHORT);
+    expect(read(value)).toEqual(NOT_USED);
   });
   it('takes a key of 20 characters', () => {
     expect(read('Zq7Lw2Vb9Rt4Xc6Np8Ys')).toEqual({ key: 'Zq7Lw2Vb9Rt4Xc6Np8Ys' });
@@ -304,7 +304,7 @@ describe('readKey', () => {
   // with such a key, the names of ordinary issues would hold a piece of it
   it.each([['discoverability-key-0001'], ['my-response-key-12345678'], ['STRUCTURED-DATA-00000001'], ['Zq7Lw2Vb9R-organization']])(
     'refuses a key made of ordinary words: %s', (value) => {
-      expect(read(value)).toEqual(TOO_SHORT);
+      expect(read(value)).toEqual(NOT_USED);
     },
   );
 

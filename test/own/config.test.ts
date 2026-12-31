@@ -127,6 +127,15 @@ addons:
     ['has a list entry with credentials', `${SITE}pages: { list: ["https://u:p@a.test/"] }`, ": entry 1 of 'pages.list' carries credentials, which a scan would publish; remove them"],
     ['has a sitemap that is not a mapping', `${SITE}pages: { sitemap: /s.xml }`, ": 'pages.sitemap' must be a mapping"],
     ['has an unknown key under sitemap', `${SITE}pages: { sitemap: { url: /s, filter: x } }`, ": 'pages.sitemap': unknown key 'filter'"],
+    ...[
+      ['pages', 'pages: { list: [/], sk-live-abcdef123456: 1 }', "'pages'", 2, 'list, sitemap'],
+      ['pages.sitemap', 'pages: { sitemap: { ahkZqLwVbRtXcNpYsMdKfGhJ: /s } }', "'pages.sitemap'", 1, 'url, include, exclude, sample'],
+      ['an exclusion', `exclude: [{ rule: ${first}, reason: x, sk-live-abcdef123456: }]`, "'exclude' entry 1", 3, 'rule, reason'],
+    ].map(([section, line, where, at, known]): [string, string, string] => [
+      `has a name that looks like a secret under ${section}`, `${SITE}${line}`,
+      `: ${where}: member ${at} is not known; the known ones are: ${known}`,
+    ]),
+    ['has an unknown key of several words under pages', `${SITE}pages: { list-of-all-the-pages: [] }`, ": 'pages': unknown key 'list-of-all-the-pages'"],
     ['has a sitemap without a url', `${SITE}pages: { sitemap: {} }`, ": 'pages.sitemap.url' must be a URL or a path"],
     ['has a sitemap url of another scheme', `${SITE}pages: { sitemap: { url: "ftp://b.test/s" } }`, ": 'pages.sitemap.url' must be an http or https URL or a path"],
     ['has a sitemap url that is no URL', `${SITE}pages: { sitemap: { url: "http://[" } }`, ": 'pages.sitemap.url' must be an http or https URL or a path"],

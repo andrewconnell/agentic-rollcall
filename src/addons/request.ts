@@ -38,7 +38,7 @@ export function readKey(name: string, env: ReadEnv): { key: string } | { reason:
   if (key === '') return { reason: `${name} is not set` };
   if (!KEY.test(key)) return { reason: `${name} holds a character that a key cannot have` };
   if (key.length < MIN_KEY || keyFinder(key)(ordinaryText())) {
-    return { reason: 'the key is too short to be an API key of this service' };
+    return { reason: `${name} is shorter than ${MIN_KEY} characters or holds common words, so it is not used` };
   }
   return { key };
 }

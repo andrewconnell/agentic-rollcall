@@ -37246,7 +37246,7 @@ function readKey(name, env) {
   if (key === "") return { reason: `${name} is not set` };
   if (!KEY.test(key)) return { reason: `${name} holds a character that a key cannot have` };
   if (key.length < MIN_KEY || keyFinder(key)(ordinaryText())) {
-    return { reason: "the key is too short to be an API key of this service" };
+    return { reason: `${name} is shorter than ${MIN_KEY} characters or holds common words, so it is not used` };
   }
   return { key };
 }
@@ -37729,9 +37729,17 @@ var unknownProfile = (shown) => `unknown profile${shown}, use ${PROFILE_NAMES.jo
 function isTextList2(value) {
   return Array.isArray(value) && value.every(isText2);
 }
+var looksSecret = (value) => typeof value === "string" && /^[\w+/=.~-]{16,}$/.test(value) && (/\d/.test(value) || !/[_.-]/.test(value));
+var byPlace = (where, at, known) => new Error(`${where}: member ${at + 1} is not known; the known ones are: ${known.join(", ")}`);
+function checkNested(map, known, where) {
+  const names2 = Object.keys(map);
+  const at = names2.findIndex((name) => !known.includes(name));
+  if (looksSecret(names2[at])) throw byPlace(where, at, known);
+  checkKeys(map, known, where);
+}
 function mapping(value, known, where) {
   if (!isObject(value)) throw new Error(`${where} must be a mapping`);
-  checkKeys(value, known, where);
+  checkNested(value, known, where);
   return value;
 }
 function positiveInteger(value, where) {
@@ -37829,7 +37837,7 @@ function parseExclusions(value, catalog2, file) {
   return value.map((entry, index2) => {
     const at = `${file}: 'exclude' entry ${index2 + 1}`;
     if (!isObject(entry)) throw new Error(`${at} is not a mapping`);
-    checkKeys(entry, ["rule", "reason"], at);
+    checkNested(entry, ["rule", "reason"], at);
     const { rule, reason } = entry;
     if (!isText2(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
     if (!catalog2.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule${quoted(rule)}`);
@@ -37850,7 +37858,6 @@ function parseAddons(value, file) {
 var KEYS = ["site", "profiles", "dns", "pages", "exclude", "max-pages", "addons"];
 var MISPLACED = /* @__PURE__ */ new Map([["ahrefs", "addons"], ["project", "addons.ahrefs"]]);
 var SECRETS = ["key", "token", "api_key", "apikey", "secret", "password"];
-var looksSecret = (value) => typeof value === "string" && /^[\w+/=.~-]{16,}$/.test(value) && (/\d/.test(value) || !/[_.-]/.test(value));
 function checkMembers(data, file) {
   const members = Object.entries(data);
   const at = members.findIndex(([name2]) => !KEYS.includes(name2));
@@ -37862,7 +37869,7 @@ function checkMembers(data, file) {
     throw new Error(`${file}: '${name}' is not a key of this file; a secret goes in the environment`);
   }
   if (looksSecret(name) || looksSecret(value)) {
-    throw new Error(`${file}: member ${at + 1} is not known; the known ones are: ${KEYS.join(", ")}`);
+    throw byPlace(file, at, KEYS);
   }
   throw new Error(`${file}: unknown key${quoted(name)}`);
 }

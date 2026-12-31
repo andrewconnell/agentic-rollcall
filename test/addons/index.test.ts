@@ -98,7 +98,7 @@ describe('runAddons', () => {
   it.each<[string, Record<string, string>, string]>([
     ['no key', {}, 'THE_KEY is not set'],
     ['a key of spaces', { THE_KEY: '  \n' }, 'THE_KEY is not set'],
-    ['a key that is too short', { THE_KEY: 'test-key-0000' }, 'the key is too short to be an API key of this service'],
+    ['a key that is too short', { THE_KEY: 'test-key-0000' }, 'THE_KEY is shorter than 20 characters or holds common words, so it is not used'],
     ['a line break in the key', { THE_KEY: 'test-key\n-0000' }, 'THE_KEY holds a character that a key cannot have'],
     ['a typographic quote in the key', { THE_KEY: 'test-key“-0000' }, 'THE_KEY holds a character that a key cannot have'],
   ])('does not start with %s', async (_name, env, reason) => {
