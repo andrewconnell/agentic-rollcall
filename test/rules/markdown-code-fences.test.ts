@@ -32,6 +32,14 @@ describe('markdown-code-fences', () => {
     });
   });
 
+  it.each(['# a\n- ```\nx', '# a\n1. step\n\n   ```sh\n   x\n\ntext'])('warns about the open fence of a list item in %j', async (text) => {
+    const line = text.split('\n').findIndex((each) => each.includes('```')) + 1;
+    await expect(judge(text)).resolves.toEqual({
+      status: 'warn',
+      message: `${PAGE}.md opens a code fence at line ${line} in a list item and does not close it there`,
+    });
+  });
+
   it('fails for a certain open fence after a doubtful one that was closed', async () => {
     await expect(judge('# a\ntext\n    ```\n    ```\n```\nx')).resolves.toMatchObject({ status: 'fail' });
   });

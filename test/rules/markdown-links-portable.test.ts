@@ -27,16 +27,21 @@ describe('markdown-links-portable', () => {
     });
   });
 
-  it.each([
-    ['./b', 'fail'], ['../b', 'fail'], ['b/c', 'fail'], ['b.md', 'fail'], ['b.html#x', 'fail'], ['b.mdx?v=1', 'fail'],
-  ])('takes %s for path-relative', async (address, status) => {
-    await expect(judge(links(address), { '/b': {} })).resolves.toMatchObject({ status });
+  it.each(['./b', '../b', 'b/c', 'b.md', 'b.html#x', 'b.mdx?v=1'])('takes %s for path-relative', async (address) => {
+    await expect(judge(links(address, './z'), { '/b': {}, '/z': {} })).resolves.toMatchObject({
+      status: 'fail', message: expect.stringContaining('2 depend on the folder of the page'),
+    });
   });
 
-  it.each([[9, 'fail'], [10, 'warn']])('judges 1 path-relative link beside %i others as %s', async (others, status) => {
-    await expect(judge(links('./b', ...elsewhere(others)), { '/b': {} })).resolves.toMatchObject({
-      status, message: expect.stringContaining('1 depend on the folder of the page, such as ./b'),
+  it('only warns about one path-relative link', async () => {
+    await expect(judge(links('./b'), { '/b': {} })).resolves.toMatchObject({
+      status: 'warn', message: expect.stringContaining('1 depend on the folder of the page, such as ./b'),
     });
+  });
+
+  it.each([[18, 'fail'], [19, 'warn']])('judges 2 path-relative links beside %i others as %s', async (others, status) => {
+    await expect(judge(links('./b', './c', ...elsewhere(others)), { '/b': {}, '/c': {} }))
+      .resolves.toMatchObject({ status });
   });
 
   it.each(['[text](url) makes a link', '[x](?page=2)', '[x](quickstart)'])('only warns about %s', async (text) => {
@@ -50,10 +55,20 @@ describe('markdown-links-portable', () => {
     await expect(judge(text)).resolves.toMatchObject({ status: 'pass', message: expect.stringContaining('1 links') });
   });
 
-  it('takes an HTML shell at a markdown address for broken', async () => {
-    await expect(judge(links(`${SITE}b.md`), { '/b.md': shell })).resolves.toMatchObject({
+  const MISSING = '/rollcall-missing-page-check-7f3a9c.md';
+
+  it('takes the answer for no file at a markdown address for broken', async () => {
+    await expect(judge(links(`${SITE}b.md`), { '/b.md': shell, [MISSING]: shell })).resolves.toMatchObject({
       status: 'warn', message: expect.stringContaining(`1 of 1 tested on the site are broken: ${SITE}b.md`),
     });
+  });
+
+  it.each(['<!-- note -->\n# B', '<div>\n\n# B\n\n</div>'])('only warns about a file served as HTML that starts %j', async (body) => {
+    const file: Canned = { body, type: 'text/html' };
+    await expect(judge(links(`${SITE}b.md`, `${SITE}c.md`), { '/b.md': file, '/c.md': file, [MISSING]: shell }))
+      .resolves.toMatchObject({
+        status: 'warn', message: expect.stringContaining('0 of 2 tested on the site are broken; 2 markdown addresses'),
+      });
   });
 
   it('warns when a markdown address leads to a web page', async () => {

@@ -25,7 +25,7 @@ function saysNotFound({ text, markdown }: MarkdownCopy): boolean {
 }
 
 // what the site answers with status 200 for a markdown file that no site has; the fetcher asks once for the run
-async function missingBody(ctx: SiteContext): Promise<string | null> {
+export async function missingBody(ctx: SiteContext): Promise<string | null> {
   try {
     const { status, body } = await ctx.fetcher.get(new URL(`${MISSING_PATH}.md`, ctx.site).href, { body: 'markdown' });
     return status === 200 ? body : null;

@@ -16,6 +16,7 @@ export interface Fence {
   info: string;            // what follows the opener, trimmed
   closed: boolean;
   doubtful: boolean;       // the opener is indented by 4 or more columns outside a list
+  listed: boolean;         // the opener is in a list item, which ends an open fence where the item ends
 }
 export interface MarkdownText { lines: MarkdownLine[]; fences: Fence[] }
 
@@ -196,6 +197,7 @@ export function readMarkdown(text: string): MarkdownText {
       line.kind = 'fence';
       const fence = {
         line: index + 1, info: info!.trim(), closed: false, doubtful: column >= INDENT && list.length === 0,
+        listed: items.length > 0 || (list.length > 0 && column >= list[0]!),
       };
       fences.push(fence);
       open = { fence, mark, quotes };

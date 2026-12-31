@@ -33743,7 +33743,7 @@ var rules_default = {
       id: "llms-txt-pointer-html",
       title: "HTML pages point to llms.txt",
       description: "Each HTML page mentions llms.txt near its start, so an agent that lands on the page learns the index exists.",
-      judging: "Near the start means within the first 5,000 characters or the first 10% of the text. A later mention gives a warning. A site without an llms.txt is not judged. A mention that only the source of the page shows, such as in a comment, also gives a warning.",
+      judging: "Near the start means within the first 5,000 characters or the first 10% of the text. A later mention gives a warning. The name llms.txt without a path or a link gives a warning. A site without an llms.txt at /llms.txt is not judged. A mention that only the source of the page shows, such as in a comment, also gives a warning.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33760,7 +33760,7 @@ var rules_default = {
       id: "llms-txt-pointer-markdown",
       title: "Markdown pages point to llms.txt",
       description: "Each markdown page mentions llms.txt near its start, so an agent that reads only markdown learns the index exists.",
-      judging: "Near the start means within the first 5,000 characters or the first 10% of the text. A later mention gives a warning. A site without an llms.txt is not judged.",
+      judging: "Near the start means within the first 5,000 characters or the first 10% of the text. A later mention gives a warning. The name llms.txt without a path or a link gives a warning. A site without an llms.txt at /llms.txt is not judged.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -34292,7 +34292,7 @@ var rules_default = {
       id: "markdown-links-portable",
       title: "Links in markdown are absolute",
       description: "Markdown pages use full addresses that work, so a link survives when the text is read away from its source.",
-      judging: "It warns about addresses that start at the site's root, and fails when 10% or more depend on the folder of the page. It opens up to 5 links of each page on the same site, and fails when at least 2 and half or more of them are broken.",
+      judging: "It warns about addresses that start at the site's root, and fails when at least 2, and 10% or more, depend on the folder of the page. It opens up to 5 links of each page on the same site, and fails when at least 2 and half or more of them are broken.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34309,6 +34309,7 @@ var rules_default = {
       id: "markdown-code-fences",
       title: "Code fences in markdown are closed",
       description: "Every code block opened in a markdown page is also closed, so later text is not read as code.",
+      judging: "An open fence that is indented 4 or more columns outside a list, or that was opened in a list item, only gives a warning.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -58575,7 +58576,8 @@ function readMarkdown2(text6) {
         line: index2 + 1,
         info: info.trim(),
         closed: false,
-        doubtful: column >= INDENT && list4.length === 0
+        doubtful: column >= INDENT && list4.length === 0,
+        listed: items.length > 0 || list4.length > 0 && column >= list4[0]
       };
       fences.push(fence);
       open = { fence, mark, quotes };
@@ -59217,14 +59219,18 @@ var loginWallAlternative = {
 // src/rules/markdown-code-fences.ts
 var markdownCodeFences = copyCheck("markdown-code-fences", ({ url, markdown }) => {
   const open = markdown.fences.filter((fence) => !fence.closed);
-  const certain = open.find((fence) => !fence.doubtful);
+  const certain = open.find((fence) => !fence.doubtful && !fence.listed);
   if (certain !== void 0) {
     return { status: "fail", message: `${url} opens a code fence at line ${certain.line} and never closes it` };
   }
-  return open.length > 0 ? {
+  const [first] = open;
+  if (first === void 0) {
+    return { status: "pass", message: `${url} leaves no code fence open; it has ${markdown.fences.length}` };
+  }
+  return {
     status: "warn",
-    message: `${url} has an open fence at line ${open[0].line}, indented so far that it may be a code block`
-  } : { status: "pass", message: `${url} leaves no code fence open; it has ${markdown.fences.length}` };
+    message: first.listed ? `${url} opens a code fence at line ${first.line} in a list item and does not close it there` : `${url} has an open fence at line ${first.line}, indented so far that it may be a code block`
+  };
 });
 
 // src/rules/markdown-complete.ts
@@ -59325,7 +59331,7 @@ async function test2(ctx, link3) {
   requireAnswer(response);
   let state = response.status === 404 || response.status === 410 ? "broken" : "fine";
   if (file && response.status === 200 && isHtml(response)) {
-    state = MARKDOWN_PATH.test(new URL(response.finalUrl).pathname) ? "broken" : "page";
+    state = MARKDOWN_PATH.test(new URL(response.finalUrl).pathname) && response.body === await missingBody(ctx) ? "broken" : "page";
   }
   return { link: link3, state };
 }
@@ -59355,7 +59361,7 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
     message += `; ${pages2.length} markdown addresses lead to a web page, such as ${cut(pages2[0].link)}`;
   }
   if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
-  if (path.length > 0 && path.length * 10 >= judged3.length || broken.length >= 2 && broken.length * 2 >= read.length) {
+  if (path.length >= 2 && path.length * 10 >= judged3.length || broken.length >= 2 && broken.length * 2 >= read.length) {
     return { status: "fail", message };
   }
   return { status: allFull && broken.length === 0 && pages2.length === 0 ? "pass" : "warn", message };

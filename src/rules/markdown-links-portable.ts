@@ -1,10 +1,10 @@
-// Only 404 and 410, or a web page served under a markdown address, make a link
-// broken. A link that could not be read is left out: the form of the links is
+// Only 404 and 410, or under a markdown address the web page that the site
+// answers for no file, make a link broken. A link that could not be read is left out: the form of the links is
 // judged without it.
 import { cut, isHtml, requireAnswer, type SiteContext } from '../own/check.ts';
 import { evenly, webAddresses } from '../own/links.ts';
 import { linksOf } from '../own/markdown.ts';
-import { copyCheck } from '../own/markdown-copy.ts';
+import { copyCheck, missingBody } from '../own/markdown-copy.ts';
 
 const TESTED = 5;
 const MARKDOWN_PATH = /\.mdx?$/i;
@@ -32,7 +32,9 @@ async function test(ctx: SiteContext, link: string): Promise<{ link: string; sta
   requireAnswer(response);
   let state: State = response.status === 404 || response.status === 410 ? 'broken' : 'fine';
   if (file && response.status === 200 && isHtml(response)) {
-    state = MARKDOWN_PATH.test(new URL(response.finalUrl).pathname) ? 'broken' : 'page';
+    // a real file can start with `<div>`; only the site's answer for no file shows that there is none
+    state = MARKDOWN_PATH.test(new URL(response.finalUrl).pathname) && response.body === await missingBody(ctx)
+      ? 'broken' : 'page';
   }
   return { link, state };
 }
@@ -68,8 +70,8 @@ export const markdownLinksPortable = copyCheck('markdown-links-portable', async 
   }
   if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
 
-  // 10% or more, and half or more, in whole numbers
-  if ((path.length > 0 && path.length * 10 >= judged.length) || (broken.length >= 2 && broken.length * 2 >= read.length)) {
+  // at least 2 and 10% or more, or at least 2 and half or more, in whole numbers
+  if ((path.length >= 2 && path.length * 10 >= judged.length) || (broken.length >= 2 && broken.length * 2 >= read.length)) {
     return { status: 'fail', message };
   }
   return { status: allFull && broken.length === 0 && pages.length === 0 ? 'pass' : 'warn', message };

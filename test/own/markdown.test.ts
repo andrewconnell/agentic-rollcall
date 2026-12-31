@@ -25,8 +25,8 @@ describe('readMarkdown', () => {
 
   it('gives the fences with their line and info', () => {
     expect(readMarkdown('a\n\n```` md title="x" \n```\n````\n~~~').fences).toEqual([
-      { line: 3, info: 'md title="x"', closed: true, doubtful: false },
-      { line: 6, info: '', closed: false, doubtful: false },
+      { line: 3, info: 'md title="x"', closed: true, doubtful: false, listed: false },
+      { line: 6, info: '', closed: false, doubtful: false, listed: false },
     ]);
   });
 
@@ -110,6 +110,13 @@ describe('readMarkdown', () => {
     ['1.a\n    ```', true],
   ])('takes the indented fence of %j as doubtful: %s', (text, doubtful) => {
     expect(readMarkdown(text).fences).toMatchObject([{ doubtful }]);
+  });
+
+  it.each([
+    ['- ```\nx', true], ['1. a\n\n   ```\nx', true], ['- a\n  - b\n\n  ```\nx', true],
+    ['- a\n\n```\nx', false], ['```\nx', false], ['- a\n\n ```\nx', false],
+  ])('knows whether the fence of %j is in a list item: %s', (text, listed) => {
+    expect(readMarkdown(text).fences).toMatchObject([{ listed }]);
   });
 });
 
