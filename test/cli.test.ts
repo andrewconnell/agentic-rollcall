@@ -66,6 +66,11 @@ describe('the CLI', () => {
     expect(result.written[0]).toMatch(/^out/);
   });
 
+  it('prints the paths as they are, without the escapes of markdown', async () => {
+    const { out } = await invoke(['scan', 'https://example.com', '--output-dir', 'a [b] & c']);
+    expect(out).toContain(`\nFiles: a [b] & c\nFix prompts: ${join('a [b] & c', 'fix-prompts.md')}\n`);
+  });
+
   it('runs the own scanner from the site of its config file, with no URL', async () => {
     const folder = mkdtempSync(join(tmpdir(), 'rollcall-'));
     // no sitemap: the stub answers every request with an empty body
@@ -193,8 +198,8 @@ describe('the CLI in a workflow step', () => {
     const scorecard = contents.get(join(COMMAND, 'scorecard.md'))!;
 
     expect(out).toContain('unavailable: ##\\[set-output name=x;\\]y');
-    expect(out).toContain('\nFiles: ##\\[set-output name=x;\\]y\n');
-    expect(out).toContain(`\nFix prompts: ${join('##\\[set-output name=x;\\]y', 'fix-prompts.md')}\n`);
+    expect(out).toContain('\nFiles: ## [set-output name=x;]y\n');
+    expect(out).toContain(`\nFix prompts: ${join('## [set-output name=x;]y', 'fix-prompts.md')}\n`);
     expect(scorecard).toContain('](https://b.test/##%5Bset-output%20name=x;]y)');
     expect(out + scorecard).not.toContain('##[');
   });

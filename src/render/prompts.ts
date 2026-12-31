@@ -259,8 +259,10 @@ export function fixPrompts(report: Report, { catalog, fixes }: PromptOptions): J
 
 const READ_FIRST = 'Read a prompt before you use it: it quotes the site and the scanners. '
   + 'Rules that you accepted or excluded, rules without a verdict, and checks that no rule covers have no prompt.';
-const JOB_LEFT_OUT = 'Left out, because this file would be too long. Use the prompts of the rules instead.';
-const RULE_LEFT_OUT = 'Left out, because this file would be too long. report.html has this prompt.';
+const LEFT_OUT = 'Left out, because this file would be too long. report.html has this prompt.';
+// report.html has the prompt of a job only under Fix first, which lists failing rules
+const WARNED_JOB_LEFT_OUT = 'Left out, because this file would be too long. '
+  + 'report.html has the prompt of each rule of this job.';
 
 /** A place in the file for one prompt: its code block, or the note that stands for it. */
 interface Slot { block: string; note: string }
@@ -290,7 +292,7 @@ function whyNone({ tally, rows }: Report): string {
  */
 export function renderFixPrompts(report: Report, jobs: JobPrompts[]): string {
   const title = `# Fix prompts: ${inline(addressLine(report.target.primary))}`;
-  if (jobs.length === 0) return `${title}\n\n${whyNone(report)}\n`;
+  if (jobs.length === 0) return `${title}\n\n${whyNone(report)} A check that no rule covers gets no prompt.\n`;
 
   const jobSlots: Slot[] = [];
   const ruleSlots: Slot[] = [];
@@ -303,12 +305,14 @@ export function renderFixPrompts(report: Report, jobs: JobPrompts[]): string {
   for (const [index, job] of jobs.entries()) {
     parts.push(`## ${index + 1}. ${inline(job.title)}`);
     if (job.text !== null) {
-      parts.push(`### The whole job: ${counted(job.rules.length, 'rule')}`, slot(jobSlots, job.text, JOB_LEFT_OUT));
+      parts.push(`### The whole job: ${counted(job.rules.length, 'rule')}`, slot(
+        jobSlots, job.text, job.rules.some(({ verdict }) => verdict === 'fail') ? LEFT_OUT : WARNED_JOB_LEFT_OUT,
+      ));
     }
     for (const rule of job.rules) {
       parts.push(
         `### ${rule.verdict === 'fail' ? 'Failing' : 'Warning'}: ${inline(rule.title)}`,
-        slot(ruleSlots, rule.text, RULE_LEFT_OUT),
+        slot(ruleSlots, rule.text, LEFT_OUT),
       );
     }
   }

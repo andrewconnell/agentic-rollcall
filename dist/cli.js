@@ -36629,30 +36629,6 @@ function logLine(text6) {
   return neutralise(text6.replace(/[\r\n]+/g, " "));
 }
 
-// src/render/markdown.ts
-var ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
-var MESSAGE_CAP = 1e3;
-function shorten(text6, cap = MESSAGE_CAP) {
-  if (text6.length <= cap) return text6;
-  return `${text6.slice(0, cap).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
-}
-function inline(text6) {
-  return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES[found2]);
-}
-function cell(text6) {
-  return inline(text6).replaceAll("|", "\\|");
-}
-function webUrl(url) {
-  const parsed2 = URL.parse(url);
-  if (parsed2?.protocol !== "https:" && parsed2?.protocol !== "http:") return null;
-  return parsed2.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found2) => `%${found2.charCodeAt(0).toString(16).toUpperCase()}`);
-}
-function link(text6, url) {
-  const href = webUrl(url);
-  if (href === null) return inline(text6);
-  return `[${cell(text6)}](${href})`;
-}
-
 // src/run.ts
 import { lookup as resolveHost } from "node:dns/promises";
 import { readFileSync as readFileSync2 } from "node:fs";
@@ -45820,7 +45796,7 @@ function promisesMarkdownUrl(url) {
     return false;
   }
 }
-function shorten2(text6) {
+function shorten(text6) {
   const flat = text6.replace(/\s+/g, " ").trim();
   return flat.length > MAX_TEXT ? `${flat.slice(0, MAX_TEXT - 1)}\u2026` : flat;
 }
@@ -45896,7 +45872,7 @@ function describe(rawUrl, text6, baseUrl) {
   const linkClass = classifyLink(url);
   const link3 = {
     url,
-    text: shorten2(text6),
+    text: shorten(text6),
     class: linkClass,
     unresolvable: false,
     crossOrigin: false,
@@ -49348,7 +49324,7 @@ function safeDecode(value) {
 function parseCount(raw) {
   return Number(raw.replace(/,/g, ""));
 }
-function shorten3(text6) {
+function shorten2(text6) {
   const flat = text6.replace(/\s+/g, " ").trim();
   return flat.length > MAX_SIGNAL_TEXT ? `${flat.slice(0, MAX_SIGNAL_TEXT - 1)}\u2026` : flat;
 }
@@ -49473,7 +49449,7 @@ function detectPagination(content3, options) {
     if (explicitNext && onThisSite) {
       signals.push({
         type: "next-link",
-        text: shorten3(link3.text),
+        text: shorten2(link3.text),
         url: link3.url,
         offset: link3.offset
       });
@@ -49483,7 +49459,7 @@ function detectPagination(content3, options) {
     if (genericNext && onThisSite && resolved2 !== null && (pagedShape || sameDocumentDifferentQuery(resolved2, ...bases))) {
       signals.push({
         type: "next-link",
-        text: shorten3(link3.text),
+        text: shorten2(link3.text),
         url: link3.url,
         offset: link3.offset
       });
@@ -49493,7 +49469,7 @@ function detectPagination(content3, options) {
     if (pagedShape && onThisSite && pointsToLaterWindow(link3.url)) {
       signals.push({
         type: "pagination-param",
-        text: shorten3(link3.text || link3.url),
+        text: shorten2(link3.text || link3.url),
         url: link3.url,
         offset: link3.offset
       });
@@ -49507,7 +49483,7 @@ function detectPagination(content3, options) {
     const offset = pathMatch.index + pathMatch[0].indexOf(pathMatch[1]);
     if (!pointsToLaterWindow(url))
       continue;
-    signals.push({ type: "pagination-param", text: shorten3(url), url, offset });
+    signals.push({ type: "pagination-param", text: shorten2(url), url, offset });
     addCandidate(url, offset);
   }
   const phraseSpans = [];
@@ -49527,7 +49503,7 @@ function detectPagination(content3, options) {
         if (!NOTE_LEAD.test(block2.text.slice(0, match.index)))
           continue;
         phraseSpans.push([start, end]);
-        signals.push({ type: "n-of-m", text: shorten3(match[0]), offset: start });
+        signals.push({ type: "n-of-m", text: shorten2(match[0]), offset: start });
       }
     }
   }
@@ -55433,7 +55409,7 @@ var STATUSES2 = /* @__PURE__ */ new Map([
   ["fail", "fail"],
   ["skip", "skip"]
 ]);
-function link2(detailUrl) {
+function link(detailUrl) {
   const url = URL.parse(text(detailUrl));
   return url?.protocol === "https:" && url.host === HOST ? url.href : null;
 }
@@ -55446,7 +55422,7 @@ function toCheck(checkpoint2) {
     checkId,
     status: checkpoint2.applicable === false ? "skip" : STATUSES2.get(checkpoint2.status) ?? "error",
     message: text(checkpoint2.details),
-    link: link2(checkpoint2.detail_url),
+    link: link(checkpoint2.detail_url),
     pages: []
   };
 }
@@ -56762,10 +56738,10 @@ var DEPTH = 2;
 var CHILDREN = 50;
 var LOC = /<loc\s*>(?:\s*<!\[CDATA\[([^<]*?)\]\]>\s*|([^<]*))<\/loc\s*>/g;
 var COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
-var ENTITIES2 = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
+var ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'" };
 function decodeXml(text6) {
   return text6.replace(/&(?:#(\d+)|#x([0-9a-fA-F]+)|(amp|lt|gt|quot|apos));/g, (whole, decimal, hex, name) => {
-    if (name !== void 0) return ENTITIES2[name];
+    if (name !== void 0) return ENTITIES[name];
     const code = decimal === void 0 ? parseInt(hex, 16) : parseInt(decimal, 10);
     return code <= 1114111 ? String.fromCodePoint(code) : whole;
   });
@@ -56775,7 +56751,7 @@ function sitemapLocations(text6) {
   const locs = Array.from(xml.matchAll(LOC), (match) => match[1]?.trim() ?? decodeXml(match[2].trim()));
   return { xml, locs };
 }
-function webUrl2(text6) {
+function webUrl(text6) {
   const url = URL.parse(text6);
   if (url === null || !["http:", "https:"].includes(url.protocol)) return null;
   return url.username === "" && url.password === "" ? url : null;
@@ -56808,7 +56784,7 @@ async function sitemapPages(roots, fetcher, held3) {
     }
     if (depth === DEPTH) throw new Error(`the sitemap ${url} is nested too deeply`);
     for (const loc of locs) {
-      const next = webUrl2(loc)?.href;
+      const next = webUrl(loc)?.href;
       if (next === void 0 || seen.has(next)) continue;
       if (seen.size - named4 >= CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
       seen.add(next);
@@ -56852,7 +56828,7 @@ function spread(urls, size) {
 async function fromSitemap(source, site, fetcher, alone, held3) {
   const { host } = new URL(source.url);
   const get = (url) => url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host);
-  const entries = (await sitemapPages([source.url], { get }, held3)).map(webUrl2).filter((url) => url !== null && `${url.origin}/` === site);
+  const entries = (await sitemapPages([source.url], { get }, held3)).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
   if (alone && entries.length === 0 && held3.length > 0) throw new Error(held3[0]);
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
@@ -57732,6 +57708,30 @@ details::details-content{content-visibility:visible;block-size:auto}
 }
 `;
 
+// src/render/markdown.ts
+var ENTITIES2 = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
+var MESSAGE_CAP = 1e3;
+function shorten3(text6, cap = MESSAGE_CAP) {
+  if (text6.length <= cap) return text6;
+  return `${text6.slice(0, cap).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
+}
+function inline(text6) {
+  return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES2[found2]);
+}
+function cell(text6) {
+  return inline(text6).replaceAll("|", "\\|");
+}
+function webUrl2(url) {
+  const parsed2 = URL.parse(url);
+  if (parsed2?.protocol !== "https:" && parsed2?.protocol !== "http:") return null;
+  return parsed2.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found2) => `%${found2.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+function link2(text6, url) {
+  const href = webUrl2(url);
+  if (href === null) return inline(text6);
+  return `[${cell(text6)}](${href})`;
+}
+
 // src/render/words.ts
 var SCANNERS = {
   isitagentready: { name: "IsItAgentReady", site: "https://isitagentready.com/" },
@@ -57824,11 +57824,11 @@ function failedChecks({ rows }) {
 
 // src/render/detail.ts
 function text4(value) {
-  return inline(shorten(value));
+  return inline(shorten3(value));
 }
 function tableCell(value) {
-  if (typeof value === "string") return cell(shorten(value));
-  return value.filter(({ url }) => webUrl(url) !== null).map(({ label, url }) => link(label, url)).join(", ");
+  if (typeof value === "string") return cell(shorten3(value));
+  return value.filter(({ url }) => webUrl2(url) !== null).map(({ label, url }) => link2(label, url)).join(", ");
 }
 function tableRow(cells) {
   return `| ${cells.join(" | ")} |`;
@@ -57893,7 +57893,7 @@ function scopeWords(report, { scanner, scope, scopeCount, headline: headline3 })
 }
 function headlineWords(headline3) {
   if (headline3 === null) return "no score";
-  return headline3.kind === "level" ? `Level ${headline3.level} \u2014 ${inline(shorten(headline3.name))}` : `${inline(shorten(headline3.grade))} \xB7 ${headline3.score}`;
+  return headline3.kind === "level" ? `Level ${headline3.level} \u2014 ${inline(shorten3(headline3.name))}` : `${inline(shorten3(headline3.grade))} \xB7 ${headline3.score}`;
 }
 function firstUrlMissing(report, { unanswered = [] }) {
   return unanswered.some(({ url }) => url === report.target.primary);
@@ -57907,12 +57907,12 @@ function scannerLine(report, scanner) {
   const own3 = scanner.scanner === "rollcall";
   const { name, site } = SCANNERS[scanner.scanner];
   if (own3 && scanner.available) {
-    return `- ${link(OWN_NAME, site)}: ${scopeWords(report, scanner)}; ${OWN_PLACE}`;
+    return `- ${link2(OWN_NAME, site)}: ${scopeWords(report, scanner)}; ${OWN_PLACE}`;
   }
   const score = firstUrlMissing(report, scanner) ? "no score; the first URL did not answer" : headlineWords(scanner.headline);
-  const found2 = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten(scanner.reason))}`;
+  const found2 = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten3(scanner.reason))}`;
   const earlier2 = earlierWords(scanner);
-  return `- ${link(own3 ? OWN_NAME : name, site)}: ${found2}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
+  return `- ${link2(own3 ? OWN_NAME : name, site)}: ${found2}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
 }
 function block(heading, lines) {
   return lines.length === 0 ? [] : [heading, "", ...lines, ""];
@@ -57945,13 +57945,13 @@ var PROBLEMS = {
   warn: { word: "Warning", pages: warnCount }
 };
 function quoted2(text6) {
-  return text6.trim() === "" ? "(no message)" : cell(shorten(text6));
+  return text6.trim() === "" ? "(no message)" : cell(shorten3(text6));
 }
 function severityWords({ severity: severity2 }) {
   return severity2 === null ? "" : ` (${severity2})`;
 }
 function messageLine(lead, { message }) {
-  return `  - ${lead}${message === "" ? "" : `: ${inline(shorten(message))}`}`;
+  return `  - ${lead}${message === "" ? "" : `: ${inline(shorten3(message))}`}`;
 }
 function linksOf(row, cells) {
   const sources = [
@@ -57960,13 +57960,13 @@ function linksOf(row, cells) {
   ];
   const links3 = /* @__PURE__ */ new Map();
   for (const [label, url] of sources) {
-    const href = webUrl(url);
+    const href = webUrl2(url);
     if (href !== null && !links3.has(href)) links3.set(href, label);
   }
   return [...links3].map(([href, label]) => ({ label, href }));
 }
 function linkLines(row, cells) {
-  const links3 = linksOf(row, cells).map(({ label, href }) => link(label, href));
+  const links3 = linksOf(row, cells).map(({ label, href }) => link2(label, href));
   return links3.length === 0 ? [] : [`  - Links: ${links3.join(", ")}`];
 }
 function brokenPins2({ acceptList }, { ruleId }) {
@@ -58083,7 +58083,7 @@ function disagreements(all2) {
   const rows = all2.filter((row) => row.flag === "disagreement");
   const lines = rows.flatMap((row) => cellsOf(row).map(([id, found2], index2) => {
     const title = index2 === 0 ? cell(row.title) : "";
-    return `| ${title} | ${id} | ${DOTS[found2.status]} | ${cell(shorten(found2.message))} |`;
+    return `| ${title} | ${id} | ${DOTS[found2.status]} | ${cell(shorten3(found2.message))} |`;
   }));
   return collapsed2("Scanners disagree", rows.length, lines.length === 0 ? [] : ["| Rule | Scanner | Result | Message |", "| --- | --- | --- | --- |", ...lines]);
 }
@@ -58135,7 +58135,7 @@ function pageLists(report, heading, cap) {
   return [...report.rows, ...report.unmapped].flatMap((row) => {
     const pages2 = badPages(row);
     const items = pages2.slice(0, cap).map(
-      ({ url, status, scanners, reason }) => `- ${DOTS[status]} ${link(url, url)} (${scanners.join(", ")}${status === "error" ? `, could not be checked${reason === void 0 ? "" : `: ${inline(shorten(reason))}`}` : ""})`
+      ({ url, status, scanners, reason }) => `- ${DOTS[status]} ${link2(url, url)} (${scanners.join(", ")}${status === "error" ? `, could not be checked${reason === void 0 ? "" : `: ${inline(shorten3(reason))}`}` : ""})`
     );
     if (pages2.length > cap) items.push(`- and ${pages2.length - cap} more`);
     return block(`${heading} ${inline(row.title)}`, items);
@@ -58144,7 +58144,7 @@ function pageLists(report, heading, cap) {
 function unansweredList({ scanners }, id) {
   const unanswered = scanners.find(({ scanner }) => scanner === id)?.unanswered ?? [];
   return block("#### URLs that did not answer", unanswered.map(
-    ({ url, reason }) => `- ${link(url, url)}: ${inline(shorten(reason))}`
+    ({ url, reason }) => `- ${link2(url, url)}: ${inline(shorten3(reason))}`
   ));
 }
 function details(report, detail4) {
@@ -58187,7 +58187,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     ...report.own?.mixed ? [MIXED_NOTE, ""] : [],
     `\u{1F534} ${fail} fail \xB7 \u{1F7E1} ${warn} warn \xB7 \u{1F7E2} ${pass} pass \xB7 \u26AA ${skip2} skipped${accepted2 > 0 ? ` \xB7 \u2611\uFE0F ${accepted2} accepted` : ""}`,
     "",
-    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [inline(shorten(words2)), ""]),
+    ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [inline(shorten3(words2)), ""]),
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner)),
@@ -58259,13 +58259,13 @@ function escapeHtml(value) {
   return value.replace(/[&<>"']/g, (found2) => ENTITIES3[found2]);
 }
 function text5(value) {
-  return escapeHtml(shorten(value));
+  return escapeHtml(shorten3(value));
 }
 function quoted3(message) {
   return message.trim() === "" ? "(no message)" : text5(message);
 }
 function anchor(label, url) {
-  const href = webUrl(url);
+  const href = webUrl2(url);
   return href === null ? text5(label) : `<a href="${escapeHtml(href)}">${text5(label)}</a>`;
 }
 function symbol(sign, word, title = "") {
@@ -58380,8 +58380,9 @@ function said(id, message, counts3 = "") {
   const lead = `${SCANNERS[id].name}${counts3}`;
   return message.trim() === "" ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text5(message)}`;
 }
-function promptBlock(label, prompt) {
-  return `<details class="prompt"><summary>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
+function promptBlock(label, prompt, subject) {
+  const name = subject === void 0 ? "" : ` aria-label="${label}: ${text5(subject)}"`;
+  return `<details class="prompt"><summary${name}>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
 }
 function jobBlock(job) {
   if (job === void 0 || job.text === null) return [];
@@ -58413,7 +58414,7 @@ ${list3([
     ])}`),
     ...also === null ? [] : [`<p>${text5(also)}</p>`],
     ...links2(row, cells),
-    ...prompt === void 0 ? [] : [promptBlock("Prompt to fix this rule", prompt)]
+    ...prompt === void 0 ? [] : [promptBlock("Prompt to fix this rule", prompt, row.title)]
   ]);
 }
 function fixFirst(report, open, rules, prompts, texts) {
@@ -58435,7 +58436,7 @@ ${jobs.join("\n")}
 function pageLabel(report, url) {
   const page = URL.parse(url);
   const home = URL.parse(report.target.primary);
-  if (webUrl(url) === null || page.origin !== home?.origin) return url;
+  if (webUrl2(url) === null || page.origin !== home?.origin) return url;
   const path = `${page.pathname}${page.search}${page.hash}`;
   return path === "/" ? url : path;
 }
@@ -58599,7 +58600,7 @@ ${list3(unused)}`]
 }
 function detailCell(value) {
   if (typeof value === "string") return text5(value);
-  return value.filter(({ url }) => webUrl(url) !== null).map(({ label, url }) => anchor(label, url)).join(" ");
+  return value.filter(({ url }) => webUrl2(url) !== null).map(({ label, url }) => anchor(label, url)).join(" ");
 }
 function detailBlock(block2) {
   if (block2.kind === "note") return `<p>${text5(block2.text)}</p>`;
@@ -58678,7 +58679,7 @@ var BLANK = /[\s\p{Cc}\p{Zl}\p{Zp}\u2800\u3164\u115F\u1160\uFFA0\u{16FE4}\u{1344
 var INVISIBLE = /[\p{Cf}\p{Default_Ignorable_Code_Point}]/gu;
 function dataLine(value, cap = MESSAGE_CAP) {
   const line = value.replace(new RegExp("\\p{Cs}", "gu"), "\uFFFD").replace(BLANK, " ").replace(INVISIBLE, "").replace(/ +/g, " ");
-  return shorten(neutralise(line).trim(), cap);
+  return shorten3(neutralise(line).trim(), cap);
 }
 function addressLine(url) {
   const parsed2 = URL.parse(url);
@@ -58843,8 +58844,8 @@ function fixPrompts(report, { catalog: catalog2, fixes }) {
   });
 }
 var READ_FIRST = "Read a prompt before you use it: it quotes the site and the scanners. Rules that you accepted or excluded, rules without a verdict, and checks that no rule covers have no prompt.";
-var JOB_LEFT_OUT = "Left out, because this file would be too long. Use the prompts of the rules instead.";
-var RULE_LEFT_OUT = "Left out, because this file would be too long. report.html has this prompt.";
+var LEFT_OUT = "Left out, because this file would be too long. report.html has this prompt.";
+var WARNED_JOB_LEFT_OUT = "Left out, because this file would be too long. report.html has the prompt of each rule of this job.";
 function counted(total, word) {
   return `${total} ${word}${total === 1 ? "" : "s"}`;
 }
@@ -58860,7 +58861,7 @@ function renderFixPrompts(report, jobs) {
   const title = `# Fix prompts: ${inline(addressLine(report.target.primary))}`;
   if (jobs.length === 0) return `${title}
 
-${whyNone(report)}
+${whyNone(report)} A check that no rule covers gets no prompt.
 `;
   const jobSlots = [];
   const ruleSlots = [];
@@ -58873,12 +58874,16 @@ ${whyNone(report)}
   for (const [index2, job] of jobs.entries()) {
     parts.push(`## ${index2 + 1}. ${inline(job.title)}`);
     if (job.text !== null) {
-      parts.push(`### The whole job: ${counted(job.rules.length, "rule")}`, slot(jobSlots, job.text, JOB_LEFT_OUT));
+      parts.push(`### The whole job: ${counted(job.rules.length, "rule")}`, slot(
+        jobSlots,
+        job.text,
+        job.rules.some(({ verdict: verdict2 }) => verdict2 === "fail") ? LEFT_OUT : WARNED_JOB_LEFT_OUT
+      ));
     }
     for (const rule of job.rules) {
       parts.push(
         `### ${rule.verdict === "fail" ? "Failing" : "Warning"}: ${inline(rule.title)}`,
-        slot(ruleSlots, rule.text, RULE_LEFT_OUT)
+        slot(ruleSlots, rule.text, LEFT_OUT)
       );
     }
   }
@@ -64985,7 +64990,7 @@ var listingStructuredData = {
 var NAMED5 = 50;
 async function namedByRobots(ctx) {
   const robots = await readFile(ctx, "/robots.txt");
-  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl2(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED5);
+  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED5);
 }
 function listsUrls(body) {
   const { xml, locs } = sitemapLocations(body);
@@ -65080,7 +65085,7 @@ async function sitePages(ctx) {
   const docs = /* @__PURE__ */ new Set();
   const sure = /* @__PURE__ */ new Set();
   for (const location of evenly(listed2, COMPARED)) {
-    const url = webUrl2(location);
+    const url = webUrl(location);
     if (url === null || !onSite3(ctx, url)) continue;
     const segments = segmentsOf3(url);
     const key = keyOf2(segments);
@@ -67851,7 +67856,7 @@ function ownRun(own3, runs2, catalog2) {
 }
 function reportPlace(runUrl) {
   const artifacts = "this run's artifacts";
-  const place = runUrl === null ? artifacts : link(artifacts, `${runUrl}#artifacts`);
+  const place = runUrl === null ? artifacts : link2(artifacts, `${runUrl}#artifacts`);
   return `Full report: \`report.html\`, in ${place} if your workflow keeps it.`;
 }
 function detailOf(adapter, raw, primary, log) {
@@ -68044,8 +68049,8 @@ ${USAGE}`);
     const { brief, files, exitCode, failure } = await run5(command2.options, io.runEnv(log));
     if (!command2.quiet) {
       io.stdout(`${brief}
-Files: ${inline(command2.options.outputDir)}
-Fix prompts: ${inline(files.fixPrompts)}
+Files: ${logLine(command2.options.outputDir)}
+Fix prompts: ${logLine(files.fixPrompts)}
 `);
     }
     if (failure !== null) io.stderr(`agentic-rollcall: ${errorLine(failure)}

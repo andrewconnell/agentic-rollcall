@@ -517,7 +517,7 @@ describe('fix-prompts.md', () => {
     ['Every rule that fails or warns is accepted, so there is no prompt.', nothing({ applicable: 0, accepted: 1 }, accepted)],
     ['No rule fails or warns, so there is nothing to fix.', nothing({ applicable: 3, accepted: 0 })],
   ])('without a prompt says: %s', (sentence, file) => {
-    expect(file).toBe(`# Fix prompts: https://example.com/\n\n${sentence}\n`);
+    expect(file).toBe(`# Fix prompts: https://example.com/\n\n${sentence} A check that no rule covers gets no prompt.\n`);
   });
 });
 
@@ -527,8 +527,8 @@ describe('the size of fix-prompts.md', () => {
   const rule = (name: string, bytes: number): JobPrompts['rules'][number] => ({
     ruleId: name, title: name, verdict: 'fail', text: prompt(name, bytes),
   });
-  const JOB_NOTE = 'Left out, because this file would be too long. Use the prompts of the rules instead.';
-  const RULE_NOTE = 'Left out, because this file would be too long. report.html has this prompt.';
+  const WARNED_NOTE = 'Left out, because this file would be too long. report.html has the prompt of each rule of this job.';
+  const NOTE = 'Left out, because this file would be too long. report.html has this prompt.';
   const from = report();
   const size = (jobs: JobPrompts[]) => Buffer.byteLength(renderFixPrompts(from, jobs));
 
@@ -546,7 +546,7 @@ describe('the size of fix-prompts.md', () => {
     }
     const over = renderFixPrompts(from, jobs('x'.repeat(room + 1)));
     expect(read(over).blocks).toEqual([jobs('')[0]!.rules[0]!.text]);
-    expect(over).toContain(`### Failing: b\n\n${RULE_NOTE}\n`);
+    expect(over).toContain(`### Failing: b\n\n${NOTE}\n`);
   });
 
   it('keeps the job prompts first, then what still fits, and names every rule', () => {
@@ -564,10 +564,21 @@ describe('the size of fix-prompts.md', () => {
       jobs[1]!.text, jobs[1]!.rules[1]!.text, jobs[2]!.rules[0]!.text,
       jobs[3]!.text, jobs[3]!.rules[0]!.text,
     ]);
-    expect(file).toContain(`## 1. First\n\n### Failing: a\n\n${RULE_NOTE}\n\n## 2.`);
-    expect(file).toContain(`### Failing: b\n\n${RULE_NOTE}\n`);
-    expect(file).toContain(`## 3. Third\n\n### The whole job: 1 rule\n\n${JOB_NOTE}\n`);
+    expect(file).toContain(`## 1. First\n\n### Failing: a\n\n${NOTE}\n\n## 2.`);
+    expect(file).toContain(`### Failing: b\n\n${NOTE}\n`);
+    expect(file).toContain(`## 3. Third\n\n### The whole job: 1 rule\n\n${NOTE}\n`);
     expect(headings(file).filter((line) => line.startsWith('### Failing: ')))
       .toEqual(['a', 'b', 'c', 'd', 'e'].map((name) => `### Failing: ${name}`));
+  });
+
+  // report.html has no prompt for such a job
+  it('sends the reader of a job with warnings only to the prompts of its rules', () => {
+    const warned = (name: string) => ({ ...rule(name, 600_000), verdict: 'warn' as const });
+    const file = renderFixPrompts(from, [
+      { id: '1', title: 'First', text: prompt('job', PROMPTS_CAP_BYTES), rules: [warned('a'), warned('b')] },
+    ]);
+
+    expect(file).toContain(`### The whole job: 2 rules\n\n${WARNED_NOTE}\n`);
+    expect(file).toContain(`### Warning: b\n\n${NOTE}\n`);
   });
 });

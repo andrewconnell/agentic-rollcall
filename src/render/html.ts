@@ -181,9 +181,11 @@ function said(id: ScannerId, message: string, counts = ''): string {
 }
 
 // A prompt, closed. Not `text`, which would cut it: its own limits are in
-// prompts.ts.
-function promptBlock(label: string, prompt: string): string {
-  return `<details class="prompt"><summary>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
+// prompts.ts. `subject` tells blocks with the same label apart for a screen
+// reader; the name starts with the label, as a person who speaks it expects.
+function promptBlock(label: string, prompt: string, subject?: string): string {
+  const name = subject === undefined ? '' : ` aria-label="${label}: ${text(subject)}"`;
+  return `<details class="prompt"><summary${name}>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
 }
 
 /** The prompt of each rule, by rule id. */
@@ -224,7 +226,7 @@ function problem(
     ])}`),
     ...(also === null ? [] : [`<p>${text(also)}</p>`]),
     ...links(row, cells),
-    ...(prompt === undefined ? [] : [promptBlock('Prompt to fix this rule', prompt)]),
+    ...(prompt === undefined ? [] : [promptBlock('Prompt to fix this rule', prompt, row.title)]),
   ]);
 }
 

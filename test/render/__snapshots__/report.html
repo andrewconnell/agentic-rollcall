@@ -156,7 +156,7 @@ details::details-content{content-visibility:visible;block-size:auto}
 <p class="goal">AI search crawlers and agents that act for a user may fetch public pages, so no robots.txt rule shuts them out of the whole site.</p>
 <p><b>IsAgentReady:</b> Some AI crawlers are disallowed at the root: Amazonbot. Full access: ChatGPT-User, Claude-User, PerplexityBot, Claude-SearchBot, OAI-SearchBot, *, Perplexity-User.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.ai-crawler-directives">IsAgentReady</a> <a href="https://www.rfc-editor.org/rfc/rfc9309">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: robots.txt allows AI crawlers">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -270,7 +270,7 @@ Where a command names example.com, use the address of this site.
 <p class="goal">Page responses use the HTTP Link header to name related machine-readable resources, such as an API catalog.</p>
 <p><b>IsItAgentReady (1 of 2 pages fail):</b> No Link headers found on target page</p>
 <p class="links">Links: <a href="https://www.rfc-editor.org/rfc/rfc8288">reference</a> <a href="https://www.rfc-editor.org/rfc/rfc9727">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Responses carry Link headers for agents">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -319,7 +319,7 @@ References:
 <p class="goal">Responses state what part of a page address is passed on when a client follows a link.</p>
 <p><b>IsAgentReady:</b> Referrer-Policy header is not set.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.referrer-policy">IsAgentReady</a> <a href="https://www.w3.org/TR/referrer-policy/">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: A Referrer-Policy is set">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -418,7 +418,7 @@ References:
 <p class="goal">The markdown version of a page contains the same substantive content as the HTML version.</p>
 <p><b>afdocs (1 of 10 pages fail, 3 of 10 pages warn):</b> 1 of 10 pages have substantive content differences between markdown and HTML (avg 7% missing)</p>
 <p class="links">Links: <a href="https://agentdocsspec.com/spec/web/observability/#markdown-content-parity">afdocs</a> <a href="https://agentdocsspec.com/spec/web/">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Markdown and HTML say the same thing">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -524,7 +524,7 @@ References:
 <p class="goal">An editorial page gives its publication or modification date in a form a machine can read.</p>
 <p><b>IsAgentReady:</b> This editorial page has no valid modification or publication date.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.content-freshness">IsAgentReady</a> <a href="https://schema.org/dateModified">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Editorial pages state their dates">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -560,7 +560,7 @@ References:
 <p class="goal">Fields for common personal details have an autocomplete attribute that says what belongs in them.</p>
 <p><b>IsAgentReady:</b> 0/1 applicable form inputs have autocomplete attributes (1 missing).</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.form-autocomplete">IsAgentReady</a> <a href="https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Form fields declare their purpose">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -641,7 +641,7 @@ IsAgentReady, fail: No package registry link, install command or SDK or CLI entr
 <p class="goal">Someone who starts at the front page can reach the developer documentation through a visible link.</p>
 <p><b>IsAgentReady:</b> The home page does not link to developer documentation (/docs, /developers or /api).</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.developer-docs-link">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: The home page links to developer documentation">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -674,7 +674,7 @@ IsAgentReady, fail: The home page does not link to developer documentation (/doc
 <p class="goal">The site shows how to install an SDK or a command-line tool for its product.</p>
 <p><b>IsAgentReady:</b> No package registry link, install command or SDK or CLI entry was found.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.sdk-cli">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: An SDK or command-line tool is offered">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -798,7 +798,7 @@ References:
 <p class="goal">A site with its own OAuth or OpenID Connect server publishes that server&#39;s metadata at a well-known address.</p>
 <p><b>IsItAgentReady (2 of 2 pages fail):</b> No OAuth/OIDC discovery metadata found</p>
 <p class="links">Links: <a href="https://www.rfc-editor.org/rfc/rfc8414">reference</a> <a href="https://openid.net/specs/openid-connect-discovery-1_0.html">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: OAuth server metadata is published">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -838,7 +838,7 @@ References:
 <p class="goal">A site with protected resources serves /.well-known/oauth-protected-resource, and the resource value in it matches the address that agents call.</p>
 <p><b>IsItAgentReady (2 of 2 pages fail):</b> No OAuth Protected Resource Metadata found</p>
 <p class="links">Links: <a href="https://www.rfc-editor.org/rfc/rfc9728">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: The protected-resource document names the right resource">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -877,7 +877,7 @@ References:
 <p class="goal">The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.</p>
 <p><b>IsItAgentReady (2 of 2 pages fail):</b> auth.md exists but agent_auth metadata was not found</p>
 <p class="links">Links: <a href="https://workos.com/auth-md">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: auth.md explains agent registration">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1026,7 +1026,7 @@ References:
 <p><b>IsItAgentReady (2 of 2 pages fail):</b> Agent Skills index not found</p>
 <p><b>IsAgentReady:</b> No Agent Skills index found at /.well-known/agent-skills/index.json or /.well-known/skills/index.json.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.agent-skills-index">IsAgentReady</a> <a href="https://github.com/cloudflare/agent-skills-discovery-rfc">reference</a> <a href="https://agentskills.io/">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Agent Skills are listed in an index">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1068,7 +1068,7 @@ References:
 <p><b>IsItAgentReady (2 of 2 pages fail):</b> A2A Agent Card not found</p>
 <p><b>IsAgentReady:</b> No A2A Agent Card found at /.well-known/agent-card.json or /.well-known/agent.json.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.a2a-agent-card">IsAgentReady</a> <a href="https://a2a-protocol.org/latest/specification/">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: A2A clients can find the agent card">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1108,7 +1108,7 @@ References:
 <p class="goal">One request to /.well-known/search returns results from the whole site.</p>
 <p><b>IsItAgentReady (2 of 2 pages fail):</b> No Search for Agents endpoint found</p>
 <p class="links">Links: <a href="https://developers.cloudflare.com/ai-search/how-to/search-for-agents/">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Agents can search the site">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1147,7 +1147,7 @@ References:
 <p class="goal">The site tells personal agents how to deal with it in /.well-known/poppy.json, as the Personal Agent Protocol defines.</p>
 <p><b>IsItAgentReady (2 of 2 pages fail):</b> Personal Agent Protocol manifest not found</p>
 <p class="links">Links: <a href="https://personalagentprotocol.org/docs/1.0/spec">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Personal agents get a discovery file">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1191,7 +1191,7 @@ References:
 <p><b>IsItAgentReady (2 of 2 pages fail):</b> No WebMCP tools detected on page load</p>
 <p><b>IsAgentReady:</b> No WebMCP signals found.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.webmcp-declarative">IsAgentReady</a> <a href="https://webmachinelearning.github.io/webmcp/">reference</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: The page offers WebMCP tools">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1297,7 +1297,7 @@ References:
 <p class="goal">The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.</p>
 <p><b>afdocs (2 of 10 pages warn):</b> 2 of 10 pages convert to 50K–100K chars (max 287K HTML → 62K markdown (74% boilerplate))</p>
 <p class="links">Links: <a href="https://agentdocsspec.com/spec/web/page-size/#page-size-html">afdocs</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: HTML pages hold a readable amount of text">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1336,7 +1336,7 @@ References:
 <p class="goal">Markdown pages use full addresses that work, so a link survives when the text is read away from its source.</p>
 <p><b>afdocs (6 of 10 pages warn):</b> 6 of 10 markdown pages carry links that lose their target once the base URL is gone (root-relative links (6))</p>
 <p class="links">Links: <a href="https://agentdocsspec.com/spec/web/content-structure/#markdown-link-portability">afdocs</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Links in markdown are absolute">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1379,7 +1379,7 @@ References:
 <p class="goal">Headings form an outline that goes down one level at a time.</p>
 <p><b>IsAgentReady:</b> A heading level is skipped in the document order (for example, &lt;h1&gt; followed by &lt;h3&gt;).</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.heading-hierarchy">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Headings follow a clear order">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1415,7 +1415,7 @@ References:
 <p class="goal">A site that expects agents to act lets them do its main tasks through MCP or a command-line tool.</p>
 <p><b>IsAgentReady:</b> Task-interface coverage is incomplete or unknown (surfaces: mcp, auth, MCP protocol: false, documented CLI: false).</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.agent-task-access">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: Agents can do tasks through an interface">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1447,7 +1447,7 @@ IsAgentReady, warn: Task-interface coverage is incomplete or unknown (surfaces: 
 <p class="title"><b>OAuth metadata is complete enough to sign in</b> <small>(medium)</small></p>
 <p class="goal">The authorization server that the site names publishes full metadata, including PKCE with S256 and the scopes a client may request.</p>
 <p><b>IsAgentReady:</b> The site publishes part of the auth metadata that an agent needs, but not a complete OAuth chain with PKCE S256 and scopes.</p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: OAuth metadata is complete enough to sign in">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1485,7 +1485,7 @@ References:
 <p class="goal">The advertised MCP endpoint completes the opening exchange and lists its tools.</p>
 <p><b>IsAgentReady:</b> The MCP server at https://www.andrewconnell.com/mcp refused the request without credentials (HTTP 401), so the scanner could not verify it. No tools were called.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.mcp-live">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: The MCP server answers">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1521,7 +1521,7 @@ References:
 <p class="goal">Responses carry a Strict-Transport-Security header that keeps clients on HTTPS for a long period.</p>
 <p><b>IsAgentReady:</b> HSTS active with max-age=31536000. If you serve content on subdomains, consider adding includeSubDomains.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.hsts">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: HSTS is enabled">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1557,7 +1557,7 @@ References:
 <p class="goal">The site lists its agent resources, such as MCP servers and skills, in /.well-known/ai-catalog.json and links to that file.</p>
 <p><b>IsAgentReady:</b> Validated an AI Catalog at https://www.andrewconnell.com/.well-known/ai-catalog.json, but its homepage head or HTTP Link advertisement is missing.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.ai-catalog">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: An AI catalog is published">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1594,7 +1594,7 @@ References:
 <p class="goal">Each MCP server of the site has a card at a location that clients know to check.</p>
 <p><b>IsAgentReady:</b> The site publishes its MCP server card at the legacy location https://www.andrewconnell.com/.well-known/mcp/server-card.json.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.mcp-discovery">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: MCP servers have a published card">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 
@@ -1630,7 +1630,7 @@ References:
 <p class="goal">The card tells a client everything it needs before it connects: who the server is, where it answers, what it can do and how to sign in.</p>
 <p><b>IsAgentReady:</b> Checked MCP discovery document at https://www.andrewconnell.com/.well-known/mcp/server-card.json. Issues: missing auth metadata.</p>
 <p class="links">Links: <a href="https://isagentready.com/en/methodology/checkpoints/ia.mcp-server-card">IsAgentReady</a></p>
-<details class="prompt"><summary>Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
+<details class="prompt"><summary aria-label="Prompt to fix this rule: The MCP server card is complete">Prompt to fix this rule</summary><pre>Fix one agent readiness problem on this site: https://www.andrewconnell.com/
 
 You work for the owner of the site, in its repository or its settings. If the site is not built here, change nothing and say so.
 

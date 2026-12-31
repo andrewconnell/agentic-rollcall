@@ -58380,8 +58380,9 @@ function said(id, message, counts3 = "") {
   const lead = `${SCANNERS[id].name}${counts3}`;
   return message.trim() === "" ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text5(message)}`;
 }
-function promptBlock(label, prompt) {
-  return `<details class="prompt"><summary>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
+function promptBlock(label, prompt, subject) {
+  const name = subject === void 0 ? "" : ` aria-label="${label}: ${text5(subject)}"`;
+  return `<details class="prompt"><summary${name}>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
 }
 function jobBlock(job) {
   if (job === void 0 || job.text === null) return [];
@@ -58413,7 +58414,7 @@ ${list3([
     ])}`),
     ...also === null ? [] : [`<p>${text5(also)}</p>`],
     ...links2(row, cells),
-    ...prompt === void 0 ? [] : [promptBlock("Prompt to fix this rule", prompt)]
+    ...prompt === void 0 ? [] : [promptBlock("Prompt to fix this rule", prompt, row.title)]
   ]);
 }
 function fixFirst(report, open, rules, prompts, texts) {
@@ -58843,8 +58844,8 @@ function fixPrompts(report, { catalog: catalog2, fixes }) {
   });
 }
 var READ_FIRST = "Read a prompt before you use it: it quotes the site and the scanners. Rules that you accepted or excluded, rules without a verdict, and checks that no rule covers have no prompt.";
-var JOB_LEFT_OUT = "Left out, because this file would be too long. Use the prompts of the rules instead.";
-var RULE_LEFT_OUT = "Left out, because this file would be too long. report.html has this prompt.";
+var LEFT_OUT = "Left out, because this file would be too long. report.html has this prompt.";
+var WARNED_JOB_LEFT_OUT = "Left out, because this file would be too long. report.html has the prompt of each rule of this job.";
 function counted(total, word) {
   return `${total} ${word}${total === 1 ? "" : "s"}`;
 }
@@ -58860,7 +58861,7 @@ function renderFixPrompts(report, jobs) {
   const title = `# Fix prompts: ${inline(addressLine(report.target.primary))}`;
   if (jobs.length === 0) return `${title}
 
-${whyNone(report)}
+${whyNone(report)} A check that no rule covers gets no prompt.
 `;
   const jobSlots = [];
   const ruleSlots = [];
@@ -58873,12 +58874,16 @@ ${whyNone(report)}
   for (const [index2, job] of jobs.entries()) {
     parts.push(`## ${index2 + 1}. ${inline(job.title)}`);
     if (job.text !== null) {
-      parts.push(`### The whole job: ${counted(job.rules.length, "rule")}`, slot(jobSlots, job.text, JOB_LEFT_OUT));
+      parts.push(`### The whole job: ${counted(job.rules.length, "rule")}`, slot(
+        jobSlots,
+        job.text,
+        job.rules.some(({ verdict: verdict2 }) => verdict2 === "fail") ? LEFT_OUT : WARNED_JOB_LEFT_OUT
+      ));
     }
     for (const rule of job.rules) {
       parts.push(
         `### ${rule.verdict === "fail" ? "Failing" : "Warning"}: ${inline(rule.title)}`,
-        slot(ruleSlots, rule.text, RULE_LEFT_OUT)
+        slot(ruleSlots, rule.text, LEFT_OUT)
       );
     }
   }

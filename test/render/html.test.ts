@@ -83,7 +83,7 @@ function unescapeHtml(value: string): string {
 
 // every block of prompts, in page order
 function blocks(html: string): Array<{ label: string; prompt: string }> {
-  const found = /<details class="prompt"><summary>([^<]*)<\/summary><pre>([^<]*)<\/pre><\/details>/g;
+  const found = /<details class="prompt"><summary(?: aria-label="[^"]*")?>([^<]*)<\/summary><pre>([^<]*)<\/pre><\/details>/g;
   return [...html.matchAll(found)].map(([, label, prompt]) => ({ label: label!, prompt: unescapeHtml(prompt!) }));
 }
 
@@ -628,6 +628,15 @@ describe('renderHtml: the prompts', () => {
     expect(html).not.toMatch(/<details class="prompt" /);
     // last in its item
     expect(section(html, 'warnings')).toMatch(/<\/pre><\/details>\n<\/div><\/div>/);
+  });
+
+  it('names the rule in the accessible name of its block, after the words that it shows', () => {
+    const given = report([failing('one', { title: 'Say "x" & <y>' }), row('two', 'warn', { afdocs: found('warn') })]);
+    const html = render(given, { prompts: promptsOf(given) });
+    expect(section(html, 'fix-first')).toContain(
+      '<summary aria-label="Prompt to fix this rule: Say &quot;x&quot; &amp; &lt;y&gt;">Prompt to fix this rule</summary>',
+    );
+    expect(section(html, 'warnings')).toContain('<summary aria-label="Prompt to fix this rule: two title">');
   });
 
   it('gives a job of several rules one block before them, and a job of one rule none', () => {
