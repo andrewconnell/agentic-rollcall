@@ -44,6 +44,11 @@ describe('pricing-page', () => {
     })).resolves.toEqual(pass(`${SITE}p`));
   });
 
+  it('keeps the best of two links to one page', async () => {
+    await expect(verdict({ '/': home(link('/p', 'Prices rise') + link('/p', 'Prices')), '/p': { status: 404 } }))
+      .resolves.toHaveProperty('status', 'fail');
+  });
+
   it('tries the usual addresses', async () => {
     await expect(verdict({ '/': home(), '/plans': page('$5') })).resolves.toEqual(pass(`${SITE}plans`));
     await expect(verdict({ '/': home(PRICING.replace('/pricing', '/old')), '/pricing': page('$5') }))
@@ -79,6 +84,33 @@ describe('pricing-page', () => {
   ])('skips a site that %s', async (_, front) => {
     await expect(verdict({ '/': front, '/w': page('$5'), '/x': page('$5') })).resolves.toEqual({
       status: 'skip', message: 'no pricing page, and no sign that the site sells something',
+    });
+  });
+
+  it('warns when the prices are only in a section of the home page', async () => {
+    const section = '<section id="pricing"><p>Pro $29/mo</p><a href="/signup">Buy now</a></section>';
+    await expect(verdict({ '/': home(`<nav>${link('#pricing', 'Cost')}</nav>${section}`) })).resolves.toEqual({
+      status: 'warn', message: 'no pricing page was found, and the home page has only a section for prices, #pricing',
+    });
+    await expect(verdict({ '/': home(link('#offer', 'Preise')) })).resolves.toHaveProperty('status', 'warn');
+    await expect(verdict({ '/': home(link('#team', 'Team')) })).resolves.toHaveProperty('status', 'skip');
+  });
+
+  it('counts a guessed page without an amount only on a site that sells something', async () => {
+    const strategy = page('Our strategy for the next five years');
+    await expect(verdict({ '/': home(), '/plans': strategy })).resolves.toHaveProperty('status', 'skip');
+    await expect(verdict({ '/': home(), '/pricing': strategy })).resolves.toHaveProperty('status', 'skip');
+    for (const sign of [link('/cart', 'Buy'), link('#pricing', 'Pricing')]) {
+      await expect(verdict({ '/': home(sign), '/plans': strategy })).resolves.toEqual({
+        status: 'warn', message: `${SITE}plans has no amount with a currency in its text`,
+      });
+    }
+  });
+
+  it('only warns when a link that merely starts with a pricing word is gone', async () => {
+    const at = '/blog/pricing-your-freelance-work';
+    await expect(verdict({ '/': home(link(at, 'Pricing your freelance work')) })).resolves.toEqual({
+      status: 'warn', message: `the home page links to a pricing page, but ${new URL(at, SITE).href} answered 404`,
     });
   });
 

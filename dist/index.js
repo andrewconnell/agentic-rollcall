@@ -33828,7 +33828,7 @@ var rules_default = {
       id: "pricing-page",
       title: "Pricing has its own page",
       description: "A site that sells something states its prices as text on a page of its own.",
-      judging: "Rollcall's own check follows the home page's link to prices, or tries /pricing and /plans, and looks for an amount with its currency in the text. A store without such a page gets a warning. It knows the link by its words in English, German, French, Spanish, Italian, Portuguese, Dutch, Japanese, Chinese and Korean. It fails only when that link answers 404 or 410 and no other pricing page is found, and skips a site that shows no sign of selling.",
+      judging: "Rollcall's own check follows the home page's link to prices, or tries /pricing and /plans, and looks for an amount with its currency in the text. A store without such a page gets a warning, as does a home page that has only a section for its prices, and a pricing link that leads to no page of its own. A page that only a guessed address led to, and that states no amount, counts only when the site shows a sign of selling: a cart or checkout link, a pricing link or a pricing section. It knows the link by its words in English, German, French, Spanish, Italian, Portuguese, Dutch, Japanese, Chinese and Korean. It fails only when a link whose text or address is exactly such a word answers 404 or 410 and no other pricing page is found, and skips a site that shows no sign of selling.",
       category: "discovery",
       job: "site-pages",
       severity: "medium",
@@ -33887,7 +33887,7 @@ var rules_default = {
       id: "dns-aid",
       title: "DNS records announce agent endpoints",
       description: "The domain has records under _agents that tell a DNS client where its agent services are.",
-      judging: "Rollcall's own check looks for SVCB records, or TXT records in their place, at _index._agents, _agents, _mcp._agents and _a2a._agents of each host in the config file. It asks the resolver of the machine that runs the scan, and gives an error when that resolver passes on no SVCB or HTTPS records. A record that a wildcard answers does not count. It fails when no host has a record, and warns when only some have, or when the target of the index record has a label that starts with _.",
+      judging: "Rollcall's own check looks for SVCB records, or TXT records in their place, at _index._agents, _agents, _mcp._agents and _a2a._agents of each host in the config file. It asks the resolver of the machine that runs the scan, and gives an error when that resolver passes on no SVCB or HTTPS records. A TXT record counts only when it holds a key=value pair whose key is proto, path, well-known, alpn, port or desc-ref. A record that a wildcard answers does not count. Before it reports a host without a record, it asks for the HTTPS record of a well-known name, to see that the resolver passes on such records. It fails when no host has a record, and warns when only some have, or when the target of the index record has a label that starts with _.",
       category: "discovery",
       job: "discovery-files",
       severity: "low",
@@ -61720,25 +61720,31 @@ function pricingLinks(ctx, pages2) {
     const ranks = [matchOf(oneLine(link3.text.replace(/[-_]/g, " "))), matchOf(link3.segment)].filter((rank4) => rank4 !== null);
     return ranks.length === 0 || mayAsk(ctx, link3.url) === null ? [] : [{ url: link3.url.href, rank: Math.min(...ranks) }];
   });
-  return [...new Set(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => url))].slice(0, TRIED2);
+  const best = /* @__PURE__ */ new Map();
+  for (const { url, rank: rank4 } of ranked.sort((a, b) => a.rank - b.rank)) {
+    if (!best.has(url)) best.set(url, rank4 === 0);
+  }
+  return [...best].slice(0, TRIED2).map(([url, exact]) => ({ url, exact }));
 }
+var pricingSection = (sections) => sections.find(({ text: text6, name }) => matchOf(oneLine(text6.replace(/[-_]/g, " "))) !== null || matchOf(name) !== null);
 var statesPrices = (root) => PRICE.test(oneLine(pageText(root, isUnshown)));
 async function ask(ctx, home, links3) {
   const seen = { priced: null, priceless: null, gone: null, other: null, unread: null };
-  const usual = USUAL.map((path) => new URL(path, home.url).href).filter((url) => !links3.includes(url));
-  for (const url of [...links3, ...usual]) {
-    const linked = links3.includes(url);
+  const named3 = new Map(links3.map(({ url, exact }) => [url, exact]));
+  const usual = USUAL.map((path) => new URL(path, home.url).href).filter((url) => !named3.has(url));
+  for (const url of [...named3.keys(), ...usual]) {
+    const linked = named3.has(url);
     try {
       const page = await pageBeside(ctx, url, home);
       if ("missing" in page) {
         if (!linked) continue;
-        if (page.status === 404 || page.status === 410) seen.gone ??= page.missing;
+        if (named3.get(url) === true && (page.status === 404 || page.status === 410)) seen.gone ??= page.missing;
         else seen.other ??= page.missing;
         continue;
       }
       if (!linked && page.text === await softMissing(ctx)) continue;
       if (statesPrices(page.root)) return { ...seen, priced: url };
-      seen.priceless ??= url;
+      seen.priceless ??= { url, linked };
     } catch (error) {
       seen.unread ??= { error, linked };
     }
@@ -61754,18 +61760,26 @@ var pricingPage = {
     if (first.status < 400 && !isHtml(first)) return { status: "skip", message: `${ctx.site} is not a web page` };
     const { url, response, root } = await homePage(ctx);
     const base = new URL(url);
-    const { pages: pages2 } = pageLinks(root, base);
+    const { pages: pages2, sections } = pageLinks(root, base);
     const home = { url: base, body: response.body, text: textOfPage(root) };
     const { priced, priceless, gone, other, unread } = await ask(ctx, home, pricingLinks(ctx, pages2));
     if (priced !== null) return { status: "pass", message: `${cut(priced)} states prices` };
     if (unread?.linked === true) throw unread.error;
-    if (priceless !== null) {
-      return { status: "warn", message: `${cut(priceless)} has no amount with a currency in its text` };
+    const section2 = pricingSection(sections);
+    const cart = pages2.find((link3) => CART.test(link3.url.pathname));
+    const sells = [gone, other, section2, cart].some((sign) => sign !== null && sign !== void 0);
+    if (priceless !== null && (priceless.linked || sells)) {
+      return { status: "warn", message: `${cut(priceless.url)} has no amount with a currency in its text` };
     }
     if (unread !== null) throw unread.error;
     if (gone !== null) return { status: "fail", message: `the home page links to a pricing page, but ${cut(gone)}` };
     if (other !== null) return { status: "warn", message: `the home page links to a pricing page, but ${cut(other)}` };
-    const cart = pages2.find((link3) => CART.test(link3.url.pathname));
+    if (section2 !== void 0) {
+      return {
+        status: "warn",
+        message: `no pricing page was found, and the home page has only a section for prices, ${cut(section2.hash)}`
+      };
+    }
     if (cart !== void 0) {
       return { status: "warn", message: `no pricing page was found, and the home page links to ${cut(cart.url.href)}` };
     }
