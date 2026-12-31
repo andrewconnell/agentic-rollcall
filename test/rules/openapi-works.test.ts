@@ -100,7 +100,8 @@ describe('openapi-works', () => {
     const document = { openapi: '3.1.0', paths: { '/a': { post: {} }, '/cart': { get: { responses: OK } } } };
     await expect(run({ '/openapi.json': { body: JSON.stringify(document) } })).resolves.toEqual({
       status: 'skip',
-      message: `${AT} names nothing that is safe to ask: 1 not GET, 1 whose address names an act, such as buying, signing in or changing something`,
+      message: `${AT} names nothing that is safe to ask: 1 not GET, 1 held back by its address or name `
+        + '(GET /cart: its address holds "cart", and asking it could change something)',
     });
     await expect(run({ '/openapi.json': { body: JSON.stringify({ openapi: '3.1.0', paths: {} }) } })).resolves.toEqual({
       status: 'skip', message: `${AT} names nothing that is safe to ask: it has no operation`,

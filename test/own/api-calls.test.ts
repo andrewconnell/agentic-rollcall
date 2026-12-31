@@ -49,7 +49,7 @@ describe('operationsToAsk', () => {
     ['with a sign-in', paths('/a'), { security: [{ key: [] }] }],
     ['with a sign-in', { '/a': { get: { ...GET, security: 'key' } } }],
     ['without a documented success', { '/a': { get: { responses: { '302': {}, '404': {} } } } }],
-    ['with an id that suggests an effect', { '/a': { get: { ...GET, operationId: 'deleteAll' } } }],
+    ['held back by its address or name', { '/a': { get: { ...GET, operationId: 'deleteAll' } } }],
     ['not on the origin of the site alone', paths('/a'), { servers: [{ url: 'http://a.test' }] }],
     ['not on the origin of the site alone', paths('/a'), { servers: [{ url: 'https://a.test:8443' }] }],
     ['not on the origin of the site alone', paths('/a'), { servers: [{ url: 'https://www.a.test' }] }],
@@ -60,13 +60,13 @@ describe('operationsToAsk', () => {
     ['not on the origin of the site alone', paths('/a'), { servers: [{ url: 'https://{host}/' }] }],
     ['not on the origin of the site alone', { '/a': { servers: [{ url: 'https://b.test' }], get: GET } }],
     ['not on the origin of the site alone', { '/a': { get: { ...GET, servers: [{ url: 'https://b.test' }] } } }],
-    ['whose address holds a query or a fragment', paths('/a?b=1')],
-    ['whose address holds a query or a fragment', paths('/a'), { servers: [{ url: '/v1?b=1' }] }],
-    ['whose address holds a query or a fragment', paths('/a%23b')],
-    ['whose address cannot be decoded in full', paths('/%25252563art')],
-    ['whose address names an act, such as buying, signing in or changing something', paths('/%2563art')],
-    ['whose address names an act, such as buying, signing in or changing something', paths('/a'), { servers: [{ url: '/checkout' }] }],
-    ['whose address names an act, such as buying, signing in or changing something', paths('/items/../logout')],
+    ['held back by its address or name', paths('/a?b=1')],
+    ['held back by its address or name', paths('/a'), { servers: [{ url: '/v1?b=1' }] }],
+    ['held back by its address or name', paths('/a%23b')],
+    ['held back by its address or name', paths('/%25252563art')],
+    ['held back by its address or name', paths('/%2563art')],
+    ['held back by its address or name', paths('/a'), { servers: [{ url: '/checkout' }] }],
+    ['held back by its address or name', paths('/items/../logout')],
   ])('leaves out an operation %s', (reason, listed, extra = {}) => {
     const { chosen, left: out } = choose(listed, extra);
     expect(chosen).toEqual([]);
@@ -75,7 +75,7 @@ describe('operationsToAsk', () => {
 
   it('counts each operation that it leaves out once', () => {
     expect(left({ ...paths('/a', '/cart', '/b/{id}', '/c/{cart}'), '/d': { get: GET, put: GET, post: GET } })).toEqual({
-      'not GET': 2, 'with a path template': 2, 'whose address names an act, such as buying, signing in or changing something': 1,
+      'not GET': 2, 'with a path template': 2, 'held back by its address or name': 1,
     });
   });
 

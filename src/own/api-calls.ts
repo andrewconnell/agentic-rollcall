@@ -6,7 +6,7 @@ import { apiSite } from './api.ts';
 import { cut, MISSING_PATH, perRun, requireAnswer, type Failed, type Finding, type SiteContext } from './check.ts';
 import type { Fetched } from './fetcher.ts';
 import { serverReader, type OpenApi, type Operation } from './openapi.ts';
-import { namesAct, refusalOf } from './safe-address.ts';
+import { refusalByName, refusalOf } from './refusal.ts';
 
 const MOST_ASKED = 3;
 const MOST_SERVERS = 100;
@@ -19,7 +19,10 @@ export interface Called { operation: Operation; url: string; response: Fetched }
 export interface Choice {
   chosen: Array<{ operation: Operation; url: string }>;
   left: Map<string, number>;             // how many operations are not asked, by reason
+  held: string | null;                   // the first of those that their words or address hold back, and why
 }
+
+const HELD = 'held back by its address or name';
 
 const isRequired = ({ required, $ref }: Record<string, unknown>): boolean =>
   (required !== undefined && required !== false) || $ref !== undefined;    // what another file says is not known
@@ -27,7 +30,7 @@ const isRequired = ({ required, $ref }: Record<string, unknown>): boolean =>
 const isSuccess = ({ status }: { status: string }): boolean => /^(2|default$)/i.test(status);
 
 // why an operation is not asked, going by all but its address
-function barred({ method, path, id, value, parameters, responses, open }: Operation): string | null {
+function barred({ method, path, value, parameters, responses, open }: Operation): string | null {
   if (method !== 'get') return 'not GET';
   if (path.includes('{')) return 'with a path template';
   if (parameters.some(isRequired)) return 'with a required parameter';
@@ -35,12 +38,11 @@ function barred({ method, path, id, value, parameters, responses, open }: Operat
   if (value['requestBody'] !== undefined) return 'with a request body';
   if (!open) return 'with a sign-in';
   if (value['deprecated'] === true) return 'deprecated';
-  if (!responses.some(isSuccess)) return 'without a documented success';
-  return namesAct(id) ? 'with an id that suggests an effect' : null;
+  return responses.some(isSuccess) ? null : 'without a documented success';
 }
 
 // the address of an operation, or why it is not asked
-function addressOf(site: URL, path: string, servers: Array<string | null>): { url: string } | { why: string } {
+function addressOf(site: URL, path: string, servers: Array<string | null>): { url: URL } | { why: string } {
   const urls = servers.slice(0, MOST_SERVERS)
     .map((server) => (server === null || server.length > LONGEST_SERVER ? null : new URL(server)));
   // one server elsewhere is enough: the document does not say which one is meant for a stranger
@@ -50,9 +52,7 @@ function addressOf(site: URL, path: string, servers: Array<string | null>): { ur
   const { href } = urls[0]!;
   let end = href.length;
   while (href[end - 1] === '/') end -= 1;
-  const address = href.slice(0, end) + path;
-  const refusal = refusalOf(address);
-  return refusal === null ? { url: new URL(address).href } : { why: `whose address ${refusal}` };
+  return { url: new URL(href.slice(0, end) + path) };
 }
 
 /** The operations of the document that may be asked, at most 3 and the same on every run. */
@@ -61,17 +61,22 @@ export function operationsToAsk(site: string, document: OpenApi): Choice {
   const left: Choice['left'] = new Map();
   const origin = new URL(site);
   const serversOf = serverReader(document);
+  let held: Choice['held'] = null;
   for (const operation of document.operations) {
     let why = barred(operation);
     if (why === null) {
       const address = addressOf(origin, operation.path, serversOf(operation));
+      const refusal = 'why' in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
       if ('why' in address) why = address.why;
-      else if (chosen.length === MOST_ASKED) why = `beyond the first ${MOST_ASKED}`;
-      else chosen.push({ operation, url: address.url });
+      else if (refusal !== null) {
+        why = HELD;
+        held ??= `GET ${cut(operation.path)}: ${refusal}`;
+      } else if (chosen.length === MOST_ASKED) why = `beyond the first ${MOST_ASKED}`;
+      else chosen.push({ operation, url: address.url.href });
     }
     if (why !== null) left.set(why, (left.get(why) ?? 0) + 1);
   }
-  return { chosen, left };
+  return { chosen, left, held };
 }
 
 /** The media types that the document names for a response, in lower case and without parameters. */
@@ -114,7 +119,7 @@ export const callApi = perRun(async (ctx): Promise<{ called: Called[]; redirecte
 export const missingCall = perRun(async (ctx): Promise<{ apart: boolean; response: Fetched } | null> => {
   const { origin } = new URL(ctx.site);
   const bases = (await apiSite(ctx)).bases
-    .filter(({ url }) => new URL(url).origin === origin && refusalOf(url + MISSING_PATH) === null);
+    .filter(({ url }) => new URL(url).origin === origin && refusalOf(new URL(url + MISSING_PATH)) === null);
   const base = bases.find(({ apart }) => apart) ?? bases[0];
   if (base === undefined) return null;
   const response = await ctx.fetcher.get(base.url + MISSING_PATH, {
@@ -151,9 +156,9 @@ export async function noOperation(ctx: SiteContext): Promise<Finding> {
     if (failed !== null) throw failed.error;
     return skip(other === null ? 'no description of an API' : `no description of an API was read: ${cut(other)}`);
   }
-  const { left } = operationsToAsk(ctx.site, document);
+  const { left, held } = operationsToAsk(ctx.site, document);
   const why = left.size === 0 ? 'it has no operation' : [...left].map(([reason, count]) => `${count} ${reason}`).join(', ');
-  return skip(`${cut(document.url)} names nothing that is safe to ask: ${why}`);
+  return skip(`${cut(document.url)} names nothing that is safe to ask: ${why}${held === null ? '' : ` (${held})`}`);
 }
 
 /** The verdict when no address of the API may be asked, not even one that does not exist. Throws as `noOperation` does. */
@@ -161,6 +166,7 @@ export async function noAddress(ctx: SiteContext): Promise<Finding> {
   const { document, bases: [base] } = await apiSite(ctx);
   if (base === undefined && document === null) return noOperation(ctx);
   const why = base === undefined ? `${cut(document!.url)} names none that is public`
-    : `${cut(base.url)} ${new URL(base.url).origin === new URL(ctx.site).origin ? refusalOf(base.url)! : 'is on another origin'}`;
+    : new URL(base.url).origin === new URL(ctx.site).origin
+      ? `of ${cut(base.url)}, ${refusalOf(new URL(base.url))!}` : `${cut(base.url)} is on another origin`;
   return skip(`no address of the API may be asked: ${why}`);
 }

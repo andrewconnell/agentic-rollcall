@@ -58822,6 +58822,7 @@ var STEMS = [
   "cesta",
   "carrello",
   "winkelwagen",
+  "winkelmand",
   "carrinho",
   "sacola",
   "koszyk",
@@ -58869,7 +58870,7 @@ var STEMS = [
   "charge",
   "subscri",
   "suscri",
-  "iscriv",
+  "iscri",
   "inscri",
   "assin",
   "abonn",
@@ -58944,22 +58945,39 @@ var STEMS = [
   "execute",
   "trigger",
   "vote",
+  "start",
+  "stop",
+  "verify",
+  "callback",
+  "sync",
+  "export",
+  "download",
+  "flush",
+  "erase",
+  "shutdown",
+  "install",
+  "borrar",
+  "apagar",
+  "excluir",
+  "verwijder",
   // an account
   "register",
   "signup",
   "signin",
+  "signon",
   "signout",
   "login",
   "logout",
+  "logoff",
   "auth",
   "join",
   "enroll",
-  "anmeld"
+  "anmeld",
+  "connexion"
 ];
 var ANY_STEM = new RegExp(STEMS.join("|"));
 var STARTS = new RegExp("(?<!\\p{L})(?:rent|set|tip|bid|edit)", "u");
 var SPLIT = new RegExp("(?<!\\p{L})(?:check|sign|log|top)\\P{L}+(?:out|up|in)(?!\\p{L})", "u");
-var PARTED = /checkout|signup|signin|signout|login|logout|topup/;
 var WHOLE = new RegExp(`(?<!\\p{L})(?:${[
   "bag",
   "new",
@@ -58980,7 +58998,6 @@ var WHOLE = new RegExp(`(?<!\\p{L})(?:${[
   "deploy",
   "drop",
   "end",
-  "erase",
   "follow",
   "generate",
   "import",
@@ -58997,14 +59014,10 @@ var WHOLE = new RegExp(`(?<!\\p{L})(?:${[
   "pause",
   "reject",
   "replace",
-  "restart",
   "run",
-  "start",
-  "stop",
   "suspend",
   "unlock",
   "upload",
-  "verify",
   "wipe",
   "write"
 ].join("|")})(?!\\p{L})`, "u");
@@ -59019,13 +59032,13 @@ function decoded2(path) {
 }
 var stripped = (text6) => text6.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
 var apart = (text6) => text6.normalize("NFKD").replace(new RegExp("\\p{M}+", "gu"), "").replace(new RegExp("(\\p{Ll})(?=\\p{Lu})|(\\p{Lu})(?=\\p{Lu}\\p{Ll})", "gu"), "$& ").toLowerCase();
+var held = (what, word) => `${what} holds "${word}", and asking it could change something`;
 function wordOfChange(text6) {
   const words2 = apart(text6);
   return (ANY_STEM.exec(words2) ?? STARTS.exec(words2) ?? SPLIT.exec(words2) ?? WHOLE.exec(words2))?.[0] ?? null;
 }
 function wordInPath(path) {
-  const plain3 = stripped(path);
-  return (ANY_STEM.exec(plain3) ?? PARTED.exec(plain3.replaceAll("/", "")))?.[0] ?? wordOfChange(path);
+  return ANY_STEM.exec(stripped(path))?.[0] ?? wordOfChange(path)?.replace(new RegExp("\\P{L}", "gu"), "") ?? null;
 }
 function plainPath(path) {
   const plain3 = decoded2(path);
@@ -59036,9 +59049,22 @@ function refusalOf({ href, pathname }) {
   const path = decoded2(pathname);
   if (path === null) return "its address cannot be decoded";
   if (/[?#]/.test(href) || /[?#]/.test(path)) return "its address holds a query or a fragment";
+  if (/[{}<>[\]]|\/:/.test(path)) return "its address holds a path template";
   if (/[^\x00-\x7f]/.test(path)) return "its address holds a character outside ASCII";
   const word = wordInPath(path);
-  return word === null ? null : `its address holds "${word}", and asking it could change something`;
+  return word === null ? null : held("its address", word);
+}
+var FOREIGN = /[^\P{L}a-zA-Z]/u;
+function refusalByName(operation) {
+  for (const key of ["operationId", "summary"]) {
+    const text6 = operation[key];
+    if (typeof text6 !== "string") continue;
+    if (text6.length > MOST_LENGTH) return `its ${key} is longer than ${MOST_LENGTH} characters`;
+    if (key === "operationId" && FOREIGN.test(apart(text6))) return `its ${key} holds letters that are not Latin`;
+    const word = wordOfChange(text6);
+    if (word !== null) return held(`its ${key}`, word);
+  }
+  return null;
 }
 
 // src/own/charges.ts
@@ -59055,8 +59081,8 @@ function termsOf(body) {
 function x402Of({ headers, body }) {
   const header = headers.get("payment-required");
   if (header === null) return termsOf(body);
-  const decoded5 = Buffer.from(header, "base64").toString("utf8");
-  return termsOf(decoded5) ?? termsOf(body) ?? (readJson2({ body: decoded5 }) === null ? "incomplete" : null);
+  const decoded4 = Buffer.from(header, "base64").toString("utf8");
+  return termsOf(decoded4) ?? termsOf(body) ?? (readJson2({ body: decoded4 }) === null ? "incomplete" : null);
 }
 var MPP_CHALLENGE = /(?:^|,)\s*Payment +[\w.-]+\s*=/i;
 function paywallOf(response) {
@@ -59146,14 +59172,6 @@ function addressOf3(server, path, from, origin) {
   if (url === null) return { refused: "its address cannot be read" };
   return url.origin === origin ? { url } : { refused: `its address is not on ${origin}` };
 }
-function refusedByName(body) {
-  for (const key of ["operationId", "summary"]) {
-    const text6 = body[key];
-    const word = typeof text6 === "string" ? wordOfChange(text6) : null;
-    if (word !== null) return `its ${key} holds "${word}", and asking it could change something`;
-  }
-  return null;
-}
 async function apiPaths(ctx) {
   const site = new URL(ctx.site);
   const addresses = await apiAddresses(ctx);
@@ -59184,7 +59202,7 @@ async function toAsk(found2, document3, from, ctx) {
       operation.leftOut = `was not asked: ${address.refused}`;
       continue;
     }
-    const refused = refusedByName(body) ?? await refusalAt(address.url);
+    const refused = refusalByName(body) ?? await refusalAt(address.url);
     if (refused === null) asked2.push({ operation, url: address.url.href });
     else operation.leftOut = `was not asked: ${refused}`;
   }
@@ -60263,153 +60281,6 @@ var apiCatalog = {
   }
 };
 
-// src/own/safe-address.ts
-var LONGEST = 2e3;
-var DECODES = 3;
-var ACTS = [
-  "cart",
-  "basket",
-  "checkout",
-  "order",
-  "buy",
-  "purchase",
-  "pay",
-  "charge",
-  "subscri",
-  "donat",
-  "book",
-  "reserv",
-  "refund",
-  "transfer",
-  "topup",
-  "withdraw",
-  "invoice",
-  "billing",
-  "renew",
-  "cancel",
-  "delete",
-  "remove",
-  "create",
-  "update",
-  "add",
-  "submit",
-  "send",
-  "register",
-  "signup",
-  "login",
-  "logout",
-  "auth",
-  // other effects that a GET of an API can have
-  "signin",
-  "signon",
-  "signout",
-  "logoff",
-  "reset",
-  "revoke",
-  "confirm",
-  "verify",
-  "callback",
-  "trigger",
-  "start",
-  "stop",
-  "sync",
-  "export",
-  "download",
-  "purge",
-  "flush",
-  "destroy",
-  "erase",
-  "shutdown",
-  "execute",
-  "approve",
-  "activate",
-  "install",
-  "publish",
-  // the same in other languages, without accents
-  "warenkorb",
-  "kaufen",
-  "kasse",
-  "bezahl",
-  "zahlung",
-  "buchung",
-  "anmeld",
-  "abmeld",
-  "losch",
-  "loesch",
-  "panier",
-  "achat",
-  "achet",
-  "commande",
-  "paiement",
-  "abonn",
-  "connexion",
-  "supprim",
-  "carrito",
-  "cesta",
-  "compra",
-  "pedido",
-  "pagar",
-  "pago",
-  "suscri",
-  "inscri",
-  "elimina",
-  "borrar",
-  "carrello",
-  "acquist",
-  "ordine",
-  "pagament",
-  "iscri",
-  "carrinho",
-  "assina",
-  "excluir",
-  "apagar",
-  "winkelwagen",
-  "winkelmand",
-  "bestel",
-  "betal",
-  "afreken",
-  "verwijder",
-  "varukorg",
-  "kassa",
-  "koszyk",
-  "zamow"
-];
-var WHOLE2 = /* @__PURE__ */ new Set(["bag", "new"]);
-var RUN = /(^|[^a-z])run([^a-z]|$)/i;
-var folded2 = (text6) => text6.normalize("NFKD").replace(new RegExp("\\p{M}", "gu"), "");
-var otherScript = (text6) => /[^\P{L}a-z]/iu.test(text6);
-var segmentActs = (segment) => {
-  const plain3 = segment.toLowerCase().replace(/[^a-z0-9]/g, "");
-  return WHOLE2.has(plain3) || ACTS.some((word) => plain3.includes(word)) || RUN.test(segment.replace(/([a-z])(?=[A-Z])/g, "$1 "));
-};
-function namesAct(name) {
-  if (name.length > LONGEST) return true;
-  const text6 = folded2(name);
-  return otherScript(text6) || segmentActs(text6);
-}
-function decoded3(path) {
-  let text6 = path;
-  try {
-    for (let time = 0; time < DECODES && text6.includes("%"); time += 1) text6 = decodeURIComponent(text6);
-  } catch {
-    return null;
-  }
-  return text6.includes("%") ? null : text6;
-}
-function refusalOf2(address) {
-  if (address.length > LONGEST) return `is longer than ${LONGEST} characters`;
-  const url = URL.parse(address);
-  if (url === null) return "is no absolute address";
-  if (/[?#]/.test(address)) return "holds a query or a fragment";
-  const path = decoded3(url.pathname);
-  if (path === null) return "cannot be decoded in full";
-  if (/[?#]/.test(path)) return "holds a query or a fragment";
-  if (/[{}<>[\]]|\/:/.test(path)) return "holds a path template";
-  const text6 = folded2(path);
-  if (otherScript(text6)) return "holds letters of another script";
-  return text6.split(/[/\\]/).some(segmentActs) ? "names an act, such as buying, signing in or changing something" : null;
-}
-
 // src/own/api-calls.ts
 var MOST_ASKED2 = 3;
 var MOST_SERVERS = 100;
@@ -60417,9 +60288,10 @@ var MOST_PARAMETERS = 100;
 var LONGEST_SERVER = 2e3;
 var PROBLEMS2 = "application/problem+json, application/json";
 var MEDIA_TYPE = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
+var HELD = "held back by its address or name";
 var isRequired = ({ required: required2, $ref }) => required2 !== void 0 && required2 !== false || $ref !== void 0;
 var isSuccess = ({ status }) => /^(2|default$)/i.test(status);
-function barred({ method, path, id, value, parameters, responses, open }) {
+function barred({ method, path, value, parameters, responses, open }) {
   if (method !== "get") return "not GET";
   if (path.includes("{")) return "with a path template";
   if (parameters.some(isRequired)) return "with a required parameter";
@@ -60427,8 +60299,7 @@ function barred({ method, path, id, value, parameters, responses, open }) {
   if (value["requestBody"] !== void 0) return "with a request body";
   if (!open) return "with a sign-in";
   if (value["deprecated"] === true) return "deprecated";
-  if (!responses.some(isSuccess)) return "without a documented success";
-  return namesAct(id) ? "with an id that suggests an effect" : null;
+  return responses.some(isSuccess) ? null : "without a documented success";
 }
 function addressOf4(site, path, servers) {
   const urls = servers.slice(0, MOST_SERVERS).map((server) => server === null || server.length > LONGEST_SERVER ? null : new URL(server));
@@ -60437,26 +60308,29 @@ function addressOf4(site, path, servers) {
   const { href } = urls[0];
   let end = href.length;
   while (href[end - 1] === "/") end -= 1;
-  const address = href.slice(0, end) + path;
-  const refusal = refusalOf2(address);
-  return refusal === null ? { url: new URL(address).href } : { why: `whose address ${refusal}` };
+  return { url: new URL(href.slice(0, end) + path) };
 }
 function operationsToAsk(site, document3) {
   const chosen = [];
   const left = /* @__PURE__ */ new Map();
   const origin = new URL(site);
   const serversOf2 = serverReader(document3);
+  let held2 = null;
   for (const operation of document3.operations) {
     let why = barred(operation);
     if (why === null) {
       const address = addressOf4(origin, operation.path, serversOf2(operation));
+      const refusal = "why" in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
       if ("why" in address) why = address.why;
-      else if (chosen.length === MOST_ASKED2) why = `beyond the first ${MOST_ASKED2}`;
-      else chosen.push({ operation, url: address.url });
+      else if (refusal !== null) {
+        why = HELD;
+        held2 ??= `GET ${cut(operation.path)}: ${refusal}`;
+      } else if (chosen.length === MOST_ASKED2) why = `beyond the first ${MOST_ASKED2}`;
+      else chosen.push({ operation, url: address.url.href });
     }
     if (why !== null) left.set(why, (left.get(why) ?? 0) + 1);
   }
-  return { chosen, left };
+  return { chosen, left, held: held2 };
 }
 function typesOf({ root }, operation, response) {
   const produces = operation.value["produces"] ?? root["produces"];
@@ -60487,7 +60361,7 @@ var callApi = perRun(async (ctx) => {
 });
 var missingCall = perRun(async (ctx) => {
   const { origin } = new URL(ctx.site);
-  const bases = (await apiSite(ctx)).bases.filter(({ url }) => new URL(url).origin === origin && refusalOf2(url + MISSING_PATH) === null);
+  const bases = (await apiSite(ctx)).bases.filter(({ url }) => new URL(url).origin === origin && refusalOf(new URL(url + MISSING_PATH)) === null);
   const base = bases.find(({ apart: apart3 }) => apart3) ?? bases[0];
   if (base === void 0) return null;
   const response = await ctx.fetcher.get(base.url + MISSING_PATH, {
@@ -60515,14 +60389,14 @@ async function noOperation(ctx) {
     if (failed !== null) throw failed.error;
     return skip(other === null ? "no description of an API" : `no description of an API was read: ${cut(other)}`);
   }
-  const { left } = operationsToAsk(ctx.site, document3);
+  const { left, held: held2 } = operationsToAsk(ctx.site, document3);
   const why = left.size === 0 ? "it has no operation" : [...left].map(([reason, count6]) => `${count6} ${reason}`).join(", ");
-  return skip(`${cut(document3.url)} names nothing that is safe to ask: ${why}`);
+  return skip(`${cut(document3.url)} names nothing that is safe to ask: ${why}${held2 === null ? "" : ` (${held2})`}`);
 }
 async function noAddress(ctx) {
   const { document: document3, bases: [base] } = await apiSite(ctx);
   if (base === void 0 && document3 === null) return noOperation(ctx);
-  const why = base === void 0 ? `${cut(document3.url)} names none that is public` : `${cut(base.url)} ${new URL(base.url).origin === new URL(ctx.site).origin ? refusalOf2(base.url) : "is on another origin"}`;
+  const why = base === void 0 ? `${cut(document3.url)} names none that is public` : new URL(base.url).origin === new URL(ctx.site).origin ? `of ${cut(base.url)}, ${refusalOf(new URL(base.url))}` : `${cut(base.url)} is on another origin`;
   return skip(`no address of the API may be asked: ${why}`);
 }
 
@@ -62270,7 +62144,7 @@ var NOT_DOCS = /* @__PURE__ */ new Set([
 ]);
 var YEAR2 = /^(19|20)\d\d$/;
 var MONTH2 = /^(0[1-9]|1[0-2])$/;
-function decoded4(path) {
+function decoded3(path) {
   try {
     return decodeURIComponent(path);
   } catch {
@@ -62278,7 +62152,7 @@ function decoded4(path) {
   }
 }
 function segmentsOf3({ pathname }) {
-  const segments = decoded4(pathname).toLowerCase().split("/").filter((segment) => segment !== "");
+  const segments = decoded3(pathname).toLowerCase().split("/").filter((segment) => segment !== "");
   const last = segments.pop()?.replace(EXTENSION, "");
   if (last !== void 0 && last !== "" && last !== "index") segments.push(last);
   return segments;
@@ -62925,7 +62799,7 @@ var markdownNegotiation = {
 };
 
 // src/rules/markdown-parity.ts
-var RUN2 = 4;
+var RUN = 4;
 var LEAST = 100;
 var PASSES = 10;
 var STUB = 90;
@@ -63024,7 +62898,7 @@ function contentIn(marked3) {
   });
   return { ...found2, linked, counted: linked.filter((each) => !each).length, length: lengthOf(outside) };
 }
-var runAt = (words2, start) => words2.slice(start, start + RUN2).join(" ");
+var runAt = (words2, start) => words2.slice(start, start + RUN).join(" ");
 var REFERENCE = /\]\[[^[\]\n]*\]/g;
 var MARKS2 = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(?:\[[ xX]\]\s+)?/;
 function saidBy(markdown, plain3) {
@@ -63036,14 +62910,14 @@ function runsOf(parts) {
   const runs2 = /* @__PURE__ */ new Set();
   for (const part of parts) {
     const { words: words2 } = wordsIn2(normal(part));
-    for (let start = 0; start + RUN2 <= words2.length; start += 1) runs2.add(runAt(words2, start));
+    for (let start = 0; start + RUN <= words2.length; start += 1) runs2.add(runAt(words2, start));
   }
   return runs2;
 }
 function compare2({ words: words2, linked, counted }, runs2) {
   const missing2 = linked.map((each) => !each);
-  for (let start = 0; start + RUN2 <= words2.length; start += 1) {
-    if (runs2.has(runAt(words2, start))) missing2.fill(false, start, start + RUN2);
+  for (let start = 0; start + RUN <= words2.length; start += 1) {
+    if (runs2.has(runAt(words2, start))) missing2.fill(false, start, start + RUN);
   }
   return { missing: missing2, share: missing2.filter(Boolean).length / counted * 100 };
 }
@@ -64756,7 +64630,7 @@ var webmcpFormDescriptions = {
 };
 
 // src/rules/webmcp-safe-submit.ts
-var ACTS2 = /* @__PURE__ */ new Set(["delete", "remove", "pay", "purchase", "buy", "checkout", "transfer", "withdraw"]);
+var ACTS = /* @__PURE__ */ new Set(["delete", "remove", "pay", "purchase", "buy", "checkout", "transfer", "withdraw"]);
 function isSecret({ element, type }) {
   return type === "password" || wordsOf(element, "autocomplete").some((word) => word.toLowerCase().startsWith("cc-"));
 }
@@ -64770,10 +64644,10 @@ function judge3(tool) {
   if (tool.fields.some(isSecret)) {
     return { status: "fail", message: `${named3}, and it has a password or payment card field` };
   }
-  if (ACTS2.has(wordsIn(tool.tool)[0] ?? "")) {
+  if (ACTS.has(wordsIn(tool.tool)[0] ?? "")) {
     return { status: "fail", message: `${named3}, and its toolname says that it acts on money or removes something` };
   }
-  const word = otherWords(tool).find((each) => ACTS2.has(each));
+  const word = otherWords(tool).find((each) => ACTS.has(each));
   return word === void 0 ? null : { status: "warn", message: `${named3}, and its button or address says "${word}"` };
 }
 var webmcpSafeSubmit = {

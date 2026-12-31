@@ -79,7 +79,7 @@ describe('api-errors', () => {
     });
     await expect(served({}, '/checkout')).resolves.toEqual({
       status: 'skip',
-      message: `no address of the API may be asked: ${SITE}checkout names an act, such as buying, signing in or changing something`,
+      message: `no address of the API may be asked: of ${SITE}checkout, its address holds "checkout", and asking it could change something`,
     });
     await expect(served({}, 'http://localhost:3000')).resolves.toEqual({
       status: 'skip', message: `no address of the API may be asked: ${SITE}openapi.json names none that is public`,

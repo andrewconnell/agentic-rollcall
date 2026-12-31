@@ -9,7 +9,7 @@ import { cut, readJson, reasonOf, requireAnswer, type SiteContext } from './chec
 import { sameHostname } from './access.ts';
 import { apiAddresses, onSite, publishedJson, type Published } from './commerce.ts';
 import type { Fetched } from './fetcher.ts';
-import { plainPath, refusalOf, wordOfChange } from './refusal.ts';
+import { plainPath, refusalByName, refusalOf } from './refusal.ts';
 
 export interface Paywall { url: string; x402: 'terms' | 'incomplete' | null; mpp: boolean }   // one answer 402
 export interface PaidOperation {
@@ -196,16 +196,6 @@ function addressOf(server: unknown, path: string, from: string, origin: string):
   return url.origin === origin ? { url } : { refused: `its address is not on ${origin}` };
 }
 
-// `operationId` and `summary` can tell of a change that the address does not
-function refusedByName(body: Record<string, unknown>): string | null {
-  for (const key of ['operationId', 'summary']) {
-    const text = body[key];
-    const word = typeof text === 'string' ? wordOfChange(text) : null;
-    if (word !== null) return `its ${key} holds "${word}", and asking it could change something`;
-  }
-  return null;
-}
-
 // The paths of the ACP and UCP files' API addresses at the scanned address, or null as for `apiAddresses`. Like
 // those they are held against, as `refusalOf` reads a path: no way of writing one hides that it is under another.
 async function apiPaths(ctx: SiteContext): Promise<string[] | null> {
@@ -245,7 +235,7 @@ async function toAsk(found: Found[], document: Record<string, unknown>, from: st
       operation.leftOut = `was not asked: ${address.refused}`;
       continue;
     }
-    const refused = refusedByName(body) ?? await refusalAt(address.url);
+    const refused = refusalByName(body) ?? await refusalAt(address.url);
     if (refused === null) asked.push({ operation, url: address.url.href });
     else operation.leftOut = `was not asked: ${refused}`;
   }

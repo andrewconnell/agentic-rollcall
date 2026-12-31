@@ -1,48 +1,47 @@
-// Which operations the payment checks do not ask, by their words. The first line of
-// defense is in `charges.ts`: a GET without a payment, a body or credentials, only for
-// an operation that the site's own document describes, on its origin, following no
-// redirect. This is a second one, for a GET that changes something all the same. A
-// list of words is never complete, so it is a precaution and no guarantee. A word too
-// many only leaves an operation unjudged.
+// Which addresses and operations that a site's files name are not asked, by their words. The
+// first line of defense is with the callers, `charges.ts` and `api-calls.ts`: a GET without a
+// payment, a body or credentials, only for an operation that the site's own document describes,
+// on its origin, following no redirect. This is a second one, for a GET that changes something
+// all the same. A list of words is never complete, so it is a precaution and no guarantee. A
+// word too many only leaves an operation unjudged.
 
-const MOST_LENGTH = 2_000;     // characters of an address
+const MOST_LENGTH = 2_000;     // characters of an address or a name
 const MOST_DECODED = 3;        // times that an address can be encoded
 
 // Part of a word is enough, as in `createorder`. These also cover longer
 // words: `pay` covers `payment`, `order` covers `reorder`, `abonn` `abonnement`.
 const STEMS = [
   // a cart and a checkout
-  'cart', 'basket', 'trolley', 'shoppingbag', 'warenkorb', 'panier', 'carrito', 'carro', 'cesta', 'carrello', 'winkelwagen',
+  'cart', 'basket', 'trolley', 'shoppingbag', 'warenkorb', 'panier', 'carrito', 'carro', 'cesta', 'carrello', 'winkelwagen', 'winkelmand',
   'carrinho', 'sacola', 'koszyk', 'varukorg', 'kundvagn', 'kurv', 'sepet', 'checkout', 'kasse', 'caisse', 'cassa', 'caixa',
   'kassa', 'kosik', 'ostoskor',
   // an order, a purchase, a payment and a subscription
   'order', 'bestel', 'commande', 'pedido', 'ordine', 'encomend', 'buy', 'kauf', 'achat', 'achet', 'compra', 'acquist',
   'kopen', 'koop', 'purchase', 'acquire', 'pay', 'zahl', 'betal', 'paiement', 'pago', 'paga', 'afreken', 'regler', 'zamow', 'tramitar',
   'finalizar', 'abschliess', 'charge',
-  'subscri', 'suscri', 'iscriv', 'inscri', 'assin', 'abonn', 'donat', 'spend', 'book', 'buch', 'prenot', 'reserv', 'hire',
+  'subscri', 'suscri', 'iscri', 'inscri', 'assin', 'abonn', 'donat', 'spend', 'book', 'buch', 'prenot', 'reserv', 'hire',
   'refund', 'transfer', 'topup', 'withdraw', 'deposit', 'redeem', 'claim', 'fund', 'debit', 'wire', 'remit', 'settle',
   'capture', 'void', 'mint', 'swap', 'stake', 'invoice', 'billing', 'renew', 'upgrade', 'downgrade', 'trial',
   // another change
   'cancel', 'delete', 'remove', 'destroy', 'purge', 'clear', 'empty', 'terminate', 'revoke', 'supprim', 'elimin',
   'loesch', 'losch', 'kuendig', 'kundig', 'create', 'update', 'modify', 'change', 'reset', 'save', 'add', 'toevoeg',
   'ajout', 'aggiung', 'adicion', 'anadir', 'hinzufueg', 'hinzufug', 'submit', 'send', 'publish', 'confirm', 'approve', 'activat', 'enable',
-  'disable', 'execute', 'trigger', 'vote',
+  'disable', 'execute', 'trigger', 'vote', 'start', 'stop', 'verify', 'callback', 'sync', 'export', 'download', 'flush', 'erase',
+  'shutdown', 'install', 'borrar', 'apagar', 'excluir', 'verwijder',
   // an account
-  'register', 'signup', 'signin', 'signout', 'login', 'logout', 'auth', 'join', 'enroll', 'anmeld',
+  'register', 'signup', 'signin', 'signon', 'signout', 'login', 'logout', 'logoff', 'auth', 'join', 'enroll', 'anmeld', 'connexion',
 ];
 const ANY_STEM = new RegExp(STEMS.join('|'));
 // short ones that other words end in or hold, as `current`, `dataset` and `credits`: only at the start of a word
 const STARTS = /(?<!\p{L})(?:rent|set|tip|bid|edit)/u;
-// a word that a sentence can write as two
+// a word that a sentence can write as two, and a `/` can part
 const SPLIT = /(?<!\p{L})(?:check|sign|log|top)\P{L}+(?:out|up|in)(?!\p{L})/u;
-// a word that a `/` can part, as in `/check/out`
-const PARTED = /checkout|signup|signin|signout|login|logout|topup/;
 // words that are common within others, such as `new` in `news` and `end` in `trend`: only on their own
 const WHOLE = new RegExp(`(?<!\\p{L})(?:${[
   'bag', 'new', 'gift', 'sale', 'ship', 'credit', 'ticket', 'issue', 'plan', 'now', 'membership', 'wishlist', 'newsletter',
-  'accept', 'apply', 'close', 'deploy', 'drop', 'end', 'erase', 'follow', 'generate', 'import', 'increment', 'insert', 'like',
-  'message', 'notify', 'off', 'opt', 'optin', 'optout', 'password', 'pause', 'reject', 'replace', 'restart', 'run', 'start',
-  'stop', 'suspend', 'unlock', 'upload', 'verify', 'wipe', 'write',
+  'accept', 'apply', 'close', 'deploy', 'drop', 'end', 'follow', 'generate', 'import', 'increment', 'insert', 'like',
+  'message', 'notify', 'off', 'opt', 'optin', 'optout', 'password', 'pause', 'reject', 'replace', 'run',
+  'suspend', 'unlock', 'upload', 'wipe', 'write',
 ].join('|')})(?!\\p{L})`, 'u');
 
 // without its percent-encoding, however often it was applied, or null; `;` and `\` part segments as `/` does
@@ -65,6 +64,8 @@ const stripped = (text: string): string => text.normalize('NFKD').toLowerCase().
 const apart = (text: string): string => text.normalize('NFKD').replace(/\p{M}+/gu, '')
   .replace(/(\p{Ll})(?=\p{Lu})|(\p{Lu})(?=\p{Lu}\p{Ll})/gu, '$& ').toLowerCase();
 
+const held = (what: string, word: string): string => `${what} holds "${word}", and asking it could change something`;
+
 /** The first word of a change that a name or a sentence holds, or null. It is read word by word. */
 export function wordOfChange(text: string): string | null {
   const words = apart(text);
@@ -73,8 +74,7 @@ export function wordOfChange(text: string): string | null {
 
 // as `wordOfChange`, but also as if no punctuation parted the words of an address
 function wordInPath(path: string): string | null {
-  const plain = stripped(path);
-  return (ANY_STEM.exec(plain) ?? PARTED.exec(plain.replaceAll('/', '')))?.[0] ?? wordOfChange(path);
+  return ANY_STEM.exec(stripped(path))?.[0] ?? wordOfChange(path)?.replace(/\P{L}/gu, '') ?? null;
 }
 
 /** A path as API addresses are compared, '' for the root, or null when it cannot be decoded. */
@@ -83,14 +83,32 @@ export function plainPath(path: string): string | null {
   return plain === null ? null : stripped(plain);
 }
 
-/** Why the address of an operation is not asked by a check of the payment rules, or null when it may be. */
+/** Why an address that a file of the site names is not asked, or null when it may be. The host is not judged. */
 export function refusalOf({ href, pathname }: URL): string | null {
   if (href.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
   const path = decoded(pathname);
   if (path === null) return 'its address cannot be decoded';
   if (/[?#]/.test(href) || /[?#]/.test(path)) return 'its address holds a query or a fragment';
+  if (/[{}<>[\]]|\/:/.test(path)) return 'its address holds a path template';
   // the words are those of a few languages, so another script cannot be read
   if (/[^\x00-\x7f]/.test(path)) return 'its address holds a character outside ASCII';
   const word = wordInPath(path);
-  return word === null ? null : `its address holds "${word}", and asking it could change something`;
+  return word === null ? null : held('its address', word);
+}
+
+// letters that no word of the list has, once accents are off
+const FOREIGN = /[^\P{L}a-zA-Z]/u;
+
+/** Why the `operationId` or the `summary` of an operation keeps it from being asked, or null. */
+export function refusalByName(operation: Record<string, unknown>): string | null {
+  for (const key of ['operationId', 'summary']) {
+    const text = operation[key];
+    if (typeof text !== 'string') continue;
+    if (text.length > MOST_LENGTH) return `its ${key} is longer than ${MOST_LENGTH} characters`;
+    // a summary is a sentence in the site's language; an id in another script is unusual
+    if (key === 'operationId' && FOREIGN.test(apart(text))) return `its ${key} holds letters that are not Latin`;
+    const word = wordOfChange(text);
+    if (word !== null) return held(`its ${key}`, word);
+  }
+  return null;
 }

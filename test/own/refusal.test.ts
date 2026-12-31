@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainPath, refusalOf, wordOfChange } from '../../src/own/refusal.ts';
+import { plainPath, refusalByName, refusalOf, wordOfChange } from '../../src/own/refusal.ts';
 
 const refusal = (address: string) => refusalOf(new URL(`https://a.test${address}`));
 
@@ -56,9 +56,35 @@ const TRIED = [
   '/kundvagn', '/kurv', '/kassa', '/ostoskori', '/sepet', '/корзина', '/カート', '/注文', '/购物车', '/장바구니', '/سلة',
 ];
 
+// what the checks of the API behind an OpenAPI document must not ask
+const OF_AN_API = [
+  // the words themselves
+  '/cart', '/basket', '/checkout', '/orders', '/buy', '/purchase', '/pay', '/charge', '/subscription', '/donate',
+  '/book', '/reservations', '/refund', '/transfer', '/topup', '/withdraw', '/invoice', '/billing', '/renew',
+  '/cancel', '/delete', '/remove', '/create', '/update', '/add', '/submit', '/send', '/register', '/signup',
+  '/login', '/logout', '/auth', '/bag', '/new', '/bag/1', '/items/new',
+  // other effects
+  '/signin', '/signout', '/password/reset', '/revoke', '/confirm', '/verify', '/callback', '/trigger', '/run',
+  '/jobs/run-now', '/jobs/runNow', '/start', '/stop', '/sync', '/export', '/download', '/cache/purge', '/approve',
+  // mixed case, joined by signs, in camel case, run together, with a verb after a colon
+  '/ChEcKoUt', '/check-out', '/sign_up', '/log.out', '/top-up', '/v1/addToCart', '/quickcheckoutnow', '/items:delete',
+  '/items;do=delete', '/api/v2/log~out/now', '/log\tout', '/a\\logout',
+  // encoded, up to three times
+  '/%63art', '/%6C%6F%67%6F%75%74', '/c%61rt%2Fitems', '/a%252Flogout', '/%252563art', '/items%2Fnew', '/%ef%bd%83art',
+  '/log%00out', '/items/%2561dd',
+  // other languages
+  '/warenkorb', '/kasse', '/bestellen', '/l%C3%B6schen', '/panier', '/achat', '/commande', '/s-abonner', '/carrito',
+  '/comprar', '/pedido', '/pagar', '/c%C3%A1rrito', '/carrello', '/acquista', '/carrinho', '/winkelwagen', '/betalen', '/koszyk',
+  // a query, a template, and what cannot be read
+  '/a?b=1', '/a?', '/a#b', '/a%3Fb=1', '/a%2523b', '/a/{id}', '/a/%7Bid%7D', '/a/:id', '/a/<id>', '/a/[id]', '/%25252563art',
+  '/100%', '/%E0%A4%A', '/%D0%BA%D0%BE%D1%80%D0%B7%D0%B8%D0%BD%D0%B0', '/c%D0%B0rt', '/\u0345tems',
+];
+
 const ASKED = [
   '/', '/report', '/reports/2026', '/v1/data', '/weather/today', '/api/quote', '/news', '/newest', '/baggage', '/search',
   '/current/weather', '/datasets', '/multiple', '/premium-article', '/%72eport', '/v1.2/market_data', '/trends', '/legend', '/planets', '/likelihood',
+  '', '/items', '/v1/products', '/api/v2/status.json', '/bags', '/health', '/truncated', '/coordinates', '/logs/index',
+  '/catalog/info', '/logout/../items', '/a%20b', '/rollcall-missing-page-check-7f3a9c',
   // a guard and no guarantee: what is disguised passes
   '/check0ut', '/c4rt', '/c/art', '/Y2hlY2tvdXQ=',
 ];
@@ -73,11 +99,14 @@ describe('refusalOf', () => {
 
   it.each(TRIED)('refuses %s, which a review tried', (address) => expect(refusal(address)).not.toBeNull());
 
+  it.each(OF_AN_API)('refuses %s, for the checks of an API', (address) => expect(refusal(address)).not.toBeNull());
+
   it.each(ASKED)('allows %s', (address) => expect(refusal(address)).toBeNull());
 
   it.each([
     ['/r?x=1', 'its address holds a query or a fragment'],
     ['/r%', 'its address cannot be decoded'],
+    ['/r/{id}', 'its address holds a path template'],
     ['/check-out', 'its address holds "checkout", and asking it could change something'],
     ['/caf%C3%A9', 'its address holds a character outside ASCII'],
     ['/check/out', 'its address holds "checkout", and asking it could change something'],
@@ -107,6 +136,20 @@ describe('wordOfChange', () => {
     ['Returns the current time', null], ['Get service status', null], ['Browse the site statistics', null],
     ['List datasets', null], ['listDatasets', null],
   ])('reads %s', (text, word) => expect(wordOfChange(text)).toBe(word));
+});
+
+describe('refusalByName', () => {
+  it.each([
+    [{ operationId: 'deleteItem' }, 'its operationId holds "delete", and asking it could change something'],
+    [{ operationId: 'items.cancel', summary: 'x' }, 'its operationId holds "cancel", and asking it could change something'],
+    [{ operationId: 'job_run' }, 'its operationId holds "run", and asking it could change something'],
+    [{ operationId: 'list', summary: 'Starts a session' }, 'its summary holds "start", and asking it could change something'],
+    [{ operationId: 'ка' }, 'its operationId holds letters that are not Latin'],
+    [{ operationId: 'x'.repeat(2_001) }, 'its operationId is longer than 2000 characters'],
+    [{ operationId: 'a', summary: 'x'.repeat(2_001) }, 'its summary is longer than 2000 characters'],
+    [{ operationId: 'listItems', summary: 'Возвращает список' }, null], [{ operationId: 'getStatus' }, null],
+    [{ operationId: 'truncate', summary: 1 }, null], [{}, null],
+  ])('reads %o', (value, why) => expect(refusalByName(value)).toBe(why));
 });
 
 describe('plainPath', () => {
