@@ -40,7 +40,7 @@
 | `profiles` | The kinds of site the rule is for: `["base"]` for a rule that every site needs, otherwise one or more of `content`, `docs`, `ecommerce` and `app`. A `base` rule is in every profile. |
 | `reach` | Where the check of Rollcall's own scanner can run: `local` (any address the runner can fetch), `public` (only the deployed site, such as for headers, certificates and DNS records), `browser` (only with a rendered page) or `hosted` (only a service with stored data or a verified identity). |
 | `judges` | What that check judges: `page` (one answer per page) when the requirement is about what a page holds, such as its headings or image text, otherwise `site` (one answer for the site). It can differ from `scope`, which records how the other scanners answer. |
-| `checks` | The check ids of the other scanners. A check id belongs to one rule only. A rule may map one scanner only, or none: `{}` is a rule that only Rollcall's own scanner checks. It never names `rollcall`, whose check ids are the rule ids. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
+| `checks` | The check ids of the other scanners. A check id belongs to one rule only. A rule may map one scanner only, or none: `{}` is a rule that only Rollcall's own scanner checks. In aggregate mode, such a rule is a skipped row with empty cells. The field never names `rollcall`, whose check ids are the rule ids. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
 
 ## What a hosted service would check
 
@@ -133,16 +133,20 @@ The check of a rule is `src/rules/<rule-id>.ts`. Its type is `Check` in [`src/ow
 | The status of an address, without its body | `ctx.fetcher.get(url, { body: false })` |
 | A file that a site can answer with a web page instead, such as a markdown version | `ctx.fetcher.get(url, { body: 'markdown' })`, which keeps only the start of a web page |
 | Send a request again on purpose | `ctx.fetcher.get(url, { again: n })` |
-| A file of the site, or the home page | `readFile` and `homePage` in [`check.ts`](../src/own/check.ts) |
+| The time that a server took to start its answer | `waited` of the answer, in milliseconds. It leaves out the queue, the redirects, the body and the scanner's own work. |
+| The home page | `homePage` in [`check.ts`](../src/own/check.ts) |
+| A file, or a page that is not one of the run | `readFile` for a well-known file, else `readAddress` or `readWhole`, in [`files.ts`](../src/own/files.ts). They judge each address and each redirect before it is asked. |
 | The elements and the text of a page | `parseHtml`, `elements`, `visibleText` and `pageText` in [`check.ts`](../src/own/check.ts). They leave out `<template>` and `<noscript>`, and the text also leaves out scripts and styles. |
 | The same without what `hidden` or `aria-hidden="true"` hides | Pass `isHidden` from [`check.ts`](../src/own/check.ts): `elements(root, isHidden)`, `pageText(root, isHidden)` and `visibleText(root, { skips: isHidden })`. Without it, hidden content stays. |
-| Lines and policies of `robots.txt` | [`robots.ts`](../src/own/robots.ts) |
+| Lines and policies of `robots.txt` | [`robots.ts`](../src/own/robots.ts). To ask about many paths for one crawler, read `rulesFor` once and call `allows`. |
+| The robots directives of a page, and whether search engines may list its address | `robotsDirectives` and `notIndexable` in [`indexing.ts`](../src/own/indexing.ts). The second also reads the canonical address. |
+| The dates that an article states for a machine | `datesOf` and `lastMoment` in [`dates.ts`](../src/own/dates.ts) |
 | The lines, code fences, links and visible text of markdown | `readMarkdown`, `linksOf` and `plainText` in [`markdown.ts`](../src/own/markdown.ts) |
 | The markdown version of a page, or a check that judges it | `markdownCopy` and `copyCheck` in [`markdown-copy.ts`](../src/own/markdown-copy.ts). All checks of a page share one copy. Use `copyCheck` when the check also judges a listed markdown file. |
 | Web addresses out of a list of links, or an even sample of a list | [`links.ts`](../src/own/links.ts) |
 | The `Link` header | [`link-header.ts`](../src/own/link-header.ts) |
 | JSON-LD and microdata | [`json-ld.ts`](../src/own/json-ld.ts) |
-| Whether a page is an article or a product page | [`page-kind.ts`](../src/own/page-kind.ts) |
+| Whether a page is an article, a product page or a listing | `editorial`, `pageKind` and `listing` in [`page-kind.ts`](../src/own/page-kind.ts) |
 | A byline, and what belongs to an article and not to its comments | [`article.ts`](../src/own/article.ts) |
 | Login walls and challenge pages | [`access.ts`](../src/own/access.ts) |
 | The panels of tabs and accordions | `panelGroups` in [`panels.ts`](../src/own/panels.ts) |

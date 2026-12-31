@@ -215,25 +215,15 @@ describe('ruleFor the own scanner', () => {
 });
 
 describe('the bundled catalog', () => {
-  it.each(['content', 'docs', 'ecommerce', 'app'] as const)('has a check for every rule of the %s profile that can run without a browser or a service', (profile) => {
-    const missing = loadCatalog().rules
-      .filter((entry) => (entry.profiles.includes(profile) || entry.profiles.includes('base'))
-        && ['local', 'public'].includes(entry.reach))
-      .filter((entry) => !CHECKS.has(entry.id));
-    expect(missing.map((entry) => entry.id)).toEqual([]);
+  it('has a check for every rule that can run without a browser or a service', () => {
+    const missing = loadCatalog().rules.filter(({ id, reach }) => ['local', 'public'].includes(reach) && !CHECKS.has(id));
+    expect(missing.map(({ id }) => id)).toEqual([]);
   });
 
   it('has each rule without a check in the table of docs/catalog.md, with its reason', () => {
     const section = readFileSync('docs/catalog.md', 'utf8').split('## Rules without a check')[1]!.split('\n## ')[0]!;
     const listed = [...section.matchAll(/^\| `([a-z0-9-]+)` \| `reach: (\w+)` \|$/gm)].map(([, id, reach]) => `${id} ${reach}`);
     expect(listed).toEqual(loadCatalog().rules.filter(({ id }) => !CHECKS.has(id)).map(({ id, reach }) => `${id} ${reach}`));
-  });
-
-  it('has a check for every rule about payments that can run without a browser or a service', () => {
-    const rules = loadCatalog().rules
-      .filter((entry) => entry.job === 'payments' && ['local', 'public'].includes(entry.reach));
-    expect(rules.length).toBeGreaterThan(0);
-    expect(rules.filter((entry) => !CHECKS.has(entry.id)).map((entry) => entry.id)).toEqual([]);
   });
 
   // the licence rule of docs/catalog.md: a phrase afdocs uses

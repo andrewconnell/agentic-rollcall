@@ -607,3 +607,7 @@ The pairs for the add-on that maps Ahrefs' findings to rules. The ids that Ahref
 
 - Two rules map two issues each. A finding then shows both, each with its own count of addresses.
 - `site-identity` can pass while Ahrefs calls the Organization incomplete, and `html-download-size` warns at half the size that Ahrefs reports. Both are differences of threshold, not of topic.
+- The rules as built also differ in what they judge, so the two can disagree about one address:
+  - `pages-open-to-ai-search` fails only when a group that names an AI search crawler keeps them all out while Googlebot is let in. A page that only the group `*` closes gives a warning, and a site that closes `/` to all of them is left to `ai-crawlers-allowed`.
+  - `content-refreshed`, `training-policy-consistent` and `ai-crawler-response-time` never fail, only warn. The first skips news, scholarly articles, reports and any page that is not clearly an article. The third times at most 5 pages of a run, so an address that Ahrefs calls slow may not be among them.
+  - `listing-structured-data` fails only a page that its content system marks as a listing. One that only its address marks gives a warning.

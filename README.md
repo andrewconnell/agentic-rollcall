@@ -9,7 +9,7 @@ It works in one of two modes, which the [`scanners`](#inputs) input selects:
 | Mode | `scanners` | Who judges the site |
 | --- | --- | --- |
 | Aggregate mode, the default | One or more of `isitagentready`, `isagentready` and `afdocs` | Three scanners that others make. A [rule catalog](docs/catalog.md) puts the checks that mean the same thing in one row, with each scanner's verdict beside it. Rollcall adds no verdict of its own. |
-| [Own mode](#own-mode-preview), a preview | `rollcall` | Rollcall's own scanner, which runs where the action or CLI runs |
+| [Own mode](#own-mode) | `rollcall` | Rollcall's own scanner, which runs where the action or CLI runs |
 
 Project site: [agentic-rollcall.andrewconnell.com](https://agentic-rollcall.andrewconnell.com/). The action is also on the [GitHub Marketplace](https://github.com/marketplace/actions/rollcall-for-agent-readiness).
 
@@ -72,7 +72,7 @@ To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run lo
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `urls` | empty | URLs to scan, separated by newlines or commas. The first is the primary URL. See [URL rules](#url-rules). |
-| `scanners` | `isitagentready,isagentready,afdocs` | Scanners to run, separated by commas: `isitagentready`, `isagentready`, `afdocs` and `rollcall`. `rollcall` is meant to run alone. See [Own mode](#own-mode-preview). |
+| `scanners` | `isitagentready,isagentready,afdocs` | Scanners to run, separated by commas: `isitagentready`, `isagentready`, `afdocs` and `rollcall`. `rollcall` is meant to run alone. See [Own mode](#own-mode). |
 | `fail-on` | `none` | `none` only reports. `fail` fails the step when a rule that is not accepted fails. |
 | `output-dir` | `agentic-rollcall` | Folder the report files are written to, relative to the working directory |
 | `afdocs-config` | empty | Path of an [afdocs config file](#choose-the-pages-afdocs-reads). The job must check out or create the file. |
@@ -120,12 +120,11 @@ The file is checked before any URL is sent, also when `afdocs` is not among the 
 
 Tags are optional. With them, the scorecard also shows afdocs' score for each tag. Tag every page or none: when any page has a tag, the failing-page lists and page counts for afdocs cover the tagged pages only.
 
-## Own mode (preview)
-
-> [!IMPORTANT]
-> Own mode is a preview. Each rule that needs no browser and no hosted service has a check, in every [profile](#profiles). The [rules that need a browser](docs/catalog.md#rules-without-a-check), which are in the `ecommerce` and `app` profiles, have none yet. The report lists each rule that no check judged under **Not checked**. A report without failures therefore does not mean that the site passes every rule.
+## Own mode
 
 With `scanners: rollcall`, Rollcall judges the site itself and needs no hosted scanner. Each verdict comes from one check for one rule. The rules are in [`catalog/rules.json`](catalog/rules.json), and the checks are in [`src/rules/`](src/rules/), each in a file with the id of its rule. Those two places are the source of truth for what a check requires. This README lists no thresholds of checks. For those, and for how a check recognizes what it judges, read the `judging` field of the rule and its check. A report shows that text under the goal of a rule that fails or warns, as "How Rollcall judges it".
+
+A report without failures does not mean that the site passes every rule, because [some rules](docs/catalog.md#rules-without-a-check) need a browser or a hosted service. The report lists each rule that no check judged under [**Not checked**](#what-can-be-checked-where).
 
 Own mode replaces the other three scanners in a run:
 
@@ -246,7 +245,7 @@ The `reach` of a rule in the catalog says where its check can run:
 | `browser` | Not checked | Not checked | needs a browser |
 | `hosted` | Not checked | Not checked | needs a hosted service |
 
-A rule that could be checked but has no check yet has the reason `not checked yet`. A rule that is only for sites with an API, an MCP server or an OAuth server is skipped when the site shows no sign of one.
+A `hosted` rule, such as `ai-citations`, needs data that only a service stores over time. A rule that could be checked but has no check yet has the reason `not checked yet`. A rule that is only for sites with an API, an MCP server or an OAuth server is skipped when the site shows no sign of one.
 
 - **Not checked** means that no check ran for the rule. It is no failure, it is in no count, and the `not-checked` output has the number.
 - **Could not be checked** means that a check ran and got no answer to judge. Causes include a timeout, a rate limit (status `429`) and a server error (a status of `500` or above). Its status is `error`, which never fails a run. A rule with no other result counts as `skip`. A page that could not be checked is listed with the pages to fix, with the reason.
@@ -274,7 +273,7 @@ A few checks judge the answer of such a page all the same, because it is what th
 | `html-download-size` | A page of the site that is larger than 5 MB |
 | `markdown-size`, `markdown-code-fences`, `markdown-links-portable`, `markdown-complete`, `llms-txt-pointer-markdown` | A page of the site that is a markdown file, such as `/about.md` in your list of pages |
 
-The rules about dates and authors judge only an editorial page, which is a page that is clearly one article. Its structured data has one article as the main entity, or its metadata marks an article and its one `<article>` element has a date or a byline. The home page and a list of articles are not editorial pages. A page that only its metadata marks as an article can give a warning, but never fails. The `judging` field of these rules in [`catalog/rules.json`](catalog/rules.json) says more.
+The rules about dates, authors and the age of the content judge only an editorial page, which is a page that is clearly one article. Its structured data has one article as the main entity, or its metadata marks an article and its one `<article>` element has a date or a byline. The home page and a list of articles are not editorial pages. A page that only its metadata marks as an article can give a warning, but never fails. `listing-structured-data` judges only a page that is clearly a listing, such as a category page with several entries. The `judging` field of these rules in [`catalog/rules.json`](catalog/rules.json) says more.
 
 Some checks give a warning where you might expect a failure, because a failure on a guess can stop your workflow without cause:
 
@@ -283,6 +282,9 @@ Some checks give a warning where you might expect a failure, because a failure o
 | `markdown-parity` | It compares two renderings of a page, HTML and markdown, which never match word for word. It fails only when the markdown is a stub, with next to nothing of the page's text. |
 | `llms-txt-coverage` | No standard says which pages a site must name. It fails only when most of the pages that are documentation beyond doubt by their address are missing. |
 | `sdk-or-cli` | No list of install commands is complete, and the check reads a limited number of pages. It never fails. |
+| `content-refreshed` | Some texts stay true for years. It never fails. |
+| `training-policy-consistent` | An owner can treat training crawlers differently on purpose. It never fails. |
+| `ai-crawler-response-time` | The time also depends on where the scan runs. It never fails. |
 | `structured-data-linked`, `html-download-size` | They never fail. |
 
 Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
@@ -296,6 +298,7 @@ The own scanner sends these requests. [`docs/own-scanner-requests.md`](docs/own-
 | Kind | Method | Most in one run | Guard |
 | --- | --- | --- | --- |
 | Pages of the run | `GET` | 1 for each page, and up to 11 more for its markdown versions in the `docs` profile | A redirect to a sign-in or an act is not followed |
+| Pages of the run as `GPTBot`: the home page, and up to 5 pages to time the server | `GET` | 16. A slow page is asked up to 3 times. | As for the pages of the run |
 | Files and other pages: well-known files, usual addresses such as `/docs`, and what your pages and files name, also on other hosts | `GET` | A fixed number for each rule | Private addresses, the word test and redirects, as below |
 | [Operations of your API](docs/own-scanner-requests.md#operations-of-your-api) | `GET` | 5, and 5 more for those that your API describes as paid | Only on the exact origin of your site, without a sign-in or a value to fill in, after the word test. No redirect is followed. |
 | [MCP servers](docs/own-scanner-requests.md#mcp-servers) that your site names, also on other hosts | `POST`, and a few `GET` | 15 `POST` | Fixed messages that open a connection and list the tools, after the word test |
@@ -303,7 +306,7 @@ The own scanner sends these requests. [`docs/own-scanner-requests.md`](docs/own-
 | A question to `/ask` and a search | `GET` | 1 of each | The answer to the question can cost money on a site that uses a language model |
 | [DNS questions](docs/own-scanner-requests.md#dns-questions) | DNS | 161 for `dns-aid`, and one for each host that is asked | Sent to the resolver of the machine that runs the scan |
 
-At most 4 requests run at the same time, with 100 ms between those to one host. Each has 20 seconds and reads at most 5 MB. A `GET` is not repeated, except by `no-bot-interference`, and when an address that was asked for its status only is needed in full.
+At most 4 requests run at the same time, with 100 ms between those to one host. Each has 20 seconds and reads at most 5 MB. A `GET` is not repeated, except by `no-bot-interference` and `ai-crawler-response-time`, and when an address that was asked for its status only is needed in full.
 
 These are never sent:
 
@@ -417,7 +420,7 @@ With several `urls`, the level of `isitagentready` belongs to the first URL, and
 | † | The answers differ with the pages judged; see **Scope difference** |
 | ☑️ | An [accepted rule](#accept-a-failure-you-chose): in the tally, and beside its title under **Accepted** and in the table of all rules |
 
-- **Verdict.** A rule takes the worst of `fail`, `warn` and `pass` that any scanner gave it. A rule with only `skip` and `error` results is `skip`.
+- **Verdict.** A rule takes the worst of `fail`, `warn` and `pass` that any scanner gave it. A rule with only `skip` and `error` results is `skip`. So is a rule that no scanner in the run checks: its cells are empty, and it is in the count of skipped rules.
 - **Scanners disagree.** One scanner passes a rule and another fails it, and the page lists do not show a scope difference. A fail that names no page always counts as a disagreement. A warning beside a pass or a fail does not.
 - **Scope difference (†).** One scanner passes and another fails, and every failing scanner failed only pages that no passing scanner passed. A page that fails under a passing afdocs check is not a page afdocs passed. An answer without a page list counts as an answer about the first URL. The † also marks a site-wide rule that one scanner answered differently from page to page.
 - **Unavailable.** A scanner that cannot return a result shows `unavailable:` and the reason, and its column is empty. Causes include a network error, a rate limit, an afdocs option that afdocs rejects, and a time limit: 10 minutes for each hosted scanner, 45 minutes for afdocs and 30 minutes for `rollcall`. `isitagentready` is unavailable only when no URL answers. It sends no more URLs after 8 minutes, and reports those left with the reason `time limit`.

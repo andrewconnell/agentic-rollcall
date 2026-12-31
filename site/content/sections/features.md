@@ -26,4 +26,4 @@ One step with a URL. No account, no token and no checkout.
 
 ## Keep a scan local {icon=bolt}
 
-Set `scanners: afdocs`, and no URL goes to a scanning service. Rollcall's [own checks]({{repo}}#own-mode-preview), a preview, are local too: set `scanners: rollcall`.
+Set `scanners: afdocs`, and no URL goes to a scanning service. Rollcall's [own checks]({{repo}}#own-mode) are local too: set `scanners: rollcall`.
