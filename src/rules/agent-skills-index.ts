@@ -83,27 +83,28 @@ export const agentSkillsIndex: Check = {
   rule: 'agent-skills-index',
   judges: 'site',
   async run(ctx) {
-    let unread: { reason: unknown } | null = null;
-    const current = await readIndex(ctx, CURRENT).catch((reason: unknown) => {
-      unread = { reason };
-      return reasonOf(reason);
-    });
-    if (typeof current !== 'string') {
+    const current = await readIndex(ctx, CURRENT).catch((reason: unknown) => ({ reason }));
+    if (typeof current !== 'string' && !('reason' in current)) {
       const faults = await faultsOf(ctx, current);
       const { length } = current.skills;
       return faults.length === 0
         ? { status: 'pass', message: `${current.url} lists ${length} ${length === 1 ? 'skill' : 'skills'}` }
         : { status: 'warn', message: `${current.url}: ${faults.join('; ')}` };
     }
-    // the assertion, as the compiler does not see the callback set it
-    const failed = unread as { reason: unknown } | null;
     const older = await readIndex(ctx, OLDER).catch((reason: unknown) => {
-      throw failed === null ? reason : failed.reason;
+      throw typeof current === 'string' ? reason : current.reason;
     });
-    if (typeof older !== 'string') {
+    if (typeof older === 'string') {
+      if (typeof current !== 'string') throw current.reason;
+      return { status: 'fail', message: `no skills index: ${current}; ${older}` };
+    }
+    if (typeof current === 'string') {
       return { status: 'warn', message: `the index is only at ${older.url}; ${current}` };
     }
-    if (failed !== null) throw failed.reason;
-    return { status: 'fail', message: `no skills index: ${current}; ${older}` };
+    const at = new URL(CURRENT, ctx.site).href;
+    return {
+      status: 'warn',
+      message: `${at} could not be read (${reasonOf(current.reason)}); ${older.url}, the older address, has a list`,
+    };
   },
 };

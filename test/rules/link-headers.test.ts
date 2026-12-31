@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { judgePage, SITE } from './context.ts';
+import { judgePage, SITE, type Canned } from './context.ts';
 
 const run = (link?: string) => judgePage('link-headers', '<p>a</p>', link === undefined ? {} : { link });
 
@@ -52,6 +52,9 @@ describe('link-headers', () => {
     '</a.json>; rel="modulepreload", </b.md>; rel="prefetch"',
     '</a>; rel=prerender, <https://cdn.test>; rel=preconnect, <https://cdn.test>; rel=dns-prefetch',
     '</a.css>; rel=stylesheet; type="text/plain", </icon.xml>; rel=icon',
+    '</app.json>; rel="manifest"',
+    '</f.ico>; rel="shortcut icon"',
+    '</t.png>; rel="apple-touch-icon", </m.svg>; rel="mask-icon", </p.png>; rel="apple-touch-icon-precomposed"',
     '</p>; rel="canonical", </?p=1>; rel=shortlink',
     '</2>; rel=next, </0>; rel=prev, </1>; rel=first, </9>; rel=last',
     '</de/>; rel="alternate"; hreflang="de"; type="text/html", </amp>; rel=amphtml',
@@ -68,12 +71,41 @@ describe('link-headers', () => {
     '</a>; title="x"',
     '</a>; rel=preload, </b>',
     '</a>; rel="me"',
-    '</a>; rel="shortcut icon"',
     'http://[; rel="x"',
     '<http://[/a.json>; rel="x"',
   ])('warns about %j', async (link) => {
     await expect(run(link)).resolves.toEqual({
       status: 'warn', message: `${SITE} has no link for agents that can be told: link: ${link}`,
+    });
+  });
+
+  describe('a page other than the home page', () => {
+    const PAGE = `${SITE}docs`;
+    const home = (link?: string): Canned => ({ headers: link === undefined ? {} : { link } });
+    const on = (answer: Canned, link?: string) => judgePage(
+      'link-headers', '<p>a</p>', link === undefined ? {} : { link }, { url: PAGE, files: { '/': answer } },
+    );
+
+    it.each([undefined, '</a.css>; rel=preload'])(
+      'warns, with the header %j, when the home page has a link for agents', async (link) => {
+        await expect(on(home('</d>; rel="describedby"'), link)).resolves.toEqual({
+          status: 'warn', message: expect.stringContaining(`, but the home page ${SITE} has one`),
+        });
+      },
+    );
+
+    it.each([undefined, '</a.css>; rel=preload'])(
+      'fails when neither it nor the home page has one: %j', async (link) => {
+        await expect(on(home(link), link)).resolves.toMatchObject({ status: 'fail' });
+      },
+    );
+
+    it('passes by its own header without asking for the home page', async () => {
+      await expect(on(new Error('asked'), '</d>; rel="describedby"')).resolves.toMatchObject({ status: 'pass' });
+    });
+
+    it('cannot judge a page when the home page cannot be read', async () => {
+      await expect(on({ status: 503 })).rejects.toThrow('the home page answered 503');
     });
   });
 

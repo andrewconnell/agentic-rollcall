@@ -33779,7 +33779,7 @@ var rules_default = {
       id: "link-headers",
       title: "Responses carry Link headers for agents",
       description: "Page responses use the HTTP Link header to name related machine-readable resources, such as an API catalog.",
-      judging: "A header that only loads files or orders pages, such as preload or canonical, does not count.",
+      judging: "A link counts when its relation is api-catalog, service-desc, service-doc, service-meta, status, describedby, llms-txt, sitemap, search or https://api.w.org/. It also counts when its type has json, xml, yaml, markdown or linkset in it or is text/plain, or its target ends in .json, .yaml, .yml, .xml, .md or .txt or is under /.well-known/, also for an alternate link. Type and target do not count for what a browser loads for itself, such as preload, stylesheet, manifest or an icon. A header that only loads files or orders pages, such as preload or canonical, fails, and so does a page without the header. Any other link gives a warning. A page that would fail gets a warning when the home page has a link that counts.",
       category: "discovery",
       job: "server-responses",
       severity: "medium",
@@ -33867,7 +33867,7 @@ var rules_default = {
       id: "agent-skills-index",
       title: "Agent Skills are listed in an index",
       description: "The site lists the skills it offers to agents in /.well-known/agent-skills/index.json.",
-      judging: "Rollcall's own check warns when an entry lacks a part that the draft asks for, when a skill is not found at its address, and when the index is only at the older address /.well-known/skills/index.json.",
+      judging: "Rollcall's own check warns when an entry lacks a part that the draft asks for, when the list is empty or is a bare JSON list, when entries have a url and the index has no $schema, and when the index is only at the older address /.well-known/skills/index.json or the current address cannot be read. It asks for up to 3 skills that have a url, and warns when one answers 404 or 410. Any other answer does not count against a skill.",
       category: "discovery",
       job: "discovery-files",
       severity: "low",
@@ -55706,16 +55706,16 @@ async function judgePage(url, checks, context) {
   return { url, findings, unread: "page" in read ? null : read.finding.message };
 }
 async function judgePages(checks, context) {
-  const judged3 = [];
+  const judged4 = [];
   const left = context.pages.entries();
   const work = async () => {
     for (const [index2, url] of left) {
-      judged3[index2] = await judgePage(url, checks, context);
+      judged4[index2] = await judgePage(url, checks, context);
       await nextTurn();
     }
   };
   await Promise.all(Array.from({ length: PAGES_AT_ONCE }, work));
-  return judged3;
+  return judged4;
 }
 var result = (check24, finding, pages2) => ({
   scanner: "rollcall",
@@ -55728,11 +55728,11 @@ async function siteResult(check24, context) {
   return result(check24, await attempt(() => check24.run(context)), []);
 }
 function pageResult(check24, all2) {
-  const judged3 = all2.map(({ url, findings }) => ({ url, ...findings.get(check24.rule) }));
-  const { status, message } = judged3.reduce((worst, next) => RANK[next.status] > RANK[worst.status] ? next : worst);
-  const messages = [...new Set(judged3.filter((page) => isProblem(page.status)).map((page) => page.message))];
+  const judged4 = all2.map(({ url, findings }) => ({ url, ...findings.get(check24.rule) }));
+  const { status, message } = judged4.reduce((worst, next) => RANK[next.status] > RANK[worst.status] ? next : worst);
+  const messages = [...new Set(judged4.filter((page) => isProblem(page.status)).map((page) => page.message))];
   return {
-    ...result(check24, { status, message }, judged3.map((page) => ({
+    ...result(check24, { status, message }, judged4.map((page) => ({
       url: page.url,
       status: page.status,
       ...page.status === "error" && { reason: page.message }
@@ -55751,14 +55751,14 @@ async function run4(checks, catalog2, version2, input2, deps) {
   const chosen = selection.run.map((rule) => checks.get(rule.id));
   const context = { site: own3.site, fetcher, pages: pages2 };
   const pageChecks = chosen.filter((check24) => check24.judges === "page");
-  const [siteResults, judged3] = await Promise.all([
+  const [siteResults, judged4] = await Promise.all([
     Promise.all(chosen.filter((check24) => check24.judges === "site").map((check24) => siteResult(check24, context))),
     pageChecks.length === 0 ? [] : judgePages(pageChecks, context)
   ]);
-  const [first] = judged3;
-  const unjudged2 = first !== void 0 && judged3.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
+  const [first] = judged4;
+  const unjudged2 = first !== void 0 && judged4.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
   const results = new Map(
-    [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged3))].map((each) => [each.checkId, each])
+    [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged4))].map((each) => [each.checkId, each])
   );
   return {
     scanner: "rollcall",
@@ -57181,25 +57181,27 @@ var agentSkillsIndex = {
   rule: "agent-skills-index",
   judges: "site",
   async run(ctx) {
-    let unread = null;
-    const current = await readIndex(ctx, CURRENT).catch((reason) => {
-      unread = { reason };
-      return reasonOf(reason);
-    });
-    if (typeof current !== "string") {
+    const current = await readIndex(ctx, CURRENT).catch((reason) => ({ reason }));
+    if (typeof current !== "string" && !("reason" in current)) {
       const faults = await faultsOf(ctx, current);
       const { length } = current.skills;
       return faults.length === 0 ? { status: "pass", message: `${current.url} lists ${length} ${length === 1 ? "skill" : "skills"}` } : { status: "warn", message: `${current.url}: ${faults.join("; ")}` };
     }
-    const failed = unread;
     const older = await readIndex(ctx, OLDER).catch((reason) => {
-      throw failed === null ? reason : failed.reason;
+      throw typeof current === "string" ? reason : current.reason;
     });
-    if (typeof older !== "string") {
+    if (typeof older === "string") {
+      if (typeof current !== "string") throw current.reason;
+      return { status: "fail", message: `no skills index: ${current}; ${older}` };
+    }
+    if (typeof current === "string") {
       return { status: "warn", message: `the index is only at ${older.url}; ${current}` };
     }
-    if (failed !== null) throw failed.reason;
-    return { status: "fail", message: `no skills index: ${current}; ${older}` };
+    const at = new URL(CURRENT, ctx.site).href;
+    return {
+      status: "warn",
+      message: `${at} could not be read (${reasonOf(current.reason)}); ${older.url}, the older address, has a list`
+    };
   }
 };
 
@@ -58887,7 +58889,12 @@ var LOADS = /* @__PURE__ */ new Set([
   "preconnect",
   "dns-prefetch",
   "stylesheet",
-  "icon"
+  "manifest",
+  "icon",
+  "shortcut",
+  "apple-touch-icon",
+  "apple-touch-icon-precomposed",
+  "mask-icon"
 ]);
 var ORDERS = /* @__PURE__ */ new Set(["canonical", "shortlink", "next", "prev", "first", "last", "alternate", "amphtml"]);
 var PROGRAM_TYPE = /json|xml|yaml|markdown|linkset|^text\/plain$/;
@@ -58900,21 +58907,26 @@ function isForAgents({ target: target2, rels, type }, base) {
   return path !== void 0 && PROGRAM_PATH.test(path);
 }
 var loadsOrOrders = ({ rels }) => rels.length > 0 && rels.every((rel) => LOADS.has(rel) || ORDERS.has(rel));
+function judged2(finalUrl, headers) {
+  const value = headers.get("link");
+  if (value === null) return { status: "fail", message: `${finalUrl} sends no Link header` };
+  const links3 = readLinkHeader(value);
+  const link3 = links3.find((each) => isForAgents(each, finalUrl));
+  if (link3 !== void 0) {
+    const rel = link3.rels.length === 0 ? "no rel" : `rel="${cut(link3.rels.join(" "))}"`;
+    return { status: "pass", message: `${finalUrl} sends a Link header with ${rel} to ${cut(link3.target)}` };
+  }
+  const found = headerAsFound("link", value);
+  return links3.length > 0 && links3.every(loadsOrOrders) ? { status: "fail", message: `${finalUrl} has only links that load or order pages: ${found}` } : { status: "warn", message: `${finalUrl} has no link for agents that can be told: ${found}` };
+}
 var linkHeaders = {
   rule: "link-headers",
   judges: "page",
-  async run({ response }) {
-    const { finalUrl, headers } = response;
-    const value = headers.get("link");
-    if (value === null) return { status: "fail", message: `${finalUrl} sends no Link header` };
-    const links3 = readLinkHeader(value);
-    const link3 = links3.find((each) => isForAgents(each, finalUrl));
-    if (link3 !== void 0) {
-      const rel = link3.rels.length === 0 ? "no rel" : `rel="${cut(link3.rels.join(" "))}"`;
-      return { status: "pass", message: `${finalUrl} sends a Link header with ${rel} to ${cut(link3.target)}` };
-    }
-    const found = headerAsFound("link", value);
-    return links3.length > 0 && links3.every(loadsOrOrders) ? { status: "fail", message: `${finalUrl} has only links that load or order pages: ${found}` } : { status: "warn", message: `${finalUrl} has no link for agents that can be told: ${found}` };
+  async run({ url, response }, ctx) {
+    const own3 = judged2(response.finalUrl, response.headers);
+    if (own3.status !== "fail" || url === ctx.site) return own3;
+    const home = await homeHeaders(ctx);
+    return judged2(home.url, home.headers).status === "pass" ? { status: "warn", message: `${own3.message}, but the home page ${home.url} has one` } : own3;
   }
 };
 
@@ -59519,9 +59531,9 @@ var llmsTxtCoverage = {
       return { status: "warn", message: `${llms.url} has no link on the site, so it lists none of the ${pages2.size} pages of the sitemap` };
     }
     const enough = docs.size >= ENOUGH_DOCS;
-    const judged3 = enough ? [...pages2].filter(([key]) => docs.has(key)) : [...pages2];
-    const total = judged3.length;
-    const missing2 = judged3.filter(([key]) => !keys.has(key));
+    const judged4 = enough ? [...pages2].filter(([key]) => docs.has(key)) : [...pages2];
+    const total = judged4.length;
+    const missing2 = judged4.filter(([key]) => !keys.has(key));
     const covered = total - missing2.length;
     const sectioned = missing2.filter(([key]) => inSection(key, keys)).length;
     const noun = total < pages2.size ? "documentation pages" : "pages";
@@ -60003,18 +60015,18 @@ async function test2(ctx, link3) {
   return { link: link3, state };
 }
 var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, markdown }, ctx) => {
-  const judged3 = [...new Set(linksOf2(markdown).map((link3) => link3.address))].flatMap((address) => {
+  const judged4 = [...new Set(linksOf2(markdown).map((link3) => link3.address))].flatMap((address) => {
     const form = formOf(address);
     return form === null ? [] : [{ address, form }];
   });
-  if (judged3.length === 0) return { status: "pass", message: `${url} has no link to judge` };
+  if (judged4.length === 0) return { status: "pass", message: `${url} has no link to judge` };
   const { origin } = new URL(ctx.site);
-  const candidates2 = webAddresses(judged3.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
+  const candidates2 = webAddresses(judged4.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
   const answers = await Promise.allSettled(evenly(candidates2, TESTED4).map((link3) => test2(ctx, link3)));
   const read = answers.flatMap((answer2) => answer2.status === "fulfilled" ? [answer2.value] : []);
   const broken = read.filter(({ state }) => state === "broken");
   const pages2 = read.filter(({ state }) => state === "page");
-  const of = (wanted) => judged3.filter(({ form }) => form === wanted).map(({ address }) => address);
+  const of = (wanted) => judged4.filter(({ form }) => form === wanted).map(({ address }) => address);
   const [root, path, other] = [of("root"), of("path"), of("other")];
   const found = [
     ...path.length > 0 ? [`${path.length} depend on the folder of the page, such as ${cut(path[0])}`] : [],
@@ -60022,13 +60034,13 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
     ...other.length > 0 ? [`${other.length} are no full address, such as ${cut(other[0])}`] : []
   ];
   const allFull = found.length === 0;
-  let message = `${url}: ${judged3.length} links, ${allFull ? "all with a full address" : found.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
+  let message = `${url}: ${judged4.length} links, ${allFull ? "all with a full address" : found.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
   if (broken.length > 0) message += `: ${broken.map(({ link: link3 }) => cut(link3)).join(", ")}`;
   if (pages2.length > 0) {
     message += `; ${pages2.length} markdown addresses lead to a web page, such as ${cut(pages2[0].link)}`;
   }
   if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
-  if (path.length >= 2 && path.length * 10 >= judged3.length || broken.length >= 2 && broken.length * 2 >= read.length) {
+  if (path.length >= 2 && path.length * 10 >= judged4.length || broken.length >= 2 && broken.length * 2 >= read.length) {
     return { status: "fail", message };
   }
   return { status: allFull && broken.length === 0 && pages2.length === 0 ? "pass" : "warn", message };
@@ -60300,7 +60312,7 @@ var noBotInterference = {
 
 // src/rules/no-login-wall.ts
 var STATUS = { gated: "fail", maybe: "warn", "sign-in-page": "skip" };
-function judged2(url, response, root) {
+function judged3(url, response, root) {
   const gate = gateOf(url, response, root);
   return gate === null ? null : { status: STATUS[gate.kind], message: gate.why };
 }
@@ -60308,12 +60320,12 @@ var noLoginWall = {
   rule: "no-login-wall",
   judges: "page",
   async run(page) {
-    return judged2(page.url, page.response, pageHtml(page)) ?? { status: "pass", message: `${page.url} opens without a login` };
+    return judged3(page.url, page.response, pageHtml(page)) ?? { status: "pass", message: `${page.url} opens without a login` };
   },
   async judgeUnread(response, ctx) {
     const elsewhere2 = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
     if (!elsewhere2 && response.status !== 401 && response.status !== 403) return null;
-    return judged2(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
+    return judged3(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
   }
 };
 
@@ -60996,12 +61008,12 @@ var tabbedContentHeadings = {
   async run(page) {
     let all2 = 0;
     let generic = 0;
-    let judged3 = false;
+    let judged4 = false;
     const repeated = /* @__PURE__ */ new Map();
     for (const group of panelGroups(pageHtml(page))) {
       if (group.kind !== "tabs") continue;
       const panels2 = group.panels.map((panel) => ({ label: panel.label.toLowerCase(), headings: headingsOf(panel) }));
-      judged3 ||= panels2.filter(({ headings }) => headings.length > 0).length > 1;
+      judged4 ||= panels2.filter(({ headings }) => headings.length > 0).length > 1;
       const inPanels = /* @__PURE__ */ new Map();
       for (const { headings } of panels2) {
         for (const text7 of new Set(headings)) inPanels.set(text7, (inPanels.get(text7) ?? 0) + 1);
@@ -61015,7 +61027,7 @@ var tabbedContentHeadings = {
         }
       }
     }
-    if (!judged3) return { status: "skip", message: "no tabs with headings in two or more of their panels" };
+    if (!judged4) return { status: "skip", message: "no tabs with headings in two or more of their panels" };
     const found = `${generic} of ${all2} headings in tabs are the same in several tabs and name none`;
     if (generic === 0) return { status: "pass", message: found };
     const [text6, panels] = [...repeated].reduce((one2, other) => other[1] > one2[1] ? other : one2);
@@ -61099,9 +61111,9 @@ var trainingCrawlerPolicy = {
     const { url, lines, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no policy for training crawlers: ${url} ${why}` };
     const { ruled } = namedAgents(lines);
-    const judged3 = ruled.has(TRAINING_TOKEN) ? [...TRAINING, TRAINING_TOKEN] : TRAINING;
-    if (judged3.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, "*", "/")) {
-      const blocked = judged3.filter((agent) => !isAllowed(robots, productToken(agent), "/"));
+    const judged4 = ruled.has(TRAINING_TOKEN) ? [...TRAINING, TRAINING_TOKEN] : TRAINING;
+    if (judged4.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, "*", "/")) {
+      const blocked = judged4.filter((agent) => !isAllowed(robots, productToken(agent), "/"));
       return {
         status: "pass",
         message: blocked.length > 0 ? `${url} does not allow ${listedAgents(blocked)} to fetch /` : `${url} has rules for training crawlers and blocks none from /`

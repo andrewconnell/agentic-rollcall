@@ -149,9 +149,13 @@ describe('agent-skills-index', () => {
     },
   );
 
-  it('warns about an older list when the first address fails', async () => {
-    await expect(run({ [AT]: { status: 503 }, [OLD]: json({ skills: [old] }) })).resolves.toEqual({
-      status: 'warn', message: `the index is only at ${OLD_AT}; ${URL_AT} answered 503`,
+  it.each([
+    [{ status: 503 }, `${URL_AT} answered 503`],
+    [new Error('no answer within 20 seconds'), 'no answer within 20 seconds'],
+    [HUGE, `${URL_AT} is larger than 5 MB`],
+  ])('warns about an older list when the first address cannot be read', async (answer, why) => {
+    await expect(run({ [AT]: answer, [OLD]: json({ skills: [old] }) })).resolves.toEqual({
+      status: 'warn', message: `${URL_AT} could not be read (${why}); ${OLD_AT}, the older address, has a list`,
     });
   });
 
