@@ -33674,7 +33674,7 @@ var rules_default = {
       id: "llms-txt-links-resolve",
       title: "Links in llms.txt work",
       description: "Every link in llms.txt leads to a page that exists.",
-      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does. A link to a sign-in, or whose address has a word such as delete or logout, is not asked and not counted.",
+      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does. A link with a parameter of a sign-in, or whose address ends in an act such as logout or delete-account, is not asked and not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33708,7 +33708,7 @@ var rules_default = {
       id: "llms-txt-links-markdown",
       title: "llms.txt leads to markdown, not HTML",
       description: "An agent that opens an entry in llms.txt gets the markdown version of that page.",
-      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either, at a usual address or at one that the page announces. A link to any other kind of file, to an error status or to an address that is not asked, such as a sign-in, is not counted.",
+      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either, at a usual address or at one that the page announces. A link to any other kind of file, to an error status or to an address that is not asked, such as /logout, is not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -35707,7 +35707,7 @@ function tallyOf(rows, { countAccepted = false } = {}) {
   return countAccepted ? { ...tally2, accepted: accepted2 } : tally2;
 }
 function ownPart(own3, runs2) {
-  const { run: run6, profiles, leftOut, pages: pages2, dropped, held: held3, unjudged: unjudged3, excluded, notChecked, unusedExclusions } = own3;
+  const { run: run6, profiles, leftOut, pages: pages2, dropped, unjudged: unjudged3, excluded, notChecked, unusedExclusions } = own3;
   const mixed = runs2.some(({ scanner }) => scanner !== "rollcall");
   return {
     block: {
@@ -35716,7 +35716,6 @@ function ownPart(own3, runs2) {
       leftOut,
       pages: pages2,
       ...dropped !== void 0 && { dropped },
-      ...held3 !== void 0 && { held: held3 },
       ...unjudged3 !== void 0 && { unjudged: unjudged3 },
       excluded,
       notChecked,
@@ -56136,6 +56135,17 @@ function refusalOfHop(url) {
   const why = deed === void 0 ? refusalOfPage(url) : held("its address", deed);
   return why === null ? null : { why, signIn: false };
 }
+var ENDS = /* @__PURE__ */ new Set(["logout", "signout", "delete", "remove", "unsubscribe", "deactivate", "activate", "confirm", "verify"]);
+var OF_ACCOUNT = /* @__PURE__ */ new Set(["account", "email", "user", "me", "subscription"]);
+var ACCOUNT_ACTS = new Set([...ENDS].flatMap((act) => [act, ...[...OF_ACCOUNT].map((thing) => act + thing)]));
+function refusalOfLink(url) {
+  if (hasParameter(url, SIGN_IN_PARAMETERS)) return "it is a sign-in";
+  const segments = url.pathname.split("/").filter((segment) => segment !== "");
+  const last = segments.at(-1)?.replace(/(?:;|%3b).*$/i, "").replace(/\.[a-z]{2,10}$/i, "") ?? "";
+  const words2 = (decoded(last) ?? last).toLowerCase().split(/[-_./ ]+/).filter((word) => word !== "");
+  const act = [1, 2].map((count6) => ({ name: words2.slice(0, count6).join(""), next: words2[count6] })).find(({ name, next }) => ACCOUNT_ACTS.has(name) && (next === void 0 || OF_ACCOUNT.has(next) || !ENDS.has(name)));
+  return act === void 0 ? null : held("its address", act.name);
+}
 var FOREIGN = /[^\P{L}a-zA-Z]/u;
 var doneBy = (text6) => THIRD_PERSON.exec(apart(text6).replace(new RegExp("^(\\P{L}*\\p{L}+)ies(?!\\p{L})", "u"), "$1ys"))?.[1] ?? null;
 function refusalByName(operation) {
@@ -56513,7 +56523,8 @@ function judge(start, { guessed, page, known }) {
     }
     if (hop > 0 && startsSignIn(url)) return "it is a sign-in";
     if (!page) return refusalOfFile(url, isKnown);
-    return hop > 0 && samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
+    if (hop === 0) return refusalOfLink(url);
+    return samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
   };
 }
 var placeOf = (location, base) => {
@@ -56650,35 +56661,22 @@ function spread(urls, size) {
   }
   return picked;
 }
-async function fromSitemap(source, site, fetcher, list4) {
-  const alone = list4.length === 0;
+async function fromSitemap(source, site, fetcher, alone) {
   const { host } = new URL(source.url);
   const get = (url) => url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host);
   const entries = (await sitemapPages([source.url], { get })).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
   if (alone && kept.length === 0) throw new Error(`no page of the sitemap ${source.url} matches the filters`);
-  const listed2 = new Set(list4.map(pageKey));
-  const refused = kept.flatMap((url) => {
-    const why = listed2.has(pageKey(url)) ? null : refusalOfHop(new URL(url))?.why ?? null;
-    return why === null ? [] : [{ url, why }];
-  });
-  const [first] = refused;
-  const left = new Set(refused.map(({ url }) => url));
-  const asked2 = kept.filter((url) => !left.has(url));
-  if (alone && asked2.length === 0) throw new Error(`no page of the sitemap ${source.url} is asked, such as ${cut(first.url)}: ${first.why}`);
-  return {
-    matches: source.sample === null ? asked2 : spread(asked2, source.sample),
-    ...first !== void 0 && { held: { count: refused.length, url: cut(first.url), why: first.why } }
-  };
+  return source.sample === null ? kept : spread(kept, source.sample);
 }
 async function selectPages(own3, fetcher) {
   const { list: list4, sitemap: sitemap2 } = own3.pages;
   if (list4.length === 0 && sitemap2 === null) return { pages: [own3.site], dropped: 0 };
-  const { matches: matches2, held: held3 } = sitemap2 === null ? { matches: [], held: void 0 } : await fromSitemap(sitemap2, own3.site, fetcher, list4);
+  const matches2 = sitemap2 === null ? [] : await fromSitemap(sitemap2, own3.site, fetcher, list4.length === 0);
   const found2 = unique([...list4, ...matches2]);
   const pages2 = found2.slice(0, own3.maxPages);
-  return { pages: pages2, dropped: found2.length - pages2.length, ...held3 !== void 0 && { held: held3 } };
+  return { pages: pages2, dropped: found2.length - pages2.length };
 }
 
 // src/own/select.ts
@@ -56798,7 +56796,7 @@ async function run4(checks, catalog2, version2, input2, deps) {
   const { own: own3 } = input2;
   if (own3 === null) throw new Error("the own scanner was run without its options");
   const fetcher = createFetcher(deps, version2, allowedFor(own3));
-  const { pages: pages2, dropped, held: held3 } = await selectPages(own3, fetcher).catch((error) => {
+  const { pages: pages2, dropped } = await selectPages(own3, fetcher).catch((error) => {
     throw new Error(reasonOf(error), { cause: error });
   });
   const selection = selectRules(catalog2, own3, (id) => checks.has(id));
@@ -56833,7 +56831,6 @@ async function run4(checks, catalog2, version2, input2, deps) {
     raw: {
       pages: pages2,
       dropped,
-      ...held3 !== void 0 && { held: held3 },
       ...unjudged3 !== null && { unjudged: unjudged3 },
       selection: { ...selection, run: selection.run.map((rule) => rule.id) }
     }
@@ -57090,22 +57087,15 @@ function droppedWords({ pages: pages2, dropped = 0 }) {
   const [are, were] = dropped === 1 ? ["is", "was"] : ["are", "were"];
   return `${count(dropped, "page")} ${are} past max-pages (${pages2}) and ${were} not scanned`;
 }
-function heldWords({ held: held3 }, by = "") {
-  if (held3 === void 0) return null;
-  const { count: pages2, url, why } = held3;
-  return `${count(pages2, "page")} of the sitemap ${pages2 === 1 ? "was" : "were"} not asked${by}, such as ${url}: ${why}`;
-}
 function unjudgedWords({ unjudged: unjudged3 }, by = "") {
   return unjudged3 === void 0 ? null : `No page was judged${by}. ${unjudged3.url}: ${unjudged3.reason}`;
 }
 function extentWords(own3) {
   const dropped = droppedWords(own3);
-  const held3 = heldWords(own3, own3.mixed ? BY_OWN : "");
   const unjudged3 = unjudgedWords(own3, own3.mixed ? BY_OWN : "");
   return [
     profileWords(own3),
     ...dropped === null ? [] : [`${dropped}${own3.mixed ? BY_OWN : ""}.`],
-    ...held3 === null ? [] : [`${held3}.`],
     ...unjudged3 === null ? [] : [unjudged3]
   ];
 }
@@ -65798,11 +65788,11 @@ var headingText3 = (heading) => textOf2(heading, { ends: isHeading });
 var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(headingText3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
 var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]";
 var STARTS2 = new RegExp(`^${LETTER}`, "u");
-var ENDS = new RegExp(`${LETTER}$`, "u");
+var ENDS2 = new RegExp(`${LETTER}$`, "u");
 function names(text6, label) {
   const escaped2 = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const before = STARTS2.test(label) ? `(?<!${LETTER})` : "";
-  const after = ENDS.test(label) ? `(?!${LETTER})` : "";
+  const after = ENDS2.test(label) ? `(?!${LETTER})` : "";
   return new RegExp(before + escaped2 + after, "u").test(text6);
 }
 var tabbedContentHeadings = {
@@ -66446,13 +66436,12 @@ async function scan(adapter, input2, env) {
 function ownRun(own3, runs2, catalog2) {
   const found2 = runs2.find(({ scanner }) => scanner === "rollcall");
   if (found2?.available) {
-    const { pages: pages2, dropped, held: held3, unjudged: unjudged3, selection: selection2 } = found2.raw;
+    const { pages: pages2, dropped, unjudged: unjudged3, selection: selection2 } = found2.raw;
     return {
       ...selection2,
       profiles: own3.profiles,
       pages: pages2.length,
       ...dropped > 0 && { dropped },
-      ...held3 !== void 0 && { held: held3 },
       ...unjudged3 !== void 0 && { unjudged: unjudged3 }
     };
   }
@@ -66512,7 +66501,7 @@ async function run5(options, env) {
     ...own3 !== null && { own: ownRun(own3, runs2, env.catalog) }
   });
   if (consolidated.own !== void 0) {
-    for (const words2 of [droppedWords(consolidated.own), heldWords(consolidated.own), unjudgedWords(consolidated.own)]) {
+    for (const words2 of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
       if (words2 !== null) env.deps.log(`rollcall: ${words2}`);
     }
   }

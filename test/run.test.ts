@@ -270,20 +270,6 @@ describe('run: the own scanner', () => {
     expect(report.own).toMatchObject({ pages: 0 });
   });
 
-  it('says which pages of the sitemap were not asked, in the log and in what a person reads', async () => {
-    const url = `${SITE}sitemap.xml`;
-    const xml = `<urlset><url><loc>${SITE}</loc></url><url><loc>${SITE}delete-account</loc></url></urlset>`;
-    const fetcher = (async (to: string, init: RequestInit) => (to === url ? new Response(xml) : fixtures(to, init))) as typeof fetch;
-    const { report, lines, scorecard, written, files } = await scanning(
-      { own: { ...own, pages: { list: [], sitemap: { url, include: [], exclude: [], sample: null } } } }, {}, fetcher,
-    );
-
-    const why = 'its address holds "delete", and asking it could change something';
-    expect(report.own).toMatchObject({ pages: 1, held: { count: 1, url: `${SITE}delete-account`, why } });
-    expect(lines).toContain(`rollcall: 1 page of the sitemap was not asked, such as ${SITE}delete-account: ${why}`);
-    for (const text of [scorecard, written.get(files.html)]) expect(text).toContain('1 page of the sitemap was not asked');
-  });
-
   it('says how many pages are past max-pages, in the log and in what a person reads', async () => {
     const list = [SITE, `${SITE}b`, `${SITE}c`];
     const { report, lines, brief, summary, scorecard, written, files } = await scanning(

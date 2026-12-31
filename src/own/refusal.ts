@@ -170,7 +170,7 @@ export function isSignIn(url: URL): boolean {
   return hasParameter(url, STARTS_SIGN_IN) || words.some((word) => SIGN_IN.has(word) || word === 'account' || word === 'accounts');
 }
 
-/** Why the address of a web page that a link or a redirect leads to is not asked, and whether for a sign-in. Null when it may be. */
+/** Why a redirect of a web page is not followed, and whether for a sign-in. Null when it may be. */
 export interface Unfollowed { why: string; signIn: boolean }
 export function refusalOfHop(url: URL): Unfollowed | null {
   const words = wordsOfPath(decoded(url.pathname) ?? '');
@@ -178,6 +178,26 @@ export function refusalOfHop(url: URL): Unfollowed | null {
   const deed = words.find((word) => HOP_DEEDS.has(word));
   const why = deed === undefined ? refusalOfPage(url) : held('its address', deed);
   return why === null ? null : { why, signIn: false };
+}
+
+// what a page can do to the account of its visitor, alone or with the thing that it is done to
+const ENDS = new Set(['logout', 'signout', 'delete', 'remove', 'unsubscribe', 'deactivate', 'activate', 'confirm', 'verify']);
+const OF_ACCOUNT = new Set(['account', 'email', 'user', 'me', 'subscription']);
+const ACCOUNT_ACTS = new Set([...ENDS].flatMap((act) => [act, ...[...OF_ACCOUNT].map((thing) => act + thing)]));
+
+/**
+ * Why a web page that a link leads to is not asked, or null. Milder than `refusalOfHop`, as many pages
+ * only tell of an act, such as `/blog/how-to-verify-email`: only the last segment counts, from its start.
+ */
+export function refusalOfLink(url: URL): string | null {
+  if (hasParameter(url, SIGN_IN_PARAMETERS)) return 'it is a sign-in';
+  const segments = url.pathname.split('/').filter((segment) => segment !== '');
+  const last = segments.at(-1)?.replace(/(?:;|%3b).*$/i, '').replace(/\.[a-z]{2,10}$/i, '') ?? '';
+  const words = (decoded(last) ?? last).toLowerCase().split(/[-_./ ]+/).filter((word) => word !== '');
+  // the act as one word or as two, as in `log-out`, and what follows it
+  const act = [1, 2].map((count) => ({ name: words.slice(0, count).join(''), next: words[count] }))
+    .find(({ name, next }) => ACCOUNT_ACTS.has(name) && (next === undefined || OF_ACCOUNT.has(next) || !ENDS.has(name)));
+  return act === undefined ? null : held('its address', act.name);
 }
 
 // letters that no word of the list has, once accents are off

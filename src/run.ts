@@ -20,7 +20,7 @@ import { renderBadge } from './render/badge.ts';
 import { renderHtml } from './render/html.ts';
 import { renderJson } from './render/json.ts';
 import { link } from './render/markdown.ts';
-import { droppedWords, heldWords, MIXED_NOTE, unjudgedWords } from './render/own.ts';
+import { droppedWords, MIXED_NOTE, unjudgedWords } from './render/own.ts';
 import {
   renderBrief, renderFailingPages, renderScorecard, renderSummary, type ScorecardOptions,
 } from './render/scorecard.ts';
@@ -146,9 +146,9 @@ async function scan(adapter: Adapter, input: ScanInput, env: RunEnv): Promise<Sc
 function ownRun(own: OwnOptions, runs: ScannerRun[], catalog: Catalog): OwnRun {
   const found = runs.find(({ scanner }) => scanner === 'rollcall');
   if (found?.available) {
-    const { pages, dropped, held, unjudged, selection } = found.raw as RollcallRaw;
+    const { pages, dropped, unjudged, selection } = found.raw as RollcallRaw;
     return {
-      ...selection, profiles: own.profiles, pages: pages.length, ...(dropped > 0 && { dropped }), ...(held !== undefined && { held }),
+      ...selection, profiles: own.profiles, pages: pages.length, ...(dropped > 0 && { dropped }),
       ...(unjudged !== undefined && { unjudged }),
     };
   }
@@ -223,7 +223,7 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
     ...(own !== null && { own: ownRun(own, runs, env.catalog) }),
   });
   if (consolidated.own !== undefined) {
-    for (const words of [droppedWords(consolidated.own), heldWords(consolidated.own), unjudgedWords(consolidated.own)]) {
+    for (const words of [droppedWords(consolidated.own), unjudgedWords(consolidated.own)]) {
       if (words !== null) env.deps.log(`rollcall: ${words}`);
     }
   }

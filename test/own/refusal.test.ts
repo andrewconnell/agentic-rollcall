@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfHop, wordOfChange } from '../../src/own/refusal.ts';
+import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfHop, refusalOfLink, wordOfChange } from '../../src/own/refusal.ts';
 
 const refusal = (address: string) => refusalOf(new URL(`https://a.test${address}`));
 
@@ -225,6 +225,23 @@ describe('refusalOfHop', () => {
   });
 
   it.each(['/', '/docs/getting-started', '/en/', '/authors/ann', '/x?page=2', '/plans', '/docs/orders', '/pricing?ref=newsletter', '/über'])('allows %s', (address) => expect(hop(address)).toBeNull());
+});
+
+describe('refusalOfLink', () => {
+  const link = (address: string) => refusalOfLink(new URL(address, 'https://b.test'));
+
+  it.each([
+    ['/logout', 'logout'], ['/delete-account', 'delete'], ['/verify-email', 'verify'], ['/account/delete', 'delete'], ['/log-out/', 'logout'], ['/logout.action', 'logout'],
+    ['/sign_out', 'signout'], ['/deleteaccount', 'deleteaccount'], ['/logout;x=1', 'logout'], ['/remove.user', 'remove'], ['/confirm-email-now', 'confirm'],
+    ['/%6Cogout', 'logout'],
+  ])('refuses %s', (address, word) => expect(link(address)).toBe(`its address holds "${word}", and asking it could change something`));
+
+  it('refuses the parameters of a sign-in', () => {
+    for (const query of ['client_id=1', 'SAMLRequest=x', 'token=1']) expect(link(`/x?${query}`)).toBe('it is a sign-in');
+  });
+
+  it.each(['/', '/docs/authorization', '/docs/delete-a-record', '/blog/how-to-verify-email', '/docs/auth', '/login', '/delete/x', '/verify-emails', '/removed',
+    '/x?page=2', '/%zz', '/activate-windows'])('allows %s', (address) => expect(link(address)).toBeNull());
 });
 
 describe('plainPath', () => {

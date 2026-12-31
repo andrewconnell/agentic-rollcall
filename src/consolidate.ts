@@ -177,11 +177,11 @@ export type OwnRun = Omit<OwnReport, 'mixed'> & { run: string[] };
 // the own block of the report, and which rules get a row: all of them when
 // other scanners judged them too
 function ownPart(own: OwnRun, runs: ScannerRun[]): { block: OwnReport; hasRow: (id: string) => boolean } {
-  const { run, profiles, leftOut, pages, dropped, held, unjudged, excluded, notChecked, unusedExclusions } = own;
+  const { run, profiles, leftOut, pages, dropped, unjudged, excluded, notChecked, unusedExclusions } = own;
   const mixed = runs.some(({ scanner }) => scanner !== 'rollcall');
   return {
     block: {
-      mixed, profiles, leftOut, pages, ...(dropped !== undefined && { dropped }), ...(held !== undefined && { held }),
+      mixed, profiles, leftOut, pages, ...(dropped !== undefined && { dropped }),
       ...(unjudged !== undefined && { unjudged }),
       excluded, notChecked, unusedExclusions,
     },

@@ -56,6 +56,14 @@ describe('llms-txt-links-resolve', () => {
     await expect(judge('llms-txt-links-resolve', { '/llms.txt': { body: list(held) } })).resolves.toHaveProperty('status', 'skip');
   });
 
+  it('asks a page that only tells of a sign-in or an act', async () => {
+    const paths = ['/docs/authorization', '/docs/delete-a-record', '/blog/how-to-verify-email', '/docs/auth', '/login'];
+    const { ctx, asked } = context({ '/llms.txt': { body: list([...paths, '/logout', '/verify-email', '/account/delete']) } });
+    const check = CHECKS.get('llms-txt-links-resolve')!;
+    await (check.judges === 'site' && check.run(ctx));
+    expect(asked).toEqual([URL_OF, ...paths.map((path) => new URL(path, SITE).href)]);
+  });
+
   it('asks for the status of a link and not for its body', async () => {
     const { ctx } = context({ '/llms.txt': { body: list(['/p']) }, '/p': { body: 'a page' } });
     const get = vi.spyOn(ctx.fetcher, 'get');

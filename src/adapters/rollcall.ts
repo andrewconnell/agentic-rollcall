@@ -8,7 +8,7 @@ import { allowedFor } from '../own/local.ts';
 import { selectPages } from '../own/pages.ts';
 import { selectRules, type Selection } from '../own/select.ts';
 import type {
-  Adapter, Catalog, CheckResult, Deps, HeldPages, PageStatus, ScanInput, ScannerRun,
+  Adapter, Catalog, CheckResult, Deps, PageStatus, ScanInput, ScannerRun,
 } from '../types.ts';
 import { isProblem, RANK } from './shared.ts';
 
@@ -20,7 +20,6 @@ const PAGES_AT_ONCE = 4;
 export interface RollcallRaw {
   pages: string[];                                         // the URLs chosen
   dropped: number;                                         // pages past max-pages, not scanned
-  held?: HeldPages;                                        // pages of the sitemap that were not asked
   unjudged?: { url: string; reason: string };              // the first page, only when none could be judged
   selection: Omit<Selection, 'run'> & { run: string[] };   // rule ids
 }
@@ -131,7 +130,7 @@ async function run(
   const { own } = input;
   if (own === null) throw new Error('the own scanner was run without its options');
   const fetcher = createFetcher(deps, version, allowedFor(own));
-  const { pages, dropped, held } = await selectPages(own, fetcher).catch((error: unknown) => {
+  const { pages, dropped } = await selectPages(own, fetcher).catch((error: unknown) => {
     throw new Error(reasonOf(error), { cause: error });
   });
   const selection = selectRules(catalog, own, (id) => checks.has(id));
@@ -160,7 +159,7 @@ async function run(
     checks: chosen.map((check) => results.get(check.rule)!),
     // rule ids only: the catalog says the rest, and report.json stays small
     raw: {
-      pages, dropped, ...(held !== undefined && { held }), ...(unjudged !== null && { unjudged }),
+      pages, dropped, ...(unjudged !== null && { unjudged }),
       selection: { ...selection, run: selection.run.map((rule) => rule.id) },
     } satisfies RollcallRaw,
   };

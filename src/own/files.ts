@@ -9,7 +9,7 @@ import { cut, MISSING_PATH, NotReadError, reasonOf, requireAnswer, type Finding,
 import { registrable } from './docs-address.ts';
 import { NotAskedError, type Fetched, type Fetcher, type FetchVariant } from './fetcher.ts';
 import { mayAsk } from './local.ts';
-import { isSignIn, refusalOfFile, refusalOfHop, startsSignIn } from './refusal.ts';
+import { isSignIn, refusalOfFile, refusalOfHop, refusalOfLink, startsSignIn } from './refusal.ts';
 
 export { NotReadError };
 
@@ -83,7 +83,8 @@ function judge(start: URL, { guessed, page, known }: Address): (url: URL, hop: n
     }
     if (hop > 0 && startsSignIn(url)) return 'it is a sign-in';
     if (!page) return refusalOfFile(url, isKnown);
-    return hop > 0 && samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
+    if (hop === 0) return refusalOfLink(url);
+    return samePage(from, url) ? null : refusalOfHop(url)?.why ?? null;
   };
 }
 

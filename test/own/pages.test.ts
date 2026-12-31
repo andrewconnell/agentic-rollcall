@@ -62,16 +62,10 @@ describe('selectPages', () => {
     await expect(selectPages(options([], {}), { get })).rejects.toThrow(`the sitemap ${MAP} is larger than 5 MB`);
   });
 
-  it('leaves out a page of the sitemap at a sign-in or an act, unless it is listed', async () => {
-    const xml = urlset(...on('/delete-account', '/c', '/login', '/x?client_id=1'));
-    const why = 'its address holds "delete", and asking it could change something';
-    expect(await selectPages(options([], {}), stub({ [MAP]: xml }))).toEqual({
-      pages: on('/c'), dropped: 0, held: { count: 3, url: on('/delete-account')[0], why },
-    });
-    expect(await selectPages(options(on('/delete-account', '/login'), {}), stub({ [MAP]: xml }))).toEqual({
-      pages: on('/delete-account', '/login', '/c'), dropped: 0, held: { count: 1, url: on('/x?client_id=1')[0], why: 'it is a sign-in' },
-    });
-    await expect(fromMap(urlset(...on('/login')))).rejects.toThrow(`no page of the sitemap ${MAP} is asked, such as https://a.test/login: it is a sign-in`);
+  it('keeps every page that the caller configures, whatever its address', async () => {
+    const paths = on('/delete-account', '/login', '/docs/authorization', '/x?client_id=1');
+    expect(await selectPages(options([], {}), stub({ [MAP]: urlset(...paths) }))).toEqual({ pages: paths, dropped: 0 });
+    expect(await chosen(options(paths), stub({}))).toEqual(paths);
   });
 
   it('cuts the pages to maxPages, and counts those it leaves out', async () => {

@@ -1,13 +1,10 @@
 // The pages the own scanner reads: the caller's list, then what the
 // sitemap adds after its filters and sample, each page once.
 import { pageKey } from '../consolidate.ts';
-import type { HeldPages } from '../types.ts';
-import { cut } from './check.ts';
 import type { OwnOptions, SitemapSource } from './config.ts';
 import type { Fetched, Fetcher } from './fetcher.ts';
 import { readSitemap } from './files.ts';
 import { compilePattern } from './patterns.ts';
-import { refusalOfHop } from './refusal.ts';
 
 // how sitemapPages asks for a sitemap
 interface Getter { get(url: string): Promise<{ status: number; body: string; truncated?: boolean }> }
@@ -121,12 +118,11 @@ function spread(urls: string[], size: number): string[] {
   return picked;
 }
 
-// Without a list, a sitemap which selects nothing would leave nothing to scan. The caller did not
-// choose its pages one by one, so each is held to the test of a page that a link leads to
+// `alone` is true when there is no list, so that a sitemap which selects
+// nothing would leave nothing to scan
 async function fromSitemap(
-  source: SitemapSource, site: string, fetcher: Pick<Fetcher, 'get'>, list: string[],
-): Promise<{ matches: string[]; held?: HeldPages }> {
-  const alone = list.length === 0;
+  source: SitemapSource, site: string, fetcher: Pick<Fetcher, 'get'>, alone: boolean,
+): Promise<string[]> {
   const { host } = new URL(source.url);
   // the caller chose the first address, and the sitemap those that it names
   const get = (url: string): Promise<Fetched> => (url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host));
@@ -136,31 +132,18 @@ async function fromSitemap(
   const kept = unique(filtered(entries, source).map((url) => url.href));
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
   if (alone && kept.length === 0) throw new Error(`no page of the sitemap ${source.url} matches the filters`);
-  const listed = new Set(list.map(pageKey));
-  const refused = kept.flatMap((url) => {
-    const why = listed.has(pageKey(url)) ? null : refusalOfHop(new URL(url))?.why ?? null;
-    return why === null ? [] : [{ url, why }];
-  });
-  const [first] = refused;
-  const left = new Set(refused.map(({ url }) => url));
-  const asked = kept.filter((url) => !left.has(url));
-  if (alone && asked.length === 0) throw new Error(`no page of the sitemap ${source.url} is asked, such as ${cut(first!.url)}: ${first!.why}`);
-  return {
-    matches: source.sample === null ? asked : spread(asked, source.sample),
-    ...(first !== undefined && { held: { count: refused.length, url: cut(first.url), why: first.why } }),
-  };
+  return source.sample === null ? kept : spread(kept, source.sample);
 }
 
 // the pages of a run, and how many more there were past `maxPages`
-// `held`: those of the sitemap that are not asked, for their address
-export interface PageChoice { pages: string[]; dropped: number; held?: HeldPages }
+export interface PageChoice { pages: string[]; dropped: number }
 
 /** Throws Error with a plain reason when a sitemap cannot be used. */
 export async function selectPages(own: OwnOptions, fetcher: Pick<Fetcher, 'get'>): Promise<PageChoice> {
   const { list, sitemap } = own.pages;
   if (list.length === 0 && sitemap === null) return { pages: [own.site], dropped: 0 };
-  const { matches, held } = sitemap === null ? { matches: [], held: undefined } : await fromSitemap(sitemap, own.site, fetcher, list);
+  const matches = sitemap === null ? [] : await fromSitemap(sitemap, own.site, fetcher, list.length === 0);
   const found = unique([...list, ...matches]);
   const pages = found.slice(0, own.maxPages);
-  return { pages, dropped: found.length - pages.length, ...(held !== undefined && { held }) };
+  return { pages, dropped: found.length - pages.length };
 }
