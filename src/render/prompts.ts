@@ -1,21 +1,24 @@
 // The prompts that a person hands to a coding agent to fix a rule, or all
-// the rules of a job. Pure functions, no I/O.
+// the rules of a job, and the file that holds them. Pure functions, no I/O.
 //
 // A scanned site can be hostile, and the agent can change a repository. So
 // text from a site, a scanner or a config file is only ever written through
 // `dataLine` or `addressLine`, inside the data block and after a label of
 // ours. The one address outside it is the site's own, which the caller gave.
+// In the file, everything but that address and the catalog's titles is in the
+// code block of a prompt.
 import { isProblem } from '../adapters/shared.ts';
 import type { FixEntries, FixEntry } from '../fixes.ts';
 import { jobsOf } from '../jobs.ts';
 import { neutralise } from '../neutralise.ts';
 import type { Catalog, Cell, Report, Row } from '../types.ts';
-import { MESSAGE_CAP, shorten } from './markdown.ts';
+import { inline, MESSAGE_CAP, shorten } from './markdown.ts';
 import { badPages, cellsOf } from './scorecard.ts';
 import { SCANNERS } from './words.ts';
 
 export const PROMPT_PAGES_CAP = 20;
 export const URL_CAP = 500;
+export const PROMPTS_CAP_BYTES = 1_000_000;
 
 export interface PromptOptions { catalog: Pick<Catalog, 'jobs' | 'rules'>; fixes: FixEntries }
 export interface RulePrompt { ruleId: string; title: string; verdict: 'fail' | 'warn'; text: string }
@@ -219,4 +222,76 @@ export function fixPrompts(report: Report, { catalog, fixes }: PromptOptions): J
       })),
     };
   });
+}
+
+const READ_FIRST = 'Read a prompt before you use it: it quotes the site and the scanners. '
+  + 'Rules that you accepted or excluded, rules without a verdict, and checks that no rule covers have no prompt.';
+const JOB_LEFT_OUT = 'Left out, because this file would be too long. Use the prompts of the rules instead.';
+const RULE_LEFT_OUT = 'Left out, because this file would be too long. report.html has this prompt.';
+
+/** A place in the file for one prompt: its code block, or the note that stands for it. */
+interface Slot { block: string; note: string }
+
+function counted(total: number, word: string): string {
+  return `${total} ${word}${total === 1 ? '' : 's'}`;
+}
+
+function intro(jobs: JobPrompts[]): string {
+  const rules = jobs.reduce((total, job) => total + job.rules.length, 0);
+  return `${counted(rules, 'rule')} in ${counted(jobs.length, 'job')}. `
+    + 'Each block is one prompt for an agent that can change the site. Copy a whole block. '
+    + 'To do a job in one go, use its first prompt.';
+}
+
+function whyNone({ tally, rows }: Report): string {
+  if (tally.applicable === 0 && (tally.accepted ?? 0) === 0) return 'No rule was judged, so there is no prompt.';
+  return rows.some((row) => row.accepted !== undefined)
+    ? 'Every rule that fails or warns is accepted, so there is no prompt.'
+    : 'No rule fails or warns, so there is nothing to fix.';
+}
+
+/**
+ * fix-prompts.md. A prompt is in it whole or not at all: in a file that would
+ * be too long, the job prompts get their place first, then the rule prompts,
+ * each in file order.
+ */
+export function renderFixPrompts(report: Report, jobs: JobPrompts[]): string {
+  const title = `# Fix prompts: ${inline(addressLine(report.target.primary))}`;
+  if (jobs.length === 0) return `${title}\n\n${whyNone(report)}\n`;
+
+  const jobSlots: Slot[] = [];
+  const ruleSlots: Slot[] = [];
+  const slot = (slots: Slot[], text: string, note: string): Slot => {
+    const found = { block: fenced(text, 4), note };
+    slots.push(found);
+    return found;
+  };
+  const parts: Array<string | Slot> = [title, intro(jobs), READ_FIRST];
+  for (const [index, job] of jobs.entries()) {
+    parts.push(`## ${index + 1}. ${inline(job.title)}`);
+    if (job.text !== null) {
+      parts.push(`### The whole job: ${counted(job.rules.length, 'rule')}`, slot(jobSlots, job.text, JOB_LEFT_OUT));
+    }
+    for (const rule of job.rules) {
+      parts.push(
+        `### ${rule.verdict === 'fail' ? 'Failing' : 'Warning'}: ${inline(rule.title)}`,
+        slot(ruleSlots, rule.text, RULE_LEFT_OUT),
+      );
+    }
+  }
+
+  const file = (shown: (slot: Slot) => string): string =>
+    `${parts.map((part) => (typeof part === 'string' ? part : shown(part))).join('\n\n')}\n`;
+  const whole = file(({ block }) => block);
+  if (Buffer.byteLength(whole) <= PROMPTS_CAP_BYTES) return whole;
+
+  const kept = new Set<Slot>();
+  let size = Buffer.byteLength(file(({ note }) => note));
+  for (const next of [...jobSlots, ...ruleSlots]) {
+    const grown = size - Buffer.byteLength(next.note) + Buffer.byteLength(next.block);
+    if (grown > PROMPTS_CAP_BYTES) continue;
+    kept.add(next);
+    size = grown;
+  }
+  return file((found) => (kept.has(found) ? found.block : found.note));
 }

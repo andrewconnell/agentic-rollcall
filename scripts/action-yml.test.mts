@@ -56,6 +56,7 @@ test('action.yml declares the documented outputs', () => {
     'report-html',
     'badge',
     'failing-pages',
+    'fix-prompts',
     'pass',
     'warn',
     'fail',

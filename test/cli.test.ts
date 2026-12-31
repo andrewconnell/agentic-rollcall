@@ -60,9 +60,9 @@ describe('the CLI', () => {
     expect(result.code).toBe(0);
     expect(result.out).toMatch(/^## No rule fails on https:\/\/a\.test\/\n/);
     expect(result.out).not.toContain('<details>');
-    expect(result.out.endsWith('\n\nFiles: out\n')).toBe(true);
+    expect(result.out.endsWith(`\n\nFiles: out\nFix prompts: ${join('out', 'fix-prompts.md')}\n`)).toBe(true);
     expect(result.err).toContain('isitagentready: sending 2 URLs to isitagentready.com\n');
-    expect(result.written).toHaveLength(5);
+    expect(result.written).toHaveLength(6);
     expect(result.written[0]).toMatch(/^out/);
   });
 
@@ -81,7 +81,7 @@ describe('the CLI', () => {
       expect(result.err).not.toContain('scan failed');
       expect(result.out).toContain('Profiles: docs');
       expect(result.out).toContain('2 pages; local');
-      expect(result.written).toHaveLength(5);
+      expect(result.written).toHaveLength(6);
     } finally {
       rmSync(folder, { recursive: true });
     }
@@ -194,6 +194,7 @@ describe('the CLI in a workflow step', () => {
 
     expect(out).toContain('unavailable: ##\\[set-output name=x;\\]y');
     expect(out).toContain('\nFiles: ##\\[set-output name=x;\\]y\n');
+    expect(out).toContain(`\nFix prompts: ${join('##\\[set-output name=x;\\]y', 'fix-prompts.md')}\n`);
     expect(scorecard).toContain('](https://b.test/##%5Bset-output%20name=x;]y)');
     expect(out + scorecard).not.toContain('##[');
   });

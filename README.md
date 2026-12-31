@@ -43,7 +43,7 @@ As a CLI, from [npm](https://www.npmjs.com/package/@andrewconnell/agentic-rollca
 npx @andrewconnell/agentic-rollcall scan https://example.com
 ```
 
-The CLI prints the top of the scorecard and writes the report files to `agentic-rollcall/`. `npx @andrewconnell/agentic-rollcall --help` lists the options.
+The CLI prints the top of the scorecard and writes the report files to `agentic-rollcall/`, then names [the file with the fix prompts](#hand-a-fix-to-an-agent). `npx @andrewconnell/agentic-rollcall --help` lists the options.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -375,6 +375,7 @@ Own mode is meant to run in place of the other scanners, not beside them. A run 
 | `report-html` | Path of `report.html`, the full report as one file that opens in a browser. See [Open the full report](#open-the-full-report) |
 | `badge` | Path of `badge.svg` |
 | `failing-pages` | Path of `failing-pages.md`, which lists every failing and warning page that a scanner named |
+| `fix-prompts` | Path of `fix-prompts.md`, which has a prompt for an agent for each job and for each rule that fails or warns. See [Hand a fix to an agent](#hand-a-fix-to-an-agent) |
 | `pass` | Rules that pass, without the accepted rules |
 | `warn` | Rules with a warning, without the accepted rules |
 | `fail` | Rules that fail, without the accepted rules |
@@ -453,6 +454,10 @@ To open it from the page of a workflow run, upload it without a zip:
 - `archive: false` needs `actions/upload-artifact` v7 or later. The artifact takes the name of the file.
 - The job summary links to the artifacts of the run. It cannot know whether your workflow uploads the file.
 - Anyone who can read the repository's workflow runs can open the artifact.
+
+## Hand a fix to an agent
+
+Every run writes `fix-prompts.md`: for each rule that fails or warns, and for each job with several such rules, a prompt that you can give to an agent that can change the site.
 
 ## Accept a failure you chose
 

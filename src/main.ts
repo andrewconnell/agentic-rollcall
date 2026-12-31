@@ -56,6 +56,7 @@ function outputs(result: RunResult, delimiter: MainIo['delimiter']): string {
   output('report-html', files.html);
   output('badge', files.badge);
   output('failing-pages', files.failingPages);
+  output('fix-prompts', files.fixPrompts);
   output('pass', String(tally.pass));
   output('warn', String(tally.warn));
   output('fail', String(tally.fail));

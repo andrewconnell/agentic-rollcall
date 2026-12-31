@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AcceptEntry } from '../src/accept.ts';
 import { isitagentready } from '../src/adapters/isitagentready.ts';
 import { loadCatalog } from '../src/catalog.ts';
+import { loadFixes } from '../src/fixes.ts';
 import { consolidate } from '../src/consolidate.ts';
 import type { Options } from '../src/inputs.ts';
 import type { OwnOptions } from '../src/own/config.ts';
@@ -13,6 +14,7 @@ import { finish, liveEnv, run, TOOL } from '../src/run.ts';
 import { renderBadge } from '../src/render/badge.ts';
 import { renderJson } from '../src/render/json.ts';
 import { renderHtml } from '../src/render/html.ts';
+import { fixPrompts, renderFixPrompts } from '../src/render/prompts.ts';
 import { renderBrief, renderFailingPages, renderScorecard } from '../src/render/scorecard.ts';
 import type { Detail, ExternalScannerId, ScannerId, ScannerRun } from '../src/types.ts';
 import { available, availableRun, checkResult, stub, stubEnv, stubs, tracked } from './stubs.ts';
@@ -99,7 +101,7 @@ describe('run', () => {
     },
   );
 
-  it('writes the five files with what the renderers give', async () => {
+  it('writes the six files with what the renderers give', async () => {
     const written = new Map<string, string>();
     const env = stubEnv({ writeFile: async (path, data) => { written.set(path, data); } });
 
@@ -111,6 +113,7 @@ describe('run', () => {
       html: join('out', 'report.html'),
       badge: join('out', 'badge.svg'),
       failingPages: join('out', 'failing-pages.md'),
+      fixPrompts: join('out', 'fix-prompts.md'),
     });
     const given = {
       catalog: loadCatalog(), fullReport: 'Full report: [report.html](report.html)',
@@ -128,7 +131,22 @@ describe('run', () => {
       [files.html]: renderHtml(report, { detail, catalog: loadCatalog(), font: '' }),
       [files.badge]: renderBadge(report),
       [files.failingPages]: renderFailingPages(report),
+      [files.fixPrompts]: renderFixPrompts(report, fixPrompts(report, { catalog: loadCatalog(), fixes: {} })),
     });
+    expect([...written.keys()].at(-1)).toBe(files.fixPrompts);
+  });
+
+  it('writes the prompts with the entries it is given, and none into report.json', async () => {
+    const written = new Map<string, string>();
+    const adapters = stubs({ afdocs: stub('afdocs', async () => available('afdocs', 'fail')) });
+    const env = stubEnv({ adapters, writeFile: async (path, data) => { written.set(path, data); } });
+    const checkId = (available('afdocs') as { checks: Array<{ checkId: string }> }).checks[0]!.checkId;
+    const ruleId = loadCatalog().rules.find((rule) => rule.checks.afdocs?.includes(checkId))!.id;
+
+    const { files } = await run(OPTIONS, { ...env, fixes: { [ruleId]: { fix: 'Change it.', check: 'Look at it.' } } });
+
+    expect(written.get(files.fixPrompts)).toContain('## How to fix it\n\nChange it.\n\n## Check it worked\n\nLook at it.');
+    expect(written.get(files.json)).not.toMatch(/agent readiness problem|Change it\./);
   });
 
   it.each<['none' | 'fail', 0 | 1]>([['fail', 1], ['none', 0]])(
@@ -538,7 +556,7 @@ describe('run: deadlines', () => {
         .toEqual(OPTIONS.scanners.map((id) => [id, id === hung ? reason : null]));
       expect(lines).toContain(`${hung}: scan failed: ${reason}`);
       expect(exitCode).toBe(0);
-      expect(written).toHaveLength(5);
+      expect(written).toHaveLength(6);
       expect(started.map((t) => t.cancelled)).toEqual([true, true, true]);
     },
   );
@@ -566,7 +584,7 @@ describe('run: detail', () => {
         (line) => lines.push(line),
       ));
 
-      expect(written).toHaveLength(5);
+      expect(written).toHaveLength(6);
       expect(scorecard).not.toContain('<b>isagentready detail</b>');
       expect(scorecard).toContain('<b>afdocs detail</b>');
       expect(lines).toContain('isagentready: detail not rendered: odd data');
@@ -603,6 +621,7 @@ describe('liveEnv', () => {
         ['rollcall', 'rollcall'],
       ]);
     expect(env.tool).toBe(TOOL);
+    expect(env.fixes).toBe(loadFixes());
     expect(Buffer.from(env.font, 'base64').subarray(0, 4).toString()).toBe('wOF2');
     expect(env.runUrl).toBeNull();
     expect(env.deps.fetch).toBe(globalThis.fetch);

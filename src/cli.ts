@@ -106,10 +106,12 @@ export async function cli(argv: string[], io: CliIo): Promise<0 | 1 | 2> {
     return 0;
   }
   try {
-    const { brief, exitCode, failure } = await run(command.options, io.runEnv(log));
+    const { brief, files, exitCode, failure } = await run(command.options, io.runEnv(log));
     // Not neutralised: render/markdown.ts escapes the brackets of all
     // scanner and input text here, so it holds no `##[`.
-    if (!command.quiet) io.stdout(`${brief}\nFiles: ${inline(command.options.outputDir)}\n`);
+    if (!command.quiet) {
+      io.stdout(`${brief}\nFiles: ${inline(command.options.outputDir)}\nFix prompts: ${inline(files.fixPrompts)}\n`);
+    }
     if (failure !== null) io.stderr(`agentic-rollcall: ${errorLine(failure)}\n`);
     return exitCode;
   } catch (error) {

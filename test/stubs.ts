@@ -96,6 +96,7 @@ export function stubEnv(
     adapters: stubs(),
     deps: { fetch: async () => new Response(), sleep: async () => {}, log, startTimer },
     catalog: loadCatalog(),
+    fixes: {},
     tool: { name: 'agentic-rollcall', version: '0.0.0' },
     now: new Date('2026-12-29T00:00:00Z'),
     font: '',

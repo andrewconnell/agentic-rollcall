@@ -11,6 +11,7 @@ import { isitagentready } from './adapters/isitagentready.ts';
 import { rollcallAdapter, type RollcallRaw } from './adapters/rollcall.ts';
 import { loadCatalog } from './catalog.ts';
 import { consolidate, type OwnRun } from './consolidate.ts';
+import { loadFixes, type FixEntries } from './fixes.ts';
 import type { Options } from './inputs.ts';
 import type { OwnOptions } from './own/config.ts';
 import { selectRules } from './own/select.ts';
@@ -19,6 +20,7 @@ import { renderHtml } from './render/html.ts';
 import { renderJson } from './render/json.ts';
 import { link } from './render/markdown.ts';
 import { droppedWords, MIXED_NOTE, unjudgedWords } from './render/own.ts';
+import { fixPrompts, renderFixPrompts } from './render/prompts.ts';
 import {
   renderBrief, renderFailingPages, renderScorecard, renderSummary, type ScorecardOptions,
 } from './render/scorecard.ts';
@@ -58,6 +60,7 @@ export interface RunEnv {
   adapters: Record<ScannerId, Adapter>;
   deps: Deps;
   catalog: Catalog;
+  fixes: FixEntries;          // how to fix a rule, by rule id
   tool: Report['tool'];
   now: Date;
   font: string;               // of the HTML report, base64
@@ -70,7 +73,9 @@ export interface RunResult {
   scorecard: string;
   brief: string;              // the top of the scorecard, for a terminal
   summary: string;            // the scorecard for a job summary, short enough for one
-  files: { json: string; scorecard: string; html: string; badge: string; failingPages: string };
+  files: {
+    json: string; scorecard: string; html: string; badge: string; failingPages: string; fixPrompts: string;
+  };
   exitCode: 0 | 1;
   failure: string | null;     // why the exit code is 1
 }
@@ -91,6 +96,7 @@ export function liveEnv(log: (line: string) => void): RunEnv {
       },
     },
     catalog,
+    fixes: loadFixes(),
     tool: TOOL,
     now: new Date(),
     font: readFileSync(FONT, 'base64'),
@@ -246,12 +252,15 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
     html: join(options.outputDir, 'report.html'),
     badge: join(options.outputDir, 'badge.svg'),
     failingPages: join(options.outputDir, 'failing-pages.md'),
+    fixPrompts: join(options.outputDir, 'fix-prompts.md'),
   };
   await env.writeFile(files.json, renderJson(report));
   await env.writeFile(files.scorecard, scorecard);
   await env.writeFile(files.html, renderHtml(report, { detail, catalog: env.catalog, font: env.font }));
   await env.writeFile(files.badge, renderBadge(report));
   await env.writeFile(files.failingPages, renderFailingPages(report));
+  const prompts = fixPrompts(report, { catalog: env.catalog, fixes: env.fixes });
+  await env.writeFile(files.fixPrompts, renderFixPrompts(report, prompts));
 
   const brief = renderBrief(report, rendering);
   const summary = renderSummary(report, {

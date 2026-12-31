@@ -3,7 +3,8 @@ import { loadCatalog } from '../../src/catalog.ts';
 import { loadFixes, type FixEntries } from '../../src/fixes.ts';
 import { MESSAGE_CAP } from '../../src/render/markdown.ts';
 import {
-  addressLine, dataLine, fenced, fixPrompts, PROMPT_PAGES_CAP, URL_CAP, type PromptOptions,
+  addressLine, dataLine, fenced, fixPrompts, PROMPT_PAGES_CAP, PROMPTS_CAP_BYTES, renderFixPrompts, URL_CAP,
+  type JobPrompts, type PromptOptions,
 } from '../../src/render/prompts.ts';
 import type { CatalogRule, Cell, PageStatus, Report, Row, Status } from '../../src/types.ts';
 import { ownReport } from './report-fixture.ts';
@@ -381,4 +382,154 @@ it('fenced makes a fence longer than any run of backticks in the text', () => {
   expect(fenced('a', 4)).toBe('````text\na\n````');
   expect(fenced('a ```` b `', 3)).toBe('`````text\na ```` b `\n`````');
   expect(fenced('` '.repeat(100_000), 3).startsWith('```text\n')).toBe(true);
+});
+
+/** The code blocks of a markdown file and the lines outside them, as CommonMark reads fences. */
+function read(markdown: string): { blocks: string[]; outside: string[] } {
+  const blocks: string[] = [];
+  const outside: string[] = [];
+  let ticks = 0;
+  let body: string[] = [];
+  for (const line of markdown.split(/\r\n|\r|\n/)) {
+    if (ticks === 0) {
+      const open = /^ {0,3}(`{3,}|~{3,})/.exec(line);
+      if (open === null) outside.push(line);
+      else [ticks, body] = [open[1]!.length, []];
+    } else if (new RegExp(`^ {0,3}\`{${ticks},}[ \\t]*$`).test(line)) {
+      blocks.push(body.join('\n'));
+      ticks = 0;
+    } else body.push(line);
+  }
+  expect(ticks).toBe(0);
+  return { blocks, outside };
+}
+
+const textsOf = (jobs: JobPrompts[]) => jobs.flatMap(({ text, rules }) => [
+  ...(text === null ? [] : [text]), ...rules.map((rule) => rule.text),
+]);
+const headings = (markdown: string) => read(markdown).outside.filter((line) => line.startsWith('#'));
+
+describe('fix-prompts.md', () => {
+  const rows = [
+    row('two', { rollcall: found('warn') }, { verdict: 'warn', job: 'other' }),
+    row('one', { rollcall: found('fail') }),
+    row('three', { rollcall: found('warn') }, { verdict: 'warn' }),
+  ];
+
+  it('lists the jobs, then in each the whole job and its rules', () => {
+    const from = report(...rows);
+    const jobs = fixPrompts(from, options(FIXES));
+    const file = renderFixPrompts(from, jobs);
+
+    expect(read(file).outside.filter((line) => line !== '')).toEqual([
+      '# Fix prompts: https://example.com/',
+      '3 rules in 2 jobs. Each block is one prompt for an agent that can change the site. Copy a whole block. '
+        + 'To do a job in one go, use its first prompt.',
+      'Read a prompt before you use it: it quotes the site and the scanners. Rules that you accepted or excluded, '
+        + 'rules without a verdict, and checks that no rule covers have no prompt.',
+      '## 1. Do the job',
+      '### The whole job: 2 rules',
+      '### Failing: one holds',
+      '### Warning: three holds',
+      '## 2. Do the other job',
+      '### Warning: two holds',
+    ]);
+    expect(read(file).blocks).toEqual(textsOf(jobs));
+    expect(file).toContain(`### Warning: two holds\n\n\`\`\`\`text\n${jobs[1]!.rules[0]!.text}\n\`\`\`\`\n`);
+    expect(file.endsWith('````\n')).toBe(true);
+  });
+
+  it('counts one rule in one job', () => {
+    const from = report(rows[1]!);
+    expect(renderFixPrompts(from, fixPrompts(from, options()))).toContain('\n\n1 rule in 1 job. Each block');
+  });
+
+  it('holds each prompt in one block, whatever a site or an entry puts in it', () => {
+    const message = '```\n````\n</pre><script>alert(1)</script>\n## 2. x\n~~~~';
+    const from = report(
+      row('one', { rollcall: found('fail', { message }) }),
+      row('two', { rollcall: found('fail', { message }) }),
+    );
+    const fixes: FixEntries = { one: { fix: '````md\n```sh\nx\n```\n````\n\n~~~\ny\n~~~', check: '`````\nz\n`````' } };
+    const jobs = fixPrompts(from, options(fixes));
+    const file = renderFixPrompts(from, jobs);
+
+    expect(read(file).blocks).toEqual(textsOf(jobs));
+    expect(headings(file)).toHaveLength(5);
+  });
+
+  it('lets no title open a tag or a link in a heading', () => {
+    const from = report(row('one', { rollcall: found('fail') }, { title: 'a\n<b> [x](https://evil.test/) & \\' }));
+    const jobs = fixPrompts(from, { ...options(), catalog: { jobs: [{ id: 'job', title: '<i> [y](z)' }], rules: [] } });
+
+    expect(headings(renderFixPrompts(from, jobs)).slice(1)).toEqual([
+      '## 1. &lt;i&gt; \\[y\\](z)',
+      '### Failing: a &lt;b&gt; \\[x\\](https://evil.test/) &amp; \\\\',
+    ]);
+  });
+
+  const nothing = (tally: Partial<Report['tally']>, ...rows: Row[]): string => {
+    const from = report(...rows);
+    return renderFixPrompts({ ...from, tally: { ...from.tally, ...tally } }, []);
+  };
+  const accepted = row('one', { rollcall: found('fail') }, { accepted: { reason: 'On purpose.' } });
+
+  it.each<[string, string]>([
+    ['No rule was judged, so there is no prompt.', nothing({ applicable: 0, accepted: undefined })],
+    ['Every rule that fails or warns is accepted, so there is no prompt.', nothing({ applicable: 0, accepted: 1 }, accepted)],
+    ['No rule fails or warns, so there is nothing to fix.', nothing({ applicable: 3, accepted: 0 })],
+  ])('without a prompt says: %s', (sentence, file) => {
+    expect(file).toBe(`# Fix prompts: https://example.com/\n\n${sentence}\n`);
+  });
+});
+
+describe('the size of fix-prompts.md', () => {
+  // two bytes for each character, so that bytes and not characters count
+  const prompt = (name: string, bytes: number) => `${name}\n${'é'.repeat((bytes - name.length - 1) / 2)}`;
+  const rule = (name: string, bytes: number): JobPrompts['rules'][number] => ({
+    ruleId: name, title: name, verdict: 'fail', text: prompt(name, bytes),
+  });
+  const JOB_NOTE = 'Left out, because this file would be too long. Use the prompts of the rules instead.';
+  const RULE_NOTE = 'Left out, because this file would be too long. report.html has this prompt.';
+  const from = report();
+  const size = (jobs: JobPrompts[]) => Buffer.byteLength(renderFixPrompts(from, jobs));
+
+  it('leaves a file at the limit whole, and cuts one byte more', () => {
+    const jobs = (last: string): JobPrompts[] => [{
+      id: 'job', title: 'Do the job', text: null,
+      rules: [rule('a', 2000), { ...rule('b', 2), text: last }],
+    }];
+    const room = PROMPTS_CAP_BYTES - size(jobs(''));
+
+    for (const bytes of [room - 1, room]) {
+      const file = renderFixPrompts(from, jobs('x'.repeat(bytes)));
+      expect(file).not.toContain('Left out');
+      expect(Buffer.byteLength(file)).toBe(PROMPTS_CAP_BYTES - (room - bytes));
+    }
+    const over = renderFixPrompts(from, jobs('x'.repeat(room + 1)));
+    expect(read(over).blocks).toEqual([jobs('')[0]!.rules[0]!.text]);
+    expect(over).toContain(`### Failing: b\n\n${RULE_NOTE}\n`);
+  });
+
+  it('keeps the job prompts first, then what still fits, and names every rule', () => {
+    const jobs: JobPrompts[] = [
+      { id: '1', title: 'First', text: null, rules: [rule('a', 400_000)] },
+      { id: '2', title: 'Second', text: prompt('job two', 500_000), rules: [rule('b', 400_000), rule('c', 60_000)] },
+      { id: '3', title: 'Third', text: prompt('job three', 600_000), rules: [rule('d', 30_000)] },
+      { id: '4', title: 'Fourth', text: prompt('job four', 100_000), rules: [rule('e', 2000)] },
+    ];
+    const file = renderFixPrompts(from, jobs);
+
+    expect(Buffer.byteLength(file)).toBeLessThanOrEqual(PROMPTS_CAP_BYTES);
+    // the jobs take 600,000 bytes, so `a` and `b` no longer fit and the smaller ones after them do
+    expect(read(file).blocks).toEqual([
+      jobs[1]!.text, jobs[1]!.rules[1]!.text, jobs[2]!.rules[0]!.text,
+      jobs[3]!.text, jobs[3]!.rules[0]!.text,
+    ]);
+    expect(file).toContain(`## 1. First\n\n### Failing: a\n\n${RULE_NOTE}\n\n## 2.`);
+    expect(file).toContain(`### Failing: b\n\n${RULE_NOTE}\n`);
+    expect(file).toContain(`## 3. Third\n\n### The whole job: 1 rule\n\n${JOB_NOTE}\n`);
+    expect(headings(file).filter((line) => line.startsWith('### Failing: ')))
+      .toEqual(['a', 'b', 'c', 'd', 'e'].map((name) => `### Failing: ${name}`));
+  });
 });
