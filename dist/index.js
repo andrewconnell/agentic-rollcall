@@ -35876,7 +35876,207 @@ function applyAcceptList(report, entries, messages) {
 }
 
 // src/own/config.ts
-import { isIP } from "node:net";
+import { isIP as isIP2 } from "node:net";
+
+// src/own/dns.ts
+import { randomInt } from "node:crypto";
+import { createSocket } from "node:dgram";
+import { getServers } from "node:dns";
+import { connect, isIP } from "node:net";
+var SERVERS = 2;
+var LIMIT_SECONDS = 5;
+var TYPES = { SVCB: 64, HTTPS: 65, TXT: 16 };
+var IN = 1;
+var HEADER = 12;
+var MAX_NAME = 255;
+var MAX_POINTERS = 20;
+var IS_ANSWER = 32768;
+var IS_TRUNCATED = 512;
+var RECURSE = 256;
+var NO_SUCH_NAME = 3;
+var plain = (name) => name.toLowerCase().replace(/\.$/, "");
+function isDnsName(name) {
+  const labels = plain(name).split(".");
+  return labels.every((label) => /^[a-z0-9_-]{1,63}$/.test(label)) && labels.reduce((sum, label) => sum + label.length + 1, 1) <= MAX_NAME;
+}
+function encodeQuery(id, name, type) {
+  if (!isDnsName(name)) throw new Error(`${name} is not a name to look up`);
+  const labels = plain(name).split(".");
+  const header = Buffer.alloc(HEADER);
+  header.writeUInt16BE(id, 0);
+  header.writeUInt16BE(RECURSE, 2);
+  header.writeUInt16BE(1, 4);
+  const end = Buffer.alloc(5);
+  end.writeUInt16BE(TYPES[type], 1);
+  end.writeUInt16BE(IN, 3);
+  return Buffer.concat([header, ...labels.flatMap((label) => [Buffer.of(label.length), Buffer.from(label)]), end]);
+}
+var escaped = (label) => label.replace(/[.\\]/g, "\\$&").replace(/[^!-~]/g, (char) => `\\${String(char.charCodeAt(0)).padStart(3, "0")}`);
+function readName(message, at) {
+  const labels = [];
+  let size = 0;
+  let pointers = 0;
+  let next = null;
+  let here = at;
+  for (; ; ) {
+    const length = message.readUInt8(here);
+    if (length >= 192) {
+      pointers += 1;
+      if (pointers > MAX_POINTERS) throw new Error("a DNS name that does not end");
+      next ??= here + 2;
+      here = message.readUInt16BE(here) & 16383;
+      continue;
+    }
+    if (length > 63) throw new Error("a DNS name that cannot be read");
+    here += 1;
+    if (length === 0) return { name: labels.join(".").toLowerCase(), next: next ?? here };
+    size += length + 1;
+    if (size >= MAX_NAME || here + length > message.length) throw new Error("a DNS name that is too long");
+    labels.push(escaped(message.toString("latin1", here, here + length)));
+    here += length;
+  }
+}
+function readTexts(data) {
+  const strings = [];
+  for (let at = 0; at < data.length; ) {
+    const end = at + 1 + data.readUInt8(at);
+    if (end > data.length) throw new Error("a DNS text that is cut off");
+    strings.push(data.subarray(at + 1, end));
+    at = end;
+  }
+  return Buffer.concat(strings).toString();
+}
+function readAnswer(message, id, name, type) {
+  const flags = message.readUInt16BE(2);
+  if (message.readUInt16BE(0) !== id || (flags & IS_ANSWER) === 0) throw new Error("not the answer to this DNS query");
+  const code = flags & 15;
+  if (code !== 0 && code !== NO_SUCH_NAME) return { truncated: false, code, records: [] };
+  if (message.readUInt16BE(4) !== 1) throw new Error("a DNS answer without its question");
+  const question = readName(message, HEADER);
+  if (question.name !== plain(name) || message.readUInt16BE(question.next) !== TYPES[type] || message.readUInt16BE(question.next + 2) !== IN) {
+    throw new Error("a DNS answer to another question");
+  }
+  if ((flags & IS_TRUNCATED) !== 0) return { truncated: true, code, records: [] };
+  const records = [];
+  let at = question.next + 4;
+  for (let left = message.readUInt16BE(6); left > 0; left -= 1) {
+    const { next } = readName(message, at);
+    const start = next + 10;
+    const end = start + message.readUInt16BE(next + 8);
+    if (end > message.length) throw new Error("a DNS record that is cut off");
+    if (message.readUInt16BE(next) === TYPES[type] && message.readUInt16BE(next + 2) === IN) {
+      if (type === "TXT") {
+        records.push({ type, text: readTexts(message.subarray(start, end)) });
+      } else {
+        const target2 = readName(message, start + 2);
+        if (target2.next > end) throw new Error("a DNS record that is cut off");
+        records.push({ type, priority: message.readUInt16BE(start), target: target2.name });
+      }
+    }
+    at = end;
+  }
+  return { truncated: false, code, records };
+}
+function decodeAnswer(bytes, id, name, type) {
+  try {
+    return readAnswer(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), id, name, type);
+  } catch (error) {
+    if (error instanceof RangeError) throw new Error("a DNS message that is cut off");
+    throw error;
+  }
+}
+function addressOf(server) {
+  if (isIP(server) !== 0) return { host: server, port: 53 };
+  const colon = server.lastIndexOf(":");
+  return { host: server.slice(0, colon).replace(/^\[|\]$/g, ""), port: Number(server.slice(colon + 1)) };
+}
+var NOT_FINISHED = "the connection closed before the DNS answer was whole";
+var liveTransport = {
+  servers: getServers,
+  udp(server, query, signal) {
+    const { host, port } = addressOf(server);
+    const finished = new AbortController();
+    return new Promise((resolve, reject) => {
+      const socket = createSocket({
+        type: isIP(host) === 6 ? "udp6" : "udp4",
+        signal: AbortSignal.any([signal, finished.signal])
+      });
+      socket.on("message", (answer2) => {
+        if (answer2.subarray(0, 2).equals(query.subarray(0, 2))) resolve(answer2);
+      });
+      socket.on("error", reject);
+      socket.on("close", () => reject(new Error(NOT_FINISHED)));
+      socket.on("connect", () => socket.send(query));
+      socket.connect(port, host);
+    }).finally(() => finished.abort());
+  },
+  tcp(server, query, signal) {
+    const { host, port } = addressOf(server);
+    return new Promise((resolve, reject) => {
+      const socket = connect({ host, port, signal });
+      const pieces = [];
+      let size = 0;
+      let whole = null;
+      socket.on("data", (piece) => {
+        pieces.push(piece);
+        size += piece.length;
+        if (whole === null && size >= 2) whole = 2 + Buffer.concat(pieces).readUInt16BE(0);
+        if (whole === null || size < whole) return;
+        resolve(Buffer.concat(pieces).subarray(2, whole));
+        socket.destroy();
+      });
+      socket.on("error", reject);
+      socket.on("close", () => reject(new Error(NOT_FINISHED)));
+      const length = Buffer.alloc(2);
+      length.writeUInt16BE(query.length);
+      socket.write(Buffer.concat([length, query]));
+    });
+  }
+};
+function withoutAddress(error) {
+  return error instanceof Error && "code" in error && typeof error.code === "string" ? new Error(error.code) : error;
+}
+function createLookup(transport, startTimer) {
+  const ask2 = async (server, name, type, signal) => {
+    const id = randomInt(65536);
+    const query = encodeQuery(id, name, type);
+    let answer2 = decodeAnswer(await transport.udp(server, query, signal), id, name, type);
+    if (answer2.truncated) {
+      answer2 = decodeAnswer(await transport.tcp(server, query, signal), id, name, type);
+      if (answer2.truncated) throw new Error("the DNS answer is cut off");
+    }
+    if (answer2.code !== 0 && answer2.code !== NO_SUCH_NAME) {
+      throw new Error(`the resolver answered with code ${answer2.code}`);
+    }
+    return answer2.records;
+  };
+  const limited = async (server, name, type) => {
+    const controller = new AbortController();
+    let cancel;
+    const expired = new Promise((_, reject) => {
+      cancel = startTimer(LIMIT_SECONDS * 1e3, () => {
+        reject(new Error(`no answer within ${LIMIT_SECONDS} seconds`));
+        controller.abort();
+      });
+    });
+    try {
+      return await Promise.race([ask2(server, name, type, controller.signal), expired]);
+    } finally {
+      cancel();
+    }
+  };
+  return async (name, type) => {
+    let cause = new Error("this machine names no resolver");
+    for (const server of transport.servers().slice(0, SERVERS)) {
+      try {
+        return await limited(server, name, type);
+      } catch (error) {
+        cause = withoutAddress(error);
+      }
+    }
+    throw new Error(`no DNS answer for ${name} (${type})`, { cause });
+  };
+}
 
 // src/own/patterns.ts
 var literal = (text6) => text6.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -35987,7 +36187,7 @@ function parseProfiles(value, file) {
 var MAX_HOST = 230;
 function hostName(entry, where) {
   const url = /[\s/\\?#@:]/.test(entry) ? null : URL.parse(`http://${entry}`);
-  if (url === null || isIP(url.hostname) !== 0 || url.hostname.length > MAX_HOST) {
+  if (url === null || isIP2(url.hostname) !== 0 || url.hostname.length > MAX_HOST || !isDnsName(url.hostname)) {
     throw new Error(`${where} must be a host name, such as example.com`);
   }
   return url.hostname;
@@ -36031,7 +36231,7 @@ function parseOwnConfig(path, content3, catalog2) {
 }
 
 // src/own/local.ts
-import { BlockList, isIP as isIP2 } from "node:net";
+import { BlockList, isIP as isIP3 } from "node:net";
 var LOCAL_NAME = /^localhost$|\.(localhost|local|internal)$/;
 var LOCAL = new BlockList();
 for (const [network, prefix] of [
@@ -36048,11 +36248,53 @@ for (const [network, prefix] of [
 LOCAL.addAddress("::1", "ipv6");
 LOCAL.addSubnet("fc00::", 7, "ipv6");
 LOCAL.addSubnet("fe80::", 10, "ipv6");
+var bare = (hostname) => hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
 function isLocalHost(hostname) {
-  const host = hostname.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
-  const family = isIP2(host);
+  const host = bare(hostname);
+  const family = isIP3(host);
   if (family === 0) return LOCAL_NAME.test(host);
   return LOCAL.check(host, family === 4 ? "ipv4" : "ipv6");
+}
+var PRIVATE_NAME = /\.(lan|localdomain)$|(^|\.)home\.arpa$/;
+var PRIVATE = new BlockList();
+for (const [network, prefix] of [
+  ["0.0.0.0", 8],
+  ["10.0.0.0", 8],
+  ["100.64.0.0", 10],
+  ["127.0.0.0", 8],
+  ["169.254.0.0", 16],
+  ["172.16.0.0", 12],
+  ["192.0.0.0", 24],
+  ["192.168.0.0", 16],
+  ["198.18.0.0", 15],
+  ["224.0.0.0", 4],
+  ["255.255.255.255", 32]
+  // multicast and broadcast
+]) {
+  PRIVATE.addSubnet(network, prefix);
+  for (const before of ["::", "::ffff:", "::ffff:0:", "64:ff9b::"]) {
+    PRIVATE.addSubnet(`${before}${network}`, 96 + prefix, "ipv6");
+  }
+  const [a, b, c, d] = network.split(".").map(Number);
+  PRIVATE.addSubnet(`2002:${(a * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}::`, 16 + prefix, "ipv6");
+}
+PRIVATE.addAddress("::1", "ipv6");
+for (const [network, prefix] of [["fc00::", 7], ["fe80::", 10], ["fec0::", 10], ["ff00::", 8]]) {
+  PRIVATE.addSubnet(network, prefix, "ipv6");
+}
+function isPrivateHost(hostname) {
+  if (isLocalHost(hostname)) return true;
+  const host = bare(hostname);
+  const family = isIP3(host);
+  if (family === 0) return !host.includes(".") || PRIVATE_NAME.test(host);
+  return PRIVATE.check(host, family === 4 ? "ipv4" : "ipv6");
+}
+function allowedFor({ site, local, pages: pages2 }) {
+  const named3 = [site, ...pages2.list, ...pages2.sitemap === null ? [] : [pages2.sitemap.url]];
+  return {
+    local: local || isPrivateHost(new URL(site).hostname),
+    trusted: [...new Set(named3.map((url) => new URL(url).host))]
+  };
 }
 
 // src/inputs.ts
@@ -55422,7 +55664,7 @@ function visibleText(root, reading = {}) {
 // src/own/fetcher.ts
 var AT_ONCE = 4;
 var PAUSE_MS2 = 100;
-var LIMIT_SECONDS = 20;
+var LIMIT_SECONDS2 = 20;
 var MAX_BYTES = 5 * 1024 * 1024;
 var START_BYTES = 64 * 1024;
 var MAX_REDIRECTS = 10;
@@ -55492,11 +55734,16 @@ var sameOrigin = ({ status, headers }, from) => {
   const location = REPEATS.has(status) ? headers.get("location") : null;
   return location !== null && URL.parse(location, from)?.origin === new URL(from).origin ? location : null;
 };
-function createFetcher(deps, version2) {
+function createFetcher(deps, version2, { local, trusted }) {
   const kept = /* @__PURE__ */ new Map();
   const turns = /* @__PURE__ */ new Map();
   const waiting = [];
   let active = 0;
+  const guard = (url) => {
+    const { host, hostname } = new URL(url);
+    if (local || trusted.includes(host) || !isPrivateHost(hostname)) return;
+    throw new Error("a private or local address is not asked");
+  };
   const pace = (url) => {
     const { host } = new URL(url);
     const turn = turns.get(host)?.then(() => deps.sleep(PAUSE_MS2)) ?? Promise.resolve();
@@ -55507,6 +55754,7 @@ function createFetcher(deps, version2) {
     const redirects = [];
     let current = url;
     for (; ; ) {
+      guard(current);
       await pace(current);
       const response = await deps.fetch(current, { ...init, redirect: "manual", signal });
       const location = redirect(response, current);
@@ -55525,8 +55773,8 @@ function createFetcher(deps, version2) {
     const controller = new AbortController();
     let cancel;
     const expired = new Promise((_, reject) => {
-      cancel = deps.startTimer(LIMIT_SECONDS * 1e3, () => {
-        reject(new Error(`no answer within ${LIMIT_SECONDS} seconds`));
+      cancel = deps.startTimer(LIMIT_SECONDS2 * 1e3, () => {
+        reject(new Error(`no answer within ${LIMIT_SECONDS2} seconds`));
         controller.abort();
       });
     });
@@ -55534,6 +55782,7 @@ function createFetcher(deps, version2) {
       return await Promise.race([follow2(url, ask2, controller.signal), expired]);
     } finally {
       cancel();
+      controller.abort();
     }
   };
   const queued = async (url, ask2) => {
@@ -55788,7 +56037,7 @@ function pageResult(check24, all2) {
 async function run4(checks, catalog2, version2, input2, deps) {
   const { own: own3 } = input2;
   if (own3 === null) throw new Error("the own scanner was run without its options");
-  const fetcher = createFetcher(deps, version2);
+  const fetcher = createFetcher(deps, version2, allowedFor(own3));
   const { pages: pages2, dropped } = await selectPages(own3, fetcher).catch((error) => {
     throw new Error(reasonOf(error), { cause: error });
   });
@@ -55834,193 +56083,6 @@ function rollcallAdapter(checks, catalog2, version2) {
     sendsUrlsTo: null,
     run: (input2, deps) => run4(checks, catalog2, version2, input2, deps),
     detail: () => []
-  };
-}
-
-// src/own/dns.ts
-import { randomInt } from "node:crypto";
-import { createSocket } from "node:dgram";
-import { getServers } from "node:dns";
-import { connect, isIP as isIP3 } from "node:net";
-var SERVERS = 2;
-var LIMIT_SECONDS2 = 5;
-var TYPES = { SVCB: 64, HTTPS: 65, TXT: 16 };
-var IN = 1;
-var HEADER = 12;
-var MAX_NAME = 255;
-var MAX_POINTERS = 20;
-var IS_ANSWER = 32768;
-var IS_TRUNCATED = 512;
-var RECURSE = 256;
-var NO_SUCH_NAME = 3;
-var plain = (name) => name.toLowerCase().replace(/\.$/, "");
-function encodeQuery(id, name, type) {
-  const labels = plain(name).split(".");
-  const size = labels.reduce((sum, label) => sum + label.length + 1, 1);
-  if (size > MAX_NAME || !labels.every((label) => /^[a-z0-9_-]{1,63}$/.test(label))) {
-    throw new Error(`${name} is not a name to look up`);
-  }
-  const header = Buffer.alloc(HEADER);
-  header.writeUInt16BE(id, 0);
-  header.writeUInt16BE(RECURSE, 2);
-  header.writeUInt16BE(1, 4);
-  const end = Buffer.alloc(5);
-  end.writeUInt16BE(TYPES[type], 1);
-  end.writeUInt16BE(IN, 3);
-  return Buffer.concat([header, ...labels.flatMap((label) => [Buffer.of(label.length), Buffer.from(label)]), end]);
-}
-var escaped = (label) => label.replace(/[.\\]/g, "\\$&").replace(/[^!-~]/g, (char) => `\\${String(char.charCodeAt(0)).padStart(3, "0")}`);
-function readName(message, at) {
-  const labels = [];
-  let size = 0;
-  let pointers = 0;
-  let next = null;
-  let here = at;
-  for (; ; ) {
-    const length = message.readUInt8(here);
-    if (length >= 192) {
-      pointers += 1;
-      if (pointers > MAX_POINTERS) throw new Error("a DNS name that does not end");
-      next ??= here + 2;
-      here = message.readUInt16BE(here) & 16383;
-      continue;
-    }
-    if (length > 63) throw new Error("a DNS name that cannot be read");
-    here += 1;
-    if (length === 0) return { name: plain(labels.join(".")), next: next ?? here };
-    size += length + 1;
-    if (size >= MAX_NAME || here + length > message.length) throw new Error("a DNS name that is too long");
-    labels.push(escaped(message.toString("latin1", here, here + length)));
-    here += length;
-  }
-}
-function readTexts(data) {
-  const strings = [];
-  for (let at = 0; at < data.length; ) {
-    const end = at + 1 + data.readUInt8(at);
-    if (end > data.length) throw new Error("a DNS text that is cut off");
-    strings.push(data.subarray(at + 1, end));
-    at = end;
-  }
-  return Buffer.concat(strings).toString();
-}
-function decodeAnswer(bytes, id, name, type) {
-  const message = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const flags = message.readUInt16BE(2);
-  if (message.readUInt16BE(0) !== id || (flags & IS_ANSWER) === 0) throw new Error("not the answer to this DNS query");
-  const code = flags & 15;
-  if (code !== 0 && code !== NO_SUCH_NAME) return { truncated: false, code, records: [] };
-  if (message.readUInt16BE(4) !== 1) throw new Error("a DNS answer without its question");
-  const question = readName(message, HEADER);
-  if (question.name !== plain(name) || message.readUInt16BE(question.next) !== TYPES[type] || message.readUInt16BE(question.next + 2) !== IN) {
-    throw new Error("a DNS answer to another question");
-  }
-  if ((flags & IS_TRUNCATED) !== 0) return { truncated: true, code, records: [] };
-  const records = [];
-  let at = question.next + 4;
-  for (let left = message.readUInt16BE(6); left > 0; left -= 1) {
-    const { next } = readName(message, at);
-    const start = next + 10;
-    const end = start + message.readUInt16BE(next + 8);
-    if (end > message.length) throw new Error("a DNS record that is cut off");
-    if (message.readUInt16BE(next) === TYPES[type] && message.readUInt16BE(next + 2) === IN) {
-      if (type === "TXT") {
-        records.push({ type, text: readTexts(message.subarray(start, end)) });
-      } else {
-        const target2 = readName(message, start + 2);
-        if (target2.next > end) throw new Error("a DNS record that is cut off");
-        records.push({ type, priority: message.readUInt16BE(start), target: target2.name });
-      }
-    }
-    at = end;
-  }
-  return { truncated: false, code, records };
-}
-function addressOf(server) {
-  if (isIP3(server) !== 0) return { host: server, port: 53 };
-  const colon = server.lastIndexOf(":");
-  return { host: server.slice(0, colon).replace(/^\[|\]$/g, ""), port: Number(server.slice(colon + 1)) };
-}
-var NOT_FINISHED = "the connection closed before the DNS answer was whole";
-var liveTransport = {
-  servers: getServers,
-  udp(server, query, signal) {
-    const { host, port } = addressOf(server);
-    const finished = new AbortController();
-    return new Promise((resolve, reject) => {
-      const socket = createSocket({
-        type: isIP3(host) === 6 ? "udp6" : "udp4",
-        signal: AbortSignal.any([signal, finished.signal])
-      });
-      socket.on("message", resolve);
-      socket.on("error", reject);
-      socket.on("close", () => reject(new Error(NOT_FINISHED)));
-      socket.on("connect", () => socket.send(query));
-      socket.connect(port, host);
-    }).finally(() => finished.abort());
-  },
-  tcp(server, query, signal) {
-    const { host, port } = addressOf(server);
-    return new Promise((resolve, reject) => {
-      const socket = connect({ host, port, signal });
-      const pieces = [];
-      let size = 0;
-      let whole = null;
-      socket.on("data", (piece) => {
-        pieces.push(piece);
-        size += piece.length;
-        if (whole === null && size >= 2) whole = 2 + Buffer.concat(pieces).readUInt16BE(0);
-        if (whole === null || size < whole) return;
-        resolve(Buffer.concat(pieces).subarray(2, whole));
-        socket.destroy();
-      });
-      socket.on("error", reject);
-      socket.on("close", () => reject(new Error(NOT_FINISHED)));
-      const length = Buffer.alloc(2);
-      length.writeUInt16BE(query.length);
-      socket.write(Buffer.concat([length, query]));
-    });
-  }
-};
-function createLookup(transport, startTimer) {
-  const ask2 = async (server, name, type, signal) => {
-    const id = randomInt(65536);
-    const query = encodeQuery(id, name, type);
-    let answer2 = decodeAnswer(await transport.udp(server, query, signal), id, name, type);
-    if (answer2.truncated) {
-      answer2 = decodeAnswer(await transport.tcp(server, query, signal), id, name, type);
-      if (answer2.truncated) throw new Error("the DNS answer is cut off");
-    }
-    if (answer2.code !== 0 && answer2.code !== NO_SUCH_NAME) {
-      throw new Error(`the resolver answered with code ${answer2.code}`);
-    }
-    return answer2.records;
-  };
-  const limited = async (server, name, type) => {
-    const controller = new AbortController();
-    let cancel;
-    const expired = new Promise((_, reject) => {
-      cancel = startTimer(LIMIT_SECONDS2 * 1e3, () => {
-        reject(new Error(`no answer within ${LIMIT_SECONDS2} seconds`));
-        controller.abort();
-      });
-    });
-    try {
-      return await Promise.race([ask2(server, name, type, controller.signal), expired]);
-    } finally {
-      cancel();
-    }
-  };
-  return async (name, type) => {
-    let cause = new Error("this machine names no resolver");
-    for (const server of transport.servers().slice(0, SERVERS)) {
-      try {
-        return await limited(server, name, type);
-      } catch (error) {
-        cause = error;
-      }
-    }
-    throw new Error(`no DNS answer for ${name} (${type})`, { cause });
   };
 }
 
@@ -57406,12 +57468,12 @@ async function brokenOf(ctx, { finalUrl, skills }) {
   return broken.filter((each) => each !== null);
 }
 async function faultsOf(ctx, index2) {
-  const { skills, bare: bare2, schema } = index2;
-  const faults = bare2 ? ["it is a JSON list, not an object"] : [];
+  const { skills, bare: bare3, schema } = index2;
+  const faults = bare3 ? ["it is a JSON list, not an object"] : [];
   if (skills.length === 0) faults.push("the list is empty");
   const at = skills.findIndex((skill) => faultOf(skill) !== null);
   if (at !== -1) faults.push(`skill ${at + 1} has no valid ${faultOf(skills[at])}`);
-  if (!bare2 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
+  if (!bare3 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
     faults.push("it has no $schema");
   }
   return [...faults, ...await brokenOf(ctx, index2)];
@@ -58638,8 +58700,8 @@ var SIGN_IN_DOMAINS = [
 var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
 var ENOUGH = 200;
 var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
-var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
-var sameHostname = (a, b) => bare(a) === bare(b);
+var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
+var sameHostname = (a, b) => bare2(a) === bare2(b);
 var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
 var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
 var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
@@ -59333,9 +59395,9 @@ var formLabels = {
     if (fields.length === 0) return { status: "skip", message: "the page has no form field" };
     const unlabelled = fields.filter(({ label }) => label === "");
     if (unlabelled.length === 0) return { status: "pass", message: "every form field has a label" };
-    const bare2 = unlabelled.filter(({ placeholder, unsure }) => placeholder === "" && !unsure);
-    if (bare2.length > 0) {
-      return { status: "fail", message: `${count3(bare2.length)} without a label, the first ${described(bare2[0])}` };
+    const bare3 = unlabelled.filter(({ placeholder, unsure }) => placeholder === "" && !unsure);
+    if (bare3.length > 0) {
+      return { status: "fail", message: `${count3(bare3.length)} without a label, the first ${described(bare3[0])}` };
     }
     return {
       status: "warn",
@@ -59516,11 +59578,11 @@ var imageAltText = {
   async run(page) {
     const root = pageHtml(page);
     const labelledBy = labelReader(elements(root));
-    const bare2 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
-    if (bare2.length === 0) return { status: "pass", message: "every image that needs alt has it" };
-    const src = bare2[0].getAttribute("src");
+    const bare3 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
+    if (bare3.length === 0) return { status: "pass", message: "every image that needs alt has it" };
+    const src = bare3[0].getAttribute("src");
     const first = src === void 0 ? "no src" : `src="${cut(src)}"`;
-    return { status: "fail", message: `${bare2.length} <img> without alt, the first with ${first}` };
+    return { status: "fail", message: `${bare3.length} <img> without alt, the first with ${first}` };
   }
 };
 
@@ -60011,9 +60073,9 @@ function linksOfLine({ line, markup: markup2 }) {
     if (tag.index >= (spans.at(-1)?.[1] ?? 0)) spans.push([tag.index, end]);
   }
   left = blanked(left, spans);
-  for (const bare2 of left.matchAll(BARE)) {
-    const address = bare2[1] ?? trimmedAddress(bare2[0]);
-    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare2.index, form: "bare" });
+  for (const bare3 of left.matchAll(BARE)) {
+    const address = bare3[1] ?? trimmedAddress(bare3[0]);
+    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare3.index, form: "bare" });
   }
   return found.sort((one2, other) => one2.start - other.start);
 }
@@ -61708,8 +61770,8 @@ var structuredDataValid = {
       const more = data.broken.length === 1 ? "" : ` (${data.broken.length} blocks are broken)`;
       return { status: "fail", message: `JSON-LD block ${broken.block} ${broken.reason}${more}` };
     }
-    const [bare2] = data.bare;
-    if (bare2 !== void 0) return { status: "warn", message: `JSON-LD block ${bare2} has no @context or no @type` };
+    const [bare3] = data.bare;
+    if (bare3 !== void 0) return { status: "warn", message: `JSON-LD block ${bare3} has no @context or no @type` };
     const lacking = data.entities.filter(asked).flatMap(missing);
     if (lacking.length > 0) {
       const more = lacking.length === 1 ? "" : ` (${lacking.length} properties are missing)`;
@@ -62205,19 +62267,19 @@ function judge2(form) {
     return { status: "fail", message: `${named3} lacks toolname or tooldescription, so it is offered as no tool` };
   }
   const parameters = [...parametersOf(form)];
-  const bare2 = parameters.filter(([, described2]) => !described2);
-  if (parameters.length > 0 && bare2.length === parameters.length) {
+  const bare3 = parameters.filter(([, described2]) => !described2);
+  if (parameters.length > 0 && bare3.length === parameters.length) {
     const what = parameters.length === 1 ? "parameter and it is not" : "parameters and none is";
     return { status: "fail", message: `${named3} has ${parameters.length} ${what} described` };
   }
   if (!VALID.test(tool) || SAYS_NOTHING.has(tool.toLowerCase().replace(/\d/g, ""))) {
     return { status: "warn", message: `the toolname "${cut(tool)}" is not valid or does not say what the form does` };
   }
-  if (bare2.length === 0) return null;
-  const first = bare2[0][0].slice(bare2[0][0].indexOf(" ") + 1);
+  if (bare3.length === 0) return null;
+  const first = bare3[0][0].slice(bare3[0][0].indexOf(" ") + 1);
   return {
     status: "warn",
-    message: `${named3} does not describe ${bare2.length} of ${parameters.length} parameters, the first "${cut(first)}"`
+    message: `${named3} does not describe ${bare3.length} of ${parameters.length} parameters, the first "${cut(first)}"`
   };
 }
 var webmcpFormDescriptions = {

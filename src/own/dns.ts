@@ -27,14 +27,18 @@ export interface DnsTransport {
 // as names are compared: in lower case, without the final dot
 const plain = (name: string): string => name.toLowerCase().replace(/\.$/, '');
 
-/** One question, for the resolver to follow up. Throws on a name that DNS cannot hold. */
-export function encodeQuery(id: number, name: string, type: DnsType): Uint8Array {
+/** True for a name that a lookup can ask for: labels of letters, digits, `-` and `_`. */
+export function isDnsName(name: string): boolean {
   const labels = plain(name).split('.');
   // with the length in front of each label, and the root at the end
-  const size = labels.reduce((sum, label) => sum + label.length + 1, 1);
-  if (size > MAX_NAME || !labels.every((label) => /^[a-z0-9_-]{1,63}$/.test(label))) {
-    throw new Error(`${name} is not a name to look up`);
-  }
+  return labels.every((label) => /^[a-z0-9_-]{1,63}$/.test(label))
+    && labels.reduce((sum, label) => sum + label.length + 1, 1) <= MAX_NAME;
+}
+
+/** One question, for the resolver to follow up. Throws on a name that DNS cannot hold. */
+export function encodeQuery(id: number, name: string, type: DnsType): Uint8Array {
+  if (!isDnsName(name)) throw new Error(`${name} is not a name to look up`);
+  const labels = plain(name).split('.');
   const header = Buffer.alloc(HEADER);
   header.writeUInt16BE(id, 0);
   header.writeUInt16BE(RECURSE, 2);
@@ -72,7 +76,7 @@ function readName(message: Buffer, at: number): { name: string; next: number } {
     // the two other forms were never put to use
     if (length > 63) throw new Error('a DNS name that cannot be read');
     here += 1;
-    if (length === 0) return { name: plain(labels.join('.')), next: next ?? here };
+    if (length === 0) return { name: labels.join('.').toLowerCase(), next: next ?? here };
     size += length + 1;
     if (size >= MAX_NAME || here + length > message.length) throw new Error('a DNS name that is too long');
     labels.push(escaped(message.toString('latin1', here, here + length)));
@@ -91,14 +95,9 @@ function readTexts(data: Buffer): string {
   return Buffer.concat(strings).toString();
 }
 
-/**
- * Reads the answer to the question that `encodeQuery` wrote. A truncated one gives no records.
- * Throws on a message that cannot be read, or that answers something else.
- */
-export function decodeAnswer(
-  bytes: Uint8Array, id: number, name: string, type: DnsType,
-): { truncated: boolean; code: number; records: DnsRecord[] } {
-  const message = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+interface Decoded { truncated: boolean; code: number; records: DnsRecord[] }
+
+function readAnswer(message: Buffer, id: number, name: string, type: DnsType): Decoded {
   const flags = message.readUInt16BE(2);
   if (message.readUInt16BE(0) !== id || (flags & IS_ANSWER) === 0) throw new Error('not the answer to this DNS query');
   const code = flags & 0xf;
@@ -134,6 +133,20 @@ export function decodeAnswer(
   return { truncated: false, code, records };
 }
 
+/**
+ * Reads the answer to the question that `encodeQuery` wrote. A truncated one gives no records.
+ * Throws on a message that cannot be read, or that answers something else.
+ */
+export function decodeAnswer(bytes: Uint8Array, id: number, name: string, type: DnsType): Decoded {
+  try {
+    return readAnswer(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength), id, name, type);
+  } catch (error) {
+    // what a buffer throws for a read past its end
+    if (error instanceof RangeError) throw new Error('a DNS message that is cut off');
+    throw error;
+  }
+}
+
 // `1.1.1.1`, `1.1.1.1:53`, `2001:db8::1` or `[2001:db8::1]:53`
 function addressOf(server: string): { host: string; port: number } {
   if (isIP(server) !== 0) return { host: server, port: 53 };
@@ -153,7 +166,10 @@ export const liveTransport: DnsTransport = {
       const socket = createSocket({
         type: isIP(host) === 6 ? 'udp6' : 'udp4', signal: AbortSignal.any([signal, finished.signal]),
       });
-      socket.on('message', resolve);
+      socket.on('message', (answer) => {
+        // anything else is a stray packet, and the answer may still come
+        if (answer.subarray(0, 2).equals(query.subarray(0, 2))) resolve(answer);
+      });
       socket.on('error', reject);
       socket.on('close', () => reject(new Error(NOT_FINISHED)));
       socket.on('connect', () => socket.send(query));
@@ -184,6 +200,12 @@ export const liveTransport: DnsTransport = {
     });
   },
 };
+
+// A system error's text names the address of the resolver, and a reason is
+// published with the report.
+function withoutAddress(error: unknown): unknown {
+  return error instanceof Error && 'code' in error && typeof error.code === 'string' ? new Error(error.code) : error;
+}
 
 export function createLookup(transport: DnsTransport, startTimer: Deps['startTimer']): Deps['lookup'] {
   const ask = async (server: string, name: string, type: DnsType, signal: AbortSignal): Promise<DnsRecord[]> => {
@@ -222,7 +244,7 @@ export function createLookup(transport: DnsTransport, startTimer: Deps['startTim
       try {
         return await limited(server, name, type);
       } catch (error) {
-        cause = error;
+        cause = withoutAddress(error);
       }
     }
     throw new Error(`no DNS answer for ${name} (${type})`, { cause });

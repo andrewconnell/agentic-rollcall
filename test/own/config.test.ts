@@ -91,7 +91,7 @@ max-pages: 500
     ['has dns that is not a list', 'dns: a.test', ": 'dns' must be a list of host names"],
     ['has an empty dns list', 'dns: []', ": 'dns' must be a list of host names"],
     ...['https://a.test', '//a.test', 'a.test/x', 'a.test:53', 'a.test?', 'me@a.test', '127.0.0.1', '"2130706433"', '"[::1]"',
-      'a b', `${'a.'.repeat(115)}a`].map((entry): [string, string, string] => [
+      'a b', 'a..b', '.a.test', '"*.a.test"', 'a!b.test', `${'a'.repeat(64)}.test`, `${'a.'.repeat(115)}a`].map((entry): [string, string, string] => [
       `has the dns entry ${entry}`, `dns: [a.test, ${entry}]`,
       ": 'dns' entry 2 must be a host name, such as example.com",
     ]),

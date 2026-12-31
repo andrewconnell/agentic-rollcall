@@ -1,6 +1,7 @@
 // A SiteContext over canned responses, and a way to run one check on it.
 import { parseHtml, type Finding, type SiteContext } from '../../src/own/check.ts';
 import { createFetcher, type Fetched } from '../../src/own/fetcher.ts';
+import { isPrivateHost } from '../../src/own/local.ts';
 import { CHECKS } from '../../src/rules/index.ts';
 import type { Deps, DnsRecord } from '../../src/types.ts';
 
@@ -12,14 +13,14 @@ export interface Answer {
 export interface Asked { method: string; body: string }
 export type Canned = Answer | Error | ((agent: string, headers: Headers, request: Asked) => Answer | Error);
 // `dns` is keyed by type and name, such as 'SVCB _agents.a.test'; any other lookup finds nothing
-export interface World { dns?: Record<string, DnsRecord[] | Error>; hosts?: string[] }
+export interface World { dns?: Record<string, DnsRecord[] | Error>; hosts?: string[]; site?: string }
 
 export const MB = 1024 * 1024;
 export const HUGE: Answer = { body: 'x'.repeat(5 * MB + 1), type: 'text/plain' };
 
 // `files` is keyed by path or by whole URL; any other URL answers 404
 export function context(
-  files: Record<string, Canned>, pages: string[] = [SITE], { dns = {}, hosts = ['a.test'] }: World = {},
+  files: Record<string, Canned>, pages: string[] = [SITE], { dns = {}, hosts = ['a.test'], site = SITE }: World = {},
 ): { ctx: SiteContext; asked: string[] } {
   const asked: string[] = [];
   const answers = new Map(Object.entries(files).map(([key, value]) => [new URL(key, SITE).href, value]));
@@ -43,7 +44,10 @@ export function context(
   };
   const deps: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup };
   const version = '1.0.0';
-  return { asked, ctx: { site: SITE, fetcher: createFetcher(deps, version), pages, dns: hosts, lookup, version } };
+  // as the adapter makes it: a public site is guarded, a local one is not
+  const { host, hostname } = new URL(site);
+  const fetcher = createFetcher(deps, version, { local: isPrivateHost(hostname), trusted: [host] });
+  return { asked, ctx: { site, fetcher, pages, dns: hosts, lookup, version } };
 }
 
 export function judge(
@@ -51,7 +55,7 @@ export function judge(
 ): Promise<Finding> {
   const check = CHECKS.get(id);
   if (check?.judges !== 'site') throw new Error(`no site check ${id}`);
-  return check.run({ ...context(files, pages, world).ctx, site });
+  return check.run(context(files, pages, { ...world, site }).ctx);
 }
 
 // a response of 200 from `url`, or SITE, with what `over` changes

@@ -3,6 +3,7 @@
 import { setImmediate as nextTurn } from 'node:timers/promises';
 import { parseHtml, reasonOf, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
 import { createFetcher, type Fetched, type Fetcher } from '../own/fetcher.ts';
+import { allowedFor } from '../own/local.ts';
 import { selectPages } from '../own/pages.ts';
 import { selectRules, type Selection } from '../own/select.ts';
 import type {
@@ -125,7 +126,7 @@ async function run(
 ): Promise<ScannerRun> {
   const { own } = input;
   if (own === null) throw new Error('the own scanner was run without its options');
-  const fetcher = createFetcher(deps, version);
+  const fetcher = createFetcher(deps, version, allowedFor(own));
   const { pages, dropped } = await selectPages(own, fetcher).catch((error: unknown) => {
     throw new Error(reasonOf(error), { cause: error });
   });

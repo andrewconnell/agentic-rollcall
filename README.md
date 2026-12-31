@@ -282,6 +282,8 @@ When no page could be judged, the run log and the reports say so, with the reaso
 
 Each URL is fetched once for each way of asking, and all checks share the response. The one exception is `no-bot-interference`, which repeats requests on purpose. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
 
+When your site is public, the scanner sends no request to a private or local address that a page, a file or a redirect of the site names, such as `http://localhost:3000` or `http://169.254.169.254`. Private names count too: a name without a dot, or one that ends in `.lan` or `.home.arpa`. Such a request is an error with the reason `a private or local address is not asked`. A host that you name yourself, in `urls` or in `pages` of the config file, is asked. The scanner reads the host as written and does not resolve names, so a public name that points at a private address is asked. A scan of a private or local site has no such limit.
+
 A check can ask for more than the pages of the run, such as a well-known file or the markdown version of a page. With the `content`, `docs` or `all` profile, a run makes up to 5 requests for each page to find its markdown version:
 
 - 1 request for the address of the page, with an `Accept: text/markdown` header.

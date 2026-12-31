@@ -99,6 +99,22 @@ describe('rollcallAdapter', () => {
     expect(site.mock.calls[0]![0]).toMatchObject({ dns: ['b.test'], lookup: given.lookup, version: '1.2.3' });
   });
 
+  it('gives an error for a page that redirects to a private address', async () => {
+    const judgeUnread = vi.fn(async (): Promise<Finding> => ({ status: 'fail', message: 'a login' }));
+    const map = new Map<string, Check>([['page-title', { rule: 'page-title', judges: 'page', run: titled, judgeUnread }]]);
+    const run = await scan({ [at('/a')]: { to: 'http://10.0.0.1/' }, 'http://10.0.0.1/': titledPage }, [at('/a')], map);
+    expect(run.checks).toMatchObject([{ status: 'error', message: 'a private or local address is not asked' }]);
+    expect(judgeUnread).not.toHaveBeenCalled();
+  });
+
+  it('reads a sitemap on a local host that the caller names, for a public site', async () => {
+    const map = 'http://localhost:3000/sitemap.xml';
+    const { asked, deps: given } = deps({ [map]: { body: `<urlset><loc>${at('/a')}</loc></urlset>` }, [at('/a')]: titledPage });
+    const pages = { list: [], sitemap: { url: map, include: [], exclude: [], sample: null } };
+    await rollcallAdapter(checks(), CATALOG, '1.2.3').run(input([], { pages }), given);
+    expect(asked).toEqual(expect.arrayContaining([map, at('/a')]));
+  });
+
   it('gives one result for each check, a page check the worst of its pages', async () => {
     const run = await scan(
       { [at('/a')]: titledPage, [at('/b')]: html('<p>no'), [at('/c')]: html(''), [at('/file.txt')]: {} },

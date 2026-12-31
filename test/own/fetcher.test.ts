@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createFetcher, USER_AGENT } from '../../src/own/fetcher.ts';
 import { selectPages } from '../../src/own/pages.ts';
+import type { Allowed } from '../../src/own/local.ts';
 import type { Deps } from '../../src/types.ts';
 
 const URL_A = 'https://a.test/';
@@ -10,7 +11,7 @@ type Answer = (url: string, init: RequestInit) => Response | Promise<Response>;
 
 // Stub deps. `timers` holds every timer started, so that a test can
 // expire one; `asked` holds every request made.
-function stub(answer: Answer = () => new Response('ok')) {
+function stub(answer: Answer = () => new Response('ok'), allowed: Allowed = { local: false, trusted: [] }) {
   const asked: Array<{ url: string; init: RequestInit; headers: Headers }> = [];
   const timers: Array<{ ms: number; expire: () => void; cancelled: boolean }> = [];
   const sleep = vi.fn(async (_ms: number) => {});
@@ -28,7 +29,7 @@ function stub(answer: Answer = () => new Response('ok')) {
     },
     lookup: async () => [],
   };
-  return { asked, timers, sleep, deps, fetcher: createFetcher(deps, '1.2.3') };
+  return { asked, timers, sleep, deps, fetcher: createFetcher(deps, '1.2.3', allowed) };
 }
 
 const redirect = (location: string, status = 301): Response =>
@@ -346,6 +347,30 @@ describe('createFetcher', () => {
     await all;
   });
 
+  describe('for a private or local address', () => {
+    const LOCAL = 'http://localhost:3000/';
+    const refused = 'a private or local address is not asked';
+
+    it('sends no request, to it or to where a redirect leads', async () => {
+      const { fetcher, asked } = stub(() => redirect(LOCAL));
+      await expect(fetcher.get(LOCAL)).rejects.toThrow(new Error(refused));
+      await expect(fetcher.post(LOCAL, {})).rejects.toThrow(refused);
+      await expect(fetcher.get(URL_A)).rejects.toThrow(refused);
+      expect(asked.map(({ url }) => url)).toEqual([URL_A]);
+    });
+
+    it('asks a host that the caller named, at that port only', async () => {
+      const { fetcher } = stub(undefined, { local: false, trusted: ['localhost:3000'] });
+      expect((await fetcher.get(`${LOCAL}x`)).status).toBe(200);
+      await expect(fetcher.get('http://localhost:3001/')).rejects.toThrow(refused);
+    });
+
+    it('asks any host when the site is local', async () => {
+      const { fetcher } = stub(undefined, { local: true, trusted: [] });
+      expect((await fetcher.get('http://10.0.0.1/')).status).toBe(200);
+    });
+  });
+
   it('sends an origin, as a request of its own', async () => {
     const { fetcher, asked } = stub();
     await fetcher.get(URL_A);
@@ -422,6 +447,12 @@ describe('createFetcher', () => {
       const started = Date.now();
       expect(await fetcher.post(URL_A, {}, { ends: () => true })).toMatchObject({ truncated: true });
       expect(Date.now() - started).toBeLessThan(5000);
+    });
+
+    it('closes the request when `ends` throws', async () => {
+      const { fetcher, asked } = stub(() => streamed([new TextEncoder().encode('a\n')], false).response);
+      await expect(fetcher.post(URL_A, {}, { ends: () => { throw new Error('unread'); } })).rejects.toThrow('unread');
+      expect(asked[0]!.init.signal!.aborted).toBe(true);
     });
 
     it('shares the pause and the time limit of the other requests', async () => {

@@ -7,6 +7,7 @@ import { checkKeys, isText, quoted } from '../accept.ts';
 import { isObject } from '../adapters/shared.ts';
 import { parseYaml } from '../files.ts';
 import { PROFILE_IDS, type Catalog, type Profile } from '../types.ts';
+import { isDnsName } from './dns.ts';
 import { compilePattern } from './patterns.ts';
 
 export interface Exclusion { rule: string; reason: string }
@@ -147,7 +148,7 @@ const MAX_HOST = 230;
 function hostName(entry: string, where: string): string {
   // a URL parser drops some of these, and would let the entry pass
   const url = /[\s/\\?#@:]/.test(entry) ? null : URL.parse(`http://${entry}`);
-  if (url === null || isIP(url.hostname) !== 0 || url.hostname.length > MAX_HOST) {
+  if (url === null || isIP(url.hostname) !== 0 || url.hostname.length > MAX_HOST || !isDnsName(url.hostname)) {
     throw new Error(`${where} must be a host name, such as example.com`);
   }
   return url.hostname;

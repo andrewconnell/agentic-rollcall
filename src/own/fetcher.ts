@@ -2,6 +2,7 @@
 // and a host is not hit harder than the limits here.
 import type { Deps } from '../types.ts';
 import { isHtml } from './check.ts';
+import { isPrivateHost, type Allowed } from './local.ts';
 
 const AT_ONCE = 4;
 const PAUSE_MS = 100;              // between requests to one host
@@ -143,11 +144,19 @@ const sameOrigin: Ask['redirect'] = ({ status, headers }, from) => {
   return location !== null && URL.parse(location, from)?.origin === new URL(from).origin ? location : null;
 };
 
-export function createFetcher(deps: Deps, version: string): Fetcher {
+/** `allowed` says which private or local hosts may be asked; a request to another, or a redirect to it, rejects. */
+export function createFetcher(deps: Deps, version: string, { local, trusted }: Allowed): Fetcher {
   const kept = new Map<string, Promise<Fetched>>();
   const turns = new Map<string, Promise<void>>();  // per host, the last request's
   const waiting: Array<() => void> = [];
   let active = 0;
+
+  // a site, or a file of it, may name any address
+  const guard = (url: string): void => {
+    const { host, hostname } = new URL(url);
+    if (local || trusted.includes(host) || !isPrivateHost(hostname)) return;
+    throw new Error('a private or local address is not asked');
+  };
 
   // waits until 100 ms have passed since the host's previous turn
   const pace = (url: string): Promise<void> => {
@@ -161,6 +170,7 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
     const redirects: Fetched['redirects'] = [];
     let current = url;
     for (;;) {
+      guard(current);
       await pace(current);
       const response = await deps.fetch(current, { ...init, redirect: 'manual', signal });
       const location = redirect(response, current);
@@ -190,6 +200,7 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
       return await Promise.race([follow(url, ask, controller.signal), expired]);
     } finally {
       cancel();
+      controller.abort();         // closes what a failure left open
     }
   };
 

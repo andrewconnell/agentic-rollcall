@@ -27,6 +27,16 @@ describe('llms-txt-links-resolve', () => {
     });
   });
 
+  it('counts a link to a private address as unread, and does not ask it', async () => {
+    const metadata = 'http://169.254.169.254/latest/meta-data';
+    const { ctx, asked } = context({ '/llms.txt': { body: list(['/p', metadata]) }, '/p': {}, [metadata]: { status: 404 } });
+    const check = CHECKS.get('llms-txt-links-resolve')!;
+    expect(await (check.judges === 'site' && check.run(ctx))).toEqual({
+      status: 'pass', message: `${URL_OF}: 0 of 1 links on the site are broken (404 or 410), and 0 of 0 to other sites; 1 could not be read`,
+    });
+    expect(asked).not.toContain(metadata);
+  });
+
   it('asks each address once, without its fragment', async () => {
     const { ctx, asked } = context({ '/llms.txt': { body: list(['/p#a', '/p#b']) }, '/p': {} });
     const check = CHECKS.get('llms-txt-links-resolve')!;

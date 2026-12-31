@@ -27,6 +27,12 @@ describe('https', () => {
     });
   });
 
+  it('takes a redirect of the http: form to a private address as no answer', async () => {
+    await expect(run({ [SITE]: {}, [PLAIN]: { to: 'http://192.168.0.1/' } })).resolves.toEqual({
+      status: 'warn', message: `${PLAIN} did not answer: a private or local address is not asked`,
+    });
+  });
+
   it('fails an http: site without a request', async () => {
     const { ctx, asked } = context({});
     const check = CHECKS.get('https')!;

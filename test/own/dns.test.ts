@@ -1,7 +1,9 @@
-import { createSocket } from 'node:dgram';
+import { createSocket, type Socket } from 'node:dgram';
+import { subscribe, unsubscribe } from 'node:diagnostics_channel';
 import { getServers } from 'node:dns';
+import { once } from 'node:events';
 import { createServer, type AddressInfo } from 'node:net';
-import { describe, expect, it, onTestFinished } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { createLookup, decodeAnswer, encodeQuery, liveTransport, type DnsTransport } from '../../src/own/dns.ts';
 import type { DnsType } from '../../src/types.ts';
 
@@ -76,6 +78,21 @@ describe('decodeAnswer', () => {
       .toEqual([{ type: 'SVCB', priority: 1, target: 'a\\.\\\\\\010\\200' }]);
   });
 
+  it('keeps an escaped dot at the end of a name, and puts it in lower case', () => {
+    expect(decode('SVCB', [record(64, [0, 1, 2, 65, 46, 0])]).records).toEqual([{ type: 'SVCB', priority: 1, target: 'a\\.' }]);
+  });
+
+  it('follows 20 pointers in one name, and no more', () => {
+    // the data of the first record is a chain of pointers, whose last leads to the question
+    const chain = (length: number) => {
+      const data = message('SVCB', []).length + 12;
+      const pointers = Array.from({ length }, (_, index) => [0xc0, index === length - 1 ? 12 : data + 2 * (index + 1)]);
+      return decode('SVCB', [record(5, pointers.flat()), record(64, [0, 1, 0], { owner: [0xc0, data] })]);
+    };
+    expect(chain(19).records).toHaveLength(1);
+    expect(() => chain(20)).toThrow('does not end');
+  });
+
   it('gives the code, and says when the answer is truncated', () => {
     expect(decode('TXT', [], { flags: 0x8183 })).toEqual({ truncated: false, code: 3, records: [] });
     expect(decode('TXT', [], { flags: 0x8182, questions: 0, question: [] })).toEqual({ truncated: false, code: 2, records: [] });
@@ -99,24 +116,24 @@ describe('decodeAnswer', () => {
   });
 
   const start = message('SVCB', []).length;    // of the first record
-  it.each<[string, number[][], Message, string | RegExp]>([
+  it.each<[string, number[][], Message, string]>([
     ['a pointer to itself', [record(64, [0, 1, 0], { owner: [0xc0, start] })], {}, 'does not end'],
     ['two pointers to each other', [record(64, [0, 1, 0], { owner: [0xc0, start + 2, 0xc0, start] })], {}, 'does not end'],
     ['a loop that grows the name', [record(64, [0, 1, 0], { owner: [63, ...Array<number>(63).fill(97), 0xc0, start] })], {}, 'too long'],
-    ['a pointer past the end', [record(64, [0, 1, 0], { owner: [0xff, 0xff] })], {}, /./],
+    ['a pointer past the end', [record(64, [0, 1, 0], { owner: [0xff, 0xff] })], {}, 'message that is cut off'],
     ['a label of a form never used', [record(64, [0, 1, 0], { owner: [0x80, 0] })], {}, 'cannot be read'],
     ['a label past the end', [[63, 97]], { count: 1 }, 'too long'],
     ['a record past the end', [record(64, [0, 1, 0], { length: 4 })], {}, 'cut off'],
     ['a target past its record', [record(64, [0, 1, 0], { length: 2 })], {}, 'cut off'],
-    ['fewer records than it says', [record(64, [0, 1, 0])], { count: 65535 }, /./],
-    ['a record without its data', [[...QUESTION, 0, 64]], {}, /./],
+    ['fewer records than it says', [record(64, [0, 1, 0])], { count: 65535 }, 'message that is cut off'],
+    ['a record without its data', [[...QUESTION, 0, 64]], {}, 'message that is cut off'],
   ])('refuses %s', (_, records, over, reason) => {
     expect(() => decode('SVCB', records, over)).toThrow(reason);
   });
 
   it('refuses a text past its record, and a message without a header', () => {
     expect(() => decode('TXT', [record(16, [5, 97])])).toThrow('cut off');
-    expect(() => decodeAnswer(new Uint8Array(3), 0, NAME, 'TXT')).toThrow();
+    expect(() => decodeAnswer(new Uint8Array(3), 0, NAME, 'TXT')).toThrow('message that is cut off');
   });
 });
 
@@ -196,6 +213,11 @@ describe('createLookup', () => {
     expect(asked).toHaveLength(2);
   });
 
+  it('names a system error by its code, as its text has the address of the resolver', async () => {
+    const error = Object.assign(new Error('connect ECONNREFUSED 10.0.0.2:53'), { code: 'ECONNREFUSED' });
+    await expect(lookupWith([error, error]).look()).rejects.toMatchObject({ cause: new Error('ECONNREFUSED') });
+  });
+
   it('gives a server 5 seconds', async () => {
     const { look, timers, signals } = lookupWith([null, null]);
     const failed = expect(look()).rejects.toMatchObject({ cause: new Error('no answer within 5 seconds') });
@@ -216,19 +238,24 @@ describe('liveTransport', () => {
   const never = new AbortController().signal;
   const query = Uint8Array.of(1, 2, 3);
 
-  async function udpServer(answers: boolean): Promise<number> {
+  // sends each of `before`, then the query and a 9
+  async function udpServer(answers: boolean, before: number[][] = []): Promise<number> {
     const server = createSocket('udp4');
     onTestFinished(() => { server.close(); });
-    if (answers) server.on('message', (asked, from) => server.send(Uint8Array.from([...asked, 9]), from.port, from.address));
+    if (answers) server.on('message', (asked, from) => {
+      for (const packet of [...before, [...asked, 9]]) server.send(Uint8Array.from(packet), from.port, from.address);
+    });
     await new Promise<void>((resolve) => server.bind(0, '127.0.0.1', resolve));
     return server.address().port;
   }
 
   // sends each piece on its own, then closes when `closes`
-  async function tcpServer(pieces: number[][], closes = false): Promise<{ port: number; asked: number[] }> {
+  async function tcpServer(pieces: number[][], closes = false) {
     const asked: number[] = [];
+    const state = { closed: false };
     const server = createServer((socket) => {
       socket.on('error', () => {});
+      socket.on('close', () => { state.closed = true; });
       socket.once('data', async (data: Buffer) => {
         asked.push(...data);
         for (const piece of pieces) {
@@ -240,7 +267,7 @@ describe('liveTransport', () => {
     });
     onTestFinished(() => { server.close(); });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
-    return { port: (server.address() as AddressInfo).port, asked };
+    return { port: (server.address() as AddressInfo).port, asked, state };
   }
 
   it('asks the resolver of the machine', () => {
@@ -249,6 +276,24 @@ describe('liveTransport', () => {
 
   it('sends a query over UDP and gives the answer', async () => {
     expect([...await liveTransport.udp(`127.0.0.1:${await udpServer(true)}`, query, never)]).toEqual([1, 2, 3, 9]);
+  });
+
+  it('passes over UDP packets with another id', async () => {
+    const port = await udpServer(true, [[9, 9, 9], [1]]);
+    expect([...await liveTransport.udp(`127.0.0.1:${port}`, query, never)]).toEqual([1, 2, 3, 9]);
+  });
+
+  it('closes its UDP socket after an answer', async () => {
+    const port = await udpServer(true);
+    const sockets: Socket[] = [];
+    const note = (message: unknown): void => { sockets.push((message as { socket: Socket }).socket); };
+    subscribe('udp.socket', note);
+    onTestFinished(() => { unsubscribe('udp.socket', note); });
+    const answer = liveTransport.udp(`127.0.0.1:${port}`, query, never);
+    expect(sockets).toHaveLength(1);
+    const closed = once(sockets[0]!, 'close');
+    await answer;
+    await closed;
   });
 
   it('gives up over UDP when told to', async () => {
@@ -267,9 +312,10 @@ describe('liveTransport', () => {
   });
 
   it('sends a query over TCP with its length, and puts the answer together', async () => {
-    const { port, asked } = await tcpServer([[0], [4, 5], [6, 7], [8, 99]]);
+    const { port, asked, state } = await tcpServer([[0], [4, 5], [6, 7], [8, 99]]);
     expect([...await liveTransport.tcp(`127.0.0.1:${port}`, query, never)]).toEqual([5, 6, 7, 8]);
     expect(asked).toEqual([0, 3, 1, 2, 3]);
+    await vi.waitFor(() => expect(state.closed).toBe(true));
   });
 
   it('rejects when the TCP connection closes early, fails or is given up', async () => {
