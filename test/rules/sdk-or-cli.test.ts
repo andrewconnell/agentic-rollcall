@@ -30,7 +30,7 @@ describe('sdk-or-cli', () => {
     'curl https://a.test/i | sudo bash', 'pnpm install a', 'pnpm dlx a', 'yarn global add a', 'yarn dlx a', 'npm init a@latest',
     'bunx a', 'bun install a', 'deno add jsr:@a/b', 'deno install a', 'conda install -c a b', 'helm install a b/c',
     'dnf install a', 'yum -y install a', 'apt-get install -y a', 'apt-get -y install a', 'snap install a', 'pacman -S a',
-    'pacman -Syu a', "pod 'A', '~> 1.0'", 'pod "A"', '.package(url: "https://a.test/b.git", from: "1.0.0")', 'dart pub add a',
+    'pacman -Syu a', "pod 'A', '~> 1.0'", 'pod "A"', '  pod "A/B" ', "pod 'A', '1.0', :configurations => ['Debug']", '.package(url: "https://a.test/b.git", from: "1.0.0")', 'dart pub add a',
     'flutter pub add a', 'iwr https://a.test/i.ps1 | iex', 'irm a.test/i.ps1 | iex',
     'Invoke-RestMethod https://a.test/i | Invoke-Expression', 'vcpkg install a', 'nuget install A', 'mix deps.get',
     '{:a, "~> 1.0"}', '{:a, ">= 1.0.0"}', 'implementation "a.b:c:1.0"', "implementation('a.b:c-d:1.0')", 'api "a:b:1"',
@@ -52,7 +52,7 @@ describe('sdk-or-cli', () => {
     '<pre>npm init -y</pre>', '<pre>pnpm install</pre>', '<pre>mix deps</pre>', '<pre>{:ok, "done"}</pre>',
     '<pre>implementation "a:b"</pre>', '<pre>api "v1"</pre>', '<pre>&lt;dependency&gt; a &lt;/dependency&gt;</pre>',
     '<pre>iwr https://a.test/i.zip -OutFile a</pre>', '<pre>git clone https://a.test/b</pre>', '<pre>make install</pre>',
-    '<pre>pod install</pre>', '<pre>pacman -R a</pre>',
+    '<pre>pod install</pre>', '<pre>pod "nginx" deleted</pre>', '<pre>kubectl delete pod "nginx"</pre>', '<pre>pod "a", "b"</pre>', '<pre>pacman -R a</pre>',
   ])('reads none in %s', async (body) => {
     await expect(run(body)).resolves.toMatchObject({ status: 'skip' });
   });
@@ -261,6 +261,15 @@ describe('sdk-or-cli', () => {
     ['clones', 'git clone a '.repeat(MB / 12)],
     ['dependencies', '&lt;dependency&gt; '.repeat(MB / 18)],
     ['white space', `&lt;dependency&gt;${' '.repeat(MB)}`],
+    ['spaces after api', `api${' '.repeat(MB)}`],
+    ['tabs in a call of api', `api${'\t'.repeat(MB / 2)}(${'\t'.repeat(MB / 2)}`],
+    ['spaces after apt', `apt${' '.repeat(MB)}`],
+    ['spaces after apt and a flag', `apt -y${' '.repeat(MB)}`],
+    ['spaces before pod', `${' '.repeat(MB)}pod`],
+    ['spaces after pod', `pod "A"${' '.repeat(MB)}x`],
+    ['spaces after a version', `{:a,${' '.repeat(MB / 2)}"~>${' '.repeat(MB / 2)}`],
+    ['spaces after a package', `.package(${' '.repeat(MB)}`],
+    ['spaces after npm and git', `npm${' '.repeat(MB / 2)}git${' '.repeat(MB / 2)}`],
     ['coordinates', `api "${'a:'.repeat(MB / 2)}`],
   ])('reads a hostile body of %s in little time', async (_, body) => {
     const started = performance.now();

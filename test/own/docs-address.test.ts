@@ -4,12 +4,12 @@ import {
 } from '../../src/own/docs-address.ts';
 
 describe('docsStrength', () => {
-  it.each(['docs', 'doc', 'documentation', 'reference', 'api', 'manual'])('is sure of a part /%s at any depth', (word) => {
+  it.each(['docs', 'doc', 'documentation', 'reference'])('is sure of a part /%s at any depth', (word) => {
     expect(docsStrength(['a', 'b', 'c', word, 'x'], 'a.test')).toBe('unmistakable');
   });
 
   it.each([
-    'guide', 'guides', 'learn', 'help', 'kb', 'tutorial', 'tutorials', 'developer', 'developers', 'dev-docs', 'sdk',
+    'api', 'manual', 'guide', 'guides', 'learn', 'help', 'kb', 'tutorial', 'tutorials', 'developer', 'developers', 'dev-docs', 'sdk',
   ])('is not sure of a part /%s', (word) => {
     expect(docsStrength([word, 'x'], 'a.test')).toBe('likely');
   });

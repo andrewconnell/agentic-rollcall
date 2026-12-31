@@ -5,13 +5,14 @@
 export type Strength = 'unmistakable' | 'likely';
 
 // parts of a path that hold documentation and hardly anything else
-const UNMISTAKABLE = new Set(['docs', 'doc', 'documentation', 'reference', 'api', 'manual']);
+const UNMISTAKABLE = new Set(['docs', 'doc', 'documentation', 'reference']);
 // those that say whom it is for; a product can also have a page for developers without documentation
 const FOR_DEVELOPERS = new Set([
   'developer', 'developers', 'dev-docs', 'api-docs', 'apidocs', 'api-reference', 'sdk', 'sdks',
 ]);
-// those that other content has too: a travel site has guides
-const LIKELY = new Set(['guide', 'guides', 'learn', 'help', 'kb', 'tutorial', 'tutorials', ...FOR_DEVELOPERS]);
+// those that other content has too: a travel site has guides, a shop has manuals, and `api` can hold product pages or
+// endpoints such as /api/auth/login
+const LIKELY = new Set(['api', 'manual', 'guide', 'guides', 'learn', 'help', 'kb', 'tutorial', 'tutorials', ...FOR_DEVELOPERS]);
 
 // the first name of a host that holds only documentation
 const HOSTS = new Set(['docs', 'developer', 'developers']);
@@ -22,12 +23,8 @@ export function wordStrength(segment: string): Strength | null {
   return LIKELY.has(segment) ? 'likely' : null;
 }
 
-/**
- * True for a word that names the documentation of developers. `api` is also where a site keeps its endpoints, such as
- * /api/auth/login, and a product of any kind can have a manual.
- */
-export const namesDeveloperDocs = (word: string): boolean =>
-  FOR_DEVELOPERS.has(word) || (UNMISTAKABLE.has(word) && word !== 'api' && word !== 'manual');
+/** True for a word that names the documentation of developers. */
+export const namesDeveloperDocs = (word: string): boolean => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
 
 // second-level names under which a country's domains are registered
 const SECOND = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu']);

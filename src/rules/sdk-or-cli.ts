@@ -38,11 +38,13 @@ const INSTALL = new RegExp('(?<![\\p{L}\\p{N}_-])(?:(?:' + [
 // what a project's file or its manager's own language says
 const VERSIONED = String.raw`["'][\w.-]+:[\w.-]+:[^"'\s:]+["']`;
 const ENTRY = new RegExp([
-  String.raw`(?<![\w-])pod[ \t]+["'][A-Za-z]`,                                            // CocoaPods
+  // CocoaPods: a line of its own, as `pod "a" deleted` is what kubectl says. The word
+  // comes before the look back, which would else be made from every space
+  String.raw`pod(?<=^[ \t]*pod)[ \t]+(["'])[A-Za-z][^"'\n]*\1[ \t]*(?:$|,[ \t]*["'][ \t~<>=!]*\d)`,
   String.raw`\.package\([ \t]*url:`,                                                      // Swift
   String.raw`(?<![\w-])mix[ \t]+deps\.get(?!\w)`, String.raw`\{:\w+,[ \t]*"(?:~>|[<>=]=?)[ \t]*\d`,   // Elixir
-  String.raw`(?<![\w-])(?:implementation|api|compile)[ \t]*\(?[ \t]*${VERSIONED}`,        // Gradle
-].join('|'));
+  String.raw`(?<![\w-])(?:implementation|api|compile)[ \t]*(?:\([ \t]*)?${VERSIONED}`,        // Gradle
+].join('|'), 'm');
 const MAVEN = /<dependency>\s*<(?:groupId|artifactId)>/;
 
 const DOWNLOADS = /(?<![\w-])(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)[ \t\xa0]/gi;

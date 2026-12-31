@@ -33728,7 +33728,7 @@ var rules_default = {
       id: "llms-txt-coverage",
       title: "llms.txt covers the site",
       description: "The pages in the sitemap can also be found through llms.txt.",
-      judging: "Translations and versions of a page count as one. Blog posts, articles, dated addresses, pricing and legal texts do not count. When 10 or more pages are likely documentation by address (a part such as docs, api, guides, learn, help, kb, tutorials or developers, or a docs. or developer. host), they alone are judged; otherwise all counted pages are. Files named llms.txt or llms-<name>.txt that the first one links are read as well. 95% passes, and less is a warning. It fails only over pages that are documentation beyond doubt: a part of the address is docs, doc, documentation, reference, api or manual, or the host starts with docs., developer. or developers. Less than 50% of those must be listed, with at least 10 missing, and the same must hold for all judged pages. Pages in a section that llms.txt lists do not count toward a fail, and a site whose llms.txt links an llms-full.txt is not failed.",
+      judging: "Translations and versions of a page count as one. Blog posts, articles, dated addresses, pricing and legal texts do not count. When 10 or more pages are likely documentation by address (a part such as docs, api, guides, learn, help, kb, tutorials or developers, or a docs. or developer. host), they alone are judged; otherwise all counted pages are. Files named llms.txt or llms-<name>.txt that the first one links are read as well. 95% passes, and less is a warning. It fails only over pages that are documentation beyond doubt: a part of the address is docs, doc, documentation or reference, or the host starts with docs., developer. or developers. Less than 50% of those must be listed, with at least 10 missing, and the same must hold for all judged pages. Pages in a section that llms.txt lists do not count toward a fail, and a site whose llms.txt links an llms-full.txt is not failed.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -58294,7 +58294,7 @@ function challengeOf({ status, headers, body }) {
 var import_node_html_parser10 = __toESM(require_dist2(), 1);
 
 // src/own/docs-address.ts
-var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference", "api", "manual"]);
+var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
 var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
   "developer",
   "developers",
@@ -58305,13 +58305,13 @@ var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
   "sdk",
   "sdks"
 ]);
-var LIKELY = /* @__PURE__ */ new Set(["guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
+var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
 var HOSTS = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
 function wordStrength(segment) {
   if (UNMISTAKABLE.has(segment)) return "unmistakable";
   return LIKELY.has(segment) ? "likely" : null;
 }
-var namesDeveloperDocs = (word) => FOR_DEVELOPERS.has(word) || UNMISTAKABLE.has(word) && word !== "api" && word !== "manual";
+var namesDeveloperDocs = (word) => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
 var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
 function registrable(hostname) {
   if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
@@ -60656,16 +60656,17 @@ var INSTALL = new RegExp("(?<![\\p{L}\\p{N}_-])(?:(?:" + [
 ].map(command).join("|") + `)${GAP}[\\p{L}\\p{N}@"'-]|${command("npm (?:create|init) ")}[\\p{L}\\p{N}@])`, "u");
 var VERSIONED = String.raw`["'][\w.-]+:[\w.-]+:[^"'\s:]+["']`;
 var ENTRY = new RegExp([
-  String.raw`(?<![\w-])pod[ \t]+["'][A-Za-z]`,
-  // CocoaPods
+  // CocoaPods: a line of its own, as `pod "a" deleted` is what kubectl says. The word
+  // comes before the look back, which would else be made from every space
+  String.raw`pod(?<=^[ \t]*pod)[ \t]+(["'])[A-Za-z][^"'\n]*\1[ \t]*(?:$|,[ \t]*["'][ \t~<>=!]*\d)`,
   String.raw`\.package\([ \t]*url:`,
   // Swift
   String.raw`(?<![\w-])mix[ \t]+deps\.get(?!\w)`,
   String.raw`\{:\w+,[ \t]*"(?:~>|[<>=]=?)[ \t]*\d`,
   // Elixir
-  String.raw`(?<![\w-])(?:implementation|api|compile)[ \t]*\(?[ \t]*${VERSIONED}`
+  String.raw`(?<![\w-])(?:implementation|api|compile)[ \t]*(?:\([ \t]*)?${VERSIONED}`
   // Gradle
-].join("|"));
+].join("|"), "m");
 var MAVEN = /<dependency>\s*<(?:groupId|artifactId)>/;
 var DOWNLOADS = /(?<![\w-])(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)[ \t\xa0]/gi;
 var ADDRESS2 = /https?:\/\/|\w\.[a-z]{2}/i;

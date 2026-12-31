@@ -231,12 +231,12 @@ describe('llms-txt-coverage', () => {
     });
 
     it.each([
-      'docs', 'doc', 'documentation', 'reference', 'api', 'manual',
+      'docs', 'doc', 'documentation', 'reference',
     ])('are those under /%s', async (segment) => {
       await expect(run(numbered(10, `/x/${segment}/p`), ['/other'])).resolves.toMatchObject({ status: 'fail' });
     });
 
-    it.each(['guide', 'guides', 'learn', 'help', 'kb', 'tutorial', 'tutorials', 'developers'])(
+    it.each(['api', 'manual', 'guide', 'guides', 'learn', 'help', 'kb', 'tutorial', 'tutorials', 'developers'])(
       'are likely those under /%s, which are judged alone and fail no site', async (segment) => {
         await expect(run([...numbered(10, `/x/${segment}/p`), ...posts], ['/other'])).resolves.toMatchObject({
           status: 'warn', message: expect.stringContaining('0 of 10 documentation pages'),
@@ -246,6 +246,13 @@ describe('llms-txt-coverage', () => {
     it('do not fail a travel site that lists its key page', async () => {
       await expect(run(['/travel', ...numbered(30, '/travel/guide/city-')], ['/travel/guide/city-0'])).resolves
         .toMatchObject({ status: 'warn', message: expect.stringMatching(/1 of 30 .*so not failed$/) });
+    });
+
+    it.each([
+      ['a product with pages under /api', numbered(12, '/api/product-')],
+      ['a shop with the manuals of its goods', numbered(30, '/shop/gearbox/manual/p')],
+    ])('do not fail %s and a short llms.txt', async (_, pages) => {
+      await expect(run(['/start', ...pages], ['/start', pages[0]!])).resolves.toMatchObject({ status: 'warn' });
     });
 
     it('fail the site by those beyond doubt alone, and only when all together are poorly listed', async () => {
