@@ -1062,6 +1062,16 @@ describe('the own scanner', () => {
     expect(renderScorecard(ownReport, { ...using, catalog: { ...catalog, rules } })).not.toContain('See also');
   });
 
+  it('writes the title of a source as text', () => {
+    const sources = SOURCES.map((source) => ({ ...source, title: '<b>[x](y)' }));
+    const rows = [row('one', { afdocs: found('fail') }, { verdict: 'fail', accepted: { reason: 'x' } })];
+    const markdown = renderScorecard(report({ rows }), {
+      detail: {}, failingPagesCap: 5, catalog: { jobs: JOBS, rules: [], sources }, fullReport: FULL_REPORT,
+    });
+    expect(markdown).toContain('  - &lt;b&gt;\\[x\\](y) 🔴');
+    expect(markdown).not.toContain('<b>[x]');
+  });
+
   it('names the matching ids of an add-on after those of the scanners', () => {
     const checks = { ahrefs: ['some issue'], afdocs: ['a-check'] };
     const rules = catalog.rules.map((rule) => ({ ...rule, checks }));

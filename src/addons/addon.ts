@@ -8,7 +8,9 @@ export type AddonChoices = Partial<AddonOptions>;       // the add-ons that a co
 export interface AddonTarget { site: string }           // an origin with a trailing slash
 export type ReadEnv = (name: string) => string | undefined;
 export type AddonRun =
-  | { available: true; asOf: string; findings: AddonFinding[] }   // `asOf`: what the data is the state of
+  // `asOf`: what the data is the state of. `note`: why no or few findings may not mean a clean site, as
+  // one or more of NOTES in `request.ts`, joined by '; '
+  | { available: true; asOf: string; findings: AddonFinding[]; note?: string }
   | { available: false; reason: string };                         // never the text of a caught error
 export interface Addon<K extends AddonId> {
   id: K;

@@ -71,7 +71,7 @@ describe('the CLI', () => {
         stdout: () => {}, stderr: (text) => { err += text; }, runEnv,
       });
       expect(code).toBe(2);
-      expect(err).toContain("'addons.ahrefs': unknown key 'api-key'");
+      expect(err).toContain("'addons.ahrefs' has a member that is not known; the known ones are: project");
       expect(err).not.toContain('test-key');
     } finally {
       rmSync(folder, { recursive: true });

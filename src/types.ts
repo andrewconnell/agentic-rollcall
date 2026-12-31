@@ -81,7 +81,8 @@ export interface AddonFinding {
   id: string;              // the add-on's own id, in the form of `addonCheckId`
   message: string;         // the source's own words, not escaped
   level: string | null;    // the source's own word for how bad it is
-  urls: number;            // affected URLs, at least 1
+  count: number;           // at least 1
+  countField: string;      // the source's own name for `count`, as only the source knows what it counts
 }
 // what one add-on gave to a run, in a block that no count reads
 export interface AddonReport {
@@ -89,6 +90,7 @@ export interface AddonReport {
   available: boolean;
   reason: string | null;   // null when available
   asOf: string | null;     // null when unavailable
+  note: string | null;     // why the findings may not be all there is to say; null for no reason
   findings: Array<AddonFinding & { rule: string | null }>;   // null when no rule maps it
 }
 export interface Adapter {

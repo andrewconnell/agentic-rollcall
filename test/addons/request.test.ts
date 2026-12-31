@@ -1,7 +1,7 @@
 import { createServer, type AddressInfo } from 'node:net';
 import { describe, expect, it } from 'vitest';
-import { askJson, readKey } from '../../src/addons/request.ts';
-import { KEY, piecesOf, settle, stubDeps } from './stub.ts';
+import { askJson, keyFinder, readKey } from '../../src/addons/request.ts';
+import { formsOf, KEY, piecesOf, settle, stubDeps } from './stub.ts';
 
 const URL_A = 'https://api.vendor.test/v1/issues?id=1';
 const HOST = 'api.vendor.test';
@@ -120,6 +120,14 @@ describe("askJson: the service's own code", () => {
     expect(await refused(JSON.stringify({ error: code }), 'abcdefgh12345678')).toEqual({ reason: `${HOST} answered 403` });
   });
 
+  const LONG = 'ahkZq7Lw2Vb9Rt4Xc6Np8Ys';
+  it.each(formsOf(LONG))('is not given when it is the key %s', async (_name, form) => {
+    for (const code of [form, `x${form}`.slice(0, 39)]) {
+      const answer = await refused(JSON.stringify({ code: code.replace(/[^A-Za-z0-9]/g, '') }), LONG);
+      expect(answer).toEqual({ reason: `${HOST} answered 403` });
+    }
+  });
+
   it('is not given when it holds a very short key', async () => {
     expect(await refused('{"error":"bad_xyz_key"}', 'xyz')).toEqual({ reason: `${HOST} answered 403` });
   });
@@ -167,7 +175,6 @@ describe('askJson: the time limit', () => {
     ['a body that stalls and heeds no signal', () => new Response(new ReadableStream({
       start(controller) { controller.enqueue(new Uint8Array([91])); },
     }))],
-    ['an error body that stalls', () => new Response(new ReadableStream(), { status: 401 })],
   ])('ends %s', async (_name, answer) => {
     const { deps, asked, timers } = stubDeps(answer);
     const given = askJson(URL_A, KEY, deps, HINTS);
@@ -178,6 +185,15 @@ describe('askJson: the time limit', () => {
     expect(await given).toEqual({ reason: `no answer from ${HOST} within 30 seconds` });
     expect(asked[0]!.init.signal!.aborted).toBe(true);
     expect(timers[0]!.cancelled).toBe(true);
+  });
+
+  it('gives the status when only the body of a refusal stalls', async () => {
+    const { deps, asked, timers } = stubDeps(() => new Response(new ReadableStream(), { status: 401 }));
+    const given = askJson(URL_A, KEY, deps, HINTS);
+    await settle();
+    timers[0]!.expire();
+    expect(await given).toEqual({ reason: `${HOST} answered 401: check THE_KEY` });
+    expect(asked[0]!.init.signal!.aborted).toBe(true);
   });
 
   it('stops the reading of a body that stalls', async () => {
@@ -213,6 +229,49 @@ describe('askJson: the time limit', () => {
     } finally {
       server.close();
     }
+  });
+});
+
+describe('keyFinder', () => {
+  // these give base64 with the two characters that base64url writes in another way
+  const KEYS = ['ahk_Zq7Lw2Vb9Rt4Xc6Np8Ys', KEY, '~~~???>>>~~~???>>>'];
+
+  it.each(KEYS.flatMap((key) => formsOf(key).map(([name, form]): [string, string, string] => [name, key, form])))(
+    'finds a key %s: %s', (_name, key, form) => {
+      const holds = keyFinder(key);
+      for (const text of [form, `a request with ${form} failed`]) {
+        expect(holds(text)).toBe(true);
+        expect(holds(text.toLowerCase())).toBe(true);
+      }
+    },
+  );
+
+  it('finds every 8 characters of the key, and not 7', () => {
+    const [key] = KEYS as [string];
+    const holds = keyFinder(key);
+    for (let at = 0; at + 8 <= key.length; at += 1) expect(holds(`x ${key.slice(at, at + 8)} x`)).toBe(true);
+    expect(holds(key.slice(0, 7))).toBe(false);
+  });
+
+  it.each([[' '], ['\n'], ['\0'], ['\u200b'], ['\u202e']])('finds a key that %j splits', (mark) => {
+    expect(keyFinder(KEY)([...KEY].join(mark))).toBe(true);
+  });
+
+  it('finds the whole of a short key', () => {
+    expect(keyFinder('ab!2')('has aB!2 in it')).toBe(true);
+    expect(keyFinder('ab!2')('has ab! in it')).toBe(false);
+    expect(keyFinder('a')('b')).toBe(false);
+  });
+
+  it('leaves ordinary text alone', () => {
+    const holds = keyFinder(KEYS[0]!);
+    for (const text of ['', 'Slow server response for AI crawlers', '00000000-0000-4000-8000-000000000001']) expect(holds(text)).toBe(false);
+  });
+
+  it('costs little time for a long key and a long text', () => {
+    const start = performance.now();
+    expect(keyFinder('k7'.repeat(5000))('x'.repeat(2 * MB))).toBe(false);
+    expect(performance.now() - start).toBeLessThan(2000);
   });
 });
 

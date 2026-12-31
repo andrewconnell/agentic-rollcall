@@ -143,7 +143,7 @@ describe('renderHtml: a safe document', () => {
     };
     const job = { id: 'job', title: HOSTILE };
     const rules = [{ ...loadCatalog().rules[0]!, id: 'one', description: HOSTILE }];
-    const html = renderHtml(given, { detail, catalog: { jobs: [job], rules, sources: SOURCES }, font: '' });
+    const html = renderHtml(given, { detail, catalog: { jobs: [job], rules, sources: SOURCES.map((source) => ({ ...source, title: HOSTILE })) }, font: '' });
 
     expect(html).not.toMatch(/<(script|img)\b/i);
     expect(html.match(/<\/style>/g)).toHaveLength(1);

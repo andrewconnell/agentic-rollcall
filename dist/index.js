@@ -35938,19 +35938,20 @@ function ownPart(own3, runs2) {
 }
 function addonReport(catalog2, result2) {
   const { addon } = result2;
-  if (!result2.available) return { addon, available: false, reason: result2.reason, asOf: null, findings: [] };
+  if (!result2.available) return { addon, available: false, reason: result2.reason, asOf: null, note: null, findings: [] };
   const findings = result2.findings.map((finding) => ({ finding, rule: ruleFor(catalog2, addon, finding.id) })).toSorted((a2, b) => {
     if (a2.rule && b.rule) return catalog2.rules.indexOf(a2.rule) - catalog2.rules.indexOf(b.rule);
     if (a2.rule || b.rule) return a2.rule ? -1 : 1;
     return compare(a2.finding.id, b.finding.id);
-  }).map(({ finding: { id, message, level, urls }, rule }) => ({
+  }).map(({ finding: { id, message, level, count: count6, countField }, rule }) => ({
     id: shorten(id),
     message: shorten(message),
     level: level === null ? null : shorten(level),
-    urls,
+    count: count6,
+    countField,
     rule: rule?.id ?? null
   }));
-  return { addon, available: true, reason: null, asOf: result2.asOf, findings };
+  return { addon, available: true, reason: null, asOf: result2.asOf, note: result2.note ?? null, findings };
 }
 function consolidate({ catalog: catalog2, runs: runs2, urls, tool, now, own: own3, addons = [] }) {
   const [primary] = urls;
@@ -37194,17 +37195,49 @@ function readKey(name, env) {
   if (key === "") return { reason: `${name} is not set` };
   return KEY.test(key) ? { key } : { reason: `${name} holds a character that a key cannot have` };
 }
+var PIECE = 8;
+var base64Of = (key) => [0, 1, 2].map((before) => {
+  const bytes = Buffer.concat([Buffer.alloc(before), Buffer.from(key)]);
+  return bytes.toString("base64").slice(Math.ceil(before * 8 / 6), Math.floor(bytes.length * 8 / 6));
+});
+function keyFinder(key) {
+  const encoded = base64Of(key);
+  const forms = [
+    key,
+    [...key].reverse().join(""),
+    ...encoded,
+    ...encoded.map((form) => form.replaceAll("+", "-").replaceAll("/", "_")),
+    Buffer.from(key).toString("hex")
+  ].map((form) => form.toLowerCase());
+  const pieces = new Set(forms.flatMap((form) => Array.from({ length: Math.max(0, form.length - PIECE + 1) }, (_, at) => form.slice(at, at + PIECE))));
+  const short2 = forms.filter((form) => form !== "" && form.length < PIECE);
+  return (text6) => {
+    const said2 = text6.replace(/[\s\p{C}]/gu, "").toLowerCase();
+    if (short2.some((form) => said2.includes(form))) return true;
+    for (let at = 0; at + PIECE <= said2.length; at += 1) {
+      if (pieces.has(said2.slice(at, at + PIECE))) return true;
+    }
+    return false;
+  };
+}
+var NOTES = {
+  noIssue: "the answer held no issue at all",
+  noCategory: "the answer had no issue of the category this add-on reads",
+  unknownFields: "the answer had fields this add-on does not know",
+  cutShort: "the list may be cut short"
+};
 var inBrackets = (code) => typeof code === "string" ? ` (${code})` : "";
 function networkCode(error) {
   const code = isObject(error) && isObject(error.cause) ? error.cause.code : void 0;
   return NETWORK_CODES.includes(code) ? code : void 0;
 }
-var PIECE = 4;
+var MASKED_PIECE = 4;
 function tells(word, key) {
+  if (keyFinder(key)(word)) return true;
   const [said2, secret] = [word.toLowerCase(), key.toLowerCase()];
-  if (said2.includes(secret) || secret.includes(said2)) return true;
-  for (let at = 0; at + PIECE <= said2.length; at += 1) {
-    if (secret.includes(said2.slice(at, at + PIECE))) return true;
+  if (secret.includes(said2)) return true;
+  for (let at = 0; at + MASKED_PIECE <= said2.length; at += 1) {
+    if (secret.includes(said2.slice(at, at + MASKED_PIECE))) return true;
   }
   return false;
 }
@@ -37234,6 +37267,7 @@ async function askJson(url, key, deps, hints) {
   if (!KEY.test(key)) return { reason: "the key is empty or holds a character that a key cannot have" };
   const { host } = new URL(url);
   const unreached = (error) => ({ reason: `${host} could not be reached${inBrackets(networkCode(error))}` });
+  let late = `no answer from ${host} within ${LIMIT_SECONDS2} seconds`;
   const ask3 = async (signal) => {
     let response;
     try {
@@ -37243,18 +37277,16 @@ async function askJson(url, key, deps, hints) {
       return unreached(error);
     }
     const { status } = response;
+    const hint = hints[status] === void 0 ? "" : `: ${hints[status]}`;
+    const refused = (code) => `${host} answered ${status}${inBrackets(code)}${hint}`;
+    if (status !== 200) late = refused();
     const read = await readText2(response);
-    if (status !== 200) {
-      const hint = hints[status];
-      const code = "text" in read ? serviceCode(read.text, key) : void 0;
-      return { reason: `${host} answered ${status}${inBrackets(code)}${hint === void 0 ? "" : `: ${hint}`}` };
-    }
+    if (status !== 200) return { reason: refused("text" in read ? serviceCode(read.text, key) : void 0) };
     if ("error" in read) return unreached(read.error);
     if ("tooLarge" in read) return { reason: `the answer of ${host} is larger than ${MAX_MB} MB` };
     const answer2 = parsed(read.text);
     return "data" in answer2 ? answer2 : { reason: `the answer of ${host} is not JSON` };
   };
-  const late = `no answer from ${host} within ${LIMIT_SECONDS2} seconds`;
   try {
     return await withinSeconds(LIMIT_SECONDS2, late, deps.startTimer, ask3);
   } catch {
@@ -37265,28 +37297,38 @@ async function askJson(url, key, deps, hints) {
 // src/addons/ahrefs.ts
 var HOST = "api.ahrefs.com";
 var SECRET = "AHREFS_API_KEY";
-var CATEGORY = "AI Discoverability";
-var CATEGORY_ID = addonCheckId(CATEGORY);
+var CATEGORY_ID = addonCheckId("AI Discoverability");
 var LEVELS = ["Error", "Warning", "Notice"];
+var PAGING = /next|page|paging|pagination|cursor|offset|limit|total|(?<!ac)count|more|truncated/i;
 var HINTS = {
   401: `check ${SECRET}`,
   403: "the key, its plan or the project does not allow this",
-  404: "check the project id in the config file",
+  404: "check the project id in the config file; if it is right, the API may have changed",
   429: "too many requests, or no API units left"
 };
-var oneLine2 = (name) => shorten(name.replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim());
-function readEntry(entry) {
-  if (!isObject(entry) || !isText2(entry.category)) return "unreadable";
+var oneLine2 = (name) => shorten(name.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, " ").replace(/\s+/g, " ").trim());
+var levelOf = (importance) => typeof importance === "string" ? LEVELS.find((level) => level.toLowerCase() === importance.toLowerCase()) ?? null : null;
+function readEntry(entry, holdsKey) {
+  if (!isObject(entry) || !isText2(entry.category) || holdsKey(entry.category)) return "unreadable";
   if (addonCheckId(entry.category) !== CATEGORY_ID) return "other category";
   const { name, importance, crawled } = entry;
-  const message = typeof name === "string" ? oneLine2(name) : "";
+  const message = typeof name === "string" && !holdsKey(name) ? oneLine2(name) : "";
   if (message === "" || !Number.isSafeInteger(crawled) || crawled < 0) return "unreadable";
   return {
     id: addonCheckId(message),
     message,
-    level: LEVELS.includes(importance) ? importance : null,
-    urls: crawled
+    level: levelOf(importance),
+    count: crawled,
+    countField: "crawled"
   };
+}
+function notesOf(answer2, entries, issues) {
+  const others = Object.keys(answer2).filter((name) => name !== "issues");
+  return [
+    ...entries.length === 0 ? [NOTES.noIssue] : issues.length === 0 ? [NOTES.noCategory] : [],
+    ...others.some((name) => !PAGING.test(name)) ? [NOTES.unknownFields] : [],
+    ...others.some((name) => PAGING.test(name)) ? [NOTES.cutShort] : []
+  ];
 }
 var ahrefs = {
   id: "ahrefs",
@@ -37295,7 +37337,9 @@ var ahrefs = {
   hosts: [HOST],
   parseOptions(value, where) {
     if (!isObject(value)) throw new Error(`${where} must be a mapping`);
-    checkKeys(value, ["project"], where);
+    if (Object.keys(value).some((name) => name !== "project")) {
+      throw new Error(`${where} has a member that is not known; the known ones are: project`);
+    }
     const { project } = value;
     if (!Number.isSafeInteger(project) || project < 1) {
       throw new Error(`${where.replace(/'?$/, ".project$&")} must be a positive integer`);
@@ -37311,15 +37355,19 @@ var ahrefs = {
     const unexpected = (what) => ({ available: false, reason: `unexpected answer of ${HOST}: ${what}` });
     const { data } = answer2;
     if (!isObject(data) || !Array.isArray(data.issues)) return unexpected("no list of issues");
-    const entries = data.issues.map(readEntry);
+    const holdsKey = keyFinder(secret.key);
+    const entries = data.issues.map((entry) => readEntry(entry, holdsKey));
     const issues = entries.filter((entry) => typeof entry === "object");
     const unreadable = entries.filter((entry) => entry === "unreadable").length;
     if (unreadable > 0 && issues.length === 0) return unexpected("no readable issue");
     if (unreadable > 0) deps.log(`ahrefs: ${unreadable} of ${entries.length} issues could not be read and are left out`);
-    if (entries.length > 0 && issues.length === 0) {
-      deps.log(`ahrefs: none of the ${entries.length} issues is in the category ${CATEGORY}`);
-    }
-    return { available: true, asOf: "as of Ahrefs' last crawl", findings: issues.filter(({ urls }) => urls > 0) };
+    const notes = notesOf(data, entries, issues);
+    return {
+      available: true,
+      asOf: "as of Ahrefs' last crawl",
+      findings: issues.filter(({ count: count6 }) => count6 > 0),
+      ...notes.length > 0 && { note: notes.join("; ") }
+    };
   }
 };
 
@@ -37354,8 +37402,12 @@ function runAddons(own3, deps, readEnv, addons = ADDONS2) {
   return Promise.all(ADDON_IDS.flatMap((id) => {
     const options = own3.addons[id];
     if (options === void 0) return [];
-    return [runAddon(addons[id], options, own3, deps, readEnv).then((result2) => {
-      if (!result2.available) deps.log(`${id}: unavailable: ${result2.reason}`);
+    return [runAddon(addons[id], options, own3, deps, readEnv).catch(() => unavailable("unexpected error")).then((result2) => {
+      try {
+        if (!result2.available) deps.log(`${id}: unavailable: ${result2.reason}`);
+        else if (result2.note !== void 0) deps.log(`${id}: note: ${result2.note}`);
+      } catch {
+      }
       return { addon: id, ...result2 };
     })];
   }));
@@ -37700,9 +37752,8 @@ function parseExclusions(value, catalog2, file) {
 function parseAddons(value, file) {
   if (value === void 0) return {};
   if (!isObject(value)) throw new Error(`${file}: 'addons' must be a mapping`);
-  const unknown = Object.keys(value).find((name) => !ADDON_IDS.includes(name));
-  if (unknown !== void 0) {
-    throw new Error(`${file}: unknown add-on${quoted(unknown)}, use ${ADDON_IDS.join(", ")}`);
+  if (Object.keys(value).some((name) => !ADDON_IDS.includes(name))) {
+    throw new Error(`${file}: 'addons' has a member that is not known; the known ones are: ${ADDON_IDS.join(", ")}`);
   }
   return Object.fromEntries(ADDON_IDS.filter((id) => Object.hasOwn(value, id)).map((id) => [id, ADDONS2[id].parseOptions(value[id], `${file}: 'addons.${id}'`)]));
 }
@@ -56259,7 +56310,7 @@ var LEGACY_ID = /^(\d{1,2}|te)\.\d{1,2}$/;
 var STAGES = ["find", "read", "act"];
 var STRENGTHS = ["MUST", "SHOULD", "MAY"];
 var AR_PRACTICE = /^AR-(FIND|READ|ACT)-\d{2}$/;
-var CATEGORY2 = /^[a-z][a-z0-9_]{0,63}$/;
+var CATEGORY = /^[a-z][a-z0-9_]{0,63}$/;
 var METHODOLOGY_VERSION = /^\d{4}-\d{2}(-\d{2})?$/;
 var validateCheckpointId = (input2) => {
   const id = input2.trim().toLowerCase();
@@ -56287,7 +56338,7 @@ var validateArPractice = (input2) => {
 };
 var validateCategory = (input2) => {
   const category2 = input2.trim().toLowerCase();
-  if (CATEGORY2.test(category2))
+  if (CATEGORY.test(category2))
     return category2;
   throw new ValidationError(`Invalid category: ${input2}. Use a category key such as agent_protocols.`);
 };
@@ -57776,7 +57827,7 @@ function acceptedScanners(row, sources) {
   );
   return [
     ...cells.flatMap(([id, found2]) => {
-      const lead = `${sourceOf(sources, id).title} ${DOTS[found2.status]}${PROBLEMS[found2.status].pages(found2)}`;
+      const lead = `${inline(sourceOf(sources, id).title)} ${DOTS[found2.status]}${PROBLEMS[found2.status].pages(found2)}`;
       const messages2 = row.accepted?.messages?.[id] ?? [found2.message];
       if (messages2.length === 1) return [messageLine(lead, { message: messages2[0] })];
       return [`  - ${lead}:`, ...messages2.map((message) => `    - ${quoted2(message)}`)];
@@ -58125,7 +58176,7 @@ function pageCounts({ pages: pages2, testedPages, failingPages }) {
   return counts3.length === 0 ? "" : ` (${counts3.join(", ")})`;
 }
 function said({ title }, message, counts3 = "") {
-  const lead = `${title}${counts3}`;
+  const lead = `${text5(title)}${counts3}`;
   return message.trim() === "" ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text5(message)}`;
 }
 function item(sign, row, lines) {
@@ -58223,7 +58274,7 @@ function acceptedItem(row, sources) {
     ...cells.map(([id, found2]) => {
       const messages2 = row.accepted.messages?.[id] ?? [found2.message];
       const counts3 = pageCounts(found2);
-      return messages2.length === 1 ? `<p>${dot(found2.status)} ${said(sourceOf(sources, id), messages2[0], counts3)}</p>` : `<p>${dot(found2.status)} <b>${sourceOf(sources, id).title}${counts3}:</b></p>
+      return messages2.length === 1 ? `<p>${dot(found2.status)} ${said(sourceOf(sources, id), messages2[0], counts3)}</p>` : `<p>${dot(found2.status)} <b>${text5(sourceOf(sources, id).title)}${counts3}:</b></p>
 ${list3(messages2.map(quoted3))}`;
     }),
     ...links2(row, cells, sources)
@@ -58359,7 +58410,7 @@ ${list3(
       )}`],
       ...(detail4[id] ?? []).map(detailBlock)
     ];
-    return parts.length === 0 ? [] : [`<h3>${sourceOf(sources, id).title}</h3>`, ...parts];
+    return parts.length === 0 ? [] : [`<h3>${text5(sourceOf(sources, id).title)}</h3>`, ...parts];
   }));
 }
 function fontFace(font) {

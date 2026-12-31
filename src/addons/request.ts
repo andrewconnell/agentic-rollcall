@@ -1,6 +1,7 @@
-// The one request an add-on makes with its key, and the key itself. Node's
-// error for a header that is not valid quotes the header, key included, so
-// every reason here is in our own words and no caught error is passed on.
+// The one request an add-on makes with its key, the key itself, and what an
+// add-on may keep and say of an answer. Node's error for a header that is
+// not valid quotes the header, key included, so every reason here is in our
+// own words and no caught error is passed on.
 import { isObject } from '../adapters/shared.ts';
 import { readBody, withinSeconds } from '../own/fetcher.ts';
 import type { Deps } from '../types.ts';
@@ -28,6 +29,49 @@ export function readKey(name: string, env: ReadEnv): { key: string } | { reason:
   return KEY.test(key) ? { key } : { reason: `${name} holds a character that a key cannot have` };
 }
 
+const PIECE = 8;
+
+// the base64 of the key at each of the three places it can have in a longer
+// text, without the characters at its ends that the text around it decides
+const base64Of = (key: string): string[] => [0, 1, 2].map((before) => {
+  const bytes = Buffer.concat([Buffer.alloc(before), Buffer.from(key)]);
+  return bytes.toString('base64').slice(Math.ceil((before * 8) / 6), Math.floor((bytes.length * 8) / 6));
+});
+
+/**
+ * Says whether a text holds the key, or any 8 characters in a row of it: as it is, reversed, in base64,
+ * base64url or hex, in any letter case. Every text of an answer that is kept goes through this, and one
+ * that holds the key is not kept at all.
+ */
+export function keyFinder(key: string): (text: string) => boolean {
+  const encoded = base64Of(key);
+  const forms = [
+    key, [...key].reverse().join(''), ...encoded,
+    ...encoded.map((form) => form.replaceAll('+', '-').replaceAll('/', '_')), Buffer.from(key).toString('hex'),
+  ].map((form) => form.toLowerCase());
+  const pieces = new Set(forms.flatMap((form) =>
+    Array.from({ length: Math.max(0, form.length - PIECE + 1) }, (_, at) => form.slice(at, at + PIECE))));
+  // a form too short for a piece counts only whole
+  const short = forms.filter((form) => form !== '' && form.length < PIECE);
+  return (text) => {
+    // a key has no white space or control character, so one inside it only splits it
+    const said = text.replace(/[\s\p{C}]/gu, '').toLowerCase();
+    if (short.some((form) => said.includes(form))) return true;
+    for (let at = 0; at + PIECE <= said.length; at += 1) {
+      if (pieces.has(said.slice(at, at + PIECE))) return true;
+    }
+    return false;
+  };
+}
+
+/** The closed list of what an add-on says of an answer that may not hold everything. */
+export const NOTES = {
+  noIssue: 'the answer held no issue at all',
+  noCategory: 'the answer had no issue of the category this add-on reads',
+  unknownFields: 'the answer had fields this add-on does not know',
+  cutShort: 'the list may be cut short',
+} as const;
+
 const inBrackets = (code: unknown): string => (typeof code === 'string' ? ` (${code})` : '');
 
 function networkCode(error: unknown): unknown {
@@ -35,14 +79,16 @@ function networkCode(error: unknown): unknown {
   return NETWORK_CODES.includes(code) ? code : undefined;
 }
 
-const PIECE = 4;
+const MASKED_PIECE = 4;
 
-// whether a word holds the key, or any 4 characters of it, as a masked key does
+// A word is held to more than other text, as a service may name a key by its
+// start and stars: no 4 characters of the key, nor a shorter word out of it.
 function tells(word: string, key: string): boolean {
+  if (keyFinder(key)(word)) return true;
   const [said, secret] = [word.toLowerCase(), key.toLowerCase()];
-  if (said.includes(secret) || secret.includes(said)) return true;
-  for (let at = 0; at + PIECE <= said.length; at += 1) {
-    if (secret.includes(said.slice(at, at + PIECE))) return true;
+  if (secret.includes(said)) return true;
+  for (let at = 0; at + MASKED_PIECE <= said.length; at += 1) {
+    if (secret.includes(said.slice(at, at + MASKED_PIECE))) return true;
   }
   return false;
 }
@@ -86,6 +132,8 @@ export async function askJson(
   const { host } = new URL(url);
   const unreached = (error: unknown): JsonAnswer => ({ reason: `${host} could not be reached${inBrackets(networkCode(error))}` });
 
+  let late = `no answer from ${host} within ${LIMIT_SECONDS} seconds`;
+
   // turns each failure into a reason, so that it never rejects
   const ask = async (signal: AbortSignal): Promise<JsonAnswer> => {
     let response: Response;
@@ -96,19 +144,18 @@ export async function askJson(
       return unreached(error);
     }
     const { status } = response;
+    const hint = hints[status] === undefined ? '' : `: ${hints[status]}`;
+    const refused = (code?: string): string => `${host} answered ${status}${inBrackets(code)}${hint}`;
+    // says more than the time does, when only the body of a refusal stalls
+    if (status !== 200) late = refused();
     const read = await readText(response);
-    if (status !== 200) {
-      const hint = hints[status];
-      const code = 'text' in read ? serviceCode(read.text, key) : undefined;
-      return { reason: `${host} answered ${status}${inBrackets(code)}${hint === undefined ? '' : `: ${hint}`}` };
-    }
+    if (status !== 200) return { reason: refused('text' in read ? serviceCode(read.text, key) : undefined) };
     if ('error' in read) return unreached(read.error);
     if ('tooLarge' in read) return { reason: `the answer of ${host} is larger than ${MAX_MB} MB` };
     const answer = parsed(read.text);
     return 'data' in answer ? answer : { reason: `the answer of ${host} is not JSON` };
   };
 
-  const late = `no answer from ${host} within ${LIMIT_SECONDS} seconds`;
   try {
     return await withinSeconds(LIMIT_SECONDS, late, deps.startTimer, ask);
   } catch {

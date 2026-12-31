@@ -175,7 +175,7 @@ function pageCounts({ pages, testedPages, failingPages }: Cell): string {
 
 // a scanner's name and what it said; `counts` is ours
 function said({ title }: Source, message: string, counts = ''): string {
-  const lead = `${title}${counts}`;
+  const lead = `${text(title)}${counts}`;
   return message.trim() === '' ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text(message)}`;
 }
 
@@ -288,7 +288,7 @@ function acceptedItem(row: Row, sources: Source[]): string {
       const counts = pageCounts(found);
       return messages.length === 1
         ? `<p>${dot(found.status)} ${said(sourceOf(sources, id), messages[0]!, counts)}</p>`
-        : `<p>${dot(found.status)} <b>${sourceOf(sources, id).title}${counts}:</b></p>\n${list(messages.map(quoted))}`;
+        : `<p>${dot(found.status)} <b>${text(sourceOf(sources, id).title)}${counts}:</b></p>\n${list(messages.map(quoted))}`;
     }),
     ...links(row, cells, sources),
   ]);
@@ -438,7 +438,7 @@ function scannerDetail({ scanners }: Report, detail: Detail, sources: Source[]):
       )}`]),
       ...(detail[id] ?? []).map(detailBlock),
     ];
-    return parts.length === 0 ? [] : [`<h3>${sourceOf(sources, id).title}</h3>`, ...parts];
+    return parts.length === 0 ? [] : [`<h3>${text(sourceOf(sources, id).title)}</h3>`, ...parts];
   }));
 }
 

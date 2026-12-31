@@ -264,7 +264,7 @@ function acceptedScanners(row: Row, sources: Source[]): string[] {
   );
   return [
     ...cells.flatMap(([id, found]) => {
-      const lead = `${sourceOf(sources, id).title} ${DOTS[found.status]}${PROBLEMS[found.status].pages(found)}`;
+      const lead = `${inline(sourceOf(sources, id).title)} ${DOTS[found.status]}${PROBLEMS[found.status].pages(found)}`;
       const messages = row.accepted?.messages?.[id] ?? [found.message];
       if (messages.length === 1) return [messageLine(lead, { message: messages[0]! })];
       return [`  - ${lead}:`, ...messages.map((message) => `    - ${quoted(message)}`)];

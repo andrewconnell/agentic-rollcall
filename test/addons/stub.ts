@@ -27,12 +27,26 @@ export function stubDeps(answer: Answer) {
   return { asked, timers, logged, deps };
 }
 
-/** Each run of 8 characters of the key that `value` holds, whatever is nested in it. */
+/** Each run of 8 characters of the key that `value` holds, in any letter case and whatever is nested in it. */
 export function piecesOf(key: string, value: unknown): string[] {
-  const shown = [JSON.stringify(value), String(value)].join('\n');
-  const pieces = new Set(Array.from({ length: Math.max(1, key.length - 7) }, (_, at) => key.slice(at, at + 8)));
+  const shown = [JSON.stringify(value), String(value)].join('\n').toLowerCase();
+  const pieces = new Set(Array.from({ length: Math.max(1, key.length - 7) }, (_, at) => key.toLowerCase().slice(at, at + 8)));
   return [...pieces].filter((piece) => shown.includes(piece) || shown.includes(JSON.stringify(piece).slice(1, -1)));
 }
+
+/** The ways to write a key that a reader can turn back. */
+export const formsOf = (key: string): Array<[string, string]> => [
+  ['as it is', key],
+  ['in capitals', key.toUpperCase()],
+  ['8 characters of it', key.slice(3, 11)],
+  ['reversed', [...key].reverse().join('')],
+  ['in base64', Buffer.from(key).toString('base64')],
+  ['in base64 after other text', Buffer.from(`Bearer ${key}`).toString('base64')],
+  ['in base64 after two more bytes', Buffer.from(`x:${key}?`).toString('base64')],
+  ['in base64url', Buffer.from(key).toString('base64url')],
+  ['in hex', Buffer.from(key).toString('hex')],
+  ['in capital hex', Buffer.from(key).toString('hex').toUpperCase()],
+];
 
 // lets every pending promise callback run
 export const settle = (): Promise<void> => new Promise((resolve) => setImmediate(resolve));

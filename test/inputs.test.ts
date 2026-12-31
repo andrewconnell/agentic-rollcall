@@ -362,7 +362,7 @@ describe('parseInputs: the own scanner', () => {
   });
 
   it('refuses an unknown add-on', () => {
-    expect(() => own({ config: file('addons: { other: {} }') })).toThrow("unknown add-on 'other', use ahrefs");
+    expect(() => own({ config: file('addons: { other: {} }') })).toThrow("'addons' has a member that is not known; the known ones are: ahrefs");
   });
 
   it('has no page of its own to add when the file names the site alone', () => {

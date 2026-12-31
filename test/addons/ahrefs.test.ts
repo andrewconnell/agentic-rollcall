@@ -4,7 +4,7 @@ import { ahrefs } from '../../src/addons/ahrefs.ts';
 import { addonCheckId, loadCatalog } from '../../src/catalog.ts';
 import { MESSAGE_CAP } from '../../src/render/markdown.ts';
 import { AHREFS_ISSUES } from './ahrefs-names.ts';
-import { KEY, piecesOf, settle, stubDeps } from './stub.ts';
+import { formsOf, KEY, piecesOf, settle, stubDeps } from './stub.ts';
 
 // Written by hand from the documented schema. It is no recording of an answer.
 const FIXTURE = JSON.parse(readFileSync('test/fixtures/ahrefs/issues.json', 'utf8')) as { issues: unknown[] };
@@ -23,8 +23,13 @@ const told = async (data: unknown) => {
 const issue = (over: Record<string, unknown> = {}) =>
   ({ name: 'Some issue', category: 'AI Discoverability', importance: 'Error', crawled: 3, ...over });
 const finding = (over: Record<string, unknown> = {}) =>
-  ({ id: 'some issue', message: 'Some issue', level: 'Error', urls: 3, ...over });
+  ({ id: 'some issue', message: 'Some issue', level: 'Error', count: 3, countField: 'crawled', ...over });
 const found = (...findings: unknown[]) => ({ available: true, asOf: AS_OF, findings });
+const noted = (note: string, ...findings: unknown[]) => ({ ...found(...findings), note });
+const NO_ISSUE = 'the answer held no issue at all';
+const NO_CATEGORY = 'the answer had no issue of the category this add-on reads';
+const UNKNOWN_FIELDS = 'the answer had fields this add-on does not know';
+const CUT_SHORT = 'the list may be cut short';
 const unavailable = (reason: string) => ({ available: false, reason });
 
 describe('ahrefs', () => {
@@ -47,7 +52,7 @@ describe('ahrefs', () => {
     expect(result.asOf).toBe(AS_OF);
     expect(result.findings.map(({ message }) => message)).toEqual([...names, 'Slow server response for AI crawlers']);
     expect(result.findings.map(({ id }) => id)).toEqual(result.findings.map(({ message }) => addonCheckId(message)));
-    expect(result.findings.slice(-2).map(({ urls }) => urls)).toEqual([18, 2]);
+    expect(result.findings.slice(-2).map(({ count }) => count)).toEqual([18, 2]);
     expect(logged).toEqual([]);
   });
 });
@@ -63,7 +68,7 @@ describe('ahrefs: the options', () => {
   it.each<[unknown, string]>([
     [null, `${WHERE} must be a mapping`],
     [[], `${WHERE} must be a mapping`],
-    [{ project: 1, 'api-key': 'SECRET' }, `${WHERE}: unknown key 'api-key'`],
+    [{ project: 1, 'test-key-0000': 1 }, `${WHERE} has a member that is not known; the known ones are: project`],
     [{}, PROJECT],
     ...[0, -1, 1.5, '1234567', 1e21, NaN].map((project): [unknown, string] => [{ project }, PROJECT]),
   ])('refuse %j', (value, message) => {
@@ -74,7 +79,7 @@ describe('ahrefs: the options', () => {
 describe('ahrefs: a refusal', () => {
   it.each([
     [400, ''], [401, ': check AHREFS_API_KEY'], [403, ': the key, its plan or the project does not allow this'],
-    [404, ': check the project id in the config file'], [429, ': too many requests, or no API units left'], [503, ''],
+    [404, ': check the project id in the config file; if it is right, the API may have changed'], [429, ': too many requests, or no API units left'], [503, ''],
     [302, ''],
   ])('says what to do about a %i', async (status, hint) => {
     const { result, asked } = run(() => new Response(null, { status, headers: { location: 'https://evil.test/' } }));
@@ -116,8 +121,20 @@ describe('ahrefs: the answer', () => {
     expect((await told(data)).result).toEqual(unavailable(`unexpected answer of ${HOST}: no list of issues`));
   });
 
-  it('can have no issues', async () => {
-    expect(await told({ issues: [] })).toEqual({ result: found(), logged: [] });
+  it('says so when it holds no issue, which may not mean that there is none', async () => {
+    expect((await told({ issues: [] })).result).toEqual(noted(NO_ISSUE));
+  });
+
+  it.each<[string, Record<string, unknown>, string]>([
+    ['another field', { error: 'crawl_not_finished' }, UNKNOWN_FIELDS],
+    ['a field with a name like one of paging', { account: 1 }, UNKNOWN_FIELDS],
+    ['a sign of paging', { next: null }, CUT_SHORT],
+    ...['next_url', 'pagination', 'cursor', 'offset', 'limit', 'total', 'hasMore', 'issues_count', 'truncated']
+      .map((name): [string, Record<string, unknown>, string] => [name, { [name]: 1 }, CUT_SHORT]),
+    ['both', { total: 900, warnings: [] }, `${UNKNOWN_FIELDS}; ${CUT_SHORT}`],
+  ])('says so when it holds %s beside the issues, without its name or value', async (_name, extra, note) => {
+    expect((await told({ issues: [issue()], ...extra })).result).toEqual(noted(note, finding()));
+    expect((await told({ issues: [], ...extra })).result).toEqual(noted(`${NO_ISSUE}; ${note}`));
   });
 
   const UNREADABLE: Array<[string, unknown]> = [
@@ -139,12 +156,10 @@ describe('ahrefs: the answer', () => {
     expect((await told({ issues })).result).toEqual(unavailable(`unexpected answer of ${HOST}: no readable issue`));
   });
 
-  it('ignores other categories, whatever else they hold, and says when there is no other', async () => {
+  it('ignores other categories, whatever else they hold, and says so when there is no other', async () => {
     const other = { category: 'Links' };
     expect(await told({ issues: [other, issue()] })).toEqual({ result: found(finding()), logged: [] });
-    expect(await told({ issues: [other, other] })).toEqual({
-      result: found(), logged: ['ahrefs: none of the 2 issues is in the category AI Discoverability'],
-    });
+    expect((await told({ issues: [other, other] })).result).toEqual(noted(NO_CATEGORY));
   });
 
   it.each(['ai discoverability', ' AI  Discoverability '])('knows the category as %j', async (category) => {
@@ -155,7 +170,7 @@ describe('ahrefs: the answer', () => {
     expect(await told({ issues: [issue({ crawled: 0 })] })).toEqual({ result: found(), logged: [] });
   });
 
-  it.each([['Warning', 'Warning'], ['Notice', 'Notice'], ['Critical', null], [undefined, null], [{}, null]])(
+  it.each([['Warning', 'Warning'], ['Notice', 'Notice'], ['error', 'Error'], ['WARNING', 'Warning'], ['Critical', null], [undefined, null], [{}, null]])(
     'takes the level %j as %j', async (importance, level) => {
       expect((await told({ issues: [issue({ importance })] })).result).toEqual(found(finding({ level })));
     },
@@ -167,9 +182,32 @@ describe('ahrefs: the answer', () => {
   });
 });
 
+describe('ahrefs: an answer that holds the key', () => {
+  const entries = (text: string): Array<Record<string, unknown>> =>
+    [text, `request ${text} failed`].flatMap((name) => [issue({ name }), issue({ category: name })]);
+
+  it.each(formsOf('ahk_Zq7Lw2Vb9Rt4Xc6Np8Ys'))('keeps nothing of an entry with the key %s', async (_name, form) => {
+    const issues = [...entries(form), issue()];
+    const { result, logged } = run(() => Response.json({ issues, [form]: form }), 'ahk_Zq7Lw2Vb9Rt4Xc6Np8Ys');
+    expect(await result).toEqual(noted(UNKNOWN_FIELDS, finding()));
+    expect(logged).toEqual(['ahrefs: 4 of 5 issues could not be read and are left out']);
+    expect(piecesOf(form, [await result, logged])).toEqual([]);
+  });
+
+  it('keeps nothing of the key in another field', async () => {
+    const { result } = await told({ issues: [issue({ importance: KEY, issue_id: KEY })] });
+    expect(result).toEqual(found(finding({ level: null })));
+  });
+
+  it('keeps no part of a key that a cut would leave', async () => {
+    const { result } = await told({ issues: [issue({ name: `${'x'.repeat(MESSAGE_CAP - 9)}${KEY}` })] });
+    expect(result).toEqual(unavailable(`unexpected answer of ${HOST}: no readable issue`));
+  });
+});
+
 describe('ahrefs: a hostile answer', () => {
   it('keeps no control or direction character of a name, and cuts a long one', async () => {
-    const name = `a\0b\u001b[31m\u202ec\u2066d\u200be\u2028::error::<b>|[x](y) @team ${'x'.repeat(5000)}`;
+    const name = `a\0b\ud800\u001b[31m\u202ec\u2066d\u200be\u2028::error::<b>|[x](y) @team ${'x'.repeat(5000)}`;
     const { result } = await told({ issues: [issue({ name })] });
     if (!result.available) throw new Error(result.reason);
     const [{ id, message }] = result.findings as [typeof result.findings[0]];

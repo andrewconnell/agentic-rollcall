@@ -196,7 +196,7 @@ function ownPart(own: OwnRun, runs: ScannerRun[]): { block: OwnReport; hasRow: (
 // other function reads the block, so that a finding changes no verdict.
 function addonReport(catalog: Catalog, result: AddonResult): AddonReport {
   const { addon } = result;
-  if (!result.available) return { addon, available: false, reason: result.reason, asOf: null, findings: [] };
+  if (!result.available) return { addon, available: false, reason: result.reason, asOf: null, note: null, findings: [] };
   const findings = result.findings
     .map((finding) => ({ finding, rule: ruleFor(catalog, addon, finding.id) }))
     .toSorted((a, b) => {
@@ -204,11 +204,11 @@ function addonReport(catalog: Catalog, result: AddonResult): AddonReport {
       if (a.rule || b.rule) return a.rule ? -1 : 1;
       return compare(a.finding.id, b.finding.id);
     })
-    .map(({ finding: { id, message, level, urls }, rule }) => ({
-      id: shorten(id), message: shorten(message), level: level === null ? null : shorten(level), urls,
+    .map(({ finding: { id, message, level, count, countField }, rule }) => ({
+      id: shorten(id), message: shorten(message), level: level === null ? null : shorten(level), count, countField,
       rule: rule?.id ?? null,
     }));
-  return { addon, available: true, reason: null, asOf: result.asOf, findings };
+  return { addon, available: true, reason: null, asOf: result.asOf, note: result.note ?? null, findings };
 }
 
 export function consolidate({ catalog, runs, urls, tool, now, own, addons = [] }: {

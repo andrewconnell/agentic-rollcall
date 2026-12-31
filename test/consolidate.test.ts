@@ -564,7 +564,7 @@ describe('consolidate: add-ons', () => {
     excluded: [{ rule: 'markdown', reason: 'On purpose.' }], notChecked: [], unusedExclusions: [],
   };
   const scan = available('rollcall', check('rollcall', 'robots-txt', 'pass'));
-  const finding = (id: string, urls = 1) => ({ id, message: id.toUpperCase(), level: 'Error', urls });
+  const finding = (id: string, count = 1) => ({ id, message: id.toUpperCase(), level: 'Error', count, countField: 'crawled' });
   const found = (...ids: string[]): AddonResult => (
     { addon: 'ahrefs', available: true, asOf: 'as of then', findings: ids.map((id, at) => finding(id, at + 1)) });
   const consolidated = (addons?: AddonResult[]) => consolidate({
@@ -575,7 +575,7 @@ describe('consolidate: add-ons', () => {
   it('joins each finding to its rule, also one that the run has no row for', () => {
     const result = consolidated([found('no robots.txt', 'no markdown', 'other')]);
     expect(result.addons).toEqual([{
-      addon: 'ahrefs', available: true, reason: null, asOf: 'as of then',
+      addon: 'ahrefs', available: true, reason: null, asOf: 'as of then', note: null,
       findings: [
         { ...finding('no markdown', 2), rule: 'markdown' },
         { ...finding('no robots.txt', 1), rule: 'robots-txt' },
@@ -589,7 +589,7 @@ describe('consolidate: add-ons', () => {
     const [{ findings }] = consolidated([
       found('zeta', 'robots', 'no robots.txt', 'Beta', 'bad markdown', 'alpha', 'no llms.txt', 'no markdown', 'bad markdown', 'alpha'),
     ]).addons as [AddonReport];
-    expect(findings.map(({ id, urls }) => `${id} ${urls}`)).toEqual([
+    expect(findings.map(({ id, count }) => `${id} ${count}`)).toEqual([
       'bad markdown 5', 'no markdown 8', 'bad markdown 9', 'no llms.txt 7', 'no robots.txt 3',
       'Beta 4', 'alpha 6', 'alpha 10', 'robots 2', 'zeta 1',
     ]);
@@ -603,7 +603,12 @@ describe('consolidate: add-ons', () => {
 
   it('says why one is unavailable', () => {
     expect(consolidated([{ addon: 'ahrefs', available: false, reason: 'no key' }]).addons)
-      .toEqual([{ addon: 'ahrefs', available: false, reason: 'no key', asOf: null, findings: [] }]);
+      .toEqual([{ addon: 'ahrefs', available: false, reason: 'no key', asOf: null, note: null, findings: [] }]);
+  });
+
+  it('carries the note of an add-on', () => {
+    const [block] = consolidated([{ addon: 'ahrefs', available: true, asOf: 'as of then', findings: [], note: 'a note' }]).addons!;
+    expect(block).toMatchObject({ available: true, note: 'a note', findings: [] });
   });
 
   it('cuts the text of an add-on, after it is joined to its rule', () => {
@@ -611,11 +616,11 @@ describe('consolidate: add-ons', () => {
     const cut = `${'x'.repeat(MESSAGE_CAP)}…`;
     const [{ findings }] = consolidated([{
       addon: 'ahrefs', available: true, asOf: 'as of then',
-      findings: [{ id: long, message: long, level: long, urls: 1 }, { id: 'no markdown', message: long, level: null, urls: 1 }],
+      findings: [{ id: long, message: long, level: long, count: 1, countField: 'n' }, { id: 'no markdown', message: long, level: null, count: 1, countField: 'n' }],
     }]).addons as [AddonReport];
     expect(findings).toEqual([
-      { id: 'no markdown', message: cut, level: null, urls: 1, rule: 'markdown' },
-      { id: cut, message: cut, level: cut, urls: 1, rule: null },
+      { id: 'no markdown', message: cut, level: null, count: 1, countField: 'n', rule: 'markdown' },
+      { id: cut, message: cut, level: cut, count: 1, countField: 'n', rule: null },
     ]);
   });
 

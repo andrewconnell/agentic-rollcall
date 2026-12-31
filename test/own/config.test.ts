@@ -136,15 +136,16 @@ addons:
     ['has addons that are a list', 'addons: [ahrefs]', ": 'addons' must be a mapping"],
     ['has addons without a value', 'addons:', ": 'addons' must be a mapping"],
     ['has a key in place of the addons', 'addons: test-key-0000', ": 'addons' must be a mapping"],
-    ['has an unknown add-on', 'addons: { semrush: { project: 1 } }', ": unknown add-on 'semrush', use ahrefs"],
-    ['has an unknown add-on that is not plain', 'addons: { "a b": {} }', ': unknown add-on, use ahrefs'],
-    ['has an add-on named as a member of every object', 'addons: { constructor: {} }', ": unknown add-on 'constructor', use ahrefs"],
+    ['has an unknown add-on', 'addons: { semrush: { project: 1 } }', ": 'addons' has a member that is not known; the known ones are: ahrefs"],
+    ['has an unknown add-on that is not plain', 'addons: { "a b": {} }', ": 'addons' has a member that is not known; the known ones are: ahrefs"],
+    ['has an add-on named as a member of every object', 'addons: { constructor: {} }', ": 'addons' has a member that is not known; the known ones are: ahrefs"],
+    ['has a secret as the name of an add-on', 'addons: { test-key-0000: }', ": 'addons' has a member that is not known; the known ones are: ahrefs"],
     ['has ahrefs without a value', 'addons: { ahrefs: }', ": 'addons.ahrefs' must be a mapping"],
     ['has a key in place of the options', 'addons: { ahrefs: test-key-0000 }', ": 'addons.ahrefs' must be a mapping"],
     ['has a project that is text', 'addons: { ahrefs: { project: test-key-0000 } }', ": 'addons.ahrefs.project' must be a positive integer"],
-    ...['key', 'api-key', 'apiKey', 'token', 'secret', 'AHREFS_API_KEY'].map((name): [string, string, string] => [
+    ...['key', 'api-key', 'apiKey', 'token', 'secret', 'AHREFS_API_KEY', 'test-key-0000'].map((name): [string, string, string] => [
       `has the secret ${name} under an add-on`, `addons: { ahrefs: { project: 1234567, ${name}: test-key-0000 } }`,
-      `: 'addons.ahrefs': unknown key '${name}'`,
+      `: 'addons.ahrefs' has a member that is not known; the known ones are: project`,
     ]),
   ])('throws when the file %s', (_name, content, expected) => {
     expect(() => read(content)).toThrow(new Error(`config: r.yml${expected}`));

@@ -6,7 +6,7 @@ import { ADDON_IDS } from '../../src/types.ts';
 import { KEY, piecesOf, settle, stubDeps } from './stub.ts';
 
 const FOUND: AddonRun = {
-  available: true, asOf: 'as of then', findings: [{ id: 'an issue', message: 'An issue', level: null, urls: 1 }],
+  available: true, asOf: 'as of then', findings: [{ id: 'an issue', message: 'An issue', level: null, count: 1, countField: 'pages' }],
 };
 const OWN = { site: 'https://a.test/', local: false, addons: { ahrefs: { project: 1234567 } } };
 const CALLING = "ahrefs: calling api.a.test, b.test for Stub's own data; no URL of the site is sent";
@@ -125,6 +125,20 @@ describe('runAddons', () => {
     fail(new Error(told));
     await settle();       // vitest fails on a rejection that nobody handles
     expect(logged).toEqual([CALLING, 'ahrefs: unavailable: no result within the 60 second limit']);
+  });
+
+  it('logs the note of an add-on, and gives it on', async () => {
+    const { results, logged } = start({ run: async () => ({ ...FOUND, note: 'the list may be cut short' }) });
+    expect(await results).toEqual([{ addon: 'ahrefs', ...FOUND, note: 'the list may be cut short' }]);
+    expect(logged).toEqual([CALLING, 'ahrefs: note: the list may be cut short']);
+  });
+
+  it('does not reject when the reader of secrets or the log throws', async () => {
+    const { deps } = stubDeps(() => Response.json({}));
+    const fail = () => { throw new Error(told); };
+    expect(await runAddons(OWN, deps, fail)).toEqual(unavailable('unexpected error'));
+    expect(await runAddons(OWN, { ...deps, log: fail }, () => KEY)).toEqual(unavailable('unexpected error'));
+    expect(await runAddons(OWN, { ...deps, log: fail }, () => undefined)).toEqual(unavailable('AHREFS_API_KEY is not set'));
   });
 
   it('logs the reason that an add-on gives', async () => {

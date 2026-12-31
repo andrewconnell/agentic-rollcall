@@ -57,8 +57,14 @@ export function runAddons(
   return Promise.all(ADDON_IDS.flatMap((id) => {
     const options = own.addons[id];
     if (options === undefined) return [];
-    return [runAddon(addons[id], options, own, deps, readEnv).then((result): AddonResult => {
-      if (!result.available) deps.log(`${id}: unavailable: ${result.reason}`);
+    // a log or a reader of secrets that throws is no reason to reject either
+    return [runAddon(addons[id], options, own, deps, readEnv).catch(() => unavailable('unexpected error')).then((result): AddonResult => {
+      try {
+        if (!result.available) deps.log(`${id}: unavailable: ${result.reason}`);
+        else if (result.note !== undefined) deps.log(`${id}: note: ${result.note}`);
+      } catch {
+        // the report says the same
+      }
       return { addon: id, ...result };
     })];
   }));

@@ -187,9 +187,9 @@ function parseExclusions(value: unknown, catalog: Catalog, file: string): Exclus
 function parseAddons(value: unknown, file: string): AddonChoices {
   if (value === undefined) return {};
   if (!isObject(value)) throw new Error(`${file}: 'addons' must be a mapping`);
-  const unknown = Object.keys(value).find((name) => !(ADDON_IDS as readonly string[]).includes(name));
-  if (unknown !== undefined) {
-    throw new Error(`${file}: unknown add-on${quoted(unknown)}, use ${ADDON_IDS.join(', ')}`);
+  // unlike other keys, its own text is not quoted: someone may have written a secret there
+  if (Object.keys(value).some((name) => !(ADDON_IDS as readonly string[]).includes(name))) {
+    throw new Error(`${file}: 'addons' has a member that is not known; the known ones are: ${ADDON_IDS.join(', ')}`);
   }
   return Object.fromEntries(ADDON_IDS.filter((id) => Object.hasOwn(value, id))
     .map((id) => [id, ADDONS[id].parseOptions(value[id], `${file}: 'addons.${id}'`)]));

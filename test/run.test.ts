@@ -452,7 +452,7 @@ describe('run: add-ons', () => {
     expect(asked.length).toBeGreaterThan(0);
     expect(toApi).toEqual([]);
     expect(readEnv).not.toHaveBeenCalled();
-    expect(report.addons).toEqual([{ addon: 'ahrefs', available: false, reason: 'needs the public site', asOf: null, findings: [] }]);
+    expect(report.addons).toEqual([{ addon: 'ahrefs', available: false, reason: 'needs the public site', asOf: null, note: null, findings: [] }]);
     expect(lines).toContain('ahrefs: unavailable: needs the public site');
     expect(exitCode).toBe(0);
   });
@@ -492,6 +492,14 @@ describe('run: add-ons', () => {
     expect(report).not.toHaveProperty('addons');
   });
 
+  it('says in the report why no findings may not mean a clean site', async () => {
+    const { report, lines, written, files } = await scanning({ api: issues() });
+    const note = 'the answer held no issue at all';
+    expect(report.addons).toMatchObject([{ available: true, note, findings: [] }]);
+    expect(JSON.parse(written.get(files.json)!)).toEqual(report);
+    expect(lines).toContain(`ahrefs: note: ${note}`);
+  });
+
   describe('the key', () => {
     const told = `Headers.append: "Bearer ${KEY}" is an invalid header value.`;
     const UNFIT = 'AHREFS_API_KEY holds a character that a key cannot have';
@@ -519,11 +527,13 @@ describe('run: add-ons', () => {
       expect(everything(scan)).not.toContain('Bearer');
     });
 
-    it('is in the report only as the text of a finding, when the API itself sends it as one', async () => {
-      const { report, lines } = await scanning({ api: issues(KEY) });
-      const [{ findings, ...block }] = report.addons as [NonNullable<typeof report.addons>[0]];
-      expect(findings).toEqual([{ id: KEY, message: KEY, level: 'Error', urls: 3, rule: null }]);
-      expect(JSON.stringify([{ ...report, addons: [] }, block, lines])).not.toContain('test-key');
+    it('is in no line, file or text when the API sends it as the name of an issue', async () => {
+      const scan = await scanning({ api: issues(KEY, `Bearer ${KEY}`, 'other') });
+      const [{ findings }] = scan.report.addons as [NonNullable<typeof scan.report.addons>[0]];
+      expect(findings.map(({ id }) => id)).toEqual(['other']);
+      expect(scan.lines).toContain('ahrefs: 2 of 3 issues could not be read and are left out');
+      expect(everything(scan)).not.toContain('test-key');
+      expect(everything(scan)).not.toContain('Bearer');
     });
   });
 });
