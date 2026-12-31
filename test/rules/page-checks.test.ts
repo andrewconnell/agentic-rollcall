@@ -17,7 +17,7 @@ describe('page checks on malformed HTML', () => {
     expect(PAGE_CHECKS).toEqual([
       'indexing-allowed', 'server-rendered-content', 'document-title', 'heading-order', 'semantic-landmarks',
       'page-language', 'image-alt-text', 'link-text', 'markdown-negotiation', 'markdown-urls',
-      'structured-data-valid', 'structured-data-page-type', 'structured-data-linked', 'faq-structured-data',
+      'structured-data-valid', 'structured-data-page-type', 'structured-data-linked', 'faq-structured-data', 'content-dates', 'author-attribution',
       'no-login-wall', 'redirects-are-simple', 'cache-headers',
       'html-text-size', 'html-download-size', 'content-starts-early', 'aria-hidden-use',
     ]);

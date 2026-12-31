@@ -51,7 +51,7 @@ Full report: [report.html](report.html)
 #### Fix the page templates
 
 - 🔴 **Failing: Editorial pages state their dates** (medium)
-  - Goal: An editorial page gives its publication or modification date in a form a machine can read.
+  - Goal: An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page whose markup or structured data shows that it is an article.
   - isagentready: This editorial page has no valid modification or publication date.
   - Links: [IsAgentReady](https://isagentready.com/en/methodology/checkpoints/ia.content-freshness), [reference](https://schema.org/dateModified)
 - 🔴 **Failing: Form fields declare their purpose** (medium)

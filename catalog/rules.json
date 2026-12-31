@@ -894,7 +894,7 @@
     {
       "id": "content-dates",
       "title": "Editorial pages state their dates",
-      "description": "An editorial page gives its publication or modification date in a form a machine can read.",
+      "description": "An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page whose markup or structured data shows that it is an article.",
       "category": "content",
       "job": "page-templates",
       "severity": "medium",
@@ -1617,7 +1617,7 @@
     {
       "id": "trust-pages",
       "title": "The site says who is behind it",
-      "description": "Pages about the owner, about how to make contact and about privacy exist and have real content.",
+      "description": "Pages about the owner, about how to make contact and about privacy exist and have real content. Rollcall's own check looks for them among the links of the home page and at /about, /contact and /privacy. The first and the last need at least 200 characters of text. It fails when it finds none of the three, and warns when some are missing.",
       "category": "trust",
       "job": "site-pages",
       "severity": "medium",
@@ -1633,7 +1633,7 @@
     {
       "id": "author-attribution",
       "title": "Editorial pages name their author",
-      "description": "The structured data of an editorial page says who wrote it.",
+      "description": "The structured data of an editorial page says who wrote it. Rollcall's own check judges a page whose markup or structured data shows that it is an article. It warns when only a meta element or a link names the author.",
       "category": "trust",
       "job": "page-templates",
       "severity": "medium",

@@ -4,9 +4,11 @@ import { aiCrawlerRules } from './ai-crawler-rules.ts';
 import { agentSearch } from './agent-search.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
+import { authorAttribution } from './author-attribution.ts';
 import { ariaHiddenUse } from './aria-hidden-use.ts';
 import { botHttpAccess } from './bot-http-access.ts';
 import { cacheHeaders } from './cache-headers.ts';
+import { contentDates } from './content-dates.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
 import { contentStartsEarly } from './content-starts-early.ts';
@@ -48,6 +50,7 @@ import { structuredDataPageType } from './structured-data-page-type.ts';
 import { structuredDataValid } from './structured-data-valid.ts';
 import { tdmrep } from './tdmrep.ts';
 import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
+import { trustPages } from './trust-pages.ts';
 import { webBotAuth } from './web-bot-auth.ts';
 
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
@@ -58,6 +61,7 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
   structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, siteIdentity,
+  contentDates, authorAttribution, trustPages,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
 ].map((check) => [check.rule, check]));

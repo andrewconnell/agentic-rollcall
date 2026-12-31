@@ -4,7 +4,8 @@ import { BROKEN, ld } from './ld.ts';
 
 const URL_ = 'https://a.test/post';
 const run = (html: string, url = URL_) => judgePage('structured-data-page-type', html, {}, { url });
-const article = '<meta property="article:published_time" content="2026-01-01">';
+const article = '<meta property="article:published_time" content="2026-01-01">'
+  + '<meta property="og:type" content="article">';
 const product = '<meta property="og:type" content="product">';
 
 describe('structured-data-page-type', () => {
@@ -37,14 +38,14 @@ describe('structured-data-page-type', () => {
 
   it('fails a page of a known kind without structured data', async () => {
     await expect(run(article)).resolves.toEqual({
-      status: 'fail', message: 'the page is an article (it has article:published_time) and has no structured data type',
+      status: 'fail', message: 'the page is an article (it has og:type article and article:published_time) and has no structured data type',
     });
   });
 
   it('warns in place of fail beside a broken block', async () => {
     await expect(run(article + BROKEN)).resolves.toEqual({
       status: 'warn',
-      message: 'the page is an article (it has article:published_time) and no structured data type was read;'
+      message: 'the page is an article (it has og:type article and article:published_time) and no structured data type was read;'
         + ' fix structured-data-valid first, as a block is broken',
     });
   });

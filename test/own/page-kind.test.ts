@@ -9,6 +9,7 @@ const page = (html: string, url = URL_, finalUrl = url): Page => (
 const kindOf = (html: string) => pageKind(page(html))?.kind ?? null;
 
 const published = '<meta property="article:published_time" content="2026-01-01">';
+const ogArticle = '<meta property="og:type" content="article">';
 const single = '<article><h1>A</h1><time datetime="2026-01-01">then</time></article>';
 
 describe('pageKind', () => {
@@ -20,16 +21,21 @@ describe('pageKind', () => {
     expect(kindOf(`${published}<meta name="product:price:amount" content="5">`)).toBe('product');
   });
 
-  it.each([published, '<meta name="article:published_time" content="2026-01-01">', single,
+  it.each([`${published}${ogArticle}`, `${published}<article></article>`, single,
+    `<meta name="article:published_time" content="2026-01-01">${ogArticle}`,
     '<article><header><h1>A</h1></header><p><time datetime="2026">x</time></p></article>'])(
     'takes %s as an article', (html) => {
       expect(kindOf(html)).toBe('article');
     });
 
   it.each([
-    ['a WordPress About page', '<meta property="og:type" content="article"><article><h1>About</h1></article>'],
+    ['og:type article alone', ogArticle],
+    ['article:published_time alone', published],
+    ['an <article> wrapper alone', '<article><h1>About</h1></article>'],
+    ['a WordPress About page', `${ogArticle}<article><h1>About</h1></article>`],
+    ['two signs and several <article> elements', `${published}${ogArticle}<article></article><article></article>`],
     ['a list page', `${single}${single}`],
-    ['an empty publish date', '<meta property="article:published_time" content=" ">'],
+    ['an empty publish date', `<meta property="article:published_time" content=" ">${ogArticle}`],
     ['a time without datetime', '<article><h1>A</h1><time>now</time></article>'],
     ['no <h1>', '<article><h2>A</h2><time datetime="2026">x</time></article>'],
     ['a hidden <article>', `<div hidden>${single}</div>`],
@@ -42,7 +48,7 @@ describe('pageKind', () => {
 
   it.each([['https://a.test/', 'https://a.test/'], ['https://a.test/', 'https://a.test/en/'],
     ['https://a.test/en', 'https://a.test/']])('knows no kind for the root path (%s to %s)', (url, finalUrl) => {
-    expect(pageKind(page(published, url, finalUrl))).toBeNull();
+    expect(pageKind(page(single, url, finalUrl))).toBeNull();
   });
 });
 
@@ -50,15 +56,42 @@ describe('editorial', () => {
   const article = '<script type="application/ld+json">{"@type":"BlogPosting"}</script>';
   const why = (html: string, url = URL_) => editorial(page(html, url), readJsonLd(parseHtml(html), url));
 
-  it('says why from the markup or from the JSON-LD', () => {
-    expect(why(published)).toBe('it has article:published_time');
+  const ld = (json: string) => `<script type="application/ld+json">${json}</script>`;
+
+  it('says why from the markup or from the structured data', () => {
+    expect(why(`${published}${ogArticle}`)).toBe('it has og:type article and article:published_time');
+    expect(why(`${published}<article></article>`)).toBe('it has article:published_time and one <article>');
     expect(why(single)).toBe('its one <article> has a heading and a date');
     expect(why(article)).toBe('its structured data has a BlogPosting');
   });
 
-  it('is null for the root path and for other pages', () => {
+  it.each([
+    ['the mainEntity of a page', ld('{"@type":"WebPage","mainEntity":{"@type":"NewsArticle"}}')],
+    ['a mainEntity by @id', ld('{"@graph":[{"@type":"WebPage","mainEntity":{"@id":"#a"}},{"@id":"#a","@type":"Article"}]}')],
+    ['one of a graph', ld('{"@graph":[{"@type":"WebPage"},{"@type":"BlogPosting"}]}')],
+    ['one article split over two blocks', `${ld('{"@type":"Article","@id":"#a"}')}${ld('{"@type":"Article","@id":"#a"}')}`],
+    ['microdata', '<div itemscope itemtype="https://schema.org/BlogPosting"></div>'],
+    ['microdata inside a WebPage', '<body itemscope itemtype="https://schema.org/WebPage"><div itemscope itemtype="https://schema.org/Article"></div></body>'],
+    ['an article with cards beside it', `${article}<article></article><article></article>`],
+  ])('takes %s as editorial', (_name, html) => {
+    expect(why(html)).toContain('its structured data has');
+  });
+
+  it.each([
+    ['a blog that holds its posts', ld('{"@type":"Blog","blogPost":[{"@type":"BlogPosting"},{"@type":"BlogPosting"}]}')],
+    ['a graph of several posts', ld('{"@graph":[{"@type":"BlogPosting"},{"@type":"BlogPosting"}]}')],
+    ['an article that another entity only mentions', ld('{"@type":"WebPage","hasPart":{"@type":"Article"}}')],
+    ['microdata posts of a blog', '<div itemscope itemtype="https://schema.org/Blog"><div itemscope itemtype="https://schema.org/BlogPosting"></div></div>'],
+    ['several microdata posts', '<div itemscope itemtype="https://schema.org/BlogPosting"></div>'.repeat(2)],
+    ['several <article> elements in a list', `${published}${ogArticle}<article></article><article></article>`],
+    ['one weak sign', published],
+    ['a product', '<meta property="og:type" content="product">'],
+    ['nothing', '<p>x</p>'],
+  ])('is null for %s', (_name, html) => {
+    expect(why(html)).toBeNull();
+  });
+
+  it('is null for the root path', () => {
     expect(why(article, 'https://a.test/')).toBeNull();
-    expect(why('<p>x</p>')).toBeNull();
-    expect(why('<meta property="og:type" content="product">')).toBeNull();
   });
 });

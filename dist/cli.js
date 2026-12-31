@@ -31259,8 +31259,8 @@ var require_turndown_cjs = __commonJS({
         return src ? "![" + alt + "](" + src + titlePart + ")" : "";
       }
     };
-    function cleanAttribute(attribute) {
-      return attribute ? attribute.replace(/(\n+\s*)+/g, "\n") : "";
+    function cleanAttribute(attribute2) {
+      return attribute2 ? attribute2.replace(/(\n+\s*)+/g, "\n") : "";
     }
     function escapeLinkDestination(destination) {
       var escaped = destination.replace(/([<>()])/g, "\\$1");
@@ -34481,7 +34481,7 @@ var rules_default = {
     {
       id: "content-dates",
       title: "Editorial pages state their dates",
-      description: "An editorial page gives its publication or modification date in a form a machine can read.",
+      description: "An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page whose markup or structured data shows that it is an article.",
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -35204,7 +35204,7 @@ var rules_default = {
     {
       id: "trust-pages",
       title: "The site says who is behind it",
-      description: "Pages about the owner, about how to make contact and about privacy exist and have real content.",
+      description: "Pages about the owner, about how to make contact and about privacy exist and have real content. Rollcall's own check looks for them among the links of the home page and at /about, /contact and /privacy. The first and the last need at least 200 characters of text. It fails when it finds none of the three, and warns when some are missing.",
       category: "trust",
       job: "site-pages",
       severity: "medium",
@@ -35220,7 +35220,7 @@ var rules_default = {
     {
       id: "author-attribution",
       title: "Editorial pages name their author",
-      description: "The structured data of an editorial page says who wrote it.",
+      description: "The structured data of an editorial page says who wrote it. Rollcall's own check judges a page whose markup or structured data shows that it is an article. It warns when only a meta element or a link names the author.",
       category: "trust",
       job: "page-templates",
       severity: "medium",
@@ -35488,9 +35488,9 @@ function parseCatalog(data) {
     }
   }
   if (jobs.problems.length === 0 && Array.isArray(data.rules) && entries.every(isObject2)) {
-    const named2 = new Set(entries.map((rule) => rule.job));
+    const named3 = new Set(entries.map((rule) => rule.job));
     for (const id of jobs.known) {
-      if (!named2.has(id)) problems.push(`job '${id}': no rule names it`);
+      if (!named3.has(id)) problems.push(`job '${id}': no rule names it`);
     }
   }
   if (problems.length > 0) throw new Error(problems.join("\n"));
@@ -35558,11 +35558,11 @@ function flagOf(cells, primary) {
   const passing = cells.filter((cell2) => cell2.status === "pass");
   if (failing.length === 0 || passing.length === 0) return null;
   const passed = passing.flatMap((cell2) => passedUrls(cell2, primary));
-  const elsewhere = failing.every((cell2) => {
+  const elsewhere2 = failing.every((cell2) => {
     const failed = cell2.pages.filter((page) => page.status === "fail");
     return failed.length > 0 && !failed.some((page) => passed.some((url) => sameUrl(page.url, url)));
   });
-  return elsewhere ? "scope-difference" : "disagreement";
+  return elsewhere2 ? "scope-difference" : "disagreement";
 }
 function availableRuns(runs2) {
   return runs2.filter((run6) => run6.available);
@@ -37346,8 +37346,8 @@ function isCrossHostRedirect(originalUrl, finalUrl) {
 }
 function isNonPageUrl(url) {
   const parsed2 = new URL(url);
-  const lastSegment = parsed2.pathname.split("/").pop() ?? "";
-  return /\.[a-z0-9]*[a-z][a-z0-9]*$/i.test(lastSegment) && !/\.html?$/i.test(lastSegment) && !lastSegment.endsWith(".md") && !lastSegment.endsWith(".mdx");
+  const lastSegment2 = parsed2.pathname.split("/").pop() ?? "";
+  return /\.[a-z0-9]*[a-z][a-z0-9]*$/i.test(lastSegment2) && !/\.html?$/i.test(lastSegment2) && !lastSegment2.endsWith(".md") && !lastSegment2.endsWith(".mdx");
 }
 function toHtmlUrl(url, pattern = "clean") {
   if (pattern === "md")
@@ -55963,11 +55963,11 @@ function notCheckedRules({ notChecked }, rules) {
 function seeAlso(report, { ruleId }, rules) {
   if (!ownMode(report)) return null;
   const { checks } = rules.find(({ id }) => id === ruleId);
-  const named2 = DEFAULT_SCANNERS.flatMap((id) => {
+  const named3 = DEFAULT_SCANNERS.flatMap((id) => {
     const ids = checks[id] ?? [];
     return ids.length === 0 ? [] : [`${SCANNERS[id].name} (${ids.join(", ")})`];
   });
-  return named2.length === 0 ? null : `See also: ${named2.join(", ")}`;
+  return named3.length === 0 ? null : `See also: ${named3.join(", ")}`;
 }
 function uncheckedWords({ pages: pages2 }, id) {
   const unchecked = id === "rollcall" ? pages2.filter(({ status }) => status === "error").length : 0;
@@ -56902,21 +56902,21 @@ function parseRobots(text6) {
   return { groups, sitemaps };
 }
 function namedAgents(lines) {
-  const named2 = /* @__PURE__ */ new Set();
+  const named3 = /* @__PURE__ */ new Set();
   const ruled = /* @__PURE__ */ new Set();
   const seen = /* @__PURE__ */ new Set();
   const counted = /* @__PURE__ */ new Set();
   for (const { key, agents } of lines) {
     if (!seen.has(agents)) {
       seen.add(agents);
-      for (const agent of agents) named2.add(agent);
+      for (const agent of agents) named3.add(agent);
     }
     if ((key === "allow" || key === "disallow") && !counted.has(agents)) {
       counted.add(agents);
       for (const agent of agents) ruled.add(agent);
     }
   }
-  return { named: named2, ruled };
+  return { named: named3, ruled };
 }
 var listedAgents = (agents) => agents.length > 5 ? `${agents.slice(0, 5).join(", ")} and ${agents.length - 5} more` : agents.join(", ");
 var afterPath = (value) => value.trim().replace(/^\/\S*/, "");
@@ -56958,9 +56958,9 @@ function matches(pattern, path) {
 var productToken = (agent) => /^(\*|[a-z_-]*)/i.exec(agent)[0].toLowerCase();
 function isAllowed(robots, agent, path) {
   if (path === "/robots.txt") return true;
-  const named2 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
-  let groups = named2(agent.toLowerCase());
-  if (groups.length === 0) groups = named2("*");
+  const named3 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
+  let groups = named3(agent.toLowerCase());
+  if (groups.length === 0) groups = named3("*");
   const longest = (patterns) => patterns.reduce(
     (length, pattern) => matches(pattern, path) ? Math.max(length, pattern.length) : length,
     0
@@ -56976,11 +56976,11 @@ var aiCrawlerRules = {
   async run(ctx) {
     const { url, lines, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no rules for AI crawlers: ${url} ${why}` };
-    const { named: named2, ruled } = namedAgents(lines);
+    const { named: named3, ruled } = namedAgents(lines);
     const among = (tokens) => KNOWN.filter((agent) => tokens.has(productToken(agent)));
     const withRules = among(ruled);
     if (withRules.length > 0) return { status: "pass", message: `${url} has rules for ${listedAgents(withRules)}` };
-    const only = among(named2);
+    const only = among(named3);
     return only.length > 0 ? { status: "warn", message: `${url} names ${listedAgents(only)}, but no group that does has an Allow or Disallow line` } : { status: "fail", message: `${url} names no known AI crawler` };
   }
 };
@@ -57057,6 +57057,315 @@ var aiTxt = {
     if (file !== void 0) return { status: "warn", message: `${file.url} has no "key: value" line` };
     const why = asked2.map((response) => `${response.url} ${noPolicy(response)}`);
     return { status: "fail", message: `no policy: ${why.join("; ")}` };
+  }
+};
+
+// src/own/json-ld.ts
+var ARTICLE_TYPES = /* @__PURE__ */ new Set([
+  "Article",
+  "NewsArticle",
+  "AnalysisNewsArticle",
+  "BackgroundNewsArticle",
+  "OpinionNewsArticle",
+  "ReportageNewsArticle",
+  "ReviewNewsArticle",
+  "BlogPosting",
+  "LiveBlogPosting",
+  "TechArticle",
+  "ScholarlyArticle",
+  "Report",
+  "AdvertiserContentArticle",
+  "SatiricalArticle"
+]);
+var PRODUCT_TYPES = /* @__PURE__ */ new Set([
+  "Product",
+  "ProductGroup",
+  "ProductModel",
+  "IndividualProduct",
+  "Vehicle",
+  "Car",
+  "Book",
+  "SoftwareApplication",
+  "WebApplication",
+  "MobileApplication",
+  "VideoGame",
+  "Service",
+  "Offer",
+  "AggregateOffer"
+]);
+var MOST_NODES = 1e4;
+var SCHEMA = /^(?:schema:|https?:\/\/(?:www\.)?schema\.org\/)/i;
+var typeName = (type) => type.trim().replace(SCHEMA, "");
+var WRAPPED = /^(?:\/\/|\/\*)?\s*(?:<!--|<!\[CDATA\[)\s*(?:\*\/)?/;
+function unwrapped(text6) {
+  const open = WRAPPED.exec(text6);
+  if (open === null) return text6;
+  let rest = text6.slice(open[0].length).trimEnd();
+  for (const end of [["*/"], ["-->", "]]>"], ["//", "/*"]]) {
+    const found = end.find((each) => rest.endsWith(each));
+    if (found !== void 0) rest = rest.slice(0, -found.length).trimEnd();
+  }
+  return rest;
+}
+function parsed(text6) {
+  let value;
+  try {
+    value = JSON.parse(unwrapped(text6));
+  } catch {
+    return { reason: "is not JSON" };
+  }
+  return typeof value === "object" && value !== null ? { value } : { reason: "is not an object or a list" };
+}
+function resolved(id, url) {
+  try {
+    return new URL(id, url).href;
+  } catch {
+    return id;
+  }
+}
+var isScript = (element) => tagOf(element) === "script" && (element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase() === "application/ld+json";
+function readJsonLd(root, url) {
+  const data = { blocks: 0, broken: [], bare: [], entities: [], references: /* @__PURE__ */ new Set() };
+  const gathered = [];
+  const byId = /* @__PURE__ */ new Map();
+  const untyped = [];
+  let left = MOST_NODES;
+  for (const script of elements(root).filter(isScript)) {
+    const text6 = scriptText(script).trim();
+    if (text6 === "") continue;
+    data.blocks += 1;
+    const block2 = data.blocks;
+    const read = parsed(text6);
+    if ("reason" in read) {
+      data.broken.push({ block: block2, reason: read.reason });
+      continue;
+    }
+    const roots = Array.isArray(read.value) ? read.value : [read.value];
+    const context = roots.length > 0 && roots.every((each) => !isObject(each) || "@context" in each);
+    let typed = false;
+    const ids = [];
+    const stack = [];
+    const push2 = (values, top) => {
+      const list4 = Array.isArray(values) ? values : [values];
+      for (let index2 = list4.length - 1; index2 >= 0; index2 -= 1) {
+        const value = list4[index2];
+        if (typeof value === "object" && value !== null) stack.push({ value, top });
+      }
+    };
+    push2(read.value, true);
+    for (let next = stack.pop(); next !== void 0 && left > 0; next = stack.pop()) {
+      left -= 1;
+      const { value, top } = next;
+      if (!isObject(value)) {
+        push2(value, top);
+        continue;
+      }
+      if ("@value" in value) continue;
+      const id = typeof value["@id"] === "string" ? resolved(value["@id"], url) : null;
+      if (id !== null) value["@id"] = id;
+      const written = [value["@type"]].flat();
+      const types = written.filter((type) => typeof type === "string").map(typeName);
+      const keys = Object.keys(value).filter((key) => !key.startsWith("@"));
+      typed ||= types.length > 0;
+      if (id !== null) ids.push(id);
+      if (types.length === 0 && keys.length === 0 && id !== null && !("@graph" in value)) {
+        if (!top) data.references.add(id);
+      } else if (types.length > 0 || id !== null) {
+        let entity = id === null ? void 0 : byId.get(id);
+        if (entity === void 0) {
+          entity = { types: /* @__PURE__ */ new Set(), id, values: /* @__PURE__ */ new Map(), top };
+          gathered.push(entity);
+          if (id !== null) byId.set(id, entity);
+        }
+        entity.top ||= top;
+        for (const type of types) entity.types.add(type);
+        for (const key of keys) {
+          const values = entity.values.get(key);
+          if (values === void 0) entity.values.set(key, [value[key]]);
+          else values.push(value[key]);
+        }
+      }
+      const under = keys.concat(["@graph", "@list", "@set"].filter((key) => key in value));
+      for (let index2 = under.length - 1; index2 >= 0; index2 -= 1) {
+        const key = under[index2];
+        push2(value[key], key === "@graph");
+      }
+    }
+    if (!context) data.bare.push(block2);
+    else if (!typed) untyped.push({ block: block2, ids });
+  }
+  for (const { block: block2, ids } of untyped) {
+    if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
+  }
+  data.bare.sort((a, b) => a - b);
+  data.entities = gathered.map(({ types, id, values, top }) => ({
+    types: [...types],
+    id,
+    properties: Object.fromEntries([...values].map(([key, all2]) => [key, all2.length === 1 ? all2[0] : all2.flat()])),
+    top
+  }));
+  return data;
+}
+var words2 = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
+var typesIn = (root, attribute2) => new Set(elements(root).flatMap((element) => words2(element, attribute2).map(typeName)));
+var itemTypes = (element) => words2(element, "itemtype").map(typeName);
+var microdataTypes = (root) => typesIn(root, "itemtype");
+var rdfaTypes = (root) => typesIn(root, "typeof");
+var VALUE_IN = {
+  meta: "content",
+  a: "href",
+  area: "href",
+  link: "href",
+  img: "src",
+  time: "datetime",
+  data: "value"
+};
+function microdataValue(root, name) {
+  const element = elements(root).find((each) => words2(each, "itemprop").includes(name));
+  if (element === void 0) return null;
+  const attribute2 = element.getAttribute("content") ?? element.getAttribute(VALUE_IN[tagOf(element)] ?? "content");
+  return oneLine(attribute2 ?? visibleText(element)) || null;
+}
+var indexes = /* @__PURE__ */ new WeakMap();
+function entityOf(data, id) {
+  let index2 = indexes.get(data);
+  if (index2 === void 0) {
+    index2 = new Map(data.entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
+    indexes.set(data, index2);
+  }
+  return index2.get(id);
+}
+function nameOf(value, data) {
+  const followed = /* @__PURE__ */ new Set();
+  let next = value;
+  while (!followed.has(next)) {
+    followed.add(next);
+    if (typeof next === "string") return oneLine(next) || null;
+    if (Array.isArray(next)) {
+      next = next[0];
+    } else if (!isObject(next)) {
+      break;
+    } else if ("@value" in next) {
+      next = next["@value"];
+    } else if ("name" in next) {
+      next = next["name"];
+    } else {
+      next = entityOf(data, next["@id"])?.properties["name"];
+    }
+  }
+  return null;
+}
+
+// src/own/page-kind.ts
+var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
+var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
+function datedAndTitled(article) {
+  const under = elements(article, isHidden);
+  return under.some((element) => tagOf(element) === "h1") && under.some((element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "");
+}
+function pageKind(page) {
+  if (atRoot(page)) return null;
+  const found = elements(pageHtml(page), isHidden);
+  const meta = new Map(found.filter((element) => tagOf(element) === "meta").map((element) => [
+    (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
+    (element.getAttribute("content") ?? "").trim().toLowerCase()
+  ]));
+  if (PRODUCT_OG.has(meta.get("og:type") ?? "") || meta.has("product:price:amount")) {
+    return { kind: "product", why: "its markup names a product" };
+  }
+  const [article, second] = found.filter((element) => tagOf(element) === "article");
+  if (second !== void 0) return null;
+  const published = Boolean(meta.get("article:published_time"));
+  if (published && meta.get("og:type") === "article") {
+    return { kind: "article", why: "it has og:type article and article:published_time" };
+  }
+  if (article === void 0) return null;
+  if (published) return { kind: "article", why: "it has article:published_time and one <article>" };
+  return datedAndTitled(article) ? { kind: "article", why: "its one <article> has a heading and a date" } : null;
+}
+var articleType = (types) => types.find((type) => typeof type === "string" && ARTICLE_TYPES.has(type));
+function inJsonLd({ entities }) {
+  const byId = new Map(entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
+  const main = /* @__PURE__ */ new Map();
+  for (const entity of entities) {
+    const type = articleType(entity.types);
+    if (type !== void 0 && (entity.top || "mainEntityOfPage" in entity.properties)) main.set(entity, type);
+    if (!entity.top) continue;
+    for (const value of [entity.properties["mainEntity"]].flat()) {
+      if (!isObject(value)) continue;
+      const named3 = byId.get(value["@id"]);
+      const under = articleType(named3?.types ?? [value["@type"]].flat());
+      if (under !== void 0) main.set(named3 ?? value, under);
+    }
+  }
+  return { main: [...main.values()], all: entities.filter(({ types }) => articleType(types) !== void 0).length };
+}
+function inMicrodata(root) {
+  const found = { main: [], all: 0 };
+  const nested = /* @__PURE__ */ new Set();
+  for (const element of elements(root, isHidden)) {
+    const types = itemTypes(element);
+    if (types.length === 0) continue;
+    const type = articleType(types);
+    if (type !== void 0) found.all += 1;
+    if (nested.has(element) || types.every((each) => each.endsWith("Page"))) continue;
+    if (type !== void 0) found.main.push(type);
+    for (const under of elements(element)) nested.add(under);
+  }
+  return found;
+}
+function editorial(page, data) {
+  if (atRoot(page)) return null;
+  const found = [inJsonLd(data), inMicrodata(pageHtml(page))];
+  if (found.some(({ main }) => main.length > 1)) return null;
+  const type = found.flatMap(({ main }) => main)[0];
+  if (type !== void 0) return `its structured data has ${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`;
+  if (found.some(({ all: all2 }) => all2 > 1)) return null;
+  const kind = pageKind(page);
+  return kind?.kind === "article" ? kind.why : null;
+}
+
+// src/rules/author-attribution.ts
+var isArticle = ({ types }) => types.some((type) => ARTICLE_TYPES.has(type));
+function namesAuthor(author, data, defined) {
+  return [author].flat().some((each) => nameOf(each, data) !== null || isObject(each) && typeof each["@id"] === "string" && !("name" in each) && !defined.has(each["@id"]));
+}
+var attribute = (element, name) => oneLine(element.getAttribute(name) ?? "").toLowerCase();
+function elsewhere(root) {
+  for (const element of elements(root, isHidden)) {
+    const tag = tagOf(element);
+    if (tag === "meta" && oneLine(element.getAttribute("content") ?? "") !== "") {
+      if (attribute(element, "name") === "author") return '<meta name="author">';
+      if (attribute(element, "property") === "article:author") return '<meta property="article:author">';
+    }
+    if ((tag === "a" || tag === "link") && attribute(element, "rel").split(" ").includes("author")) {
+      return 'a rel="author" link';
+    }
+  }
+  return null;
+}
+var authorAttribution = {
+  rule: "author-attribution",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const data = readJsonLd(root, page.response.finalUrl);
+    const why = editorial(page, data);
+    if (why === null) return { status: "skip", message: "the page is not clearly an article" };
+    const defined = new Set(data.entities.map(({ id }) => id));
+    const named3 = ({ properties }) => namesAuthor(properties["author"], data, defined);
+    const articles = data.entities.filter(isArticle);
+    if (articles.some(named3) || microdataValue(root, "author") !== null) {
+      return { status: "pass", message: "the article names its author" };
+    }
+    if (articles.some(({ properties }) => "author" in properties)) {
+      return { status: "warn", message: "the author of the article has no name" };
+    }
+    const place = data.entities.some((entity) => entity.top && named3(entity)) ? "structured data beside the article" : elsewhere(root);
+    if (place !== null) {
+      return { status: "warn", message: `only ${place} names the author, not the article's structured data` };
+    }
+    return data.broken.length > 0 ? { status: "warn", message: "no author was read; fix structured-data-valid first, as a block is broken" } : { status: "fail", message: `the page is an article (${why}) and names no author` };
   }
 };
 
@@ -57199,6 +57508,69 @@ var cacheHeaders = {
     const own3 = judged(page.response);
     const llms = page.url === ctx.pages[0] ? await onLlmsTxt(ctx) : null;
     return llms !== null && RANK[llms.status] > RANK[own3.status] ? llms : own3;
+  }
+};
+
+// src/rules/content-dates.ts
+var PROPERTIES = ["datePublished", "dateModified"];
+var METAS = /* @__PURE__ */ new Set(["article:published_time", "article:modified_time"]);
+var DATE = /^(\d{4})-(\d{2})(?:-(\d{2})(?:[T ]\d.*)?)?$/;
+var MONTH = "(?:jan|feb|mar|apr|may|june?|july?|aug|sep|oct|nov|dec)[a-z]{0,6}\\.?";
+var IN_TEXT = new RegExp(`\\b(?:${MONTH} \\d{1,2}(?:st|nd|rd|th)?,? \\d{4}|\\d{1,2} ${MONTH},? \\d{4}|\\d{4}-\\d{2}-\\d{2}|\\d{1,2}\\.\\d{1,2}\\.\\d{4})\\b`, "i");
+function isDate(value) {
+  const found = DATE.exec(value);
+  if (found === null) return false;
+  const [year, month, day] = [Number(found[1]), Number(found[2]), Number(found[3] ?? 1)];
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+function inData({ entities }) {
+  return entities.filter(({ types }) => types.some((type) => ARTICLE_TYPES.has(type))).flatMap(({ properties }) => PROPERTIES.flatMap((place) => [properties[place]].flat().flatMap((written) => {
+    const value = isObject(written) ? written["@value"] : written;
+    return typeof value === "string" || typeof value === "number" ? [{ place, value: String(value) }] : [];
+  })));
+}
+function times(shown) {
+  const inside = /* @__PURE__ */ new Set();
+  const found = [];
+  for (const container of shown) {
+    if (!["main", "article"].includes(tagOf(container)) || inside.has(container)) continue;
+    for (const element of elements(container, isHidden)) {
+      inside.add(element);
+      if (tagOf(element) !== "time") continue;
+      const datetime = element.getAttribute("datetime");
+      found.push(datetime === void 0 ? { place: "<time>", value: visibleText(element, { ends: (inner) => tagOf(inner) === "time" }) } : { place: "<time datetime>", value: datetime });
+    }
+  }
+  return found;
+}
+function datesOf(root, data) {
+  const shown = elements(root, isHidden);
+  const metas = shown.filter((element) => tagOf(element) === "meta").map((element) => ({
+    place: (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
+    value: element.getAttribute("content") ?? ""
+  })).filter(({ place }) => METAS.has(place));
+  const items = PROPERTIES.map((name) => ({ place: `itemprop="${name}"`, value: microdataValue(root, name) ?? "" }));
+  return [...inData(data), ...metas, ...items, ...times(shown)].map(({ place, value }) => ({ place, value: oneLine(value) })).filter(({ value }) => value !== "");
+}
+var contentDates = {
+  rule: "content-dates",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const data = readJsonLd(root, page.response.finalUrl);
+    const why = editorial(page, data);
+    if (why === null) return { status: "skip", message: "the page is not clearly an article" };
+    const dates = datesOf(root, data);
+    const valid = dates.find(({ value }) => isDate(value));
+    if (valid !== void 0) return { status: "pass", message: `${valid.place} gives the date ${cut(valid.value)}` };
+    const [first] = dates;
+    if (first !== void 0) {
+      return { status: "warn", message: `no valid date: ${first.place} says ${cut(first.value)}` };
+    }
+    const written = IN_TEXT.exec(pageText(root, isHidden));
+    if (written !== null) return { status: "warn", message: `the page shows the date ${written[0]} only as text` };
+    return data.broken.length > 0 ? { status: "warn", message: "no date was read; fix structured-data-valid first, as a block is broken" } : { status: "fail", message: `the page is an article (${why}) and gives no date` };
   }
 };
 
@@ -57360,186 +57732,6 @@ var documentTitle = {
     return titles.length === 1 ? { status: "pass", message: `the title is "${cut(text6)}"` } : { status: "warn", message: `the page has ${titles.length} <title> elements, the first "${cut(text6)}"` };
   }
 };
-
-// src/own/json-ld.ts
-var ARTICLE_TYPES = /* @__PURE__ */ new Set([
-  "Article",
-  "NewsArticle",
-  "AnalysisNewsArticle",
-  "BackgroundNewsArticle",
-  "OpinionNewsArticle",
-  "ReportageNewsArticle",
-  "ReviewNewsArticle",
-  "BlogPosting",
-  "LiveBlogPosting",
-  "TechArticle",
-  "ScholarlyArticle",
-  "Report",
-  "AdvertiserContentArticle",
-  "SatiricalArticle"
-]);
-var PRODUCT_TYPES = /* @__PURE__ */ new Set([
-  "Product",
-  "ProductGroup",
-  "ProductModel",
-  "IndividualProduct",
-  "Vehicle",
-  "Car",
-  "Book",
-  "SoftwareApplication",
-  "WebApplication",
-  "MobileApplication",
-  "VideoGame",
-  "Service",
-  "Offer",
-  "AggregateOffer"
-]);
-var MOST_NODES = 1e4;
-var SCHEMA = /^(?:schema:|https?:\/\/(?:www\.)?schema\.org\/)/i;
-var typeName = (type) => type.trim().replace(SCHEMA, "");
-var WRAPPED = /^(?:\/\/|\/\*)?\s*(?:<!--|<!\[CDATA\[)\s*(?:\*\/)?/;
-function unwrapped(text6) {
-  const open = WRAPPED.exec(text6);
-  if (open === null) return text6;
-  let rest = text6.slice(open[0].length).trimEnd();
-  for (const end of [["*/"], ["-->", "]]>"], ["//", "/*"]]) {
-    const found = end.find((each) => rest.endsWith(each));
-    if (found !== void 0) rest = rest.slice(0, -found.length).trimEnd();
-  }
-  return rest;
-}
-function parsed(text6) {
-  let value;
-  try {
-    value = JSON.parse(unwrapped(text6));
-  } catch {
-    return { reason: "is not JSON" };
-  }
-  return typeof value === "object" && value !== null ? { value } : { reason: "is not an object or a list" };
-}
-function resolved(id, url) {
-  try {
-    return new URL(id, url).href;
-  } catch {
-    return id;
-  }
-}
-var isScript = (element) => tagOf(element) === "script" && (element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase() === "application/ld+json";
-function readJsonLd(root, url) {
-  const data = { blocks: 0, broken: [], bare: [], entities: [], references: /* @__PURE__ */ new Set() };
-  const gathered = [];
-  const byId = /* @__PURE__ */ new Map();
-  const untyped = [];
-  let left = MOST_NODES;
-  for (const script of elements(root).filter(isScript)) {
-    const text6 = scriptText(script).trim();
-    if (text6 === "") continue;
-    data.blocks += 1;
-    const block2 = data.blocks;
-    const read = parsed(text6);
-    if ("reason" in read) {
-      data.broken.push({ block: block2, reason: read.reason });
-      continue;
-    }
-    const roots = Array.isArray(read.value) ? read.value : [read.value];
-    const context = roots.length > 0 && roots.every((each) => !isObject(each) || "@context" in each);
-    let typed = false;
-    const ids = [];
-    const stack = [];
-    const push2 = (values, top) => {
-      const list4 = Array.isArray(values) ? values : [values];
-      for (let index2 = list4.length - 1; index2 >= 0; index2 -= 1) {
-        const value = list4[index2];
-        if (typeof value === "object" && value !== null) stack.push({ value, top });
-      }
-    };
-    push2(read.value, true);
-    for (let next = stack.pop(); next !== void 0 && left > 0; next = stack.pop()) {
-      left -= 1;
-      const { value, top } = next;
-      if (!isObject(value)) {
-        push2(value, top);
-        continue;
-      }
-      if ("@value" in value) continue;
-      const id = typeof value["@id"] === "string" ? resolved(value["@id"], url) : null;
-      if (id !== null) value["@id"] = id;
-      const written = [value["@type"]].flat();
-      const types = written.filter((type) => typeof type === "string").map(typeName);
-      const keys = Object.keys(value).filter((key) => !key.startsWith("@"));
-      typed ||= types.length > 0;
-      if (id !== null) ids.push(id);
-      if (types.length === 0 && keys.length === 0 && id !== null && !("@graph" in value)) {
-        if (!top) data.references.add(id);
-      } else if (types.length > 0 || id !== null) {
-        let entity = id === null ? void 0 : byId.get(id);
-        if (entity === void 0) {
-          entity = { types: /* @__PURE__ */ new Set(), id, values: /* @__PURE__ */ new Map(), top };
-          gathered.push(entity);
-          if (id !== null) byId.set(id, entity);
-        }
-        entity.top ||= top;
-        for (const type of types) entity.types.add(type);
-        for (const key of keys) {
-          const values = entity.values.get(key);
-          if (values === void 0) entity.values.set(key, [value[key]]);
-          else values.push(value[key]);
-        }
-      }
-      const under = keys.concat(["@graph", "@list", "@set"].filter((key) => key in value));
-      for (let index2 = under.length - 1; index2 >= 0; index2 -= 1) {
-        const key = under[index2];
-        push2(value[key], key === "@graph");
-      }
-    }
-    if (!context) data.bare.push(block2);
-    else if (!typed) untyped.push({ block: block2, ids });
-  }
-  for (const { block: block2, ids } of untyped) {
-    if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
-  }
-  data.bare.sort((a, b) => a - b);
-  data.entities = gathered.map(({ types, id, values, top }) => ({
-    types: [...types],
-    id,
-    properties: Object.fromEntries([...values].map(([key, all2]) => [key, all2.length === 1 ? all2[0] : all2.flat()])),
-    top
-  }));
-  return data;
-}
-var words2 = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
-var typesIn = (root, attribute) => new Set(elements(root).flatMap((element) => words2(element, attribute).map(typeName)));
-var microdataTypes = (root) => typesIn(root, "itemtype");
-var rdfaTypes = (root) => typesIn(root, "typeof");
-var indexes = /* @__PURE__ */ new WeakMap();
-function entityOf(data, id) {
-  let index2 = indexes.get(data);
-  if (index2 === void 0) {
-    index2 = new Map(data.entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
-    indexes.set(data, index2);
-  }
-  return index2.get(id);
-}
-function nameOf(value, data) {
-  const followed = /* @__PURE__ */ new Set();
-  let next = value;
-  while (!followed.has(next)) {
-    followed.add(next);
-    if (typeof next === "string") return oneLine(next) || null;
-    if (Array.isArray(next)) {
-      next = next[0];
-    } else if (!isObject(next)) {
-      break;
-    } else if ("@value" in next) {
-      next = next["@value"];
-    } else if ("name" in next) {
-      next = next["name"];
-    } else {
-      next = entityOf(data, next["@id"])?.properties["name"];
-    }
-  }
-  return null;
-}
 
 // src/rules/faq-structured-data.ts
 var FAQ_PAGES = ["FAQPage", "QAPage"];
@@ -57997,11 +58189,11 @@ var llmsTxtLinksResolve = {
     const other = links3.filter((link3) => new URL(link3).origin !== origin);
     const ownTested = spread2(own3, ON_SITE);
     const otherTested = spread2(other, ELSEWHERE);
-    const [site, elsewhere] = await Promise.all([test(ctx, ownTested), test(ctx, otherTested)]);
-    const unread = [...site.unread, ...elsewhere.unread];
-    if (site.judged + elsewhere.judged === 0) throw new Error(unread[0]);
-    const broken = [...site.broken, ...elsewhere.broken];
-    let message = `${url}: ${site.broken.length} of ${site.judged} links on the site are broken (404 or 410), and ${elsewhere.broken.length} of ${elsewhere.judged} to other sites`;
+    const [site, elsewhere2] = await Promise.all([test(ctx, ownTested), test(ctx, otherTested)]);
+    const unread = [...site.unread, ...elsewhere2.unread];
+    if (site.judged + elsewhere2.judged === 0) throw new Error(unread[0]);
+    const broken = [...site.broken, ...elsewhere2.broken];
+    let message = `${url}: ${site.broken.length} of ${site.judged} links on the site are broken (404 or 410), and ${elsewhere2.broken.length} of ${elsewhere2.judged} to other sites`;
     if (broken.length > 0) message += `: ${broken.slice(0, 5).map(cut).join(", ")}`;
     if (ownTested.length < own3.length || otherTested.length < other.length) {
       message += `; tested ${ownTested.length} of ${own3.length} on the site and ${otherTested.length} of ${other.length} elsewhere`;
@@ -58357,8 +58549,8 @@ var noLoginWall = {
     return judged2(page.url, page.response, pageHtml(page)) ?? { status: "pass", message: `${page.url} opens without a login` };
   },
   async judgeUnread(response, ctx) {
-    const elsewhere = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
-    if (!elsewhere && response.status !== 401 && response.status !== 403) return null;
+    const elsewhere2 = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
+    if (!elsewhere2 && response.status !== 401 && response.status !== 403) return null;
     return judged2(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
   }
 };
@@ -58527,12 +58719,12 @@ var sharedTrainingToken = {
   async run(ctx) {
     const { url, lines, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no group for ${TRAINING_TOKEN}: ${url} ${why}` };
-    const { named: named2, ruled } = namedAgents(lines);
+    const { named: named3, ruled } = namedAgents(lines);
     if (ruled.has(TRAINING_TOKEN)) {
       const allows = isAllowed(robots, TRAINING_TOKEN, "/") ? "allows /" : "does not allow /";
       return { status: "pass", message: `${url} has a group for ${TRAINING_TOKEN} that ${allows}` };
     }
-    return named2.has(TRAINING_TOKEN) ? { status: "warn", message: `${url} names ${TRAINING_TOKEN}, but its group has no Allow or Disallow line` } : { status: "fail", message: `${url} does not name ${TRAINING_TOKEN}` };
+    return named3.has(TRAINING_TOKEN) ? { status: "warn", message: `${url} names ${TRAINING_TOKEN}, but its group has no Allow or Disallow line` } : { status: "fail", message: `${url} does not name ${TRAINING_TOKEN}` };
   }
 };
 
@@ -58599,11 +58791,11 @@ var sitemap = {
   async run(ctx) {
     const failed = [];
     let unjudged2;
-    const named2 = await namedByRobots(ctx).catch((error) => {
+    const named3 = await namedByRobots(ctx).catch((error) => {
       unjudged2 = error;
       return [];
     });
-    for (const url of named2.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named2) {
+    for (const url of named3.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named3) {
       try {
         if (/\.gz$/i.test(new URL(url).pathname)) {
           throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
@@ -58642,28 +58834,6 @@ var structuredDataLinked = {
     return { status: "warn", message: `${own3.length} entities of the page, and ${why}` };
   }
 };
-
-// src/own/page-kind.ts
-var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
-var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
-function datedAndTitled(article) {
-  const under = elements(article, isHidden);
-  return under.some((element) => tagOf(element) === "h1") && under.some((element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "");
-}
-function pageKind(page) {
-  if (atRoot(page)) return null;
-  const found = elements(pageHtml(page), isHidden);
-  const meta = new Map(found.filter((element) => tagOf(element) === "meta").map((element) => [
-    (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
-    (element.getAttribute("content") ?? "").trim().toLowerCase()
-  ]));
-  if (PRODUCT_OG.has(meta.get("og:type") ?? "") || meta.has("product:price:amount")) {
-    return { kind: "product", why: "its markup names a product" };
-  }
-  if (meta.get("article:published_time")) return { kind: "article", why: "it has article:published_time" };
-  const [article, second] = found.filter((element) => tagOf(element) === "article");
-  return article !== void 0 && second === void 0 && datedAndTitled(article) ? { kind: "article", why: "its one <article> has a heading and a date" } : null;
-}
 
 // src/rules/structured-data-page-type.ts
 var FITS2 = {
@@ -58827,6 +58997,168 @@ var trainingCrawlerPolicy = {
   }
 };
 
+// src/rules/trust-pages.ts
+var KINDS2 = [
+  {
+    name: "about",
+    path: "/about",
+    enough: 200,
+    words: [
+      "about",
+      "who we are",
+      "our story",
+      "company",
+      "team",
+      "\xFCber",
+      "ueber",
+      "impressum",
+      "imprint",
+      "\xE0 propos",
+      "a propos",
+      "qui sommes",
+      "mentions l\xE9gales",
+      "sobre",
+      "qui\xE9nes somos",
+      "quienes somos",
+      "chi siamo",
+      "over ons"
+    ]
+  },
+  {
+    name: "contact",
+    path: "/contact",
+    enough: 1,
+    // a form or an address is enough
+    words: [
+      "contact",
+      "get in touch",
+      "kontakt",
+      "nous contacter",
+      "contacto",
+      "cont\xE1ctanos",
+      "contato",
+      "contatti",
+      "support",
+      "help"
+    ]
+  },
+  {
+    name: "privacy",
+    path: "/privacy",
+    enough: 200,
+    words: [
+      "privacy",
+      "data protection",
+      "datenschutz",
+      "confidentialit\xE9",
+      "politique de confidentialit\xE9",
+      "privacidad",
+      "pol\xEDtica de privacidad",
+      "privacidade",
+      "pol\xEDtica de privacidade",
+      "informativa sulla privacy",
+      "privacybeleid",
+      "legal"
+    ]
+  }
+];
+var KNOWN2 = /^(en|de|fr|es|pt|it|nl)(?![a-z])/i;
+var APART2 = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
+var textOfPage = (root) => oneLine(pageText(root, (element) => APART2.has(tagOf(element)) || isHidden(element)));
+function lastSegment({ pathname }) {
+  const segment = pathname.split("/").filter(Boolean).at(-1) ?? "";
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
+var startsWithWord = ({ words: words3 }, text6) => {
+  const read = text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
+  return words3.some((word) => read.startsWith(word));
+};
+function linksOf3(root, base) {
+  const pages2 = [];
+  let direct = false;
+  for (const element of elements(root)) {
+    const href = element.getAttribute("href")?.trim();
+    if (tagOf(element) !== "a" || href === void 0) continue;
+    const url = URL.parse(href, base);
+    if (url === null) continue;
+    if (url.protocol === "mailto:" || url.protocol === "tel:") direct = true;
+    if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+    url.hash = "";
+    if (url.href === base.href) continue;
+    const text6 = textOf3(element, { ends: (inner) => tagOf(inner) === "a" });
+    pages2.push({ url, text: text6, segment: lastSegment(url).replace(/[-_]/g, " ") });
+  }
+  return { pages: pages2, direct };
+}
+async function ask(ctx, kind, url, home) {
+  try {
+    const response = await ctx.fetcher.get(url);
+    requireAnswer(response);
+    if (response.status !== 200) return { missing: `${url} answered ${response.status}` };
+    if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
+    if (!isHtml(response)) return { missing: `${url} is not an HTML page` };
+    const atHome = { missing: `${url} shows the home page` };
+    const final = new URL(response.finalUrl);
+    final.hash = "";
+    if (final.href === home.url.href || response.body === home.body) return atHome;
+    const text6 = textOfPage(parseHtml(response.body));
+    if (text6 !== "" && text6 === home.text) return atHome;
+    return lengthOf(text6) >= kind.enough ? { found: url } : { missing: `${url} has too little text` };
+  } catch (error) {
+    return { unknown: error };
+  }
+}
+var named2 = (entries) => entries.map(([kind, what]) => `${kind.name} (${cut(what)})`).join(", ");
+var trustPages = {
+  rule: "trust-pages",
+  judges: "site",
+  async run(ctx) {
+    const { url, response, root } = await homePage(ctx);
+    const base = new URL(url);
+    if (!sameHostname(base.hostname, new URL(ctx.site).hostname)) {
+      return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
+    }
+    const home = { url: base, body: response.body, text: textOfPage(root) };
+    const { pages: pages2, direct } = linksOf3(root, base);
+    const results = await Promise.all(KINDS2.map(async (kind) => {
+      if (kind.name === "contact" && direct) return [kind, { found: "a mailto: or tel: link" }];
+      const link3 = pages2.find(({ text: text6, segment }) => startsWithWord(kind, text6) || startsWithWord(kind, segment));
+      if (link3 !== void 0 && link3.url.origin !== base.origin) return [kind, { found: link3.url.href }];
+      return [kind, await ask(ctx, kind, link3?.url.href ?? new URL(kind.path, base).href, home)];
+    }));
+    const found = [];
+    const missing2 = [];
+    let unknown = null;
+    for (const [kind, result2] of results) {
+      if ("found" in result2) found.push([kind, result2.found]);
+      else if ("missing" in result2) missing2.push([kind, result2.missing]);
+      else unknown ??= { reason: result2.unknown };
+    }
+    const why = missing2.map(([, reason]) => cut(reason)).join("; ");
+    const lang = elements(root).find((element) => tagOf(element) === "html")?.getAttribute("lang")?.trim() ?? "";
+    const unread = lang !== "" && !KNOWN2.test(lang);
+    if (missing2.length > 0 && found.length > 0) {
+      return {
+        status: "warn",
+        message: `found ${named2(found)}; missing or short: ${named2(missing2)}`
+      };
+    }
+    if (missing2.length > 0 && unread) {
+      return {
+        status: "warn",
+        message: `none of the about, contact and privacy pages was found, and the check does not know the language "${cut(lang)}": ${why}`
+      };
+    }
+    if (unknown !== null) throw new Error(reasonOf(unknown.reason), { cause: unknown.reason });
+    if (found.length === KINDS2.length) return { status: "pass", message: `found ${named2(found)}` };
+    return { status: "fail", message: `none of the about, contact and privacy pages was found with content: ${why}` };
+  }
+};
+
 // src/rules/web-bot-auth.ts
 var TYPE = "application/http-message-signatures-directory+json";
 var webBotAuth = {
@@ -58892,6 +59224,9 @@ var CHECKS = new Map([
   structuredDataLinked,
   faqStructuredData,
   siteIdentity,
+  contentDates,
+  authorAttribution,
+  trustPages,
   noLoginWall,
   loginWallAlternative,
   noBotInterference,
@@ -59002,9 +59337,9 @@ function logAccepted({ rows, tally, acceptList }, log) {
   const { unused, unmatchedPins } = acceptList;
   const count3 = tally.accepted;
   const ids = rows.filter((row) => row.accepted !== void 0).map((row) => row.ruleId);
-  const named2 = ids.slice(0, LOGGED_RULES_CAP).join(", ");
+  const named3 = ids.slice(0, LOGGED_RULES_CAP).join(", ");
   const more = count3 > LOGGED_RULES_CAP ? ` and ${count3 - LOGGED_RULES_CAP} more` : "";
-  log(`accept-file: ${count3} ${count3 === 1 ? "rule" : "rules"} accepted${count3 > 0 ? `: ${named2}${more}` : ""}`);
+  log(`accept-file: ${count3} ${count3 === 1 ? "rule" : "rules"} accepted${count3 > 0 ? `: ${named3}${more}` : ""}`);
   for (const rule of unused) {
     log(rows.find(({ ruleId }) => ruleId === rule)?.verdict === "pass" ? `accept-file: '${rule}' passes, so its entry may no longer be needed` : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }

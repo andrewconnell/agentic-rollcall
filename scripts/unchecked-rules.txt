@@ -9,10 +9,8 @@ api-catalog
 api-errors
 api-rate-limits
 auth-md
-author-attribution
 bulk-data-kept-out
 button-names
-content-dates
 cors-policy
 developer-docs-linked
 dns-aid
@@ -44,7 +42,6 @@ pricing-page
 sdk-or-cli
 tabbed-content-headings
 tabbed-content-size
-trust-pages
 ucp
 webmcp-form-descriptions
 webmcp-safe-submit

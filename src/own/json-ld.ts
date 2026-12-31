@@ -174,6 +174,9 @@ const words = (element: HTMLElement, name: string): string[] =>
 const typesIn = (root: HTMLElement, attribute: string): Set<string> =>
   new Set(elements(root).flatMap((element) => words(element, attribute).map(typeName)));
 
+/** The types that one element's `itemtype` gives. */
+export const itemTypes = (element: HTMLElement): string[] => words(element, 'itemtype').map(typeName);
+
 /** The types that microdata gives, from `itemtype`. */
 export const microdataTypes = (root: HTMLElement): Set<string> => typesIn(root, 'itemtype');
 
