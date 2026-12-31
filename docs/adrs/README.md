@@ -21,6 +21,12 @@ Architecture decisions for Agentic Rollcall. Use the [template](0000-adr-templat
 | [0011](0011-rollcall-has-an-own-scanner.md) | Rollcall has an own scanner, built rule-first | Accepted |
 | [0012](0012-profiles-select-rules-and-exclusions-remove-them.md) | Profiles select rules, and exclusions remove them | Accepted |
 | [0013](0013-add-on-findings-never-change-a-verdict.md) | Add-on findings never change a verdict | Accepted |
+| [0014](0014-the-own-scanner-asks-only-safe-api-operations.md) | The own scanner asks only safe operations of a live API | Accepted |
+| [0015](0015-the-only-post-is-a-fixed-mcp-exchange.md) | The only POST is a fixed exchange with an MCP server | Accepted |
+| [0016](0016-private-addresses-are-refused-after-resolving.md) | Private addresses are refused, and hosts are resolved before they are asked | Accepted |
+| [0017](0017-a-fix-prompt-quotes-a-scan-only-as-data.md) | A fix prompt quotes text of a scan only as data | Accepted |
+| [0018](0018-every-rule-ships-a-fix-entry.md) | Every rule ships a fix entry, built into the bundles | Accepted |
+| [0019](0019-a-check-step-is-read-only-and-runs-no-downloaded-code.md) | A check step is read-only and never downloads and runs code | Accepted |
 
 ---
 
