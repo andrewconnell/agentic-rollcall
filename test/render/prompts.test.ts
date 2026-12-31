@@ -8,7 +8,7 @@ import {
 } from '../../src/render/prompts.ts';
 import type { CatalogRule, Cell, PageStatus, Report, Row, Status } from '../../src/types.ts';
 import { SOURCES } from '../stubs.ts';
-import { ownReport } from './report-fixture.ts';
+import { addonReport, mixedReport, ownReport } from './report-fixture.ts';
 
 function page(name: string, status: Status = 'fail'): PageStatus {
   return { url: `https://example.com/${name}`, status };
@@ -586,4 +586,31 @@ describe('the size of fix-prompts.md', () => {
     expect(file).toContain(`### The whole job: 2 rules\n\n${WARNED_NOTE}\n`);
     expect(file).toContain(`### Warning: b\n\n${NOTE}\n`);
   });
+});
+
+describe('an add-on finding', () => {
+  const [block] = addonReport.addons!;
+  const catalog = loadCatalog();
+  const fixes = loadFixes();
+  const written = (given: Report) => {
+    const jobs = fixPrompts(given, { catalog, fixes });
+    return { jobs, file: renderFixPrompts(given, jobs) };
+  };
+
+  it.each<[string, Report]>([['an own run', ownReport], ['a mixed run', mixedReport]])(
+    'reaches no prompt of %s',
+    (_name, without) => {
+      const plain = written(without);
+      expect(plain.jobs.length).toBeGreaterThan(0);
+      // each rule of the report has a finding, whatever its verdict
+      const findings = without.rows.map(({ ruleId }) => ({ ...block!.findings[0]!, rule: ruleId, message: 'From the add-on' }));
+      for (const addons of [
+        addonReport.addons!,
+        [{ ...block!, note: 'A note', findings }],
+        [{ ...block!, available: false, reason: 'A reason', asOf: null, findings: [] }],
+      ]) {
+        expect(written({ ...without, addons })).toEqual(plain);
+      }
+    },
+  );
 });

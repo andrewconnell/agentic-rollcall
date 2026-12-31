@@ -453,7 +453,9 @@ describe('run: add-ons', () => {
     expect(without.toApi).toEqual([]);
     expect(found.report.addons![0]!.findings).toHaveLength(6);
     expect(judged(found)).toEqual(judged(without));
-    expect(Object.keys(judged(found).files)).toEqual(expect.arrayContaining([found.files.badge, found.files.failingPages]));
+    expect(Object.keys(judged(found).files)).toEqual(expect.arrayContaining([
+      found.files.badge, found.files.failingPages, found.files.fixPrompts,
+    ]));
     expect(judged(await start(NAMED, () => new Response('', { status: 503 })))).toEqual(judged(without));
   });
 

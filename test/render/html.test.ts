@@ -723,6 +723,56 @@ describe('renderHtml: add-ons', () => {
   });
 });
 
+describe('renderHtml: prompts beside add-ons', () => {
+  const catalog = loadCatalog();
+  const page = (given: Report) => renderHtml(given, { ...OPTIONS, prompts: fixPrompts(given, { catalog, fixes: FIXES }) });
+  const promptBlocks = (html: string) => html.match(/<details class="prompt">[^]*?<\/details>/g)!;
+  // a finding for every rule, so that each rule with a prompt has both
+  const [block] = addonReport.addons!;
+  const everywhere = (given: Report): Report => ({
+    ...given,
+    addons: [{ ...block!, findings: [...given.rows.map(({ ruleId }) => ({ ...block!.findings[0]!, rule: ruleId })), ...block!.findings] }],
+  });
+
+  it.each<[string, Report]>([['an own run', ownReport], ['a mixed run', mixedReport]])(
+    'keeps every prompt block of %s as it is without findings',
+    (_name, without) => {
+      const plain = promptBlocks(page(without));
+      expect(plain.length).toBeGreaterThan(1);
+      expect(promptBlocks(page(everywhere(without)))).toEqual(plain);
+    },
+  );
+
+  it('says a finding before the prompt of its rule, and not in it', () => {
+    const html = page(everywhere(ownReport));
+    for (const id of ['fix-first', 'warnings']) {
+      expect(section(html, id)).toMatch(/<p>Ahrefs \(as of[^]*<details class="prompt">/);
+    }
+    expect(promptBlocks(html).join('')).not.toContain('Ahrefs');
+    for (const id of ['addon-ahrefs', 'addon-ahrefs-unmapped']) {
+      expect(section(html, id)).not.toBe('');
+      expect(section(html, id)).not.toContain('class="prompt"');
+    }
+  });
+
+  it('shares no id and no accessible name between the two', () => {
+    const html = page(everywhere(ownReport));
+    const all = [...html.matchAll(/\sid="([^"]*)"/g)].map(([, id]) => id);
+    expect(new Set(all).size).toBe(all.length);
+    expect(promptBlocks(html).join('')).not.toMatch(/\sid="/);
+
+    const names = (part: string) => [
+      ...[...part.matchAll(/aria-label="([^"]*)"/g)].map(([, name]) => name!),
+      ...[...part.matchAll(/<(h2|summary)>([^]*?)<\/\1>/g)].map(([, , name]) => words(name!)),
+    ];
+    const ofPrompts = names(promptBlocks(html).join(''));
+    const ofAddons = names(section(html, 'addon-ahrefs') + section(html, 'addon-ahrefs-unmapped'));
+    expect(new Set(ofPrompts).size).toBe(ofPrompts.length);
+    expect(ofAddons).toContain('Findings of Ahrefs');
+    expect(ofPrompts.filter((name) => ofAddons.includes(name))).toEqual([]);
+  });
+});
+
 describe('renderHtml: the prompts', () => {
   const textsOf = (prompts: JobPrompts[]) => prompts.flatMap(({ rules }) => rules);
 
