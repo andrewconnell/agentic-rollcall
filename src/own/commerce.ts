@@ -4,19 +4,21 @@
 import { setImmediate as eventsAnswered } from 'node:timers/promises';
 import type { HTMLElement } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
-import { sameHostname } from './access.ts';
+import { bare, sameHostname } from './access.ts';
 import {
-  cut, elements, isHtml, oneLine, parseHtml, readFile, readJson, reasonOf, requireAnswer, tagOf, visibleText,
+  cut, elements, isHidden, isHtml, oneLine, parseHtml, readFile, readJson, reasonOf, requireAnswer, tagOf, visibleText,
   type Finding, type SiteContext,
 } from './check.ts';
 import type { Fetched } from './fetcher.ts';
 import { microdataTypes, readJsonLd } from './json-ld.ts';
+import { textOf } from './labels.ts';
 import { pageKind } from './page-kind.ts';
 
 /** The JSON object of a well-known file, or why there is none. */
 export type Published =
   | { url: string; response: Fetched; json: Record<string, unknown> }
-  | { url: string; none: string; unsure: boolean };   // unsure: something may be there that could not be read
+  // unsure: something may be there that could not be read; broken: it is there, as JSON that cannot be parsed
+  | { url: string; none: string; unsure: boolean; broken: boolean };
 
 /** The file at `path`, when it is a JSON object that `isKind` accepts. Throws as `readFile` does. */
 export async function publishedJson(
@@ -24,64 +26,49 @@ export async function publishedJson(
 ): Promise<Published> {
   const response = await readFile(ctx, path);
   const { url, status, body } = response;
-  const none = (why: string, unsure = false): Published => ({ url, none: why, unsure });
+  const none = (why: string, unsure = false, broken = false): Published => ({ url, none: why, unsure, broken });
   // some servers refuse every address that starts with a dot, so this shows no absence
   if (status !== 200) return none(`answered ${status}`, status === 401 || status === 403);
   if (isHtml(response)) return none('is HTML, not a JSON file');
   const read = readJson(response);
-  if (read === null) return none('is not valid JSON', body.trimStart().startsWith('{'));
+  if (read === null) {
+    const broken = body.trimStart().startsWith('{');   // else it is a text, as some sites answer for every address
+    return none('is not valid JSON', broken, broken);
+  }
   return isObject(read.value) && isKind(read.value)
     ? { url, response, json: read.value } : none('is JSON, but not of this kind');
 }
 
-const isAcp = (json: Record<string, unknown>): boolean => {
-  const { protocol } = json;
-  if (isObject(protocol) && typeof protocol['name'] === 'string' && protocol['name'].toLowerCase() === 'acp') return true;
-  return typeof json['api_base_url'] === 'string' && isObject(json['capabilities']);
-};
+// an incomplete file is of its kind: the checks say what it lacks
+const isAcp = (json: Record<string, unknown>): boolean => isObject(json['protocol'])
+  || (typeof json['api_base_url'] === 'string' && isObject(json['capabilities']));
 
-const isUcp = ({ ucp }: Record<string, unknown>): boolean => isObject(ucp) && ('version' in ucp || 'services' in ucp);
+const isUcp = ({ ucp }: Record<string, unknown>): boolean => isObject(ucp);
 
 const isAgentCard = (json: Record<string, unknown>): boolean =>
   typeof json['name'] === 'string' && (Array.isArray(json['skills']) || isObject(json['capabilities']));
 
-// what of the protocols' two files a run has asked for, so that `apiAddresses` asks for nothing itself
-const files = new WeakMap<SiteContext, Map<string, Promise<Published>>>();
+export const readAcp = (ctx: SiteContext): Promise<Published> => publishedJson(ctx, '/.well-known/acp.json', isAcp);
 
-function protocolFile(
-  ctx: SiteContext, path: string, isKind: (json: Record<string, unknown>) => boolean,
-): Promise<Published> {
-  let asked = files.get(ctx);
-  if (asked === undefined) {
-    asked = new Map();
-    files.set(ctx, asked);
-  }
-  let file = asked.get(path);
-  if (file === undefined) {
-    file = publishedJson(ctx, path, isKind);
-    asked.set(path, file);
-  }
-  return file;
-}
-
-export const readAcp = (ctx: SiteContext): Promise<Published> => protocolFile(ctx, '/.well-known/acp.json', isAcp);
-
-export const readUcp = (ctx: SiteContext): Promise<Published> => protocolFile(ctx, '/.well-known/ucp', isUcp);
+export const readUcp = (ctx: SiteContext): Promise<Published> => publishedJson(ctx, '/.well-known/ucp', isUcp);
 
 const MOST_ADDRESSES = 100;
 
 /**
  * The API addresses that the ACP and UCP files name, as `api_base_url` or
- * `endpoint`: what the run has asked for of them. No request is added.
+ * `endpoint`, or null when one of the files may be there and could not be read,
+ * or names too many. The fetcher keeps both files for the run. Never throws.
  */
-export async function apiAddresses(ctx: SiteContext): Promise<URL[]> {
+export async function apiAddresses(ctx: SiteContext): Promise<URL[] | null> {
   const found = new Map<string, URL>();
-  for (const file of files.get(ctx)?.values() ?? []) {
-    const read = await file.catch(() => null);
-    if (read === null || !('json' in read)) continue;
+  const both = await Promise.all([readAcp, readUcp].map((read) => read(ctx).catch(() => null)));
+  for (const read of both) {
+    if (read === null || ('none' in read && read.unsure)) return null;
+    if ('none' in read) continue;
     // a list of its own, as a file can nest deeper than a call stack
     const left: unknown[] = [read.json];
-    while (left.length > 0 && found.size < MOST_ADDRESSES) {
+    while (left.length > 0) {
+      if (found.size > MOST_ADDRESSES) return null;
       const value = left.pop();
       if (typeof value !== 'object' || value === null) continue;
       for (const [key, under] of Object.entries(value)) {
@@ -149,8 +136,6 @@ export function ap2Extension({ capabilities }: Record<string, unknown>): Ap2 | n
 export const hasAp2Mandate = (ucp: Record<string, unknown>): boolean =>
   ucpCapabilities(ucp).some((name) => name.slice(name.lastIndexOf('.') + 1) === 'ap2_mandate');
 
-const bare = (hostname: string): string => hostname.toLowerCase().replace(/^www\./, '');
-
 /** Whether a URL is http(s) on the site's host, with or without `www.`, or on a subdomain of it. */
 export function onSite(url: URL, site: string): boolean {
   if (!['http:', 'https:'].includes(url.protocol)) return false;
@@ -183,21 +168,35 @@ const BUY_TEXTS: ReadonlySet<string> = new Set([
 /** A path's segments in lower case. */
 const segmentsOf = (path: string): string[] => path.toLowerCase().split('/').filter((segment) => segment !== '');
 
-/** Whether a segment names a cart or a checkout, with or without an ending. */
-export const isCartSegment = (segment: string): boolean =>
+// whether a segment names a cart or a checkout, with or without an ending
+const isCartSegment = (segment: string): boolean =>
   CART_WORDS.has(segment.toLowerCase().replace(/\.(html?|php|aspx)$/, ''));
 
 const LANGUAGE = /^[a-z]{2}([-_][a-z]{2,4})?$/;
 const SHOP: ReadonlySet<string> = new Set(['shop', 'store']);
 
+// what stands around the word for a cart in the text of its link, such as `View your cart (2 items)`
+const AROUND_CART: ReadonlySet<string> = new Set(['shopping', 'view', 'open', 'show', 'go', 'to', 'the', 'my', 'your', 'item', 'items']);
+
+function isCartText(text: string): boolean {
+  const words = text.toLowerCase().split(/[^\p{L}]+/u).filter((word) => word !== '' && !AROUND_CART.has(word));
+  return words.length > 0 && words.every((word) => CART_WORDS.has(word));
+}
+
 // The whole path is the word for a cart, after at most a language and a shop.
 // A deeper address is a topic or a product of that name, and a checkout alone is
-// also where a plan of software is bought.
-function isCartLink(url: URL): boolean {
+// also where a plan of software is bought. A `/bag` without a shop before it can
+// be a page about bags, so there the link has to say that it is a cart.
+function isCartLink(url: URL, link: HTMLElement): boolean {
   const segments = segmentsOf(url.pathname);
   if (LANGUAGE.test(segments[0] ?? '')) segments.shift();
-  if (SHOP.has(segments[0] ?? '')) segments.shift();
-  return segments.length === 1 && isCartSegment(segments[0]!) && !/^checkout(\.|$)/.test(segments[0]!);
+  const shop = SHOP.has(segments[0] ?? '');
+  if (shop) segments.shift();
+  const [segment = ''] = segments;
+  if (segments.length !== 1 || !isCartSegment(segment) || /^checkout(\.|$)/.test(segment)) return false;
+  // a link in a link is read for itself, so that no text is read twice
+  return shop || !/^(bag|basket)(\.|$)/.test(segment)
+    || isCartText(textOf(link, { skips: (under) => under !== link && tagOf(under) === 'a' }));
 }
 
 // the attribute by which an element leads somewhere
@@ -219,21 +218,22 @@ function within(found: HTMLElement[], holds: (element: HTMLElement) => boolean):
   return under;
 }
 
-function hasCart(root: HTMLElement, base: string, site: string): boolean {
-  // a form or a link that leads to another site, with what it holds, is that site's
+function hasCart(root: HTMLElement, base: string): boolean {
+  const host = new URL(base).hostname;
+  // a form or a link that leads to another host, with what it holds, is that host's: a shop on a
+  // subdomain does not make the host that links to it a store
   const elsewhere = (element: HTMLElement): boolean => {
     const attribute = LEADS.get(tagOf(element));
     const url = attribute === undefined ? null : addressOf(element, attribute, base);
     // `javascript:` leads nowhere else
-    return url !== null && ['http:', 'https:'].includes(url.protocol) && !onSite(url, site);
+    return url !== null && ['http:', 'https:'].includes(url.protocol) && !sameHostname(url.hostname, host);
   };
   const found = elements(root, elsewhere);
   // what holds `add to cart` in a link is a way to another page, unless a form holds it too
   const linked = within(found, (element) => tagOf(element) === 'a' && element.hasAttribute('href'));
   const formed = within(found, (element) => tagOf(element) === 'form');
   return found.some((element) => {
-    const adds = (): boolean => formed.has(element) || !linked.has(element);
-    if (element.getAttribute('name')?.toLowerCase() === 'add-to-cart') return adds();
+    if (element.getAttribute('name')?.toLowerCase() === 'add-to-cart') return formed.has(element) || !linked.has(element);
     const tag = tagOf(element);
     if (tag === 'form') {
       const url = addressOf(element, 'action', base);
@@ -241,28 +241,34 @@ function hasCart(root: HTMLElement, base: string, site: string): boolean {
     }
     if (tag === 'a') {
       const url = addressOf(element, 'href', base);
-      return url !== null && isCartLink(url);
+      return url !== null && isCartLink(url, element);
     }
-    // a button in a button is read for itself, so that no text is read twice
-    return tag === 'button' && adds() && BUY_TEXTS.has(oneLine(visibleText(element, {
+    // A button alone can be a demonstration of a script. One in a button is read for itself, so that no text is
+    // read twice
+    return tag === 'button' && formed.has(element) && BUY_TEXTS.has(oneLine(visibleText(element, {
       skips: (under) => under !== element && tagOf(under) === 'button',
     })).toLowerCase());
   });
 }
 
+const PRICES: ReadonlySet<string> = new Set(['product:price:amount', 'og:price:amount']);
+
+// `og:type` alone says nothing of a sale
+const hasPrice = (root: HTMLElement): boolean => elements(root, isHidden).some((element) => tagOf(element) === 'meta'
+  && PRICES.has((element.getAttribute('property') ?? element.getAttribute('name') ?? '').trim().toLowerCase())
+  && (element.getAttribute('content') ?? '').trim() !== '');
+
 function hasProduct(url: string, response: Fetched, root: HTMLElement): boolean {
   const { entities } = readJsonLd(root, response.finalUrl);
-  const offered = entities.some(({ types, properties }) =>
-    types.some((type) => STORE_TYPES.has(type)) && !types.some((type) => NOT_GOODS.has(type))
-    && [properties['offers'], properties['hasVariant']].flat().some(isObject));
-  if (offered) return true;
   const microdata = microdataTypes(root);
-  // microdata and meta tags do not say which thing they price: on a page about software, not goods
+  // a page about software can mark the same thing as a product beside it, so none of it counts as goods
   if ([...microdata, ...entities.flatMap(({ types }) => types)].some((type) => NOT_GOODS.has(type))) return false;
+  if (entities.some(({ types, properties }) => types.some((type) => STORE_TYPES.has(type))
+    && [properties['offers'], properties['hasVariant']].flat().some(isObject))) return true;
   if ([...STORE_TYPES].some((type) => microdata.has(type)) && OFFER_TYPES.some((type) => microdata.has(type))) {
     return true;
   }
-  return pageKind({ url, response, html: root })?.kind === 'product';
+  return pageKind({ url, response, html: root })?.kind === 'product' && hasPrice(root);
 }
 
 // all pages up to the most, else as many spread over them
@@ -270,6 +276,7 @@ const sample = (pages: string[]): string[] => (pages.length <= MOST_PAGES
   ? pages : Array.from({ length: MOST_PAGES }, (_, i) => pages[Math.floor(i * pages.length / MOST_PAGES)]!));
 
 async function findStore({ site, fetcher, pages }: SiteContext): Promise<string | null> {
+  const host = new URL(site).hostname;
   let product: string | null = null;
   let cart: string | null = null;
   let failure: string | null = null;
@@ -284,11 +291,12 @@ async function findStore({ site, fetcher, pages }: SiteContext): Promise<string 
       continue;
     }
     const { finalUrl } = response;
-    if (response.status !== 200 || response.truncated || !isHtml(response) || !onSite(new URL(finalUrl), site)) continue;
+    if (response.status !== 200 || response.truncated || !isHtml(response)) continue;
+    if (!sameHostname(new URL(finalUrl).hostname, host)) continue;   // a redirect to a subdomain, too
     read += 1;
     const root = parseHtml(response.body);
     if (product === null && hasProduct(url, response, root)) product = cut(finalUrl);
-    if (cart === null && hasCart(root, finalUrl, site)) cart = cut(finalUrl);
+    if (cart === null && hasCart(root, finalUrl)) cart = cut(finalUrl);
     if (product !== null && cart !== null) return `a product with an offer on ${product}, a cart on ${cart}`;
     await eventsAnswered();   // parsing keeps the thread busy
   }
@@ -300,7 +308,7 @@ const stores = new WeakMap<SiteContext, Promise<string | null>>();
 
 /**
  * Why the site is a store, or null. It takes both a product with an offer and a
- * cart of the site's own, on the home page and at most 50 of the run's pages.
+ * cart on the site's own host, on the home page and at most 50 of the run's pages.
  * Worked out once for a run. Throws when no page could be read.
  */
 export function storeSigns(ctx: SiteContext): Promise<string | null> {
@@ -312,11 +320,15 @@ export function storeSigns(ctx: SiteContext): Promise<string | null> {
   return signs;
 }
 
-/** The verdict on a file of a commerce protocol that was not found. Throws as `storeSigns` does. */
+/**
+ * The verdict on a file of a commerce protocol that was not found. A store need
+ * not support a protocol, and a platform can hold the file for its sellers, so
+ * only a file that is there and broken fails. Throws as `storeSigns` does.
+ */
 export async function missingFile(
-  ctx: SiteContext, { url, none, unsure }: Extract<Published, { none: string }>,
+  ctx: SiteContext, { url, none, broken }: Extract<Published, { none: string }>,
 ): Promise<Finding> {
   const signs = await storeSigns(ctx);
   if (signs === null) return { status: 'skip', message: NO_STORE };
-  return { status: unsure ? 'warn' : 'fail', message: `${url} ${none}, and the site is a store: ${signs}` };
+  return { status: broken ? 'fail' : 'warn', message: `${url} ${none}, and the site is a store: ${signs}` };
 }

@@ -18,8 +18,8 @@ const DOC = `${SITE}openapi.json`;
 const run = (files: Record<string, Canned>, pages?: string[]) => judge('x402', files, SITE, pages);
 const NONE = { status: 'skip', message: 'no request asked for payment' };
 
-const NEVER = 'the paid operations are ones this scanner never asks '
-  + '(GET /orders was not asked: its address names a cart, an order or a payment)';
+const NEVER = 'no paid operation could be judged '
+  + '(GET /orders was not asked: its address holds "order", and asking it could change something)';
 
 describe('x402', () => {
   it('passes a page of the run that answers 402 with terms', async () => {
@@ -98,6 +98,24 @@ describe('x402', () => {
   it('skips when the paid operations are ones it never asks', async () => {
     await expect(run({ '/openapi.json': doc({ '/orders': operation('get') }) })).resolves
       .toEqual({ status: 'skip', message: NEVER });
+  });
+
+  it('is not kept from a verdict by an operation that it never asks', async () => {
+    const declares = { get: { responses: { 402: {} } } };
+    await expect(run({ '/openapi.json': doc({ '/image': operation('post'), '/orders': declares }) })).resolves.toMatchObject({
+      status: 'pass', message: expect.stringContaining('names x402 for POST /image') as string,
+    });
+    await expect(run({ '/openapi.json': doc({ '/orders': operation('get'), '/image': operation('post') }) })).resolves.toMatchObject({
+      status: 'pass', message: expect.stringContaining('names x402 for POST /image') as string,
+    });
+    await expect(run({ '/openapi.json': doc({ '/orders': declares }) })).resolves.toEqual({ status: 'skip', message: NEVER });
+  });
+
+  it('skips when the one operation that names x402 redirects', async () => {
+    await expect(run({ '/openapi.json': doc({ '/r': operation('get') }), '/r': { to: '/cart/add?id=1' } })).resolves.toEqual({
+      status: 'skip',
+      message: 'no paid operation could be judged (GET /r was not judged: the operation redirects, and a redirect is not followed)',
+    });
   });
 
   it('cannot judge when something else was not read, too', async () => {

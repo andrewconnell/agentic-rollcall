@@ -1,7 +1,7 @@
 // The terms of the Machine Payments Protocol in `/openapi.json`. A site that
 // charges by another protocol only is not failed here.
 import type { Check } from '../own/check.ts';
-import { neverAsked, readCharges } from '../own/charges.ts';
+import { unjudged, readCharges } from '../own/charges.ts';
 
 export const mpp: Check = {
   rule: 'mpp',
@@ -31,7 +31,7 @@ export const mpp: Check = {
     }
     if (unread !== null) throw new Error(unread);
     // the answer of an operation that was not asked could be the one that asks by MPP
-    if (asks === undefined && leftOut !== null) return { status: 'skip', message: neverAsked(leftOut) };
+    if (asks === undefined && leftOut !== null) return { status: 'skip', message: unjudged(leftOut) };
 
     // a 402 without known terms can be a host's notice or a declined card
     const charges = paywalls.some((paywall) => paywall.x402 === 'terms' || paywall.mpp)

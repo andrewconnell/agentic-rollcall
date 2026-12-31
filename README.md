@@ -63,9 +63,9 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks a few of the operations that your `/openapi.json` describes as paid. The document can name a subdomain of your site as their server. It follows redirects. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks a few of the operations that your `/openapi.json` describes as paid, only on the origin of your site. It follows redirects, except those of these operations. |
 
-To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index, an OpenAPI document or a redirect names.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index or a redirect names.
 
 ## Inputs
 
@@ -174,14 +174,14 @@ The `profile` input takes the place of `profiles` in the config file. A rule out
 
 The `ecommerce` profile has the rules about agent payments. Rollcall recognizes a store only from two signs together, on the home page and the pages of the run:
 
-- A product for sale, in structured data or product meta tags. Software and services do not count.
-- A cart or basket link or form, or an add-to-cart button, of the site's own. A link to a checkout and a cart of another site do not count.
+- A product for sale, in structured data with an offer or in product meta tags with a price. A page whose structured data names software or a service does not count.
+- A cart or basket link or form, or an add-to-cart button in a form, on the site's own host. A link to a checkout, a cart of another site and a cart on a subdomain do not count.
 
 The `judging` field of `acp` in [`catalog/rules.json`](catalog/rules.json) has the exact rule. To have your store recognized, include a product page in the pages of the run. A store that does not want a protocol [excludes](#exclude-a-rule) its rule.
 
 | Rule | Fails when | Does not fail |
 | --- | --- | --- |
-| `acp`, `ucp` | A store has no file at the well-known address | An incomplete file warns. So does a store when the server refuses the address or sends broken JSON. A site that is not a store and has no file is skipped. |
+| `acp`, `ucp` | A store has a file at the well-known address that is broken JSON | An incomplete file warns. So does a store without the file, because a store need not support the protocol. A site that is not a store and has no file that can be read is skipped. |
 | `ap2` | A store has an agent card, and neither the card nor a UCP profile declares AP2 | A site without a card, or a site that is not a store, is skipped. |
 | `mpp` | A `402` answer asks for payment by MPP, and `/openapi.json` states no MPP terms | Incomplete terms or an unreadable document warn. A site that does not charge, or charges by another protocol only, is skipped. |
 | `x402` | Never | Incomplete terms warn. So does a `402` answer without known terms. A site that asks for no payment, or charges by MPP, is skipped. |
@@ -313,7 +313,15 @@ With the `docs` or `all` profile, the checks that read the markdown version add 
 
 A run of 200 pages can therefore make up to 1,200 requests for its pages with the `content` profile, and up to 2,400 with `docs` or `all`. A redirect adds a request. The other requests are for the whole site, and their number does not grow with the pages beyond the limits below. Up to 10 pages behind a login get the first two kinds of request in every profile.
 
-The checks of the [agent-payment rules](#rules-about-agent-payments) send only `GET` requests, with no payment header. They submit no form and send no `POST`. Together they add at most 11 requests to the requests for the pages of the run: the home page, 4 well-known files, `/openapi.json` and 5 operations. A redirect adds a request.
+The checks of the [agent-payment rules](#rules-about-agent-payments) send only `GET` requests, with no payment header. They submit no form and send no `POST`. Together they add at most 11 requests to the requests for the pages of the run: the home page, 4 well-known files, `/openapi.json` and 5 operations. A redirect adds a request, but a redirect of an operation is not followed.
+
+An operation of `/openapi.json` is asked only when all of these hold. When only a `GET` that was held back by its address, or that answered with a redirect, could decide a rule, the rule is skipped with that reason.
+
+- It is a `GET` that needs no parameter.
+- The first `servers` entry that applies to it is on the exact origin of the site: the same scheme, host and port. A subdomain, `www.` or another port is not.
+- Its address holds no query, and is not longer than 2,000 characters.
+- Its address holds no word of a cart, buying, paying, ordering, booking, subscribing, signing in or changing something, such as `cart`, `checkout`, `order`, `pay`, `add`, `create` or `cancel`, in several languages. The address is first decoded and stripped of punctuation, and a part of a longer word is enough. So `/check-out`, `/%63heckout`, `/createOrder` and also `/address` are left out.
+- It is not under an API address that the ACP or UCP file names. When one of these files may be there and cannot be read, no operation is asked.
 
 These requests need your attention:
 
@@ -336,7 +344,7 @@ These requests need your attention:
 | `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |
 | `acp`, `ucp` | `/.well-known/acp.json` or `/.well-known/ucp`. Without the file, the home page and pages of the run, up to the number in the rule's `judging` field, to tell whether the site is a store. |
 | `ap2` | The agent card at `/.well-known/agent-card.json`, then at `/.well-known/agent.json`. Unless the card declares AP2, also `/.well-known/ucp`, and pages as for `acp` to tell whether the site is a store. |
-| `x402`, `mpp` | The home page, the pages of the run, `/openapi.json`, and a few of the read operations that it describes as paid, up to the number in the rule's `judging` field. Each is a `GET` without a payment, which a server that charges answers with `402`. The requests for the pages are those that the page checks make. No operation is asked whose path has a part that contains `cart`, `checkout`, `order`, `buy`, `pay`, `payment`, `purchase`, `charge` or `subscribe`, also run into another word, or is a word for a cart such as `basket`, nor one under an API address of an ACP or UCP file that the run read. When only such an operation could decide, the rule is skipped with that reason. The operations past the first 10,000 of the document count as not read: a check that found nothing else then reports `error`, which never fails the run. |
+| `x402`, `mpp` | The home page, the pages of the run, `/openapi.json`, and a few of the read operations that it describes as paid, up to the number in the rule's `judging` field and within the conditions above. When there is an operation to ask, also `/.well-known/acp.json` and `/.well-known/ucp`, for the API addresses that they name. Each is a `GET` without a payment, which a server that charges answers with `402`. The requests for the pages are those that the page checks make. The operations past the first 10,000 of the document count as not read: a check that found nothing else then reports `error`, which never fails the run. |
 | `agent-checkout` | What `ucp`, `acp`, `ap2`, `x402` and `mpp` ask, only as far as it takes to find one way to pay. Without one, pages as for `acp` to tell whether the site is a store. |
 | `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |
 

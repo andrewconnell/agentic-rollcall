@@ -71,8 +71,7 @@ describe('mpp', () => {
     },
   );
 
-  it('skips a site that charges by x402 and prices without naming a protocol', async () => {
-    const info = { price: '0.01', network: 'base' };
+  it.each([{ price: '0.01', network: 'base' }, { amount: '0.01', network: 'base' }])('skips a site that charges by x402 and prices without naming a protocol: %o', async (info) => {
     await expect(run({ '/': X402, '/openapi.json': doc({ '/a': operation(info) }) })).resolves.toEqual({
       status: 'skip', message: 'the site charges, but shows no sign of charging by MPP',
     });
@@ -85,11 +84,16 @@ describe('mpp', () => {
     },
   );
 
+  it('passes on terms beside an operation that is never asked', async () => {
+    const paths = { '/orders': { get: { responses: { 402: {} } } }, '/a': operation(OFFER) };
+    await expect(run({ '/openapi.json': doc(paths) })).resolves.toMatchObject({ status: 'pass' });
+  });
+
   it('skips when the only paid operations are never asked', async () => {
     const paths = { '/orders': { get: { responses: { 402: {} } } } };
     await expect(run({ '/openapi.json': doc(paths) })).resolves.toEqual({
       status: 'skip',
-      message: 'the paid operations are ones this scanner never asks (GET /orders was not asked: its address names a cart, an order or a payment)',
+      message: 'no paid operation could be judged (GET /orders was not asked: its address holds "order", and asking it could change something)',
     });
   });
 

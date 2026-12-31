@@ -31,6 +31,7 @@ describe('acp', () => {
   it.each<[string, Record<string, unknown>]>([
     ['protocol.name is not "acp"', { protocol: { ...DOC.protocol, name: 'ucp' } }],
     ['protocol.name is not "acp"', { protocol: 'acp' }],
+    ['protocol.name is not "acp"', { protocol: {} }],
     ['protocol.version is not a date (YYYY-MM-DD)', { protocol: { ...DOC.protocol, version: '1.0' } }],
     ['protocol.supported_versions is not a list with an entry', { protocol: { ...DOC.protocol, supported_versions: [] } }],
     ['api_base_url is not an http(s) URL', { api_base_url: '/acp' }],
@@ -50,22 +51,25 @@ describe('acp', () => {
     expect(answer.status).toBe('pass');
   });
 
-  it('fails a store without the file', async () => {
+  it('warns a store without the file, which need not support ACP', async () => {
     await expect(run({ status: 404 })).resolves.toEqual({
-      status: 'fail', message: `${URL_} answered 404, and the site is a store: ${SIGNS}`,
+      status: 'warn', message: `${URL_} answered 404, and the site is a store: ${SIGNS}`,
     });
   });
 
-  it('fails a store that answers one JSON body for every address', async () => {
-    await expect(run(json({ ok: true }))).resolves.toMatchObject({ status: 'fail' });
+  it('warns a store that answers one body for every address', async () => {
+    for (const answer of [json({ ok: true }), { body: 'ok' }]) await expect(run(answer)).resolves.toMatchObject({ status: 'warn' });
   });
 
-  it.each([
-    [{ status: 403 }, 'answered 403'],
-    [{ body: '{', type: 'application/json' }, 'is not valid JSON'],
-  ])('warns a store when something may be there: %o', async (answer, why) => {
-    await expect(run(answer)).resolves.toEqual({
-      status: 'warn', message: `${URL_} ${why}, and the site is a store: ${SIGNS}`,
+  it('warns a store that refuses the address', async () => {
+    await expect(run({ status: 403 })).resolves.toEqual({
+      status: 'warn', message: `${URL_} answered 403, and the site is a store: ${SIGNS}`,
+    });
+  });
+
+  it('fails a store with a file that is broken', async () => {
+    await expect(run({ body: '{', type: 'application/json' })).resolves.toEqual({
+      status: 'fail', message: `${URL_} is not valid JSON, and the site is a store: ${SIGNS}`,
     });
   });
 

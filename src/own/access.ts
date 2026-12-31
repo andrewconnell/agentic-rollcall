@@ -19,7 +19,8 @@ const ENOUGH = 200;        // characters of text that make a page more than its 
 // what a sign-in form does not hold: a form around one of them is around the page
 const PAGE_PARTS = new Set(['main', 'nav', 'article', 'header', 'footer', 'h1']);
 
-const bare = (hostname: string): string => hostname.toLowerCase().replace(/^www\./, '');
+/** A hostname in lower case, without a leading `www.`. */
+export const bare = (hostname: string): string => hostname.toLowerCase().replace(/^www\./, '');
 
 /** Whether two hostnames are the same, without letter case and a leading `www.`. */
 export const sameHostname = (a: string, b: string): boolean => bare(a) === bare(b);

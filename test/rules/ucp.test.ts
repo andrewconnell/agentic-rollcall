@@ -30,6 +30,7 @@ describe('ucp', () => {
   });
 
   it.each([
+    ['ucp.version is not a date (YYYY-MM-DD)', { ucp: {} }],
     ['ucp.version is not a date (YYYY-MM-DD)', { ucp: { ...NEW.ucp, version: 1 } }],
     ['ucp.version is not a date (YYYY-MM-DD)', { ucp: { services: NEW.ucp.services } }],
     ['ucp.services is not an object with a service', { ucp: { ...NEW.ucp, services: {} } }],
@@ -55,13 +56,17 @@ describe('ucp', () => {
     },
   );
 
-  it('fails a store without the file, or with one JSON body for every address', async () => {
+  it('warns a store without the file, or with one JSON body for every address', async () => {
     for (const answer of [{ status: 404 }, json({ ok: true })]) {
-      await expect(run(answer)).resolves.toMatchObject({ status: 'fail' });
+      await expect(run(answer)).resolves.toMatchObject({ status: 'warn' });
     }
     await expect(run({ status: 404 })).resolves.toEqual({
-      status: 'fail', message: `${URL_} answered 404, and the site is a store: ${SIGNS}`,
+      status: 'warn', message: `${URL_} answered 404, and the site is a store: ${SIGNS}`,
     });
+  });
+
+  it('fails a store with a file that is broken', async () => {
+    await expect(run({ body: '{"ucp":' })).resolves.toMatchObject({ status: 'fail' });
   });
 
   it('warns a store when something may be there', async () => {

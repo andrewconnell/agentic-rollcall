@@ -2,7 +2,7 @@
 // fails: a store can take an assistant's orders by an agreement with a platform,
 // which leaves no public trace.
 import { reasonOf, type Check, type Finding, type SiteContext } from '../own/check.ts';
-import { neverAsked, readCharges } from '../own/charges.ts';
+import { unjudged, readCharges } from '../own/charges.ts';
 import {
   acpServices, ap2Extension, hasAp2Mandate, NO_STORE, readAcp, readAgentCard, readUcp, storeSigns, ucpCapabilities,
   type Published,
@@ -45,7 +45,7 @@ async function wayToPay(ctx: SiteContext): Promise<Finding | null> {
 
   failure ??= unread;
   if (failure !== null) throw new Error(failure);
-  return leftOut === null ? null : { status: 'skip', message: neverAsked(leftOut) };
+  return leftOut === null ? null : { status: 'skip', message: unjudged(leftOut) };
 }
 
 export const agentCheckout: Check = {

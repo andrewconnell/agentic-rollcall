@@ -2,7 +2,7 @@
 // or by naming it in `/openapi.json`. No request carries a payment. A site that
 // charges by MPP instead is not failed here, so this check never fails.
 import type { Check } from '../own/check.ts';
-import { neverAsked, readCharges } from '../own/charges.ts';
+import { unjudged, readCharges } from '../own/charges.ts';
 
 export const x402: Check = {
   rule: 'x402',
@@ -19,15 +19,17 @@ export const x402: Check = {
     }
     // the terms may be in what was not read
     if (unread !== null) throw new Error(unread);
-    if (leftOut !== null) return { status: 'skip', message: neverAsked(leftOut) };
 
     const named = operations.filter(({ protocols }) => protocols.x402);
     if (named.length > 0) {
       const asked = named.find(({ answer }) => answer !== null);
+      // an operation that was left out does not take away what another one shows
+      const other = named.find((operation) => operation.leftOut === null);
+      if (other === undefined) return { status: 'skip', message: unjudged(`${named[0]!.name} ${named[0]!.leftOut}`) };
       if (asked === undefined) {
         return {
           status: 'pass',
-          message: `${document.url} names x402 for ${named[0]!.name}; no such operation could be asked with a GET`,
+          message: `${document.url} names x402 for ${other.name}; no such operation could be asked with a GET`,
         };
       }
       const status = typeof asked.answer === 'number' ? asked.answer : 402;
@@ -36,6 +38,8 @@ export const x402: Check = {
         message: `${document.url} names x402, but ${asked.name} answered ${status} without x402 terms`,
       };
     }
+
+    if (leftOut !== null) return { status: 'skip', message: unjudged(leftOut) };
 
     const byMpp = (why: string) => ({ status: 'skip' as const, message: `the site charges by MPP, not x402: ${why}` });
     const mpp = paywalls.find((paywall) => paywall.mpp);

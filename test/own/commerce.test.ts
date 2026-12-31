@@ -27,6 +27,7 @@ describe('publishedJson', () => {
 
   it.each([
     ['a missing file', { status: 404 }, 'answered 404', false],
+    ['an empty file', { body: '' }, 'is not valid JSON', false],
     ['a 401', { status: 401 }, 'answered 401', true],
     ['a 403 with a JSON body', json({ a: 1 }, { status: 403 }), 'answered 403', true],
     ['a web page', html('hi'), 'is HTML, not a JSON file', false],
@@ -36,7 +37,9 @@ describe('publishedJson', () => {
     ['a list', json([1]), 'is JSON, but not of this kind', false],
     ['a number', json(1), 'is JSON, but not of this kind', false],
   ])('says why %s is none', async (_name, answer, none, unsure) => {
-    expect(await published(answer)).toEqual({ url: `${SITE}f.json`, none, unsure });
+    expect(await published(answer)).toEqual({
+      url: `${SITE}f.json`, none, unsure, broken: unsure && none === 'is not valid JSON',
+    });
   });
 
   it('takes one JSON body for every address for none of any kind', async () => {
@@ -56,18 +59,19 @@ describe('the readers', () => {
   const acp = (value: unknown) => readAcp(context({ '/.well-known/acp.json': json(value) }).ctx);
   it.each([
     [{ protocol: { name: 'ACP' } }],
+    [{ protocol: {} }],
     [{ api_base_url: 'https://a.test/api', capabilities: {} }],
   ])('takes %o for ACP discovery', async (value) => {
     expect(await acp(value)).toHaveProperty('json');
   });
 
-  it.each([[{ protocol: { name: 'other' } }], [{ protocol: 'acp' }], [{ api_base_url: 'x' }], [{ capabilities: {} }]])(
+  it.each([[{ ok: true }], [{ protocol: 'acp' }], [{ api_base_url: 'x' }], [{ capabilities: {} }]])(
     'does not take %o for ACP discovery', async (value) => {
       expect(await acp(value)).toHaveProperty('none');
     });
 
   it.each([
-    [{ ucp: { version: '2026-01-23' } }, true], [{ ucp: { services: {} } }, true], [{ ucp: {} }, false], [{ ucp: 'x' }, false],
+    [{ ucp: { version: '2026-01-23' } }, true], [{ ucp: { services: {} } }, true], [{ ucp: {} }, true], [{ ucp: 'x' }, false],
   ])('reads a UCP profile of %o', async (value, yes) => {
     const found = await readUcp(context({ '/.well-known/ucp': json(value) }).ctx);
     expect('json' in found).toBe(yes);
@@ -160,26 +164,28 @@ describe('storeSigns', () => {
     ['JSON-LD ProductModel', ld({ '@type': 'ProductModel', offers: { '@id': '#o' } })],
     ['JSON-LD IndividualProduct', ld({ '@type': 'IndividualProduct', offers: [{}] })],
     ['microdata', '<div itemscope itemtype="https://schema.org/Product"><div itemtype="https://schema.org/AggregateOffer"></div></div>'],
-    ['the markup', '<meta property="og:type" content="product">'],
+    ['the markup', '<meta property="og:type" content="product"><meta property="product:price:amount" content="9">'],
+    ['the markup of Open Graph', '<meta property="og:type" content="product"><meta name="og:price:amount" content="9">'],
   ];
   const CARTS: Array<[string, string]> = [
     ['a form', '<form action="/shop/Cart/add"><input></form>'],
     ['a cart.php form', '<form action="/cart.php?a=add"></form>'],
-    ['a basket form', '<form action="https://shop.a.test/basket"></form>'],
+    ['a basket form', '<form action="https://www.a.test/basket"></form>'],
+    ['a bag link that says so', '<a href="/bag">Shopping bag (0)</a>'],
+    ['a basket link with a label', '<a href="/en/basket.html" aria-label="View your basket"><svg></svg></a>'],
     ['a name', '<input type="hidden" name="add-to-cart" value="1">'],
     ['a link', CART],
     ['a link with an ending', '<a href="/de/Warenkorb.html">x</a>'],
-    ['a button', '<button>  Add to\n <span>Cart</span></button>'],
-    ['a German button', '<button>In den Warenkorb</button>'],
-    ['a Japanese button', '<button>カートに入れる</button>'],
+    ['a button', '<form><button>  Add to\n <span>Cart</span></button></form>'],
+    ['a German button', '<form><button>In den Warenkorb</button></form>'],
+    ['a Japanese button', '<form><button>カートに入れる</button></form>'],
     ['a button in a form of the site', '<form action="/x"><button>Add to bag</button></form>'],
     ['a button in a script form', '<form action="javascript:void(0)"><button>Add to cart</button></form>'],
-    ['a button in an element named like an object key', '<constructor><button>Add to cart</button></constructor>'],
+    ['a button in an element named like an object key', '<form><constructor><button>Add to cart</button></constructor></form>'],
     ['a hidden drawer', '<div hidden><a href="/cart">x</a></div>'],
     ['a shop segment', '<a href="/shop/basket">x</a>'],
     ['a language and a store segment', '<a href="/en-gb/store/cart.php">x</a>'],
     ['a button in a link inside a form of the site', '<form action="/x"><a href="/y"><button>Add to cart</button></a></form>'],
-    ['a button beside a link', '<a href="/y">y</a><button>Add to cart</button>'],
   ];
 
   it.each(PRODUCTS)('takes %s with a cart', async (_name, product) => {
@@ -197,6 +203,11 @@ describe('storeSigns', () => {
 
   it.each([
     ['a product alone', PRODUCT],
+    ['a cart on a subdomain', PRODUCT + '<a href="https://shop.a.test/cart">Cart</a><form action="https://shop.a.test/cart"><button>Add to cart</button></form>'],
+    ['a button of a script alone', PRODUCT + '<a href="/y">y</a><button>Add to cart</button>'],
+    ['a page about bags', PRODUCT + '<a href="/bag">Our tote</a><a href="/basket">Basket weaving</a><a href="/bag"><img></a>'],
+    ['og:type without a price', '<meta property="og:type" content="product"><meta charset="utf-8"><meta property="og:price:amount"><meta property="product:price:amount" content=" ">' + CART],
+    ['software beside a product', ld({ '@type': 'SoftwareApplication' }) + PRODUCT + CART],
     ['a cart alone', CART + '<form action="/cart"></form><button>Add to cart</button>'],
     ['a product without an offer', ld({ '@type': 'Product', offers: [] }) + CART],
     ['microdata without an offer', '<div itemtype="https://schema.org/Product"></div>' + CART],
@@ -239,6 +250,11 @@ describe('storeSigns', () => {
     expect(await storeSigns(ctx)).toBeNull();   // index 50 is the one of 51 that is left out
     expect(asked).not.toContain(`${SITE}p50`);
     expect(asked).toContain(`${SITE}p49`);
+  });
+
+  it('does not count a page that redirects to a subdomain', async () => {
+    expect(await signs({ '/': { to: 'https://shop.a.test/' }, 'https://shop.a.test/': html(PRODUCT + CART) })).toBeNull();
+    expect(await signs({ '/': { to: 'https://www.a.test/' }, 'https://www.a.test/': html(PRODUCT + CART) })).not.toBeNull();
   });
 
   it('stops once both signs are found, and reads the home page once', async () => {

@@ -35029,7 +35029,7 @@ var rules_default = {
       id: "agent-checkout",
       title: "Checkout accepts agent payments",
       description: "A store lets an agent complete a purchase through a payment method made for agents.",
-      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 paid operations and never one whose path has a part that contains cart, checkout, order, buy, pay, payment, purchase, charge or subscribe, also run into another word, or is a word for a cart such as basket, nor one under an API address of an ACP or UCP file that the run read. It looks for a checkout, AP2 or payment terms, and stops at the first. It skips when only operations it never asks could give a way. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. A store takes a product with an offer and a cart, basket or add-to-cart sign of its own.",
+      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 read operations described as paid. One is asked only on the site's exact origin, and never when its address, once decoded and stripped of punctuation, holds a word of buying, paying, ordering, subscribing, signing in or changing something, or holds a query, or is under an API address of the ACP or UCP file. No redirect of an operation is followed. It looks for a checkout, AP2 or payment terms, and stops at the first. It skips when only operations it did not ask could give a way. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. The judging of the acp rule says what a store is.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35046,7 +35046,7 @@ var rules_default = {
       id: "acp",
       title: "ACP support is announced",
       description: "A store that supports the Agentic Commerce Protocol says so in /.well-known/acp.json.",
-      judging: "Asks for /.well-known/acp.json once, with GET, and never for the API it names. A file with a required field missing warns. Without the file, a store fails, or gets a warning when the server refuses the address or sends broken JSON, and another site is skipped. A store takes a product with an offer and, of its own, a cart or basket link or form or an add-to-cart button, on the home page and up to 50 scanned pages. A product of software or a service does not count. Nor does a cart sign that leads to another site, a link to a checkout, a link deeper than a cart address after a language or shop segment, or an add-to-cart button in a link outside a form.",
+      judging: "Asks for /.well-known/acp.json once, with GET, and never for the API it names. A file with a required field missing warns. Without the file, a store gets a warning, as it need not support the protocol, and another site is skipped. A store fails only for a file that is there as broken JSON. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35064,7 +35064,7 @@ var rules_default = {
       id: "ucp",
       title: "A UCP profile is published",
       description: "A store that supports the Universal Commerce Protocol publishes its profile at /.well-known/ucp.",
-      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. Without the file, a store fails, or gets a warning when the server refuses the address or sends broken JSON, and another site is skipped. A store takes a product with an offer and, of its own, a cart or basket link or form or an add-to-cart button, on the home page and up to 50 scanned pages. A product of software or a service does not count. Nor does a cart sign that leads to another site, a link to a checkout, a link deeper than a cart address after a language or shop segment, or an add-to-cart button in a link outside a form.",
+      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. Without the file, a store gets a warning, as it need not support the protocol, and another site is skipped. A store fails only for a file that is there as broken JSON. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35082,7 +35082,7 @@ var rules_default = {
       id: "x402",
       title: "x402 payments are supported",
       description: "A site that charges per request asks for payment with HTTP status 402 and x402 payment terms.",
-      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 read operations described as paid, never one whose path has a part that contains cart, checkout, order, buy, pay, payment, purchase, charge or subscribe, also run into another word, or is a word for a cart such as basket, nor one under an API address of an ACP or UCP file that the run read. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, and does not fail. It also skips when only operations it never asks could decide.",
+      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 read operations described as paid. One is asked only on the site's exact origin, and never when its address, once decoded and stripped of punctuation, holds a word of buying, paying, ordering, subscribing, signing in or changing something, or holds a query, or is under an API address of the ACP or UCP file, for which it reads both. No redirect of an operation is followed. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, or when only operations it did not ask could decide, and never fails.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35100,7 +35100,7 @@ var rules_default = {
       id: "mpp",
       title: "MPP payment terms are published",
       description: "A site that charges for API calls states its Machine Payments Protocol terms in its OpenAPI document.",
-      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 read operations described as paid, never one whose path has a part that contains cart, checkout, order, buy, pay, payment, purchase, charge or subscribe, also run into another word, or is a word for a cart such as basket, nor one under an API address of an ACP or UCP file that the run read. It fails only a site that asks for payment by MPP and states no terms, and skips one that shows no sign of charging or charges by another protocol only. It also skips when only operations it never asks could decide.",
+      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 read operations described as paid. One is asked only on the site's exact origin, and never when its address, once decoded and stripped of punctuation, holds a word of buying, paying, ordering, subscribing, signing in or changing something, or holds a query, or is under an API address of the ACP or UCP file, for which it reads both. No redirect of an operation is followed. It fails only a site that asks for payment by MPP and states no terms. It skips one that shows no sign of charging or charges by another protocol only, or when only operations it did not ask could decide.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35118,7 +35118,7 @@ var rules_default = {
       id: "ap2",
       title: "AP2 support is announced",
       description: "A store agent that supports the Agent Payments Protocol declares it in its A2A agent card.",
-      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. A card without AP2 fails only on a store. A store takes a product with an offer and, of its own, a cart or basket link or form or an add-to-cart button, on the home page and up to 50 scanned pages. A product of software or a service does not count. Nor does a cart sign that leads to another site, a link to a checkout, a link deeper than a cart address after a language or shop segment, or an add-to-cart button in a link outside a form.",
+      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. A card without AP2 fails only on a store. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35684,7 +35684,7 @@ function tallyOf(rows, { countAccepted = false } = {}) {
   return countAccepted ? { ...tally2, accepted: accepted2 } : tally2;
 }
 function ownPart(own3, runs2) {
-  const { run: run6, profiles, leftOut, pages: pages2, dropped, unjudged: unjudged2, excluded, notChecked, unusedExclusions } = own3;
+  const { run: run6, profiles, leftOut, pages: pages2, dropped, unjudged: unjudged3, excluded, notChecked, unusedExclusions } = own3;
   const mixed = runs2.some(({ scanner }) => scanner !== "rollcall");
   return {
     block: {
@@ -35693,7 +35693,7 @@ function ownPart(own3, runs2) {
       leftOut,
       pages: pages2,
       ...dropped !== void 0 && { dropped },
-      ...unjudged2 !== void 0 && { unjudged: unjudged2 },
+      ...unjudged3 !== void 0 && { unjudged: unjudged3 },
       excluded,
       notChecked,
       unusedExclusions
@@ -37412,8 +37412,8 @@ function toHtmlUrl(url, pattern = "clean") {
     const parsed2 = new URL(url);
     if (pattern === "html") {
       if (/\.mdx?$/i.test(parsed2.pathname)) {
-        const stripped = parsed2.pathname.replace(/\.mdx?$/i, "");
-        parsed2.pathname = /\.html?$/i.test(stripped) ? stripped : stripped + ".html";
+        const stripped2 = parsed2.pathname.replace(/\.mdx?$/i, "");
+        parsed2.pathname = /\.html?$/i.test(stripped2) ? stripped2 : stripped2 + ".html";
         return parsed2.toString();
       }
       return url;
@@ -37483,8 +37483,8 @@ async function checkLlmsTxtExists(ctx) {
       });
       if (response.ok && isText5) {
         const content3 = await response.text();
-        const trimmed2 = content3.trimStart().toLowerCase();
-        const looksLikeHtml2 = trimmed2.startsWith("<!") || trimmed2.startsWith("<html");
+        const trimmed = content3.trimStart().toLowerCase();
+        const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
         if (!looksLikeHtml2 && content3.trim().length > 0) {
           const crossHost = response.redirected && isCrossHostRedirect(url, response.url);
           discovered.push({
@@ -37538,8 +37538,8 @@ async function checkLlmsTxtExists(ctx) {
         });
         if (response.ok && isText5) {
           const content3 = await response.text();
-          const trimmed2 = content3.trimStart().toLowerCase();
-          const looksLikeHtml2 = trimmed2.startsWith("<!") || trimmed2.startsWith("<html");
+          const trimmed = content3.trimStart().toLowerCase();
+          const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
           if (!looksLikeHtml2 && content3.trim().length > 0) {
             discovered.push({
               url: fallbackUrl,
@@ -45959,8 +45959,8 @@ function hasStructuralDuplication(urls, position2, localeCode) {
     try {
       const segments = new URL(url).pathname.split("/").filter(Boolean);
       if (segments.length > position2 && segments[position2].toLowerCase() === localeCode) {
-        const stripped = [...segments.slice(0, position2), ...segments.slice(position2 + 1)].join("/");
-        strippedPaths.add(stripped);
+        const stripped2 = [...segments.slice(0, position2), ...segments.slice(position2 + 1)].join("/");
+        strippedPaths.add(stripped2);
       } else if (segments.length > position2 && !isLocaleSegment(segments[position2])) {
         unprefixedPaths.add(segments.join("/"));
       }
@@ -46072,7 +46072,7 @@ function normalizePageUrl(url, pattern) {
   }
   return { url };
 }
-function extractLinksFromLlmsTxtFiles(files2, pattern) {
+function extractLinksFromLlmsTxtFiles(files, pattern) {
   const seen = /* @__PURE__ */ new Map();
   function record2(rawUrl) {
     const { url, originalMdUrl } = normalizePageUrl(rawUrl, pattern);
@@ -46083,7 +46083,7 @@ function extractLinksFromLlmsTxtFiles(files2, pattern) {
       seen.set(url, originalMdUrl);
     }
   }
-  for (const file of files2) {
+  for (const file of files) {
     const links3 = extractMarkdownLinks(file.content);
     for (const link3 of links3) {
       if (link3.url.startsWith("http://") || link3.url.startsWith("https://")) {
@@ -46153,8 +46153,8 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
       if (!contentType.includes("text/"))
         continue;
       const content3 = await response.text();
-      const trimmed2 = content3.trimStart().toLowerCase();
-      if (trimmed2.startsWith("<!") || trimmed2.startsWith("<html"))
+      const trimmed = content3.trimStart().toLowerCase();
+      if (trimmed.startsWith("<!") || trimmed.startsWith("<html"))
         continue;
       if (content3.trim().length === 0)
         continue;
@@ -46201,8 +46201,8 @@ async function fetchLlmsTxtUrls(ctx) {
       if (!contentType.includes("text/"))
         continue;
       const content3 = await response.text();
-      const trimmed2 = content3.trimStart().toLowerCase();
-      if (trimmed2.startsWith("<!") || trimmed2.startsWith("<html"))
+      const trimmed = content3.trimStart().toLowerCase();
+      if (trimmed.startsWith("<!") || trimmed.startsWith("<html"))
         continue;
       if (content3.trim().length === 0)
         continue;
@@ -47601,10 +47601,10 @@ function deriveParentCleanMd(pageUrl, originalMdUrl) {
   try {
     const u = new URL(pageUrl);
     const pathname = u.pathname.replace(/\/$/, "");
-    const stripped = pathname.replace(/\/index\.html?$/i, "");
-    if (!stripped || stripped === pathname)
+    const stripped2 = pathname.replace(/\/index\.html?$/i, "");
+    if (!stripped2 || stripped2 === pathname)
       return null;
-    u.pathname = `${stripped}.md`;
+    u.pathname = `${stripped2}.md`;
     return u.toString();
   } catch {
     return null;
@@ -48140,11 +48140,11 @@ async function fetchLlmsTxtLinkedMarkdown(ctx) {
 }
 async function fetchLlmsTxtLinkedMarkdownUncached(ctx) {
   const existsResult = ctx.previousResults.get("llms-txt-exists");
-  const files2 = getLlmsTxtFilesForAnalysis(existsResult);
-  if (files2.length === 0)
+  const files = getLlmsTxtFilesForAnalysis(existsResult);
+  if (files.length === 0)
     return [];
   const linked = /* @__PURE__ */ new Set();
-  for (const file of files2) {
+  for (const file of files) {
     for (const link3 of extractMarkdownLinks(file.content)) {
       if (/^https?:\/\//i.test(link3.url))
         linked.add(link3.url);
@@ -48677,12 +48677,12 @@ function findContentStart(markdown) {
   let charPos = 0;
   for (let idx = 0; idx < lines.length; idx++) {
     const line = lines[idx];
-    const trimmed2 = line.trim();
-    if (trimmed2.length === 0) {
+    const trimmed = line.trim();
+    if (trimmed.length === 0) {
       charPos += line.length + 1;
       continue;
     }
-    if (/^#{1,4}\s+\S/.test(trimmed2) && !/^#{5,6}\s/.test(trimmed2)) {
+    if (/^#{1,4}\s+\S/.test(trimmed) && !/^#{5,6}\s/.test(trimmed)) {
       if (headingFollowedByContent(lines, idx)) {
         return charPos;
       }
@@ -48690,29 +48690,29 @@ function findContentStart(markdown) {
       continue;
     }
     const nextLine = idx + 1 < lines.length ? lines[idx + 1].trim() : "";
-    if (/^[=-]+$/.test(nextLine) && nextLine.length >= 2 && trimmed2.length > 0) {
+    if (/^[=-]+$/.test(nextLine) && nextLine.length >= 2 && trimmed.length > 0) {
       if (headingFollowedByContent(lines, idx)) {
         return charPos;
       }
       charPos += line.length + 1;
       continue;
     }
-    if (isBoilerplateLine(trimmed2)) {
+    if (isBoilerplateLine(trimmed)) {
       charPos += line.length + 1;
       continue;
     }
-    if (linkDensity(trimmed2) > 0.5) {
+    if (linkDensity(trimmed) > 0.5) {
       charPos += line.length + 1;
       continue;
     }
-    if (/^\]\(/.test(trimmed2)) {
+    if (/^\]\(/.test(trimmed)) {
       charPos += line.length + 1;
       continue;
     }
-    if (trimmed2.length >= 80 && linkDensity(trimmed2) < 0.5) {
+    if (trimmed.length >= 80 && linkDensity(trimmed) < 0.5) {
       return charPos;
     }
-    if (/[.!?]$/.test(trimmed2) && trimmed2.length >= 40 && linkDensity(trimmed2) < 0.5) {
+    if (/[.!?]$/.test(trimmed) && trimmed.length >= 40 && linkDensity(trimmed) < 0.5) {
       return charPos;
     }
     charPos += line.length + 1;
@@ -50111,15 +50111,15 @@ function analyzeFences(content3) {
   let openFence = null;
   const listStack = [];
   for (let i = 0; i < lines.length; i++) {
-    const stripped = stripBlockquotePrefix(lines[i]);
-    if (!openFence && stripped.trim() !== "") {
-      const indent = countLeadingSpaces(stripped);
+    const stripped2 = stripBlockquotePrefix(lines[i]);
+    if (!openFence && stripped2.trim() !== "") {
+      const indent = countLeadingSpaces(stripped2);
       while (listStack.length && indent < listStack[listStack.length - 1]) {
         listStack.pop();
       }
     }
     const containerIndent = listStack.length ? listStack[listStack.length - 1] : 0;
-    const containerStripped = stripUpTo(stripped, containerIndent);
+    const containerStripped = stripUpTo(stripped2, containerIndent);
     if (containerStripped.includes("|"))
       continue;
     const match = FENCE_RE.exec(containerStripped);
@@ -50499,19 +50499,19 @@ function splitLines(text6) {
 function isJsonLike(body, lang) {
   if (lang && JSON_LANGS.has(lang.toLowerCase()))
     return true;
-  const trimmed2 = body.trim();
-  if (trimmed2.length === 0)
+  const trimmed = body.trim();
+  if (trimmed.length === 0)
     return false;
-  const first = trimmed2[0];
-  const last = trimmed2[trimmed2.length - 1];
+  const first = trimmed[0];
+  const last = trimmed[trimmed.length - 1];
   if (!(first === "{" && last === "}" || first === "[" && last === "]"))
     return false;
   try {
-    JSON.parse(trimmed2);
+    JSON.parse(trimmed);
     return true;
   } catch {
-    const keys = trimmed2.match(/"[^"\n]{1,200}"\s*:/g)?.length ?? 0;
-    return keys >= 10 && keys >= trimmed2.length * JSON_KEY_DENSITY;
+    const keys = trimmed.match(/"[^"\n]{1,200}"\s*:/g)?.length ?? 0;
+    return keys >= 10 && keys >= trimmed.length * JSON_KEY_DENSITY;
   }
 }
 var DELIMITER_ROW = /^\s*\|?\s*:?-+:?\s*(?:\|\s*:?-+:?\s*)*\|?\s*$/;
@@ -50651,8 +50651,8 @@ function scanBlocks(text6, lines, thresholds) {
       i = lastContent + 1;
       continue;
     }
-    const trimmed2 = line.text.trim();
-    if ((trimmed2.startsWith("{") || trimmed2.startsWith("[")) && trimmed2.length > 1) {
+    const trimmed = line.text.trim();
+    if ((trimmed.startsWith("{") || trimmed.startsWith("[")) && trimmed.length > 1) {
       let j = i;
       while (j + 1 < lines.length && lines[j + 1].text.trim() !== "")
         j++;
@@ -55503,13 +55503,13 @@ function createFetcher(deps, version2) {
     turns.set(host, turn);
     return turn;
   };
-  const follow2 = async (url, headers, read, signal) => {
+  const follow2 = async (url, headers, read, follows, signal) => {
     const redirects = [];
     let current = url;
     for (; ; ) {
       await pace(current);
       const response = await deps.fetch(current, { headers, redirect: "manual", signal });
-      const location = REDIRECTS.has(response.status) ? response.headers.get("location") : null;
+      const location = follows && REDIRECTS.has(response.status) ? response.headers.get("location") : null;
       if (location === null) {
         const { status, headers: answered } = response;
         return {
@@ -55528,7 +55528,7 @@ function createFetcher(deps, version2) {
       current = next;
     }
   };
-  const limited = async (url, headers, read) => {
+  const limited = async (url, headers, read, follows) => {
     const controller = new AbortController();
     let cancel;
     const expired = new Promise((_, reject) => {
@@ -55538,16 +55538,16 @@ function createFetcher(deps, version2) {
       });
     });
     try {
-      return await Promise.race([follow2(url, headers, read, controller.signal), expired]);
+      return await Promise.race([follow2(url, headers, read, follows, controller.signal), expired]);
     } finally {
       cancel();
     }
   };
-  const queued = async (url, headers, read) => {
+  const queued = async (url, headers, read, follows) => {
     if (active < AT_ONCE) active += 1;
     else await new Promise((resolve) => waiting.push(resolve));
     try {
-      return await limited(url, headers, read);
+      return await limited(url, headers, read, follows);
     } finally {
       const next = waiting.shift();
       if (next === void 0) active -= 1;
@@ -55555,14 +55555,14 @@ function createFetcher(deps, version2) {
     }
   };
   return {
-    get(url, { accept, userAgent, again, body } = {}) {
-      const key = JSON.stringify([url, accept, userAgent, again, body]);
+    get(url, { accept, userAgent, again, body, redirects } = {}) {
+      const key = JSON.stringify([url, accept, userAgent, again, body, redirects]);
       let answer2 = kept.get(key);
       if (answer2 === void 0) {
         const headers = new Headers({ "user-agent": userAgent ?? USER_AGENT2(version2) });
         if (accept !== void 0) headers.set("accept", accept);
         const read = body === false ? dropBody : body === "markdown" ? readMarkdown : (response) => readBody(response);
-        answer2 = queued(url, headers, read);
+        answer2 = queued(url, headers, read, redirects !== false);
         kept.set(key, answer2);
       }
       return answer2;
@@ -55797,7 +55797,7 @@ async function run4(checks, catalog2, version2, input, deps) {
     pageChecks.length === 0 ? [] : judgePages(pageChecks, context)
   ]);
   const [first] = judged4;
-  const unjudged2 = first !== void 0 && judged4.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
+  const unjudged3 = first !== void 0 && judged4.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
   const results = new Map(
     [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged4))].map((each) => [each.checkId, each])
   );
@@ -55812,7 +55812,7 @@ async function run4(checks, catalog2, version2, input, deps) {
     raw: {
       pages: pages2,
       dropped,
-      ...unjudged2 !== null && { unjudged: unjudged2 },
+      ...unjudged3 !== null && { unjudged: unjudged3 },
       selection: { ...selection, run: selection.run.map((rule) => rule.id) }
     }
   };
@@ -56044,16 +56044,16 @@ function droppedWords({ pages: pages2, dropped = 0 }) {
   const [are, were] = dropped === 1 ? ["is", "was"] : ["are", "were"];
   return `${count(dropped, "page")} ${are} past max-pages (${pages2}) and ${were} not scanned`;
 }
-function unjudgedWords({ unjudged: unjudged2 }, by = "") {
-  return unjudged2 === void 0 ? null : `No page was judged${by}. ${unjudged2.url}: ${unjudged2.reason}`;
+function unjudgedWords({ unjudged: unjudged3 }, by = "") {
+  return unjudged3 === void 0 ? null : `No page was judged${by}. ${unjudged3.url}: ${unjudged3.reason}`;
 }
 function extentWords(own3) {
   const dropped = droppedWords(own3);
-  const unjudged2 = unjudgedWords(own3, own3.mixed ? BY_OWN : "");
+  const unjudged3 = unjudgedWords(own3, own3.mixed ? BY_OWN : "");
   return [
     profileWords(own3),
     ...dropped === null ? [] : [`${dropped}${own3.mixed ? BY_OWN : ""}.`],
-    ...unjudged2 === null ? [] : [unjudged2]
+    ...unjudged3 === null ? [] : [unjudged3]
   ];
 }
 function excludedRules({ excluded }, rules) {
@@ -57209,6 +57209,35 @@ function nameOf(value, data) {
   return null;
 }
 
+// src/own/labels.ts
+var IDS = 10;
+function altOf(element) {
+  const label = element.getAttribute("aria-label");
+  if (label !== void 0 && oneLine(label) !== "") return label;
+  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
+}
+var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
+var titled = (element) => oneLine(element.getAttribute("title") ?? "");
+function labelReader(all2) {
+  const byId = /* @__PURE__ */ new Map();
+  for (const element of all2) {
+    const id = element.getAttribute("id");
+    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
+  }
+  const read = /* @__PURE__ */ new Map();
+  const labelOf = (id) => {
+    const element = byId.get(id);
+    if (element === void 0) return "";
+    const text6 = read.get(id) ?? cut(textOf2(element));
+    read.set(id, text6);
+    return text6;
+  };
+  return (element) => {
+    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
+    return oneLine(ids.map(labelOf).join(" "));
+  };
+}
+
 // src/own/page-kind.ts
 var import_node_html_parser8 = __toESM(require_dist2(), 1);
 
@@ -57433,44 +57462,31 @@ function editorial(page, data) {
 async function publishedJson(ctx, path, isKind) {
   const response = await readFile(ctx, path);
   const { url, status, body } = response;
-  const none = (why, unsure = false) => ({ url, none: why, unsure });
+  const none = (why, unsure = false, broken = false) => ({ url, none: why, unsure, broken });
   if (status !== 200) return none(`answered ${status}`, status === 401 || status === 403);
   if (isHtml(response)) return none("is HTML, not a JSON file");
   const read = readJson2(response);
-  if (read === null) return none("is not valid JSON", body.trimStart().startsWith("{"));
+  if (read === null) {
+    const broken = body.trimStart().startsWith("{");
+    return none("is not valid JSON", broken, broken);
+  }
   return isObject(read.value) && isKind(read.value) ? { url, response, json: read.value } : none("is JSON, but not of this kind");
 }
-var isAcp = (json) => {
-  const { protocol } = json;
-  if (isObject(protocol) && typeof protocol["name"] === "string" && protocol["name"].toLowerCase() === "acp") return true;
-  return typeof json["api_base_url"] === "string" && isObject(json["capabilities"]);
-};
-var isUcp = ({ ucp: ucp2 }) => isObject(ucp2) && ("version" in ucp2 || "services" in ucp2);
+var isAcp = (json) => isObject(json["protocol"]) || typeof json["api_base_url"] === "string" && isObject(json["capabilities"]);
+var isUcp = ({ ucp: ucp2 }) => isObject(ucp2);
 var isAgentCard = (json) => typeof json["name"] === "string" && (Array.isArray(json["skills"]) || isObject(json["capabilities"]));
-var files = /* @__PURE__ */ new WeakMap();
-function protocolFile(ctx, path, isKind) {
-  let asked2 = files.get(ctx);
-  if (asked2 === void 0) {
-    asked2 = /* @__PURE__ */ new Map();
-    files.set(ctx, asked2);
-  }
-  let file = asked2.get(path);
-  if (file === void 0) {
-    file = publishedJson(ctx, path, isKind);
-    asked2.set(path, file);
-  }
-  return file;
-}
-var readAcp = (ctx) => protocolFile(ctx, "/.well-known/acp.json", isAcp);
-var readUcp = (ctx) => protocolFile(ctx, "/.well-known/ucp", isUcp);
+var readAcp = (ctx) => publishedJson(ctx, "/.well-known/acp.json", isAcp);
+var readUcp = (ctx) => publishedJson(ctx, "/.well-known/ucp", isUcp);
 var MOST_ADDRESSES = 100;
 async function apiAddresses(ctx) {
   const found2 = /* @__PURE__ */ new Map();
-  for (const file of files.get(ctx)?.values() ?? []) {
-    const read = await file.catch(() => null);
-    if (read === null || !("json" in read)) continue;
+  const both = await Promise.all([readAcp, readUcp].map((read) => read(ctx).catch(() => null)));
+  for (const read of both) {
+    if (read === null || "none" in read && read.unsure) return null;
+    if ("none" in read) continue;
     const left = [read.json];
-    while (left.length > 0 && found2.size < MOST_ADDRESSES) {
+    while (left.length > 0) {
+      if (found2.size > MOST_ADDRESSES) return null;
       const value = left.pop();
       if (typeof value !== "object" || value === null) continue;
       for (const [key, under] of Object.entries(value)) {
@@ -57516,11 +57532,10 @@ function ap2Extension({ capabilities }) {
   return null;
 }
 var hasAp2Mandate = (ucp2) => ucpCapabilities(ucp2).some((name) => name.slice(name.lastIndexOf(".") + 1) === "ap2_mandate");
-var bare2 = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
 function onSite2(url, site) {
   if (!["http:", "https:"].includes(url.protocol)) return false;
   const host = new URL(site).hostname;
-  return sameHostname(url.hostname, host) || url.hostname.endsWith(`.${bare2(host)}`);
+  return sameHostname(url.hostname, host) || url.hostname.endsWith(`.${bare(host)}`);
 }
 var NO_STORE = "no sign of a store: that takes a product with an offer and a cart on the scanned pages";
 var MOST_PAGES = 50;
@@ -57565,11 +57580,19 @@ var segmentsOf = (path) => path.toLowerCase().split("/").filter((segment) => seg
 var isCartSegment = (segment) => CART_WORDS.has(segment.toLowerCase().replace(/\.(html?|php|aspx)$/, ""));
 var LANGUAGE = /^[a-z]{2}([-_][a-z]{2,4})?$/;
 var SHOP = /* @__PURE__ */ new Set(["shop", "store"]);
-function isCartLink(url) {
+var AROUND_CART = /* @__PURE__ */ new Set(["shopping", "view", "open", "show", "go", "to", "the", "my", "your", "item", "items"]);
+function isCartText(text6) {
+  const words2 = text6.toLowerCase().split(/[^\p{L}]+/u).filter((word) => word !== "" && !AROUND_CART.has(word));
+  return words2.length > 0 && words2.every((word) => CART_WORDS.has(word));
+}
+function isCartLink(url, link3) {
   const segments = segmentsOf(url.pathname);
   if (LANGUAGE.test(segments[0] ?? "")) segments.shift();
-  if (SHOP.has(segments[0] ?? "")) segments.shift();
-  return segments.length === 1 && isCartSegment(segments[0]) && !/^checkout(\.|$)/.test(segments[0]);
+  const shop = SHOP.has(segments[0] ?? "");
+  if (shop) segments.shift();
+  const [segment = ""] = segments;
+  if (segments.length !== 1 || !isCartSegment(segment) || /^checkout(\.|$)/.test(segment)) return false;
+  return shop || !/^(bag|basket)(\.|$)/.test(segment) || isCartText(textOf2(link3, { skips: (under) => under !== link3 && tagOf(under) === "a" }));
 }
 var LEADS = /* @__PURE__ */ new Map([["form", "action"], ["a", "href"]]);
 function addressOf(element, name, base) {
@@ -57584,18 +57607,18 @@ function within(found2, holds2) {
   }
   return under;
 }
-function hasCart(root, base, site) {
+function hasCart(root, base) {
+  const host = new URL(base).hostname;
   const elsewhere2 = (element) => {
     const attribute2 = LEADS.get(tagOf(element));
     const url = attribute2 === void 0 ? null : addressOf(element, attribute2, base);
-    return url !== null && ["http:", "https:"].includes(url.protocol) && !onSite2(url, site);
+    return url !== null && ["http:", "https:"].includes(url.protocol) && !sameHostname(url.hostname, host);
   };
   const found2 = elements(root, elsewhere2);
   const linked = within(found2, (element) => tagOf(element) === "a" && element.hasAttribute("href"));
   const formed = within(found2, (element) => tagOf(element) === "form");
   return found2.some((element) => {
-    const adds = () => formed.has(element) || !linked.has(element);
-    if (element.getAttribute("name")?.toLowerCase() === "add-to-cart") return adds();
+    if (element.getAttribute("name")?.toLowerCase() === "add-to-cart") return formed.has(element) || !linked.has(element);
     const tag = tagOf(element);
     if (tag === "form") {
       const url = addressOf(element, "action", base);
@@ -57603,26 +57626,28 @@ function hasCart(root, base, site) {
     }
     if (tag === "a") {
       const url = addressOf(element, "href", base);
-      return url !== null && isCartLink(url);
+      return url !== null && isCartLink(url, element);
     }
-    return tag === "button" && adds() && BUY_TEXTS.has(oneLine(visibleText(element, {
+    return tag === "button" && formed.has(element) && BUY_TEXTS.has(oneLine(visibleText(element, {
       skips: (under) => under !== element && tagOf(under) === "button"
     })).toLowerCase());
   });
 }
+var PRICES = /* @__PURE__ */ new Set(["product:price:amount", "og:price:amount"]);
+var hasPrice = (root) => elements(root, isHidden).some((element) => tagOf(element) === "meta" && PRICES.has((element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase()) && (element.getAttribute("content") ?? "").trim() !== "");
 function hasProduct(url, response, root) {
   const { entities } = readJsonLd(root, response.finalUrl);
-  const offered = entities.some(({ types, properties }) => types.some((type) => STORE_TYPES.has(type)) && !types.some((type) => NOT_GOODS.has(type)) && [properties["offers"], properties["hasVariant"]].flat().some(isObject));
-  if (offered) return true;
   const microdata = microdataTypes(root);
   if ([...microdata, ...entities.flatMap(({ types }) => types)].some((type) => NOT_GOODS.has(type))) return false;
+  if (entities.some(({ types, properties }) => types.some((type) => STORE_TYPES.has(type)) && [properties["offers"], properties["hasVariant"]].flat().some(isObject))) return true;
   if ([...STORE_TYPES].some((type) => microdata.has(type)) && OFFER_TYPES.some((type) => microdata.has(type))) {
     return true;
   }
-  return pageKind({ url, response, html: root })?.kind === "product";
+  return pageKind({ url, response, html: root })?.kind === "product" && hasPrice(root);
 }
 var sample = (pages2) => pages2.length <= MOST_PAGES ? pages2 : Array.from({ length: MOST_PAGES }, (_, i) => pages2[Math.floor(i * pages2.length / MOST_PAGES)]);
 async function findStore({ site, fetcher, pages: pages2 }) {
+  const host = new URL(site).hostname;
   let product = null;
   let cart = null;
   let failure = null;
@@ -57637,11 +57662,12 @@ async function findStore({ site, fetcher, pages: pages2 }) {
       continue;
     }
     const { finalUrl } = response;
-    if (response.status !== 200 || response.truncated || !isHtml(response) || !onSite2(new URL(finalUrl), site)) continue;
+    if (response.status !== 200 || response.truncated || !isHtml(response)) continue;
+    if (!sameHostname(new URL(finalUrl).hostname, host)) continue;
     read += 1;
     const root = parseHtml(response.body);
     if (product === null && hasProduct(url, response, root)) product = cut(finalUrl);
-    if (cart === null && hasCart(root, finalUrl, site)) cart = cut(finalUrl);
+    if (cart === null && hasCart(root, finalUrl)) cart = cut(finalUrl);
     if (product !== null && cart !== null) return `a product with an offer on ${product}, a cart on ${cart}`;
     await eventsAnswered();
   }
@@ -57657,10 +57683,10 @@ function storeSigns(ctx) {
   }
   return signs;
 }
-async function missingFile(ctx, { url, none, unsure }) {
+async function missingFile(ctx, { url, none, broken }) {
   const signs = await storeSigns(ctx);
   if (signs === null) return { status: "skip", message: NO_STORE };
-  return { status: unsure ? "warn" : "fail", message: `${url} ${none}, and the site is a store: ${signs}` };
+  return { status: broken ? "fail" : "warn", message: `${url} ${none}, and the site is a store: ${signs}` };
 }
 
 // src/rules/acp.ts
@@ -57691,10 +57717,105 @@ var acp = {
   }
 };
 
+// src/own/refusal.ts
+var MOST_LENGTH = 2e3;
+var MOST_DECODED = 3;
+var WORDS = [
+  // a cart and a checkout
+  "cart",
+  "basket",
+  "shoppingbag",
+  "warenkorb",
+  "panier",
+  "carrito",
+  "cesta",
+  "carrello",
+  "winkelwagen",
+  "carrinho",
+  "checkout",
+  "kasse",
+  "caisse",
+  // an order, a purchase and a payment
+  "order",
+  "bestell",
+  "commande",
+  "pedido",
+  "ordine",
+  "buy",
+  "kauf",
+  "achat",
+  "compra",
+  "purchase",
+  "pay",
+  "zahl",
+  "paiement",
+  "pago",
+  "charge",
+  "subscri",
+  "abonn",
+  "donat",
+  "spend",
+  "book",
+  "reserv",
+  "refund",
+  "transfer",
+  "topup",
+  "withdraw",
+  "deposit",
+  "redeem",
+  "invoice",
+  "billing",
+  "renew",
+  // another change
+  "cancel",
+  "delete",
+  "remove",
+  "create",
+  "update",
+  "add",
+  "submit",
+  "send",
+  "confirm",
+  "activat",
+  "reset",
+  // an account
+  "register",
+  "signup",
+  "signin",
+  "login",
+  "logout",
+  "auth"
+];
+var ANY_WORD = new RegExp(WORDS.join("|"));
+var WHOLE = /(?:^|\/)(bag|new)(?:html?|php|aspx?|jsp)?(?=\/|$)/;
+function decoded(path) {
+  let plain2 = path;
+  try {
+    for (let time = 0; time < MOST_DECODED && plain2.includes("%"); time += 1) plain2 = decodeURIComponent(plain2);
+  } catch {
+    return null;
+  }
+  return plain2.includes("%") ? null : plain2;
+}
+var stripped = (path) => path.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
+function plainPath(path) {
+  const plain2 = decoded(path);
+  return plain2 === null ? null : stripped(plain2);
+}
+function refusalOf({ href, pathname }) {
+  if (href.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const path = decoded(pathname);
+  if (path === null) return "its address cannot be decoded";
+  if (/[?#]/.test(href) || /[?#]/.test(path)) return "its address holds a query or a fragment";
+  const plain2 = stripped(path);
+  const word = ANY_WORD.exec(plain2)?.[0] ?? WHOLE.exec(plain2)?.[1];
+  return word === void 0 ? null : `its address holds "${word}", and asking it could change something`;
+}
+
 // src/own/charges.ts
 var MOST_ASKED = 5;
 var MOST_OPERATIONS = 1e4;
-var MOST_OF_BASE = 2e3;
+var MOST_OF_BASE = 500;
 function termsOf(body) {
   const value = readJson2({ body })?.value;
   if (!isObject(value) || typeof value["x402Version"] !== "number") return null;
@@ -57704,8 +57825,8 @@ function termsOf(body) {
 function x402Of({ headers, body }) {
   const header = headers.get("payment-required");
   if (header === null) return termsOf(body);
-  const decoded3 = Buffer.from(header, "base64").toString("utf8");
-  return termsOf(decoded3) ?? termsOf(body) ?? (readJson2({ body: decoded3 }) === null ? "incomplete" : null);
+  const decoded4 = Buffer.from(header, "base64").toString("utf8");
+  return termsOf(decoded4) ?? termsOf(body) ?? (readJson2({ body: decoded4 }) === null ? "incomplete" : null);
 }
 var MPP_CHALLENGE = /(?:^|,)\s*Payment +[\w.-]+\s*=/i;
 function paywallOf(response) {
@@ -57746,12 +57867,10 @@ function termsIn(info) {
     return { protocols: { x402: x4022, mpp: fault === null ? "complete" : "incomplete" }, fault, offers: true };
   }
   if (named3.size > 0) return { protocols: { x402: x4022, mpp: null }, fault: null, offers: false };
-  if (["intent", "method", "amount"].some((key) => key in info)) return offerTerms([info], x4022);
+  if (["intent", "method"].some((key) => key in info)) return offerTerms([info], x4022);
   return { protocols: { x402: x4022, mpp: "incomplete" }, fault: NO_OFFERS, offers: false };
 }
 var METHODS = /* @__PURE__ */ new Set(["get", "put", "post", "delete", "options", "head", "patch"]);
-var ORDERING = /checkout|cart|order|buy|pay|purchase|charge|subscribe/i;
-var orders = (path) => path.split("/").some((segment) => isCartSegment(segment) || ORDERING.test(segment));
 function paidOperations(document3) {
   const found2 = [];
   let read = 0;
@@ -57767,52 +57886,60 @@ function paidOperations(document3) {
       if (!priced && !declares402) continue;
       const terms = priced ? termsIn(info) : { protocols: { x402: false, mpp: null }, fault: null, offers: false };
       const name = cut(`${method.toUpperCase()} ${path}`);
-      found2.push({ operation: { name, priced, ...terms, declares402, answer: null }, method, path, item: item2, body });
+      found2.push({ operation: { name, priced, ...terms, declares402, answer: null, leftOut: null }, method, path, item: item2, body });
     }
   }
   return { found: found2, more: false };
 }
 var required = (parameters) => Array.isArray(parameters) && parameters.some((each) => isObject(each) && ("$ref" in each || each["required"] === true));
 var firstServers = (...levels) => levels.map((level) => level["servers"]).find((servers) => Array.isArray(servers) && servers.length > 0);
-function baseOf(server, from, site) {
+function baseOf(server, from, origin) {
   const url = isObject(server) ? server["url"] : void 0;
-  if (typeof url !== "string" || url.includes("{")) return null;
-  const base = URL.parse(url, from);
-  if (base === null || !onSite2(base, site)) return null;
-  let end = base.pathname.length;
-  while (base.pathname[end - 1] === "/") end -= 1;
-  const path = base.pathname.slice(0, end);
-  const whole = base.origin + path;
-  return whole.length > MOST_OF_BASE ? null : { url: whole, path, orders: orders(path) };
+  const base = typeof url === "string" && !url.includes("{") ? URL.parse(url, from) : null;
+  if (base === null) return { refused: "the address of its server cannot be read" };
+  if (base.origin !== origin) return { refused: `its server is not on ${origin}` };
+  if (/[?#]/.test(base.href)) return { refused: "the address of its server holds a query or a fragment" };
+  if (base.href.length > MOST_OF_BASE) return { refused: "the address of its server is too long" };
+  return { url: base.origin + base.pathname.replace(/\/+$/, "") };
 }
-var trimmed = (path) => path.endsWith("/") ? path.slice(0, -1) : path;
-function isUnder(url, address) {
-  const path = trimmed(address.pathname);
-  return sameHostname(url.hostname, address.hostname) && url.port === address.port && (url.pathname === path || url.pathname.startsWith(`${path}/`));
+async function apiPaths(ctx) {
+  const site = new URL(ctx.site);
+  const addresses = await apiAddresses(ctx);
+  return addresses && addresses.filter((api) => sameHostname(site.hostname, api.hostname) && site.port === api.port).map((api) => plainPath(api.pathname)).filter((path) => path !== null);
 }
-function toAsk(found2, document3, from, site, apis) {
-  const chosen = { asked: [], left: null };
+var HERE = { url: "/" };
+async function toAsk(found2, document3, from, ctx) {
+  const { origin } = new URL(ctx.site);
+  const asked2 = [];
   const bases = /* @__PURE__ */ new Map();
+  let apis;
+  const refusalAt = async (url) => {
+    const refused = refusalOf(url);
+    if (refused !== null) return refused;
+    if (apis === void 0) apis = await apiPaths(ctx);
+    if (apis === null) return "the ACP or UCP file, which may name it as an API address, could not be read in full";
+    const path = `${plainPath(url.pathname)}/`;
+    return apis.some((api) => path.startsWith(`${api}/`)) ? "it is under an API address of the ACP or UCP file" : null;
+  };
   const ordered = [...found2.filter(({ operation }) => operation.priced), ...found2.filter(({ operation }) => !operation.priced)];
   for (const { operation, method, path, item: item2, body } of ordered) {
-    if (chosen.asked.length === MOST_ASKED) break;
+    if (asked2.length === MOST_ASKED) break;
     if (method !== "get" || path.includes("{") || required(item2["parameters"]) || required(body["parameters"])) continue;
-    const server = firstServers(body, item2, document3)?.[0] ?? { url: "/" };
-    let base = bases.get(server);
-    if (base === void 0) {
-      base = baseOf(server, from, site);
-      bases.set(server, base);
+    const server = firstServers(body, item2, document3)?.[0] ?? HERE;
+    const base = bases.get(server) ?? baseOf(server, from, origin);
+    bases.set(server, base);
+    if ("refused" in base) {
+      operation.leftOut = `was not asked: ${base.refused}`;
+      continue;
     }
-    const url = base === null ? null : URL.parse(base.url + path);
-    if (base === null || url === null || !onSite2(url, site)) continue;
-    const own3 = url.pathname.startsWith(`${base.path}/`) ? url.pathname.slice(base.path.length) : null;
-    const why = (own3 === null ? orders(url.pathname) : base.orders || orders(own3)) ? "its address names a cart, an order or a payment" : apis.some((api) => isUnder(url, api)) ? "it is under an API address of the ACP or UCP file" : null;
-    if (why === null) chosen.asked.push({ operation, url: url.href });
-    else chosen.left ??= `${operation.name} was not asked: ${why}`;
+    const url = new URL(base.url + path);
+    const refused = await refusalAt(url);
+    if (refused === null) asked2.push({ operation, url: url.href });
+    else operation.leftOut = `was not asked: ${refused}`;
   }
-  return chosen;
+  return asked2;
 }
-async function ask({ site, fetcher }, url) {
+async function askPage({ site, fetcher }, url) {
   try {
     const response = await fetcher.get(url);
     requireAnswer(response);
@@ -57821,9 +57948,23 @@ async function ask({ site, fetcher }, url) {
     return { paywall: null, status: null, failure: reasonOf(error) };
   }
 }
+async function askOperation({ fetcher }, { operation, url }) {
+  try {
+    const response = await fetcher.get(url, { redirects: false });
+    requireAnswer(response);
+    const { status } = response;
+    if (status >= 300 && status < 400) {
+      operation.leftOut = "was not judged: the operation redirects, and a redirect is not followed";
+      return { paywall: null, status: null, failure: null };
+    }
+    return { paywall: paywallOf(response), status, failure: null };
+  } catch (error) {
+    return { paywall: null, status: null, failure: reasonOf(error) };
+  }
+}
 var isOpenApi = (json) => isObject(json["paths"]) && (typeof json["openapi"] === "string" || typeof json["swagger"] === "string");
 async function workOut(ctx) {
-  const pages2 = await Promise.all([.../* @__PURE__ */ new Set([ctx.site, ...ctx.pages])].map((url2) => ask(ctx, url2)));
+  const pages2 = await Promise.all([.../* @__PURE__ */ new Set([ctx.site, ...ctx.pages])].map((url2) => askPage(ctx, url2)));
   const url = new URL("/openapi.json", ctx.site).href;
   let published;
   let documentFailure = null;
@@ -57831,15 +57972,16 @@ async function workOut(ctx) {
     published = await publishedJson(ctx, "/openapi.json", isOpenApi);
   } catch (error) {
     documentFailure = reasonOf(error);
-    published = { url, none: documentFailure, unsure: true };
+    published = { url, none: documentFailure, unsure: true, broken: false };
   }
   const document3 = "json" in published ? { url, none: null, unsure: false } : { url, none: published.none, unsure: published.unsure };
   const { found: found2, more } = "json" in published ? paidOperations(published.json) : { found: [], more: false };
-  const chosen = "json" in published ? toAsk(found2, published.json, published.response.finalUrl, ctx.site, await apiAddresses(ctx)) : { asked: [], left: null };
-  const answers = await Promise.all(chosen.asked.map((each) => ask(ctx, each.url)));
+  const asking = "json" in published ? await toAsk(found2, published.json, published.response.finalUrl, ctx) : [];
+  const answers = await Promise.all(asking.map((each) => askOperation(ctx, each)));
   answers.forEach(({ paywall, status }, index2) => {
-    chosen.asked[index2].operation.answer = paywall ?? status;
+    asking[index2].operation.answer = paywall ?? status;
   });
+  const left = found2.find(({ operation }) => operation.leftOut !== null)?.operation;
   const paywalls = /* @__PURE__ */ new Map();
   for (const { paywall } of [...pages2, ...answers]) if (paywall !== null) paywalls.set(paywall.url, paywall);
   const pageFailure = pages2.every(({ failure }) => failure !== null) ? pages2[0].failure : null;
@@ -57849,11 +57991,11 @@ async function workOut(ctx) {
     document: document3,
     operations: found2.map(({ operation }) => operation),
     unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure ?? unreadRest,
-    leftOut: chosen.left
+    leftOut: left === void 0 ? null : `${left.name} ${left.leftOut}`
   };
 }
 var charges = /* @__PURE__ */ new WeakMap();
-var neverAsked = (leftOut) => `the paid operations are ones this scanner never asks (${leftOut})`;
+var unjudged2 = (leftOut) => `no paid operation could be judged (${leftOut})`;
 function readCharges(ctx) {
   let read = charges.get(ctx);
   if (read === void 0) {
@@ -57894,7 +58036,7 @@ async function wayToPay(ctx) {
   if (paid !== void 0) return found(`${document3.url} states payment terms for ${paid.name}`);
   failure ??= unread;
   if (failure !== null) throw new Error(failure);
-  return leftOut === null ? null : { status: "skip", message: neverAsked(leftOut) };
+  return leftOut === null ? null : { status: "skip", message: unjudged2(leftOut) };
 }
 var agentCheckout = {
   rule: "agent-checkout",
@@ -58127,11 +58269,11 @@ var TYPES = ["skill-md", "archive"];
 var isText4 = (value) => typeof value === "string" && value.trim() !== "";
 function faultOf2(skill) {
   if (!isObject(skill)) return "entry";
-  const { name, description, url, type, digest, files: files2 } = skill;
+  const { name, description, url, type, digest, files } = skill;
   if (typeof name !== "string" || name.length > 64 || !NAME2.test(name)) return "name";
   if (!isText4(description)) return "description";
-  if (Array.isArray(files2) && files2.some((each) => typeof each === "string")) return null;
-  if (!isText4(url)) return url === void 0 && files2 !== void 0 ? "files" : "url";
+  if (Array.isArray(files) && files.some((each) => typeof each === "string")) return null;
+  if (!isText4(url)) return url === void 0 && files !== void 0 ? "files" : "url";
   if (!TYPES.includes(type)) return "type";
   return typeof digest === "string" && DIGEST.test(digest) ? null : "digest";
 }
@@ -58169,12 +58311,12 @@ async function brokenOf(ctx, { finalUrl, skills }) {
   return broken.filter((each) => each !== null);
 }
 async function faultsOf(ctx, index2) {
-  const { skills, bare: bare3, schema } = index2;
-  const faults = bare3 ? ["it is a JSON list, not an object"] : [];
+  const { skills, bare: bare2, schema } = index2;
+  const faults = bare2 ? ["it is a JSON list, not an object"] : [];
   if (skills.length === 0) faults.push("the list is empty");
   const at = skills.findIndex((skill) => faultOf2(skill) !== null);
   if (at !== -1) faults.push(`skill ${at + 1} has no valid ${faultOf2(skills[at])}`);
-  if (!bare3 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
+  if (!bare2 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
     faults.push("it has no $schema");
   }
   return [...faults, ...await brokenOf(ctx, index2)];
@@ -58851,35 +58993,6 @@ var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
 var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
 var isLanguage = (segment) => LANGUAGES.has(CODE.exec(segment)?.[1] ?? "");
 
-// src/own/labels.ts
-var IDS = 10;
-function altOf(element) {
-  const label = element.getAttribute("aria-label");
-  if (label !== void 0 && oneLine(label) !== "") return label;
-  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
-}
-var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
-var titled = (element) => oneLine(element.getAttribute("title") ?? "");
-function labelReader(all2) {
-  const byId = /* @__PURE__ */ new Map();
-  for (const element of all2) {
-    const id = element.getAttribute("id");
-    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
-  }
-  const read = /* @__PURE__ */ new Map();
-  const labelOf = (id) => {
-    const element = byId.get(id);
-    if (element === void 0) return "";
-    const text6 = read.get(id) ?? cut(textOf2(element));
-    read.set(id, text6);
-    return text6;
-  };
-  return (element) => {
-    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
-    return oneLine(ids.map(labelOf).join(" "));
-  };
-}
-
 // src/own/developer.ts
 var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
 var STORED = "docs.google.com";
@@ -58919,7 +59032,7 @@ function docsPlatform(root) {
   return null;
 }
 var SHORT = 40;
-var WORDS = /* @__PURE__ */ new Set([
+var WORDS2 = /* @__PURE__ */ new Set([
   "docs",
   "documentation",
   "developer",
@@ -58944,7 +59057,7 @@ var UNSPACED = /ドキュメント|開発者|文档|文檔|开发者|開發者|�
 function namesDocs(text6) {
   if (lengthOf(text6) > SHORT) return false;
   const lower = text6.normalize("NFC").toLowerCase();
-  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS.has(word));
+  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS2.has(word));
 }
 var linkText2 = (element) => textOf2(element, { ends: (inner) => tagOf(inner) === "a" });
 function docsLinks(root, base) {
@@ -59438,11 +59551,11 @@ var imageAltText = {
   async run(page) {
     const root = pageHtml(page);
     const labelledBy = labelReader(elements(root));
-    const bare3 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
-    if (bare3.length === 0) return { status: "pass", message: "every image that needs alt has it" };
-    const src = bare3[0].getAttribute("src");
+    const bare2 = elements(root, isHidden).filter((element) => tagOf(element) === "img" && !element.hasAttribute("alt") && !["presentation", "none"].includes(roleOf(element)) && (labelledBy(element) || textOf2(element) || titled(element)) === "");
+    if (bare2.length === 0) return { status: "pass", message: "every image that needs alt has it" };
+    const src = bare2[0].getAttribute("src");
     const first = src === void 0 ? "no src" : `src="${cut(src)}"`;
-    return { status: "fail", message: `${bare3.length} <img> without alt, the first with ${first}` };
+    return { status: "fail", message: `${bare2.length} <img> without alt, the first with ${first}` };
   }
 };
 
@@ -59880,9 +59993,9 @@ function linksOfLine({ line, markup: markup2 }) {
     if (tag.index >= (spans.at(-1)?.[1] ?? 0)) spans.push([tag.index, end]);
   }
   left = blanked(left, spans);
-  for (const bare3 of left.matchAll(BARE)) {
-    const address = bare3[1] ?? trimmedAddress(bare3[0]);
-    if (!address.endsWith("://")) found2.push({ text: "", address, start: line.start + bare3.index, form: "bare" });
+  for (const bare2 of left.matchAll(BARE)) {
+    const address = bare2[1] ?? trimmedAddress(bare2[0]);
+    if (!address.endsWith("://")) found2.push({ text: "", address, start: line.start + bare2.index, form: "bare" });
   }
   return found2.sort((one2, other) => one2.start - other.start);
 }
@@ -60052,7 +60165,7 @@ var NOT_DOCS = /* @__PURE__ */ new Set([
 ]);
 var YEAR2 = /^(19|20)\d\d$/;
 var MONTH2 = /^(0[1-9]|1[0-2])$/;
-function decoded(path) {
+function decoded2(path) {
   try {
     return decodeURIComponent(path);
   } catch {
@@ -60060,7 +60173,7 @@ function decoded(path) {
   }
 }
 function segmentsOf3({ pathname }) {
-  const segments = decoded(pathname).toLowerCase().split("/").filter((segment) => segment !== "");
+  const segments = decoded2(pathname).toLowerCase().split("/").filter((segment) => segment !== "");
   const last = segments.pop()?.replace(EXTENSION, "");
   if (last !== void 0 && last !== "" && last !== "index") segments.push(last);
   return segments;
@@ -60107,10 +60220,10 @@ async function readLinked(ctx, url) {
 }
 async function listingOf(ctx, first) {
   const listing = { keys: /* @__PURE__ */ new Set(), unread: 0, more: false, full: false };
-  const files2 = [new URL("/llms.txt", ctx.site).href];
-  const known = new Set(files2);
-  for (let index2 = 0; index2 < files2.length; index2 += 1) {
-    const file = index2 === 0 ? first : await readLinked(ctx, files2[index2]);
+  const files = [new URL("/llms.txt", ctx.site).href];
+  const known = new Set(files);
+  for (let index2 = 0; index2 < files.length; index2 += 1) {
+    const file = index2 === 0 ? first : await readLinked(ctx, files[index2]);
     if (file === null) {
       listing.unread += 1;
       continue;
@@ -60123,8 +60236,8 @@ async function listingOf(ctx, first) {
       if (!LLMS_FILE.test(url.pathname) || known.has(link3)) continue;
       listing.full ||= /\/llms-full\.txt$/i.test(url.pathname);
       known.add(link3);
-      if (files2.length === FILES) listing.more = true;
-      else files2.push(link3);
+      if (files.length === FILES) listing.more = true;
+      else files.push(link3);
     }
   }
   return listing;
@@ -60214,9 +60327,9 @@ async function versionOf(ctx, pages2) {
       async () => (await markdownAt(ctx, page.finalUrl))?.url ?? null,
       () => announced(ctx, page)
     ];
-    for (const ask3 of places2) {
+    for (const ask2 of places2) {
       try {
-        const url = await ask3();
+        const url = await ask2();
         if (url !== null) return { page: page.finalUrl, url };
       } catch (error) {
         failed ??= { error };
@@ -60333,9 +60446,9 @@ async function find(page, ctx) {
   ];
   if (announced2?.origin === new URL(ctx.site).origin) places2.push(() => markdownFrom(ctx, announced2.href));
   let failed;
-  for (const ask3 of places2) {
+  for (const ask2 of places2) {
     try {
-      const { response, kind } = await ask3();
+      const { response, kind } = await ask2();
       if (kind === null) continue;
       const copy = copyOf(response);
       if (!saysNotFound(copy) && copy.text !== await missingBody(ctx)) return copy;
@@ -60920,7 +61033,7 @@ var mpp = {
       return { status: "warn", message: `${document3.url}: ${offered.name}: ${offered.fault}` };
     }
     if (unread !== null) throw new Error(unread);
-    if (asks === void 0 && leftOut !== null) return { status: "skip", message: neverAsked(leftOut) };
+    if (asks === void 0 && leftOut !== null) return { status: "skip", message: unjudged2(leftOut) };
     const charges2 = paywalls.some((paywall) => paywall.x402 === "terms" || paywall.mpp) || operations.some(({ priced }) => priced);
     if (!charges2) return { status: "skip", message: "no sign that the site charges for requests" };
     if (document3.unsure) {
@@ -61573,9 +61686,9 @@ var sitemap = {
   judges: "site",
   async run(ctx) {
     const failed = [];
-    let unjudged2;
+    let unjudged3;
     const named3 = await namedByRobots(ctx).catch((error) => {
-      unjudged2 = error;
+      unjudged3 = error;
       return [];
     });
     for (const url of named3.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named3) {
@@ -61590,10 +61703,10 @@ var sitemap = {
         const without = response.status === 200 ? " without a sitemap that lists a URL" : "";
         failed.push(`${url} answered ${response.status}${without}`);
       } catch (error) {
-        unjudged2 ??= error;
+        unjudged3 ??= error;
       }
     }
-    if (unjudged2 !== void 0) throw unjudged2;
+    if (unjudged3 !== void 0) throw unjudged3;
     return { status: "fail", message: `no sitemap: ${failed.join("; ")}` };
   }
 };
@@ -61694,8 +61807,8 @@ var structuredDataValid = {
       const more = data.broken.length === 1 ? "" : ` (${data.broken.length} blocks are broken)`;
       return { status: "fail", message: `JSON-LD block ${broken.block} ${broken.reason}${more}` };
     }
-    const [bare3] = data.bare;
-    if (bare3 !== void 0) return { status: "warn", message: `JSON-LD block ${bare3} has no @context or no @type` };
+    const [bare2] = data.bare;
+    if (bare2 !== void 0) return { status: "warn", message: `JSON-LD block ${bare2} has no @context or no @type` };
     const lacking = data.entities.filter(asked).flatMap(missing);
     if (lacking.length > 0) {
       const more = lacking.length === 1 ? "" : ` (${lacking.length} properties are missing)`;
@@ -62031,14 +62144,14 @@ var TRIED = 4;
 var LITTLE = 200;
 var EMPTY3 = 20;
 var textOfPage = (root) => oneLine(pageText(root, (element) => APART2.has(tagOf(element)) || isHidden(element)));
-function decoded2(text6) {
+function decoded3(text6) {
   try {
     return decodeURIComponent(text6);
   } catch {
     return text6;
   }
 }
-var lastSegment2 = ({ pathname }) => decoded2(pathname.split("/").filter(Boolean).at(-1) ?? "");
+var lastSegment2 = ({ pathname }) => decoded3(pathname.split("/").filter(Boolean).at(-1) ?? "");
 var plain = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
 function matchOf({ words: words2, generic = [] }, text6) {
   let best = null;
@@ -62073,7 +62186,7 @@ function linksOf3(root, base) {
     if (here && hash === "") continue;
     const text6 = plain(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
     if (here) {
-      sections.push({ text: text6, name: asWords(decoded2(hash.replace(/^#[!/]*/, ""))), hash });
+      sections.push({ text: text6, name: asWords(decoded3(hash.replace(/^#[!/]*/, ""))), hash });
       continue;
     }
     const segment = asWords(lastSegment2(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
@@ -62088,7 +62201,7 @@ function linksFor(kind, pages2) {
   });
   return [...new Map(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED);
 }
-async function ask2(ctx, kind, url, home) {
+async function ask(ctx, kind, url, home) {
   try {
     const response = await ctx.fetcher.get(url);
     requireAnswer(response);
@@ -62115,7 +62228,7 @@ async function softMissing(ctx) {
   }
 }
 async function askByAddress(ctx, kind, url, home) {
-  const result2 = await ask2(ctx, kind, url, home);
+  const result2 = await ask(ctx, kind, url, home);
   if (!("found" in result2)) return result2;
   const missing2 = await softMissing(ctx);
   return missing2 !== null && textOfPage(parseHtml((await ctx.fetcher.get(url)).body)) === missing2 ? { missing: `${url} shows the same as an address that does not exist` } : result2;
@@ -62124,7 +62237,7 @@ async function askLinks(ctx, kind, links3, base, home) {
   const results = [];
   for (const link3 of links3) {
     if (link3.origin !== base.origin) return { found: link3.href };
-    const result2 = await ask2(ctx, kind, link3.href, home);
+    const result2 = await ask(ctx, kind, link3.href, home);
     if ("found" in result2) return result2;
     results.push(result2);
   }
@@ -62262,14 +62375,15 @@ var x402 = {
       return { status: "warn", message: `${incomplete.url} answers 402 with x402 payment terms that are incomplete` };
     }
     if (unread !== null) throw new Error(unread);
-    if (leftOut !== null) return { status: "skip", message: neverAsked(leftOut) };
     const named3 = operations.filter(({ protocols }) => protocols.x402);
     if (named3.length > 0) {
       const asked2 = named3.find(({ answer: answer2 }) => answer2 !== null);
+      const other = named3.find((operation) => operation.leftOut === null);
+      if (other === void 0) return { status: "skip", message: unjudged2(`${named3[0].name} ${named3[0].leftOut}`) };
       if (asked2 === void 0) {
         return {
           status: "pass",
-          message: `${document3.url} names x402 for ${named3[0].name}; no such operation could be asked with a GET`
+          message: `${document3.url} names x402 for ${other.name}; no such operation could be asked with a GET`
         };
       }
       const status = typeof asked2.answer === "number" ? asked2.answer : 402;
@@ -62278,6 +62392,7 @@ var x402 = {
         message: `${document3.url} names x402, but ${asked2.name} answered ${status} without x402 terms`
       };
     }
+    if (leftOut !== null) return { status: "skip", message: unjudged2(leftOut) };
     const byMpp = (why) => ({ status: "skip", message: `the site charges by MPP, not x402: ${why}` });
     const mpp2 = paywalls.find((paywall) => paywall.mpp);
     if (mpp2 !== void 0) return byMpp(`${mpp2.url} asks for payment by MPP`);
@@ -62437,13 +62552,13 @@ async function scan(adapter, input, env) {
 function ownRun(own3, runs2, catalog2) {
   const found2 = runs2.find(({ scanner }) => scanner === "rollcall");
   if (found2?.available) {
-    const { pages: pages2, dropped, unjudged: unjudged2, selection: selection2 } = found2.raw;
+    const { pages: pages2, dropped, unjudged: unjudged3, selection: selection2 } = found2.raw;
     return {
       ...selection2,
       profiles: own3.profiles,
       pages: pages2.length,
       ...dropped > 0 && { dropped },
-      ...unjudged2 !== void 0 && { unjudged: unjudged2 }
+      ...unjudged3 !== void 0 && { unjudged: unjudged3 }
     };
   }
   const selection = selectRules(catalog2, own3, (id) => CHECKS.has(id));
@@ -62519,32 +62634,32 @@ async function run5(options, env) {
     fullReport: "Full report: [report.html](report.html)"
   };
   const scorecard = renderScorecard(report, rendering);
-  const files2 = {
+  const files = {
     json: join2(options.outputDir, "report.json"),
     scorecard: join2(options.outputDir, "scorecard.md"),
     html: join2(options.outputDir, "report.html"),
     badge: join2(options.outputDir, "badge.svg"),
     failingPages: join2(options.outputDir, "failing-pages.md")
   };
-  await env.writeFile(files2.json, renderJson(report));
-  await env.writeFile(files2.scorecard, scorecard);
-  await env.writeFile(files2.html, renderHtml(report, { detail: detail4, catalog: env.catalog, font: env.font }));
-  await env.writeFile(files2.badge, renderBadge(report));
-  await env.writeFile(files2.failingPages, renderFailingPages(report));
+  await env.writeFile(files.json, renderJson(report));
+  await env.writeFile(files.scorecard, scorecard);
+  await env.writeFile(files.html, renderHtml(report, { detail: detail4, catalog: env.catalog, font: env.font }));
+  await env.writeFile(files.badge, renderBadge(report));
+  await env.writeFile(files.failingPages, renderFailingPages(report));
   const brief = renderBrief(report, rendering);
   const summary2 = renderSummary(report, {
     ...rendering,
     fullReport: reportPlace(env.runUrl),
-    path: files2.scorecard
+    path: files.scorecard
   });
   const { fail } = report.tally;
-  const failure = options.failOn === "fail" && fail > 0 ? `${fail} ${fail === 1 ? "rule fails" : "rules fail"}, and fail-on is fail. See "Fix first" in the scorecard: ${files2.scorecard}` : null;
+  const failure = options.failOn === "fail" && fail > 0 ? `${fail} ${fail === 1 ? "rule fails" : "rules fail"}, and fail-on is fail. See "Fix first" in the scorecard: ${files.scorecard}` : null;
   return {
     report,
     scorecard,
     brief,
     summary: summary2,
-    files: files2,
+    files,
     exitCode: failure === null ? 0 : 1,
     failure
   };

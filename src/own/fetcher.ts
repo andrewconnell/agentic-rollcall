@@ -18,6 +18,9 @@ export interface FetchVariant {
   // `false`: only the status and headers are wanted, and the body is not downloaded.
   // 'markdown': a file is wanted and not a web page, of which only the first 64 KB are kept
   body?: false | 'markdown';
+  // `false`: a redirect is the answer, with its status and headers, and is not followed. For an address
+  // that the site chose, where the next one could be any
+  redirects?: false;
 }
 export interface Fetched {
   url: string;
@@ -106,14 +109,14 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
   };
 
   const follow = async (
-    url: string, headers: Headers, read: Read, signal: AbortSignal,
+    url: string, headers: Headers, read: Read, follows: boolean, signal: AbortSignal,
   ): Promise<Fetched> => {
     const redirects: Fetched['redirects'] = [];
     let current = url;
     for (;;) {
       await pace(current);
       const response = await deps.fetch(current, { headers, redirect: 'manual', signal });
-      const location = REDIRECTS.has(response.status) ? response.headers.get('location') : null;
+      const location = follows && REDIRECTS.has(response.status) ? response.headers.get('location') : null;
       if (location === null) {
         const { status, headers: answered } = response;
         return {
@@ -128,7 +131,7 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
     }
   };
 
-  const limited = async (url: string, headers: Headers, read: Read): Promise<Fetched> => {
+  const limited = async (url: string, headers: Headers, read: Read, follows: boolean): Promise<Fetched> => {
     const controller = new AbortController();
     let cancel!: () => void;      // set by the executor below, which runs at once
     const expired = new Promise<never>((_, reject) => {
@@ -139,18 +142,18 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
     });
     try {
       // the race holds even where a request does not heed its signal
-      return await Promise.race([follow(url, headers, read, controller.signal), expired]);
+      return await Promise.race([follow(url, headers, read, follows, controller.signal), expired]);
     } finally {
       cancel();
     }
   };
 
   // the time limit starts once the request has its place
-  const queued = async (url: string, headers: Headers, read: Read): Promise<Fetched> => {
+  const queued = async (url: string, headers: Headers, read: Read, follows: boolean): Promise<Fetched> => {
     if (active < AT_ONCE) active += 1;
     else await new Promise<void>((resolve) => waiting.push(resolve));
     try {
-      return await limited(url, headers, read);
+      return await limited(url, headers, read, follows);
     } finally {
       const next = waiting.shift();   // takes over the place
       if (next === undefined) active -= 1;
@@ -159,14 +162,14 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
   };
 
   return {
-    get(url, { accept, userAgent, again, body } = {}) {
-      const key = JSON.stringify([url, accept, userAgent, again, body]);
+    get(url, { accept, userAgent, again, body, redirects } = {}) {
+      const key = JSON.stringify([url, accept, userAgent, again, body, redirects]);
       let answer = kept.get(key);
       if (answer === undefined) {
         const headers = new Headers({ 'user-agent': userAgent ?? USER_AGENT(version) });
         if (accept !== undefined) headers.set('accept', accept);
         const read: Read = body === false ? dropBody : body === 'markdown' ? readMarkdown : (response) => readBody(response);
-        answer = queued(url, headers, read);
+        answer = queued(url, headers, read, redirects !== false);
         kept.set(key, answer);
       }
       return answer;

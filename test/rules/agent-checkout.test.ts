@@ -82,8 +82,13 @@ describe('agent-checkout', () => {
     const paths = { '/orders': { get: { responses: { 402: {} } } } };
     await expect(run({ [DOC]: json({ openapi: '3.1.0', paths }) })).resolves.toEqual({
       status: 'skip',
-      message: 'the paid operations are ones this scanner never asks (GET /orders was not asked: its address names a cart, an order or a payment)',
+      message: 'no paid operation could be judged (GET /orders was not asked: its address holds "order", and asking it could change something)',
     });
+  });
+
+  it('passes on terms beside an operation that is never asked', async () => {
+    const paths = { '/orders': { get: { responses: { 402: {} } } }, '/r': { post: { 'x-payment-info': { protocols: ['x402'] } } } };
+    await expect(run({ [DOC]: json({ openapi: '3.1.0', paths }) })).resolves.toMatchObject({ status: 'pass' });
   });
 
   it('passes on another source when one cannot be read', async () => {
