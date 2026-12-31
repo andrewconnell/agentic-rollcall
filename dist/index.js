@@ -34174,7 +34174,7 @@ var rules_default = {
     {
       id: "html-text-size",
       title: "HTML pages hold a readable amount of text",
-      description: "The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.",
+      description: "The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off. Up to 50,000 characters pass, and more than 100,000 fail.",
       category: "content",
       job: "page-weight",
       severity: "medium",
@@ -34190,7 +34190,7 @@ var rules_default = {
     {
       id: "html-download-size",
       title: "HTML pages are small to download",
-      description: "The HTML document itself, before any conversion, stays within a modest number of bytes.",
+      description: "The HTML document itself, before any conversion, stays within a modest number of bytes. More than 1,000,000 bytes give a warning. Rollcall's own check never fails this rule, because it reads no more than 5 MB of a page.",
       category: "content",
       job: "page-weight",
       severity: "medium",
@@ -34206,7 +34206,7 @@ var rules_default = {
     {
       id: "content-starts-early",
       title: "Content starts near the top",
-      description: "The real content of a page comes early in the response, ahead of long menus, styles and scripts.",
+      description: "The real content of a page comes early in the response, ahead of long menus, styles and scripts. Up to 2,000 characters of text, or 10% of all text, may come before the content. More than 10,000 characters that are also more than half of the text fail. Content that starts after the first 100,000 characters of the HTML gives a warning.",
       category: "content",
       job: "page-weight",
       severity: "medium",
@@ -34401,7 +34401,7 @@ var rules_default = {
     {
       id: "aria-hidden-use",
       title: "aria-hidden does not hide live controls",
-      description: "The aria-hidden attribute is not set on the body or around elements that can take focus.",
+      description: "The aria-hidden attribute is not set on the body or around elements that can take focus. Rollcall's own check fails the body, and warns about controls, because a stylesheet can take a hidden control out of reach.",
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -35488,9 +35488,9 @@ function parseCatalog(data) {
     }
   }
   if (jobs.problems.length === 0 && Array.isArray(data.rules) && entries.every(isObject2)) {
-    const named = new Set(entries.map((rule) => rule.job));
+    const named2 = new Set(entries.map((rule) => rule.job));
     for (const id of jobs.known) {
-      if (!named.has(id)) problems.push(`job '${id}': no rule names it`);
+      if (!named2.has(id)) problems.push(`job '${id}': no rule names it`);
     }
   }
   if (problems.length > 0) throw new Error(problems.join("\n"));
@@ -55273,9 +55273,9 @@ var oneLine = (text6) => text6.replace(/\s+/g, " ").trim();
 var lengthOf = (text6) => [...oneLine(text6)].length;
 var scriptText = (script) => script.rawText.replaceAll(SET_APART, "/>");
 var HEAD_ONLY = /* @__PURE__ */ new Set(["title", "script", "style", "meta", "link", "base"]);
-function pageText(root, skips = () => false) {
+function pageText(root, skips = () => false, ends) {
   const body = elements(root).find((element) => tagOf(element) === "body");
-  return body === void 0 ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) || skips(element) }).replace(/<!doctype[^<>]*>/i, "") : visibleText(body, { skips });
+  return body === void 0 ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) || skips(element), ends }).replace(/<!doctype[^<>]*>/i, "") : visibleText(body, { skips, ends });
 }
 var RUNS = /^(|module|(application|text)\/(x-)?(ecma|java)script|text\/(javascript1\.[0-5]|jscript|livescript))$/;
 var runs = (element) => tagOf(element) === "script" && RUNS.test((element.getAttribute("type") ?? "").split(";")[0].trim().toLowerCase());
@@ -55963,11 +55963,11 @@ function notCheckedRules({ notChecked }, rules) {
 function seeAlso(report, { ruleId }, rules) {
   if (!ownMode(report)) return null;
   const { checks } = rules.find(({ id }) => id === ruleId);
-  const named = DEFAULT_SCANNERS.flatMap((id) => {
+  const named2 = DEFAULT_SCANNERS.flatMap((id) => {
     const ids = checks[id] ?? [];
     return ids.length === 0 ? [] : [`${SCANNERS[id].name} (${ids.join(", ")})`];
   });
-  return named.length === 0 ? null : `See also: ${named.join(", ")}`;
+  return named2.length === 0 ? null : `See also: ${named2.join(", ")}`;
 }
 function uncheckedWords({ pages: pages2 }, id) {
   const unchecked = id === "rollcall" ? pages2.filter(({ status }) => status === "error").length : 0;
@@ -56902,21 +56902,21 @@ function parseRobots(text6) {
   return { groups, sitemaps };
 }
 function namedAgents(lines) {
-  const named = /* @__PURE__ */ new Set();
+  const named2 = /* @__PURE__ */ new Set();
   const ruled = /* @__PURE__ */ new Set();
   const seen = /* @__PURE__ */ new Set();
   const counted = /* @__PURE__ */ new Set();
   for (const { key, agents } of lines) {
     if (!seen.has(agents)) {
       seen.add(agents);
-      for (const agent of agents) named.add(agent);
+      for (const agent of agents) named2.add(agent);
     }
     if ((key === "allow" || key === "disallow") && !counted.has(agents)) {
       counted.add(agents);
       for (const agent of agents) ruled.add(agent);
     }
   }
-  return { named, ruled };
+  return { named: named2, ruled };
 }
 var listedAgents = (agents) => agents.length > 5 ? `${agents.slice(0, 5).join(", ")} and ${agents.length - 5} more` : agents.join(", ");
 var afterPath = (value) => value.trim().replace(/^\/\S*/, "");
@@ -56958,9 +56958,9 @@ function matches(pattern, path) {
 var productToken = (agent) => /^(\*|[a-z_-]*)/i.exec(agent)[0].toLowerCase();
 function isAllowed(robots, agent, path) {
   if (path === "/robots.txt") return true;
-  const named = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
-  let groups = named(agent.toLowerCase());
-  if (groups.length === 0) groups = named("*");
+  const named2 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
+  let groups = named2(agent.toLowerCase());
+  if (groups.length === 0) groups = named2("*");
   const longest = (patterns) => patterns.reduce(
     (length, pattern) => matches(pattern, path) ? Math.max(length, pattern.length) : length,
     0
@@ -56976,11 +56976,11 @@ var aiCrawlerRules = {
   async run(ctx) {
     const { url, lines, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no rules for AI crawlers: ${url} ${why}` };
-    const { named, ruled } = namedAgents(lines);
+    const { named: named2, ruled } = namedAgents(lines);
     const among = (tokens) => KNOWN.filter((agent) => tokens.has(productToken(agent)));
     const withRules = among(ruled);
     if (withRules.length > 0) return { status: "pass", message: `${url} has rules for ${listedAgents(withRules)}` };
-    const only = among(named);
+    const only = among(named2);
     return only.length > 0 ? { status: "warn", message: `${url} names ${listedAgents(only)}, but no group that does has an Allow or Disallow line` } : { status: "fail", message: `${url} names no known AI crawler` };
   }
 };
@@ -57057,6 +57057,60 @@ var aiTxt = {
     if (file !== void 0) return { status: "warn", message: `${file.url} has no "key: value" line` };
     const why = asked.map((response) => `${response.url} ${noPolicy(response)}`);
     return { status: "fail", message: `no policy: ${why.join("; ")}` };
+  }
+};
+
+// src/rules/aria-hidden-use.ts
+var FIELDS = /* @__PURE__ */ new Set(["button", "select", "textarea", "input"]);
+var UNSHOWN = /^(display:none|visibility:hidden)(!important)?$/;
+var ariaHidden = (element) => element.getAttribute("aria-hidden")?.toLowerCase() === "true";
+var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN.test(declaration));
+function takesFocus(element, disabled) {
+  const tag = tagOf(element);
+  if (FIELDS.has(tag) && (disabled || element.hasAttribute("disabled"))) return false;
+  if (tag === "input" && element.getAttribute("type")?.trim().toLowerCase() === "hidden") return false;
+  const index2 = Number.parseInt(element.getAttribute("tabindex") ?? "", 10);
+  if (index2 < 0) return false;
+  if (index2 >= 0 || FIELDS.has(tag) || tag === "summary" || tag === "iframe") return true;
+  if (tag === "a" || tag === "area") return element.hasAttribute("href");
+  if ((tag === "audio" || tag === "video") && element.hasAttribute("controls")) return true;
+  const editable = element.getAttribute("contenteditable");
+  return editable !== void 0 && editable.toLowerCase() !== "false";
+}
+function named(element) {
+  const name = ["href", "id", "name"].find((each) => element.getAttribute(each) !== void 0);
+  return `<${cut(tagOf(element))}${name === void 0 ? "" : ` ${name}="${cut(element.getAttribute(name))}"`}>`;
+}
+var ariaHiddenUse = {
+  rule: "aria-hidden-use",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const whole = elements(root).find((element) => ["html", "body"].includes(tagOf(element)) && ariaHidden(element));
+    if (whole !== void 0) {
+      return { status: "fail", message: `<${tagOf(whole)}> has aria-hidden="true", which hides the whole page` };
+    }
+    const hidden = /* @__PURE__ */ new Set();
+    const disabled = /* @__PURE__ */ new Set();
+    let count3 = 0;
+    let first = "";
+    for (const element of elements(root, outOfReach)) {
+      const under = hidden.has(element) || ariaHidden(element);
+      const off = disabled.has(element) || tagOf(element) === "fieldset" && element.hasAttribute("disabled");
+      for (const child of element.childNodes) {
+        if (under) hidden.add(child);
+        if (off) disabled.add(child);
+      }
+      if (under && takesFocus(element, off)) {
+        if (count3 === 0) first = named(element);
+        count3 += 1;
+      }
+    }
+    if (count3 === 0) return { status: "pass", message: 'no element that can take focus is under aria-hidden="true"' };
+    return {
+      status: "warn",
+      message: count3 === 1 ? `1 element that can take focus is, or is under, aria-hidden="true": ${first}` : `${count3} elements that can take focus are, or are under, aria-hidden="true", the first ${first}`
+    };
   }
 };
 
@@ -57211,6 +57265,51 @@ var contentSignals = {
   }
 };
 
+// src/rules/content-starts-early.ts
+var FEW = 2e3;
+var SMALL_SHARE = 0.1;
+var MANY = 1e4;
+var MOST = 0.5;
+var LATE = 1e5;
+var PARAGRAPH = 80;
+var AROUND = /* @__PURE__ */ new Set(["nav", "header", "footer", "aside"]);
+function startOf(root) {
+  const passed = /* @__PURE__ */ new Set();
+  return elements(root).find((element) => {
+    const tag = tagOf(element);
+    if (tag === "main" || tag === "article" || tag === "h1" || roleOf(element) === "main") return true;
+    const inside = passed.has(element);
+    if (!inside && tag === "p" && lengthOf(visibleText(element)) >= PARAGRAPH) return true;
+    if (inside || tag === "p" || AROUND.has(tag)) {
+      for (const child of element.childNodes) passed.add(child);
+    }
+    return false;
+  });
+}
+var contentStartsEarly = {
+  rule: "content-starts-early",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const start = startOf(root);
+    if (start === void 0) {
+      return {
+        status: "skip",
+        message: "no <main>, <article>, <h1> or paragraph of text to take as the start of the content"
+      };
+    }
+    const all2 = lengthOf(pageText(root));
+    const before = tagOf(start) === "body" ? 0 : lengthOf(pageText(root, void 0, (element) => element === start));
+    const found = `${before} of ${all2} characters of text come before the content at <${tagOf(start)}>`;
+    if (before > MANY && before > all2 * MOST) return { status: "fail", message: found };
+    const [position2] = start.range;
+    if (position2 >= LATE) {
+      return { status: "warn", message: `${found}, which starts ${position2} characters into the HTML` };
+    }
+    return { status: before <= FEW || before <= all2 * SMALL_SHARE ? "pass" : "warn", message: found };
+  }
+};
+
 // src/rules/content-usage.ts
 var contentUsage = {
   rule: "content-usage",
@@ -57330,6 +57429,36 @@ var hsts = {
     const age = /(?:^|;)\s*max-age\s*=\s*"?(\d+)"?\s*(?:;|$)/i.exec(value.split(",")[0])?.[1];
     if (age === void 0) return { status: "fail", message: `${found}, with no max-age` };
     return Number(age) >= YEAR ? { status: "pass", message: found } : { status: "warn", message: `${found}, a max-age under ${YEAR}` };
+  }
+};
+
+// src/rules/html-download-size.ts
+var SMALL = 1e6;
+var htmlDownloadSize = {
+  rule: "html-download-size",
+  judges: "page",
+  async run(page) {
+    const { bytes } = page.response;
+    const found = `the HTML is ${bytes} bytes`;
+    return bytes <= SMALL ? { status: "pass", message: found } : { status: "warn", message: `${found}, more than ${SMALL}` };
+  },
+  async judgeUnread(response, ctx) {
+    const page = response.status < 400 && typeOf(response) === "text/html" && new URL(response.finalUrl).origin === new URL(ctx.site).origin;
+    return page && response.truncated ? { status: "warn", message: "the page is larger than 5 MB" } : null;
+  }
+};
+
+// src/rules/html-text-size.ts
+var FITS = 5e4;
+var TOO_MANY = 1e5;
+var htmlTextSize = {
+  rule: "html-text-size",
+  judges: "page",
+  async run(page) {
+    const length = lengthOf(pageText(pageHtml(page)));
+    const found = `the page holds ${length} characters of text`;
+    if (length <= FITS) return { status: "pass", message: found };
+    return length <= TOO_MANY ? { status: "warn", message: `${found}, more than ${FITS}` } : { status: "fail", message: `${found}, more than ${TOO_MANY}` };
   }
 };
 
@@ -58136,12 +58265,12 @@ var sharedTrainingToken = {
   async run(ctx) {
     const { url, lines, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no group for ${TRAINING_TOKEN}: ${url} ${why}` };
-    const { named, ruled } = namedAgents(lines);
+    const { named: named2, ruled } = namedAgents(lines);
     if (ruled.has(TRAINING_TOKEN)) {
       const allows = isAllowed(robots, TRAINING_TOKEN, "/") ? "allows /" : "does not allow /";
       return { status: "pass", message: `${url} has a group for ${TRAINING_TOKEN} that ${allows}` };
     }
-    return named.has(TRAINING_TOKEN) ? { status: "warn", message: `${url} names ${TRAINING_TOKEN}, but its group has no Allow or Disallow line` } : { status: "fail", message: `${url} does not name ${TRAINING_TOKEN}` };
+    return named2.has(TRAINING_TOKEN) ? { status: "warn", message: `${url} names ${TRAINING_TOKEN}, but its group has no Allow or Disallow line` } : { status: "fail", message: `${url} does not name ${TRAINING_TOKEN}` };
   }
 };
 
@@ -58162,11 +58291,11 @@ var sitemap = {
   async run(ctx) {
     const failed = [];
     let unjudged2;
-    const named = await namedByRobots(ctx).catch((error) => {
+    const named2 = await namedByRobots(ctx).catch((error) => {
       unjudged2 = error;
       return [];
     });
-    for (const url of named.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named) {
+    for (const url of named2.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named2) {
       try {
         if (/\.gz$/i.test(new URL(url).pathname)) {
           throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
@@ -58324,7 +58453,11 @@ var CHECKS = new Map([
   loginWallAlternative,
   noBotInterference,
   redirectsAreSimple,
-  cacheHeaders
+  cacheHeaders,
+  htmlTextSize,
+  htmlDownloadSize,
+  contentStartsEarly,
+  ariaHiddenUse
 ].map((check24) => [check24.rule, check24]));
 
 // src/run.ts
@@ -58426,9 +58559,9 @@ function logAccepted({ rows, tally, acceptList }, log) {
   const { unused, unmatchedPins } = acceptList;
   const count3 = tally.accepted;
   const ids = rows.filter((row) => row.accepted !== void 0).map((row) => row.ruleId);
-  const named = ids.slice(0, LOGGED_RULES_CAP).join(", ");
+  const named2 = ids.slice(0, LOGGED_RULES_CAP).join(", ");
   const more = count3 > LOGGED_RULES_CAP ? ` and ${count3 - LOGGED_RULES_CAP} more` : "";
-  log(`accept-file: ${count3} ${count3 === 1 ? "rule" : "rules"} accepted${count3 > 0 ? `: ${named}${more}` : ""}`);
+  log(`accept-file: ${count3} ${count3 === 1 ? "rule" : "rules"} accepted${count3 > 0 ? `: ${named2}${more}` : ""}`);
   for (const rule of unused) {
     log(rows.find(({ ruleId }) => ruleId === rule)?.verdict === "pass" ? `accept-file: '${rule}' passes, so its entry may no longer be needed` : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }

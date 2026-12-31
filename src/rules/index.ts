@@ -4,15 +4,19 @@ import { aiCrawlerRules } from './ai-crawler-rules.ts';
 import { agentSearch } from './agent-search.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
+import { ariaHiddenUse } from './aria-hidden-use.ts';
 import { botHttpAccess } from './bot-http-access.ts';
 import { cacheHeaders } from './cache-headers.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
+import { contentStartsEarly } from './content-starts-early.ts';
 import { contentUsage } from './content-usage.ts';
 import { documentTitle } from './document-title.ts';
 import { frameProtection } from './frame-protection.ts';
 import { headingOrder } from './heading-order.ts';
 import { hsts } from './hsts.ts';
+import { htmlDownloadSize } from './html-download-size.ts';
+import { htmlTextSize } from './html-text-size.ts';
 import { https } from './https.ts';
 import { imageAltText } from './image-alt-text.ts';
 import { indexingAllowed } from './indexing-allowed.ts';
@@ -49,4 +53,5 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
+  htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
 ].map((check) => [check.rule, check]));

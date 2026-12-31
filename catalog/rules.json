@@ -587,7 +587,7 @@
     {
       "id": "html-text-size",
       "title": "HTML pages hold a readable amount of text",
-      "description": "The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.",
+      "description": "The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off. Up to 50,000 characters pass, and more than 100,000 fail.",
       "category": "content",
       "job": "page-weight",
       "severity": "medium",
@@ -603,7 +603,7 @@
     {
       "id": "html-download-size",
       "title": "HTML pages are small to download",
-      "description": "The HTML document itself, before any conversion, stays within a modest number of bytes.",
+      "description": "The HTML document itself, before any conversion, stays within a modest number of bytes. More than 1,000,000 bytes give a warning. Rollcall's own check never fails this rule, because it reads no more than 5 MB of a page.",
       "category": "content",
       "job": "page-weight",
       "severity": "medium",
@@ -619,7 +619,7 @@
     {
       "id": "content-starts-early",
       "title": "Content starts near the top",
-      "description": "The real content of a page comes early in the response, ahead of long menus, styles and scripts.",
+      "description": "The real content of a page comes early in the response, ahead of long menus, styles and scripts. Up to 2,000 characters of text, or 10% of all text, may come before the content. More than 10,000 characters that are also more than half of the text fail. Content that starts after the first 100,000 characters of the HTML gives a warning.",
       "category": "content",
       "job": "page-weight",
       "severity": "medium",
@@ -814,7 +814,7 @@
     {
       "id": "aria-hidden-use",
       "title": "aria-hidden does not hide live controls",
-      "description": "The aria-hidden attribute is not set on the body or around elements that can take focus.",
+      "description": "The aria-hidden attribute is not set on the body or around elements that can take focus. Rollcall's own check fails the body, and warns about controls, because a stylesheet can take a hidden control out of reach.",
       "category": "content",
       "job": "page-templates",
       "severity": "medium",

@@ -114,7 +114,7 @@ Full report: [report.html](report.html)
 <details><summary><b>Warnings (10)</b></summary>
 
 - 🟡 **Warning: HTML pages hold a readable amount of text** (medium)
-  - Goal: The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.
+  - Goal: The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off. Up to 50,000 characters pass, and more than 100,000 fail.
   - afdocs (2/10 pages warn): 2 of 10 pages convert to 50K–100K chars (max 287K HTML → 62K markdown (74% boilerplate))
   - Links: [afdocs](https://agentdocsspec.com/spec/web/page-size/#page-size-html)
 - 🟡 **Warning: Links in markdown are absolute** (medium)

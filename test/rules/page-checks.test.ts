@@ -18,6 +18,7 @@ describe('page checks on malformed HTML', () => {
       'indexing-allowed', 'server-rendered-content', 'document-title', 'heading-order', 'semantic-landmarks',
       'page-language', 'image-alt-text', 'link-text', 'markdown-negotiation', 'markdown-urls',
       'no-login-wall', 'redirects-are-simple', 'cache-headers',
+      'html-text-size', 'html-download-size', 'content-starts-early', 'aria-hidden-use',
     ]);
   });
 

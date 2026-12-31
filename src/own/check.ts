@@ -154,14 +154,16 @@ export const scriptText = (script: HTMLElement): string => script.rawText.replac
 
 const HEAD_ONLY = new Set(['title', 'script', 'style', 'meta', 'link', 'base']);
 
-/** The text that a page's body shows. `skips` names what else to leave out. */
-export function pageText(root: HTMLElement, skips: (element: HTMLElement) => boolean = () => false): string {
+/** The text that a page's body shows. `skips` names what else to leave out; the text stops before `ends`. */
+export function pageText(
+  root: HTMLElement, skips: (element: HTMLElement) => boolean = () => false, ends?: Reading['ends'],
+): string {
   const body = elements(root).find((element) => tagOf(element) === 'body');
   // the body and </head> tags are optional: without a body, count all that only a head does not hold
   return body === undefined
-    ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) || skips(element) })
+    ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) || skips(element), ends })
       .replace(/<!doctype[^<>]*>/i, '')
-    : visibleText(body, { skips });
+    : visibleText(body, { skips, ends });
 }
 
 // the `type` of a script that is code: none, `module` or a JavaScript MIME type, parameters
