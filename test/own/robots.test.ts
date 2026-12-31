@@ -151,6 +151,14 @@ it('names the crawlers that collect for training and the other AI agents', () =>
 });
 
 describe('the rules of one crawler', () => {
+  it('are escaped once, when the file is read', () => {
+    const robots = parseRobots(`User-agent: *\n${`Disallow: /${'é'.repeat(100)}\n`.repeat(20_000)}`);
+    expect(robots.groups[0]!.disallow[0]).toBe(`/${'%C3%A9'.repeat(100)}`);
+    const start = performance.now();
+    for (let time = 0; time < 200; time += 1) rulesFor(robots, 'GPTBot');
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
   const robots = parseRobots([
     'User-agent: GPTBot', 'Disallow: /a', 'User-agent: other', 'Disallow: /o',
     'User-agent: gptbot/1.0', 'Allow: /a/open', 'User-agent: *', 'Disallow: /all',

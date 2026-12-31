@@ -194,8 +194,8 @@ function markOfListing(found: HTMLElement[], address: string, root: HTMLElement,
   return inAddress === null ? null : { why: inAddress, sure: false };
 }
 
-// what stands beside the content, such as a menu or a list of recent posts
-const isBeside = (element: HTMLElement): boolean => BESIDE.has(tagOf(element)) || roleOf(element) === 'complementary'
+/** True for what stands beside the content, such as a menu or a list of recent posts. */
+export const isBeside = (element: HTMLElement): boolean => BESIDE.has(tagOf(element)) || roleOf(element) === 'complementary'
   || wordsOf(element, 'class').some((word) => SIDE_CLASSES.has(word));
 
 // where a link leads when that is another page of the same origin, else ''

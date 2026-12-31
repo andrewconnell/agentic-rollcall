@@ -15,9 +15,10 @@ const isComment = (element: HTMLElement): boolean => !PAGE_WIDE.has(tagOf(elemen
 /**
  * The elements under `root` in document order, without hidden ones, comments,
  * and articles in an article. An item of another type in the article's
- * microdata is given without what it holds, as that is not the article's.
+ * microdata is given without what it holds, as that is not the article's. What
+ * `skips` takes is left out with what it holds, but for the page and an article.
  */
-export function ownElements(root: HTMLElement): HTMLElement[] {
+export function ownElements(root: HTMLElement, skips: (element: HTMLElement) => boolean = () => false): HTMLElement[] {
   const found: HTMLElement[] = [];
   const left = [{ element: root, inArticle: tagOf(root) === 'article', inItem: false }];
   for (let next = left.pop(); next !== undefined; next = left.pop()) {
@@ -26,6 +27,7 @@ export function ownElements(root: HTMLElement): HTMLElement[] {
     if (element !== root) {
       const tag = tagOf(element);
       if (tag === 'template' || tag === 'noscript' || isHidden(element) || isComment(element)) continue;
+      if (!PAGE_WIDE.has(tag) && skips(element)) continue;
       if (tag === 'article' && inArticle) continue;
       found.push(element);
       inArticle ||= tag === 'article';

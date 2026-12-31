@@ -1,9 +1,10 @@
 // Whether an article was published or revised lately, by the dates that it
 // states for a machine. Some texts stay true, so age alone only warns.
-import { cut, pageHtml, type Check } from '../own/check.ts';
+import type { HTMLElement } from 'node-html-parser';
+import { cut, pageHtml, wordsOf, type Check } from '../own/check.ts';
 import { datesOf, lastMoment } from '../own/dates.ts';
 import { microdataTypes, rdfaTypes, readJsonLd } from '../own/json-ld.ts';
-import { editorial } from '../own/page-kind.ts';
+import { editorial, isBeside } from '../own/page-kind.ts';
 
 // what belongs to its date: news, what happened live or was meant for then, and what others cite by its year
 const DATED = new Set([
@@ -14,6 +15,10 @@ const DAY = 86_400_000;
 const MOST_DAYS = 366;
 const AHEAD = 2 * DAY;           // every time zone, and the end of the day that a date stands for
 const FIRST_YEAR = 1990;         // an earlier one is a placeholder, such as 0001 or 1970
+
+// a list of other articles, whose dates are not this one's
+const isOther = (element: HTMLElement): boolean => isBeside(element)
+  || wordsOf(element, 'class').some((word) => /^related(?:$|[-_])/.test(word));
 
 export const contentRefreshed: Check = {
   rule: 'content-refreshed',
@@ -29,7 +34,7 @@ export const contentRefreshed: Check = {
     }
     const now = Date.now();
     let newest: { place: string; value: string; at: number } | undefined;
-    for (const { place, value } of datesOf(root, data)) {
+    for (const { place, value } of datesOf(root, data, isOther)) {
       const at = lastMoment(value);
       if (at === null || at > now + AHEAD || Number(value.slice(0, 4)) < FIRST_YEAR) continue;
       if (newest === undefined || at > newest.at) newest = { place, value, at };

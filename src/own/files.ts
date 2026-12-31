@@ -1,9 +1,10 @@
 // The one way to read an address that is neither a page of the run nor an
 // operation of the API: a well-known file, a file or a page that the site
 // names, or a usual address that the scanner tries. Each address is judged
-// before it is asked, and so is each that a redirect leads to. Two kinds of
-// request have a stricter rule of their own: `mcp.ts` for the endpoint of a
-// server, and `oauth.ts`, which gives its rule to `readHops`.
+// before it is asked, and so is each that a redirect leads to. Three kinds
+// of request have a stricter rule of their own: `mcp.ts` for the endpoint of a
+// server, and `oauth.ts` and `ai-crawler-response-time.ts`, which give theirs
+// to `readHops`.
 import { sameHostname, samePage } from './access.ts';
 import { cut, MISSING_PATH, NotReadError, reasonOf, requireAnswer, type Finding, type SiteContext } from './check.ts';
 import { registrable } from './docs-address.ts';
@@ -31,7 +32,7 @@ export interface Stop {
  * not asked, or null.
  */
 export async function readHops(
-  ctx: Asker, start: URL, variant: Variant, refusal: (url: URL, hop: number) => string | null,
+  ctx: Asker, start: URL, variant: Omit<FetchVariant, 'redirects'>, refusal: (url: URL, hop: number) => string | null,
 ): Promise<Fetched | Stop> {
   const redirects: Fetched['redirects'] = [];
   let at = start;

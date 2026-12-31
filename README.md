@@ -298,7 +298,7 @@ The own scanner sends these requests. [`docs/own-scanner-requests.md`](docs/own-
 | Kind | Method | Most in one run | Guard |
 | --- | --- | --- | --- |
 | Pages of the run | `GET` | 1 for each page, and up to 11 more for its markdown versions in the `docs` profile | A redirect to a sign-in or an act is not followed |
-| Pages of the run as `GPTBot`: the home page, and up to 5 pages to time the server | `GET` | 16. A slow page is asked up to 3 times. | As for the pages of the run |
+| Pages of the run as `GPTBot`: the home page, and up to 5 pages to time the server | `GET` | 56 with all redirects, and 16 without. A slow page is asked up to 3 times. | As for the pages of the run. To time the server, a page that `robots.txt` closes to `GPTBot` is not asked, and no redirect to another origin is followed. |
 | Files and other pages: well-known files, usual addresses such as `/docs`, and what your pages and files name, also on other hosts | `GET` | A fixed number for each rule | Private addresses, the word test and redirects, as below |
 | [Operations of your API](docs/own-scanner-requests.md#operations-of-your-api) | `GET` | 5, and 5 more for those that your API describes as paid | Only on the exact origin of your site, without a sign-in or a value to fill in, after the word test. No redirect is followed. |
 | [MCP servers](docs/own-scanner-requests.md#mcp-servers) that your site names, also on other hosts | `POST`, and a few `GET` | 15 `POST` | Fixed messages that open a connection and list the tools, after the word test |

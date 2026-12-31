@@ -81,10 +81,43 @@ const emptyList = (root: HTMLElement, data: JsonLd): string | undefined => typeI
 
 const isEntry = (type: string): boolean => (ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type)) && !OFFERS.has(type);
 
+// what describes the page, its site or a part of either, and is no entry of a list
+const FURNITURE = new Set([
+  'BreadcrumbList', 'WebSite', 'WebPage', 'Organization', 'Person', 'SiteNavigationElement', 'ImageObject', 'SearchAction',
+]);
+const PAGE = /(?:Page|^WebSite)$/;
+
+// the types of the items of microdata and RDFa that are in no other, but for one that is the page or the site itself
+function outermost(root: HTMLElement): string[][] {
+  const under = new Set<HTMLElement>();
+  const found: string[][] = [];
+  for (const element of elements(root)) {
+    const types = [...itemTypes(element), ...wordsOf(element, 'typeof').map(typeName)];
+    if (types.length === 0 || under.has(element) || types.every((type) => PAGE.test(type))) continue;
+    found.push(types);
+    // only outermost items are walked, so each element is walked once
+    for (const each of elements(element)) under.add(each);
+  }
+  return found;
+}
+
+// how many top-level objects there are of the type that most of them have
+function mostOfOneType(objects: string[][]): number {
+  const counts = new Map<string, number>();
+  for (const type of objects.flatMap((types) => [...new Set(types)])) {
+    if (!FURNITURE.has(type)) counts.set(type, (counts.get(type) ?? 0) + 1);
+  }
+  return Math.max(0, ...counts.values());
+}
+
 // how many entries are marked up one by one
 function markedUp(root: HTMLElement, data: JsonLd): number {
-  return Math.max(...[data.entities.map(({ types }) => types), elements(root).map(itemTypes)]
-    .map((items) => items.filter((types) => types.some(isEntry)).length));
+  return Math.max(
+    ...[data.entities.map(({ types }) => types), elements(root).map(itemTypes)]
+      .map((items) => items.filter((types) => types.some(isEntry)).length),
+    mostOfOneType(data.entities.filter(({ top }) => top).map(({ types }) => types)),
+    mostOfOneType(outermost(root)),
+  );
 }
 
 const isOneProduct = (types: unknown[]): boolean =>

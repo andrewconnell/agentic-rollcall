@@ -1,7 +1,8 @@
 // robots.txt as RFC 9309 reads it.
-import { notTextFile, type SiteContext } from './check.ts';
+import { notTextFile, perRun } from './check.ts';
 import { readFile } from './files.ts';
 
+// `allow` and `disallow` as `escapedRule` writes them
 export interface RobotsGroup { agents: string[]; allow: string[]; disallow: string[] }
 export interface Robots { groups: RobotsGroup[]; sitemaps: string[] }
 
@@ -75,7 +76,7 @@ export function parseRobots(text: string): Robots {
       group!.agents.push(value);
     } else if (key === 'allow' || key === 'disallow') {
       // an empty rule rules nothing out
-      if (value !== '') group?.[key].push(value);
+      if (value !== '') group?.[key].push(escapedRule(value));
     }
   }
   return { groups, sitemaps };
@@ -131,15 +132,15 @@ export function usageOf(value: string): Preference[] {
       ? [{ use, allowed: answer === 'y' }] : []));
 }
 
-/** The site's robots.txt. `why` says why there is none to read, and is null when there is. */
-export async function readRobots(
-  ctx: SiteContext,
-): Promise<{ url: string; lines: RobotsLine[]; robots: Robots; why: string | null }> {
+/** The site's robots.txt, read once in a run. `why` says why there is none to read, and is null when there is. */
+export const readRobots = perRun(async (
+  ctx,
+): Promise<{ url: string; lines: RobotsLine[]; robots: Robots; why: string | null }> => {
   const response = await readFile(ctx, '/robots.txt');
   const why = notTextFile(response);
   const body = why === null ? response.body : '';
   return { url: response.url, lines: robotsLines(body), robots: parseRobots(body), why };
-}
+});
 
 // `*` is any run of characters and a final `$` the end of the path. Each part
 // is looked for once, so no pattern of a hostile file can make this backtrack.
@@ -174,7 +175,7 @@ const escaped = (path: string): string => path.replace(/[^\x00-\x7f]+/g, encodeU
 const escapedRule = (rule: string): string => escaped(rule).replace(/\$(?!$)/g, '%24');
 const escapedPath = (path: string): string => escaped(path).replaceAll('$', '%24').replaceAll('*', '%2A');
 
-/** The `Allow` and `Disallow` values that hold for one crawler, as `escapedRule` writes them. */
+/** The `Allow` and `Disallow` values that hold for one crawler, escaped as those of a group. */
 export interface AgentRules { allow: string[]; disallow: string[] }
 
 /** The rules of the groups that name the agent, else of those for `*`. */
@@ -183,7 +184,7 @@ export function rulesFor(robots: Robots, agent: string): AgentRules {
     robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
   let groups = named(agent.toLowerCase());
   if (groups.length === 0) groups = named('*');
-  const all = (key: keyof AgentRules): string[] => groups.flatMap((group) => group[key].map(escapedRule));
+  const all = (key: keyof AgentRules): string[] => groups.flatMap((group) => group[key]);
   return { allow: all('allow'), disallow: all('disallow') };
 }
 

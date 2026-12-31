@@ -39,6 +39,27 @@ describe('content-refreshed', () => {
     await expect(run(html)).resolves.toEqual(fresh(place, date));
   });
 
+  const RECENT = '<time datetime="2026-12-30">new</time>';
+  it.each([
+    `<aside>${RECENT}</aside>`, `<nav>${RECENT}</nav>`, `<div role="complementary">${RECENT}</div>`,
+    ...['related', 'related-posts', 'sidebar', 'widget'].map((name) => `<div class="x ${name}"><ul><li>${RECENT}</li></ul></div>`),
+    `<aside><article>${RECENT}</article></aside>`,
+    '<aside><i itemprop="dateModified" content="2026-12-30"></i></aside>',
+  ])('does not take a date beside the article for its own: %s', async (beside) => {
+    const own = article({ datePublished: '2019-01-01' });
+    await expect(run(`${own}<main><h1>A</h1>${beside}</main>`)).resolves.toEqual(old('datePublished', '2019-01-01', 2920));
+    // content-dates only asks whether there is a date, and goes on as before
+    if (beside.includes('<time')) {
+      await expect(judgePage('content-dates', `${article()}<main>${beside}</main>`, {}, { url: URL_ })).resolves.toHaveProperty('status', 'pass');
+    }
+  });
+
+  it('reads the date of a page or an article whose own class is such a name', async () => {
+    const own = article({ datePublished: '2019-01-01' });
+    await expect(run(`${own}<body class="sidebar"><main class="widget"><article class="related">${RECENT}</article></main></body>`))
+      .resolves.toEqual(fresh('<time datetime>', '2026-12-30'));
+  });
+
   it('leaves out a date that is still to come', async () => {
     const beside = article({ datePublished: '2019-01-01', dateModified: '2027-06-01' });
     await expect(run(beside)).resolves.toHaveProperty('status', 'warn');

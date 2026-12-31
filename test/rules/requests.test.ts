@@ -120,9 +120,9 @@ describe('the rules on AI crawlers, listings and the age of articles', () => {
     const bot = pages.map((url) => `GET ${url} GPTBot`);
     const plain = [`GET ${pages[1]} agentic-rollcall`, `GET ${SITE}robots.txt agentic-rollcall`];
     await expect(judgeAll({ body: 'User-agent: *' })).resolves.toEqual([...bot, ...plain].sort());
-    // one more request tells a robots.txt on another domain from an address that does not exist
+    // It may close pages to the crawler, so none is timed. One more request tells a robots.txt on another domain from an address that does not exist
     const missing = `GET ${new URL(MISSING_PATH, SITE).href} agentic-rollcall`;
-    await expect(judgeAll({ to: 'https://b.test/robots.txt' })).resolves.toEqual([...bot, ...plain, missing].sort());
+    await expect(judgeAll({ to: 'https://b.test/robots.txt' })).resolves.toEqual([...plain, missing].sort());
   });
 });
 

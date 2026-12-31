@@ -39,8 +39,8 @@ The other requests are for the whole site. Each has a fixed limit, which the `ju
 
 | Rule | What it requests |
 | --- | --- |
-| `bot-http-access` | The home page as `GPTBot`, to see whether the site turns AI crawlers away. The request does not come from an address of the crawler, so a site that admits only the verified crawler fails. |
-| `ai-crawler-response-time` | Up to 5 pages of the run as `GPTBot`, one after another, to time how soon each answer begins. A page that is slow is asked again, up to 3 times in all, so a run sends at most 15 of these requests. A redirect adds one. The first request for the home page is the one that `bot-http-access` sends. Of the others only the headers are read. |
+| `bot-http-access` | The home page as `GPTBot`, to see whether the site turns AI crawlers away. With up to 10 redirects, that is at most 11 requests. The request does not come from an address of the crawler, so a site that admits only the verified crawler fails. |
+| `ai-crawler-response-time` | Up to 5 pages of the run as `GPTBot`, one after another, to time how soon each answer begins. A page that is slow is asked again, up to 3 times in all, so a run sends at most 15 of these requests. Up to 2 redirects are followed each time, only on the origin of your site, which makes 45 at most. A page that `robots.txt` closes to `GPTBot` is not asked. The first request for the home page is the one that `bot-http-access` sends. Of the others only the headers are read. |
 | `no-bot-interference` | Pages of the run again, up to 10 requests, one after another. It stops when the site turns them away. |
 | `llms-txt-links-resolve` | The links in `llms.txt`, also on other hosts, for their status only |
 | `sitemap`, `llms-txt-coverage` | The sitemaps that `robots.txt` names, also on other hosts |
@@ -52,7 +52,7 @@ The other requests are for the whole site. Each has a fixed limit, which the `ju
 
 ### Redirects
 
-A page of the run is asked as it is, and the scanner follows up to 10 of its redirects, also to another host. For every other page or file, it judges the first address too, and follows up to 5 redirects.
+A page of the run is asked as it is, and the scanner follows up to 10 of its redirects, also to another host. The requests of `ai-crawler-response-time` are the exception, as the table above says. For every other page or file, it judges the first address too, and follows up to 5 redirects.
 
 A redirect of any page is not followed into a sign-in or an act:
 

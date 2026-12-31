@@ -30,13 +30,15 @@ function inData({ entities }: JsonLd): Dated[] {
     })));
 }
 
+type Skips = ((element: HTMLElement) => boolean) | undefined;
+
 // the article's own <time> elements in <main> and <article>, each once
-function times(own: HTMLElement[]): Dated[] {
+function times(own: HTMLElement[], skips: Skips): Dated[] {
   const inside = new Set<HTMLElement>();
   const found: Dated[] = [];
   for (const container of own) {
     if (!['main', 'article'].includes(tagOf(container)) || inside.has(container)) continue;
-    for (const element of ownElements(container)) {
+    for (const element of ownElements(container, skips)) {
       inside.add(element);
       if (tagOf(element) !== 'time') continue;
       const datetime = element.getAttribute('datetime');
@@ -49,15 +51,15 @@ function times(own: HTMLElement[]): Dated[] {
   return found;
 }
 
-/** Every date that the article states for a machine, valid or not, with the place that says it. */
-export function datesOf(root: HTMLElement, data: JsonLd): Dated[] {
+/** Every date that the article states for a machine, valid or not, with the place that says it. `skips` leaves out elements of the page. */
+export function datesOf(root: HTMLElement, data: JsonLd, skips?: Skips): Dated[] {
   const metas = elements(root, isHidden).filter((element) => tagOf(element) === 'meta').map((element) => ({
     place: (element.getAttribute('property') ?? element.getAttribute('name') ?? '').trim().toLowerCase(),
     value: element.getAttribute('content') ?? '',
   })).filter(({ place }) => METAS.has(place));
-  const own = ownElements(root);
+  const own = ownElements(root, skips);
   const items = PROPERTIES.map((name) => ({ place: `itemprop="${name}"`, value: microdataValue(root, name, own) ?? '' }));
-  return [...inData(data), ...metas, ...items, ...times(own)]
+  return [...inData(data), ...metas, ...items, ...times(own, skips)]
     .map(({ place, value }) => ({ place, value: oneLine(value) }))
     .filter(({ value }) => value !== '');
 }

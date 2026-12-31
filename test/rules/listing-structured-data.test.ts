@@ -68,6 +68,10 @@ describe('listing-structured-data', () => {
     ['Product entities', products(5)],
     ['BlogPosting entities', products(5, 'BlogPosting')],
     ['microdata items', '<div itemscope itemtype="https://schema.org/Product"></div>'.repeat(5)],
+    ...['Event', 'Recipe', 'JobPosting', 'Course', 'LocalBusiness', 'VideoObject', 'Offer'].map((type) => [`${type} entities`, products(5, type)]),
+    ['events of a @graph beside its page', ld({ '@graph': [{ '@type': 'WebPage' }, ...Array.from({ length: 5 }, () => ({ '@type': ['Event', 'Thing'] }))] })],
+    ['events in microdata', `<div itemscope itemtype="https://schema.org/WebPage">${'<div itemscope itemtype="https://schema.org/Event"><i itemscope itemtype="https://schema.org/Place"></i></div>'.repeat(5)}</div>`],
+    ['events in RDFa', '<div typeof="schema:Event"></div>'.repeat(5)],
   ])('warns about 5 %s without a list', async (_name, markup) => {
     await expect(run(marked(markup))).resolves
       .toEqual({ status: 'warn', message: `${WHY}, and it marks up 5 entries without a list` });
@@ -75,7 +79,11 @@ describe('listing-structured-data', () => {
 
   it.each([
     ['4 products', products(4)],
-    ['5 offers', products(5, 'Offer')],
+    ['4 events', products(4, 'Event')],
+    ...['BreadcrumbList', 'WebSite', 'WebPage', 'Organization', 'Person', 'SiteNavigationElement', 'ImageObject', 'SearchAction']
+      .map((type) => [`5 of the type ${type}`, products(5, type)]),
+    ['5 objects within another', ld({ '@type': 'Organization', event: Array.from({ length: 5 }, () => ({ '@type': 'Event' })) })],
+    ['5 items within another', `<div itemscope itemtype="https://schema.org/Person">${'<i itemscope itemtype="https://schema.org/Event"></i>'.repeat(5)}</div>`],
     ['breadcrumbs only', crumbs],
     ['the steps of a how-to', ld({ '@type': 'HowToSection', itemListElement: items(5) })],
     ['nothing', ''],

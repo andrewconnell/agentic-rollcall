@@ -34000,7 +34000,7 @@ var rules_default = {
       id: "pages-open-to-ai-search",
       title: "robots.txt opens each public page to AI search",
       description: "A page that search engines may list can also be fetched by the crawlers that AI search and assistants use.",
-      judging: "Read are the robots.txt rules for the address of each page, for the search crawlers and the agents that fetch for a user. Some of these agents may not follow robots.txt. A page fails when all are kept from it, at least one by a group that names it, while Googlebot is let in. It warns when only some are kept out, when Googlebot is too, or when only the group for every crawler does it, as that was not written against AI. Training crawlers are not judged, so blocking training alone passes. A page marked noindex, or with another canonical address, is not judged. Scheme, www., a closing slash and the case of an escape make no other address, but another host does: a local build with the canonical addresses of the live site has every page skipped. A crawler that may not fetch the root is left to ai-crawlers-allowed. When none may, this rule is skipped, so one line does not fail two rules.",
+      judging: "Read are the robots.txt rules for the address of each page, for the search crawlers and the agents that fetch for a user. Some of these agents may not follow robots.txt. A page fails when all are kept from it, at least one by a group that names it, while Googlebot and the rules for every crawler let it be fetched. It warns when only some are kept out, or when the rules for every crawler close it too, as a group that repeats them was not written against AI. A page that Googlebot may not fetch either is not judged, nor is one marked noindex or with another canonical address. Scheme, www., a closing slash and the case of an escape make no other address, but another host does: a local build with the canonical addresses of the live site has every page skipped. Training crawlers are not judged. A crawler that may not fetch the root is left to ai-crawlers-allowed. When none may, this rule is skipped, so one line does not fail two rules.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -34133,7 +34133,7 @@ var rules_default = {
       id: "ai-crawler-response-time",
       title: "The server answers AI crawlers quickly",
       description: "A crawler that asks for a page soon sees the answer begin, so it does not give up or read fewer pages.",
-      judging: "Up to 5 pages, evenly spread over those of the run, are asked for with GET under the user agent GPTBot, one after another. A page gets up to 3 tries, 15 in all, and no more once one is quick. The time runs from sending the final request to its headers, without redirects, the body, or the queue and the work of the scanner. The fastest try counts. A page above 1.8 seconds warns and never fails, because the time also depends on where the scan runs and on what else it asks the server at that moment. The first try for the home page is the request that bot-http-access makes, sent once for both. A page that refuses the crawler, leads to another origin, a sign-in or an act such as a logout, or has the header of a bot challenge is not timed. One that could not be read is left out and counted in the message, and only when no page gave a time is that an error.",
+      judging: "Up to 5 pages, evenly spread over those of the run, are asked for with GET as GPTBot, one after another, up to 3 times each until one try is quick. The time runs from sending the final request to its headers, without redirects, the body, or the queue and the work of the scanner. The fastest try counts. A page above 1.8 seconds warns and never fails, because the time also depends on where the scan runs and what else it asks at that moment. The first try for the home page is the request of bot-http-access, sent once for both. At most 2 redirects on the site are followed, and none to another origin, a sign-in or an act. A page behind another redirect is not timed, nor one that robots.txt closes to GPTBot, that refuses it, or whose headers show a bot challenge. A challenge with a success status that only its HTML shows is timed as a page. Pages that could not be read are counted in the message; only when no page gave a time is that an error.",
       category: "access",
       job: "server-responses",
       severity: "medium",
@@ -34589,7 +34589,7 @@ var rules_default = {
       id: "listing-structured-data",
       title: "Listing pages describe their list",
       description: "A category, tag or collection page gives its entries as a schema.org ItemList, so a machine gets the set without reading the layout.",
-      judging: "A listing has a mark and at least 5 like elements side by side, outside sidebars and widgets, each with a heading of level 2 to 6 and a link to another page. A sure mark is the body class of a WordPress category, tag or custom taxonomy or post type archive, a Magento category or a Shopify collection. A likely mark is an address part such as /category/ or /collections/ before the last, or og:type product.group, which is sure with /collections/ and no mark with product data or a /product/ or /products/ part. Home, article, product and search pages are no listing. A page passes with an ItemList or OfferCatalog that has an entry besides navigation, or a CollectionPage, gallery, Blog, Collection or ProductCollection that names 2. Entries are counted in JSON-LD only; in microdata or RDFa a list passes on its type. Breadcrumbs and how-to steps are no list. A sure mark without a list fails. A likely mark, a short list, 5 entries marked up singly, one main product or a broken block only warn.",
+      judging: "A listing has a mark and at least 5 like elements side by side, outside sidebars and widgets, each with a heading of level 2 to 6 and a link to another page. A sure mark is the class of a WordPress category, tag or custom taxonomy or post type archive, a Magento category or a Shopify collection. A likely mark is an address part such as /category/ or /collections/ before the last, or og:type product.group, which is sure with /collections/ and no mark with product data or a /product/ or /products/ part. Home, article, product and search pages are none. A page passes with an ItemList or OfferCatalog that has an entry besides navigation, or a CollectionPage, gallery, Blog, Collection or ProductCollection that names 2. Entries are counted in JSON-LD only; in microdata or RDFa a list passes on its type. Breadcrumbs and how-to steps are none. A sure mark without a list fails. A likely mark, a short list, 5 things of one type marked up singly, one main product or a broken block only warn.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34621,7 +34621,7 @@ var rules_default = {
       id: "content-refreshed",
       title: "Articles are kept up to date",
       description: "An article was published or revised within the last 12 months, so an agent does not repeat what no longer holds. News, scholarly articles and reports belong to their date and need none.",
-      judging: "An article is recognized as for content-dates. Read are datePublished and dateModified in JSON-LD and microdata, the meta elements article:published_time and article:modified_time, and the time elements in main and article. The newest counts; a date that only the text mentions is not read, nor one more than 2 days ahead or before 1990. News of any kind, live blogs, satire, advertiser content, scholarly articles, reports and articles without a readable date are not judged. A newest date more than 366 days old warns and never fails, because some texts stay true. The warning asks for a review of the text, not for a new date.",
+      judging: "An article is recognized as for content-dates. Read are datePublished and dateModified in JSON-LD and microdata, the meta elements article:published_time and article:modified_time, and the time elements in main and article. The newest counts. One in a menu, a sidebar, a widget or a list of related posts is not the article's; a date that only the text mentions is not read, nor one more than 2 days ahead or before 1990. News of any kind, live blogs, satire, advertiser content, scholarly articles, reports and articles without a readable date are not judged. A newest date more than 366 days old warns and never fails, because some texts stay true. The warning asks for a review of the text, not for a new date.",
       category: "content",
       job: "content-upkeep",
       severity: "medium",
@@ -59123,7 +59123,7 @@ var COMMENTS = /^(?:comments?(?:[-_](?:list|body|area|section|thread|content|met
 var COMMENT_TYPES = /* @__PURE__ */ new Set(["Comment", "UserComments", "Review", "Answer"]);
 var PAGE_WIDE = /* @__PURE__ */ new Set(["html", "body", "main", "article"]);
 var isComment = (element) => !PAGE_WIDE.has(tagOf(element)) && [...wordsOf(element, "class"), ...wordsOf(element, "id")].some((word) => COMMENTS.test(word));
-function ownElements(root) {
+function ownElements(root, skips = () => false) {
   const found2 = [];
   const left = [{ element: root, inArticle: tagOf(root) === "article", inItem: false }];
   for (let next = left.pop(); next !== void 0; next = left.pop()) {
@@ -59132,6 +59132,7 @@ function ownElements(root) {
     if (element !== root) {
       const tag = tagOf(element);
       if (tag === "template" || tag === "noscript" || isHidden(element) || isComment(element)) continue;
+      if (!PAGE_WIDE.has(tag) && skips(element)) continue;
       if (tag === "article" && inArticle) continue;
       found2.push(element);
       inArticle ||= tag === "article";
@@ -59259,13 +59260,13 @@ var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new 
 var BEFORE = 2;
 function oneArticle(found2) {
   const nested = /* @__PURE__ */ new Set();
-  const outermost2 = [];
+  const outermost3 = [];
   for (const element of found2) {
     if (tagOf(element) !== "article" || nested.has(element)) continue;
-    outermost2.push(element);
+    outermost3.push(element);
     for (const under of elements(element)) nested.add(under);
   }
-  return outermost2.length === 1 ? outermost2[0] : null;
+  return outermost3.length === 1 ? outermost3[0] : null;
 }
 function around(article) {
   const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser9.TextNode));
@@ -60066,7 +60067,7 @@ function parseRobots(text6) {
       }
       group.agents.push(value);
     } else if (key === "allow" || key === "disallow") {
-      if (value !== "") group?.[key].push(value);
+      if (value !== "") group?.[key].push(escapedRule(value));
     }
   }
   return { groups, sitemaps };
@@ -60105,12 +60106,12 @@ function usageOf(value) {
   }
   return [...labels].flatMap(([use, answer2]) => ["train-ai", "ai-use", "search"].includes(use) && (answer2 === "y" || answer2 === "n") ? [{ use, allowed: answer2 === "y" }] : []);
 }
-async function readRobots(ctx) {
+var readRobots = perRun(async (ctx) => {
   const response = await readFile(ctx, "/robots.txt");
   const why = notTextFile(response);
   const body = why === null ? response.body : "";
   return { url: response.url, lines: robotsLines(body), robots: parseRobots(body), why };
-}
+});
 function matches(pattern, path) {
   const anchored = pattern.endsWith("$");
   const [first, ...rest] = (anchored ? pattern.slice(0, -1) : pattern).split("*");
@@ -60136,7 +60137,7 @@ function rulesFor(robots, agent) {
   const named4 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
   let groups = named4(agent.toLowerCase());
   if (groups.length === 0) groups = named4("*");
-  const all2 = (key) => groups.flatMap((group) => group[key].map(escapedRule));
+  const all2 = (key) => groups.flatMap((group) => group[key]);
   return { allow: all2("allow"), disallow: all2("disallow") };
 }
 function allows({ allow, disallow }, path) {
@@ -61999,15 +62000,27 @@ var botHttpAccess = {
 // src/rules/ai-crawler-response-time.ts
 var PAGES = 5;
 var TRIES = 3;
+var HOPS2 = 2;
 var SLOW_MS = 1800;
-async function timeOf(url, { site, fetcher }) {
+var mayFetch = (rules, { pathname, search: search2 }) => allows(rules, pathname + search2);
+async function timeOf(url, rules, ctx) {
+  const { origin } = new URL(ctx.site);
+  let before = new URL(url);
+  const refusal2 = (at, hop) => {
+    const from = before;
+    before = at;
+    if (hop === 0) return null;
+    if (hop > HOPS2 || at.origin !== origin || !mayFetch(rules, at)) return "it is no page to time";
+    return samePage(from, at) ? null : refusalOfHop(at)?.why ?? null;
+  };
   let fastest = null;
   for (let again = 1; again <= TRIES; again += 1) {
     try {
-      const variant = url === site && again === 1 ? { userAgent: BOT } : { userAgent: BOT, again, body: false };
-      const answer2 = await fetcher.get(url, variant);
+      const variant = url === ctx.site && again === 1 ? { userAgent: BOT } : { userAgent: BOT, again, body: false };
+      const answer2 = await readHops(ctx, new URL(url), variant, refusal2);
+      if ("why" in answer2) break;
       requireAnswer(answer2, BOT);
-      if (answer2.status >= 400 || answer2.unfollowed !== void 0 || challengeOf(answer2) !== null || new URL(answer2.finalUrl).origin !== new URL(site).origin) break;
+      if (answer2.status >= 300 || challengeOf(answer2) !== null) break;
       fastest = Math.min(fastest ?? Infinity, Math.round(answer2.waited));
     } catch (error) {
       if (fastest === null) return { error };
@@ -62021,11 +62034,17 @@ var aiCrawlerResponseTime = {
   rule: "ai-crawler-response-time",
   judges: "site",
   async run(ctx) {
-    const pages2 = evenly(ctx.pages, PAGES);
+    const { url: file, robots } = await readRobots(ctx);
+    const rules = rulesFor(robots, BOT);
+    const chosen = evenly(ctx.pages, PAGES);
+    const pages2 = chosen.filter((url) => mayFetch(rules, new URL(url)));
+    if (pages2.length === 0) {
+      return { status: "skip", message: `${file} does not allow ${BOT} to fetch any of the ${chosen.length} tested pages` };
+    }
     const timed = [];
     const unread = [];
     for (const page of pages2) {
-      const found3 = await timeOf(page, ctx);
+      const found3 = await timeOf(page, rules, ctx);
       if ("error" in found3) unread.push(found3.error);
       else if (found3.ms !== null) timed.push({ url: found3.url, ms: found3.ms });
     }
@@ -62049,11 +62068,8 @@ var aiCrawlersAllowed = {
   rule: "ai-crawlers-allowed",
   judges: "site",
   async run(ctx) {
-    const response = await readFile(ctx, "/robots.txt");
-    const { url, body } = response;
-    const why = notTextFile(response);
+    const { url, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: "pass", message: `no rule shuts a crawler out: ${url} ${why}` };
-    const robots = parseRobots(body);
     const shut = ANSWERING_CRAWLERS.filter((agent) => !isAllowed(robots, agent, "/"));
     return shut.length === 0 ? { status: "pass", message: `${url} allows ${ANSWERING_CRAWLERS.join(", ")} to fetch /` } : { status: "fail", message: `${url} does not allow ${shut.join(", ")} to fetch /` };
   }
@@ -62904,12 +62920,12 @@ function inData({ entities }) {
     return typeof value === "string" || typeof value === "number" ? [{ place, value: String(value) }] : [];
   })));
 }
-function times(own3) {
+function times(own3, skips) {
   const inside = /* @__PURE__ */ new Set();
   const found2 = [];
   for (const container of own3) {
     if (!["main", "article"].includes(tagOf(container)) || inside.has(container)) continue;
-    for (const element of ownElements(container)) {
+    for (const element of ownElements(container, skips)) {
       inside.add(element);
       if (tagOf(element) !== "time") continue;
       const datetime = element.getAttribute("datetime");
@@ -62918,14 +62934,14 @@ function times(own3) {
   }
   return found2;
 }
-function datesOf(root, data) {
+function datesOf(root, data, skips) {
   const metas = elements(root, isHidden).filter((element) => tagOf(element) === "meta").map((element) => ({
     place: (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
     value: element.getAttribute("content") ?? ""
   })).filter(({ place }) => METAS.has(place));
-  const own3 = ownElements(root);
+  const own3 = ownElements(root, skips);
   const items = PROPERTIES.map((name) => ({ place: `itemprop="${name}"`, value: microdataValue(root, name, own3) ?? "" }));
-  return [...inData(data), ...metas, ...items, ...times(own3)].map(({ place, value }) => ({ place, value: oneLine(value) })).filter(({ value }) => value !== "");
+  return [...inData(data), ...metas, ...items, ...times(own3, skips)].map(({ place, value }) => ({ place, value: oneLine(value) })).filter(({ value }) => value !== "");
 }
 
 // src/rules/content-dates.ts
@@ -62984,6 +63000,7 @@ var DAY3 = 864e5;
 var MOST_DAYS = 366;
 var AHEAD = 2 * DAY3;
 var FIRST_YEAR = 1990;
+var isOther2 = (element) => isBeside(element) || wordsOf(element, "class").some((word) => /^related(?:$|[-_])/.test(word));
 var contentRefreshed = {
   rule: "content-refreshed",
   judges: "page",
@@ -62997,7 +63014,7 @@ var contentRefreshed = {
     }
     const now = Date.now();
     let newest;
-    for (const { place, value } of datesOf(root, data)) {
+    for (const { place, value } of datesOf(root, data, isOther2)) {
       const at = lastMoment(value);
       if (at === null || at > now + AHEAD || Number(value.slice(0, 4)) < FIRST_YEAR) continue;
       if (newest === void 0 || at > newest.at) newest = { place, value, at };
@@ -64118,8 +64135,41 @@ var emptyList = (root, data) => typeIn(
   /* @__PURE__ */ new Set([...LISTS, ...COLLECTIONS])
 );
 var isEntry = (type) => (ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type)) && !OFFERS.has(type);
+var FURNITURE = /* @__PURE__ */ new Set([
+  "BreadcrumbList",
+  "WebSite",
+  "WebPage",
+  "Organization",
+  "Person",
+  "SiteNavigationElement",
+  "ImageObject",
+  "SearchAction"
+]);
+var PAGE = /(?:Page|^WebSite)$/;
+function outermost2(root) {
+  const under = /* @__PURE__ */ new Set();
+  const found2 = [];
+  for (const element of elements(root)) {
+    const types = [...itemTypes(element), ...wordsOf(element, "typeof").map(typeName)];
+    if (types.length === 0 || under.has(element) || types.every((type) => PAGE.test(type))) continue;
+    found2.push(types);
+    for (const each of elements(element)) under.add(each);
+  }
+  return found2;
+}
+function mostOfOneType(objects) {
+  const counts3 = /* @__PURE__ */ new Map();
+  for (const type of objects.flatMap((types) => [...new Set(types)])) {
+    if (!FURNITURE.has(type)) counts3.set(type, (counts3.get(type) ?? 0) + 1);
+  }
+  return Math.max(0, ...counts3.values());
+}
 function markedUp(root, data) {
-  return Math.max(...[data.entities.map(({ types }) => types), elements(root).map(itemTypes)].map((items) => items.filter((types) => types.some(isEntry)).length));
+  return Math.max(
+    ...[data.entities.map(({ types }) => types), elements(root).map(itemTypes)].map((items) => items.filter((types) => types.some(isEntry)).length),
+    mostOfOneType(data.entities.filter(({ top }) => top).map(({ types }) => types)),
+    mostOfOneType(outermost2(root))
+  );
 }
 var isOneProduct = (types) => types.some((type) => typeof type === "string" && ONE_PRODUCT.has(typeName(type)));
 function mainInJsonLd(data) {
@@ -65667,7 +65717,7 @@ var policyOf = perRun(async (ctx) => {
     groups: robots.groups.filter(({ agents }) => !agents.some((agent) => productToken(agent) === "*"))
   };
   const judged10 = ANSWERING_CRAWLERS.map((agent) => ({ agent, rules: rulesFor(robots, agent), own: rulesFor(apart3, agent) })).filter(({ rules }) => allows(rules, "/"));
-  return { url, why, judged: judged10, google: rulesFor(robots, "Googlebot") };
+  return { url, why, judged: judged10, google: rulesFor(robots, "Googlebot"), everyone: rulesFor(robots, "*") };
 });
 var pagesOpenToAiSearch = {
   rule: "pages-open-to-ai-search",
@@ -65677,7 +65727,7 @@ var pagesOpenToAiSearch = {
     if (unlisted !== null) {
       return { status: "skip", message: `search engines are not asked to list this address: ${unlisted}` };
     }
-    const { url, why, judged: judged10, google } = await policyOf(ctx);
+    const { url, why, judged: judged10, google, everyone } = await policyOf(ctx);
     if (why !== null) return { status: "pass", message: `no rule shuts a crawler out: ${url} ${why}` };
     if (judged10.length === 0) {
       return {
@@ -65693,9 +65743,11 @@ var pagesOpenToAiSearch = {
     }
     const shut = judged10.map(({ agent }) => agent).filter((agent) => !open.includes(agent));
     const found2 = `${url} does not allow ${listedAgents(shut)} to fetch ${cut(path)}`;
+    if (!allows(google, path)) {
+      return { status: "skip", message: `search engines may not fetch this address either: ${found2}, nor Googlebot` };
+    }
     if (open.length > 0) return { status: "warn", message: `${found2}, and allows ${listedAgents(open)}` };
-    if (!allows(google, path)) return { status: "warn", message: `${found2}, nor Googlebot` };
-    return judged10.some(({ own: own3 }) => !allows(own3, path)) ? { status: "fail", message: `${found2}, and allows Googlebot` } : { status: "warn", message: `${found2} by its rules for every crawler, and allows Googlebot` };
+    return allows(everyone, path) && judged10.some(({ own: own3 }) => !allows(own3, path)) ? { status: "fail", message: `${found2}, and allows Googlebot` } : { status: "warn", message: `${found2} by its rules for every crawler, and allows Googlebot` };
   }
 };
 
