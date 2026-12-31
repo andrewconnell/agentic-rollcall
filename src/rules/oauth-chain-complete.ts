@@ -1,6 +1,6 @@
 import { cut, worstOf, type Check, type Failed, type Finding, type SiteContext } from '../own/check.ts';
 import {
-  hasScopes, lacksEndpoints, lacksS256, serverMetadata, signIn, wrongAddresses, type Issuer,
+  hasScopes, lacksEndpoints, lacksS256, serverMetadata, signIn, skipOf, wrongAddresses, type Issuer,
 } from '../own/oauth.ts';
 
 async function judged(ctx: SiteContext, server: Issuer, scoped: boolean, failed: Failed): Promise<Finding> {
@@ -28,11 +28,12 @@ export const oauthChainComplete: Check = {
   rule: 'oauth-chain-complete',
   judges: 'site',
   async run(ctx) {
-    const { documents, issuers, failed } = await signIn(ctx);
+    const survey = await signIn(ctx);
+    const { documents, issuers, failed } = survey;
     const scoped = documents.some(({ value }) => hasScopes(value));
     const worst = await worstOf(issuers.map((server) => judged(ctx, server, scoped, failed)));
     if (worst !== undefined && worst.status !== 'skip') return worst;
     if (failed !== null) throw failed.error;
-    return worst ?? { status: 'skip', message: 'the site names no authorization server that may be asked' };
+    return worst ?? skipOf(survey, 'the site names no authorization server that may be asked');
   },
 };

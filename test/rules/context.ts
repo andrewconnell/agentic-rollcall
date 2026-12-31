@@ -20,6 +20,7 @@ export type Canned = Answer | Error | ((agent: string, headers: Headers, request
 // request after some milliseconds; without it, no limit is reached
 export interface World {
   dns?: Record<string, DnsRecord[] | Error>; hosts?: string[]; site?: string; rest?: Canned; expires?: true;
+  without?: string[];              // the rules that the run leaves out; it has all others
 }
 
 export const MB = 1024 * 1024;
@@ -37,7 +38,7 @@ const soon: Deps['startTimer'] = (_, expire) => {
 // `files` is keyed by path or by whole URL; any other URL answers 404
 export function context(
   files: Record<string, Canned>, pages: string[] = [SITE],
-  { dns = {}, hosts = ['a.test'], site = SITE, rest = { status: 404 }, expires }: World = {},
+  { dns = {}, hosts = ['a.test'], site = SITE, rest = { status: 404 }, expires, without = [] }: World = {},
 ): { ctx: SiteContext; asked: string[]; sent: Sent[] } {
   const asked: string[] = [];
   const sent: Sent[] = [];
@@ -63,10 +64,11 @@ export function context(
   };
   const deps: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: expires ? soon : () => () => {}, lookup };
   const version = '1.0.0';
+  const rules = new Set([...CHECKS.keys()].filter((rule) => !without.includes(rule)));
   // as the adapter makes it: a public site is guarded, a local one is not
   const { host, hostname } = new URL(site);
   const fetcher = createFetcher(deps, version, { local: isPrivateHost(hostname), trusted: [host] });
-  return { asked, sent, ctx: { site, fetcher, pages, dns: hosts, lookup, version } };
+  return { asked, sent, ctx: { site, fetcher, pages, dns: hosts, lookup, version, rules } };
 }
 
 export function judge(

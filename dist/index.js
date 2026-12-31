@@ -34550,7 +34550,7 @@ var rules_default = {
       id: "agent-task-access",
       title: "Agents can do tasks through an interface",
       description: "A site that expects agents to act lets them do its main tasks through MCP or a command-line tool.",
-      judging: "Rollcall's own check passes a site that advertises an MCP server, without a test of whether it answers, or that shows a command-line tool on its home page or in llms.txt: a command that runs or installs one, or a link that says CLI or command line. It never fails. It warns when the site has neither, but has an API, an auth.md file, a poppy.json file or an MCP server whose card or address cannot be read. A site with none of these is skipped. To find an MCP server by a link, it can send the POST requests that the judging of mcp-server-responds describes.",
+      judging: "Rollcall's own check passes a site that advertises an MCP server, without a test of whether it answers, or that shows a command-line tool on its home page or in llms.txt: a command that runs or installs one, or a link that says CLI or command line. It never fails. It warns when the site has neither, but has an API, an auth.md file, a poppy.json file or an MCP server whose card or address cannot be read. A site with none of these is skipped. To find an MCP server by a link, it can send the POST requests that the judging of mcp-server-responds describes. Without that rule in the run it sends none, and a site whose one sign is such a link is skipped.",
       category: "interfaces",
       job: "mcp-server",
       severity: "medium",
@@ -34635,7 +34635,7 @@ var rules_default = {
       id: "oauth-server-metadata",
       title: "OAuth server metadata is published",
       description: "A site with its own OAuth or OpenID Connect server publishes that server's metadata at a well-known address.",
-      judging: "Rollcall's own check asks the well-known addresses of RFC 8414 and OpenID Connect at the site and at the authorization servers on its host or a subdomain that its resource document or OpenAPI document names, 3 servers at most. It sends only GET requests for these documents, never to an endpoint in them, and follows a redirect only to another such address. It warns when a member that the grant types need is missing, the issuer is not the address it was asked for, or an address is not https. It fails when such a server has no metadata and no other has. A server known only by an endpoint in the OpenAPI document warns instead. One that refuses the scanner, or whose address was not asked, is not judged. A site without such a server is skipped. To learn which servers there are, it can send the POST requests that the judging of mcp-server-responds describes.",
+      judging: "Rollcall's own check asks the well-known addresses of RFC 8414 and OpenID Connect at the site and at the authorization servers on its host or a subdomain that its resource document or OpenAPI document names, 3 servers at most. It sends only GET requests for these documents, never to an endpoint in them, and follows a redirect only to another such address. It warns when a member that the grant types need is missing, the issuer is not the address it was asked for, or an address is not https. It fails when such a server has no metadata and no other has. A server known only by an endpoint in the OpenAPI document warns instead. One that refuses the scanner, or whose address was not asked, is not judged. A site without such a server is skipped. To learn which servers there are, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "medium",
@@ -34655,7 +34655,7 @@ var rules_default = {
       id: "oauth-protected-resource",
       title: "The protected-resource document names the right resource",
       description: "A site with protected resources serves /.well-known/oauth-protected-resource, and the resource value in it matches the address that agents call.",
-      judging: "Rollcall's own check asks for the document of the site, and of each MCP server or API on its host or a subdomain that asks for a token: 3 MCP servers and 1 API at most. It tries the address in the WWW-Authenticate challenge when that is a well-known address on the site, then the well-known address with the path of the resource, then the one at the root. It fails when a document names another origin or no resource, or when a resource needs a token and no document exists. It warns when a document names another address on the origin, or when only some resources have one. A document at the root may name any API or MCP address there. A sign-in form is no sign of such a resource, and a site without one is skipped. To learn whether an MCP server asks for a token, it can send the POST requests that the judging of mcp-server-responds describes.",
+      judging: "Rollcall's own check asks for the document of the site, and of each MCP server or API on its host or a subdomain that asks for a token: 3 MCP servers and 1 API at most. It tries the address in the WWW-Authenticate challenge when that is a well-known address on the site, then the well-known address with the path of the resource, then the one at the root. It fails when a document names another origin or no resource, or when a resource needs a token and no document exists. It warns when a document names another address on the origin, or when only some resources have one. A document at the root may name any API or MCP address there. A sign-in form is no sign of such a resource, and a site without one is skipped. To learn whether an MCP server asks for a token, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "medium",
@@ -34693,7 +34693,7 @@ var rules_default = {
       id: "mcp-server-responds",
       title: "The MCP server answers",
       description: "The advertised MCP endpoint completes the opening exchange and lists its tools.",
-      judging: "Rollcall's own check judges the first 3 servers that the AI catalog, a card under /.well-known/, poppy.json, or a link of the home page or llms.txt to an /mcp address or an mcp. host of the site names. A linked address that answers a GET like a web page is no server. Each endpoint gets at most 4 POST requests, so a run sends at most 12: server/discover, then tools/list, or initialize, notifications/initialized and tools/list of the older revisions. No tool is called, no credential is sent, and no DELETE ends a session. An endpoint is not asked when it is private, or its address has a query or a word of buying or changing something. The rule fails when an endpoint answers initialize with 404, 405, 410 or a web page. It warns when the answer is unclear, no tool is listed, a sign-in is asked for without a WWW-Authenticate header, or the transport is the retired SSE, which is not asked. A server that asks for sign-in with that header is not judged.",
+      judging: "Rollcall's own check judges the first 3 servers that the AI catalog, a card under /.well-known/, poppy.json, or a link of the home page or llms.txt to an /mcp address or an mcp. host of the site names. A link that answers a GET like a web page is no server. Each endpoint gets at most 4 POST messages, one more for a followed redirect, and one GET, so a run sends at most 15 POSTs: server/discover, then tools/list, or initialize, notifications/initialized and tools/list of the older revisions. No tool is called, no credential is sent, and no DELETE ends a session. Excluding this rule stops every POST of a run. An address that is private, or has a query or a word of buying or changing something, is not asked. The rule fails when an endpoint answers initialize with 404, 405, 410 or a web page. It warns when the answer is unclear, no tool is listed, a 401 has no WWW-Authenticate header, or the transport is the retired SSE. A server that asks for sign-in with that header is not judged.",
       category: "interfaces",
       job: "mcp-server",
       severity: "medium",
@@ -34810,7 +34810,7 @@ var rules_default = {
       id: "mcp-server-card",
       title: "MCP servers have a published card",
       description: "Each MCP server of the site has a card at a location that clients know to check.",
-      judging: "Rollcall's own check looks for cards in the AI catalog, at /.well-known/mcp/server-card.json, /.well-known/mcp/server-card and /.well-known/mcp.json, and at /server-card below an endpoint that no card names. It judges the first 3 servers. It fails when none has a card, and warns when only some have one. A file that the site also serves at an address that does not exist is no card. To find servers by a link, it can send the POST requests that the judging of mcp-server-responds describes.",
+      judging: "Rollcall's own check looks for cards in the AI catalog, at /.well-known/mcp/server-card.json, /.well-known/mcp/server-card and /.well-known/mcp.json, and at /server-card below an endpoint that no card names. It judges the first 3 servers. It fails when none has a card, and warns when only some have one. A file that the site also serves at an address that does not exist is no card. To find servers by a link, it can send the POST requests that the judging of mcp-server-responds describes. Without that rule in the run it sends none, and such a link counts only when a GET shows a sign-in.",
       category: "interfaces",
       job: "mcp-server",
       severity: "low",
@@ -34830,7 +34830,7 @@ var rules_default = {
       id: "mcp-server-card-complete",
       title: "The MCP server card is complete",
       description: "The card tells a client everything it needs before it connects: who the server is, where it answers, what it can do and how to sign in.",
-      judging: "Rollcall's own check takes the description for what the server can do, because the final form of the card leaves tools and capabilities out. It fails a card without a name or an endpoint. It warns when the version or the description is missing, or when the endpoint is a private address or cannot be read. It asks for sign-in details only when the server turns away a caller without credentials and its answer names no resource_metadata, and sends the POST requests that the judging of mcp-server-responds describes to learn that.",
+      judging: "Rollcall's own check takes the description for what the server can do, because the final form of the card leaves tools and capabilities out. It fails a card without a name or an endpoint. A bare url that is the home page of the site is no endpoint. It warns when the version or the description is missing, or when the endpoint is a private address or cannot be read. It asks for sign-in details only when the server turns away a caller without credentials and its answer names no resource_metadata, and sends the POST requests that the judging of mcp-server-responds describes to learn that. Without that rule in the run it sends none, and goes by a GET.",
       category: "interfaces",
       job: "mcp-server",
       severity: "low",
@@ -34900,7 +34900,7 @@ var rules_default = {
       id: "auth-md",
       title: "auth.md explains agent registration",
       description: "The site serves an auth.md file that tells an agent how to register, either on its own or together with OAuth metadata.",
-      judging: "Rollcall's own check reads /auth.md, or else the file on the site that agent_auth.skill in the site's OAuth metadata names. It warns when the text has no word of registering, such as register, sign up, API key, access token or claim. Without the file, it fails when callers sign in: an MCP server or the home page asks for it, the OpenAPI document has a security scheme, or the site serves OAuth metadata. It only warns when a link of the home page to a login or sign-up page is the one sign of accounts, and skips a site without any sign. It registers nothing and asks no endpoint. Without the file, it can send the POST requests that the judging of mcp-server-responds describes.",
+      judging: "Rollcall's own check reads /auth.md, or else the file on the site that agent_auth.skill in the site's OAuth metadata names. It warns when the text has no word of registering, such as register, sign up, API key, access token or claim. Without the file, it fails when callers sign in: an MCP server or the home page asks for it, the OpenAPI document has a security scheme, or the site serves OAuth metadata. It only warns when a link of the home page to a login or sign-up page is the one sign of accounts, and skips a site without any sign. It registers nothing and asks no endpoint. Without the file, it can send the POST requests that the judging of mcp-server-responds describes, or a GET alone without that rule in the run.",
       category: "interfaces",
       job: "sign-in",
       severity: "low",
@@ -53868,9 +53868,9 @@ var DIAGNOSTIC_DEFINITIONS = [
       const d = linkResolve.details;
       if (!d)
         return false;
-      const sameOrigin2 = d.sameOrigin;
+      const sameOrigin = d.sameOrigin;
       const crossOrigin = d.crossOrigin;
-      return (sameOrigin2?.total ?? 0) === 0 && (crossOrigin?.total ?? 0) > 0;
+      return (sameOrigin?.total ?? 0) === 0 && (crossOrigin?.total ?? 0) > 0;
     },
     message: (results) => {
       const d = results.get("llms-txt-links-resolve")?.details;
@@ -55752,7 +55752,6 @@ var MAX_BYTES = 5 * 1024 * 1024;
 var START_BYTES = 64 * 1024;
 var MAX_REDIRECTS = 10;
 var REDIRECTS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
-var REPEATS = /* @__PURE__ */ new Set([307, 308]);
 var USER_AGENT2 = (version2) => `agentic-rollcall/${version2} (+https://agentic-rollcall.andrewconnell.com/)`;
 function target(location, from) {
   const url = URL.parse(location, from);
@@ -55813,10 +55812,7 @@ async function readBody(response, unwanted = () => false, complete = () => false
 }
 var readMarkdown = (response) => readBody(response, (body) => isHtml({ headers: response.headers, body }));
 var anyRedirect = ({ status, headers }) => REDIRECTS.has(status) ? headers.get("location") : null;
-var sameOrigin = ({ status, headers }, from) => {
-  const location = REPEATS.has(status) ? headers.get("location") : null;
-  return location !== null && URL.parse(location, from)?.origin === new URL(from).origin ? location : null;
-};
+var noRedirect = () => null;
 function createFetcher(deps, version2, { local, trusted }) {
   const kept = /* @__PURE__ */ new Map();
   const turns = /* @__PURE__ */ new Map();
@@ -55833,7 +55829,7 @@ function createFetcher(deps, version2, { local, trusted }) {
     turns.set(host, turn);
     return turn;
   };
-  const follow2 = async (url, { init, read, redirect }, signal) => {
+  const follow3 = async (url, { init, read, redirect }, signal) => {
     const redirects = [];
     let current = url;
     for (; ; ) {
@@ -55862,7 +55858,7 @@ function createFetcher(deps, version2, { local, trusted }) {
       });
     });
     try {
-      return await Promise.race([follow2(url, ask3, controller.signal), expired]);
+      return await Promise.race([follow3(url, ask3, controller.signal), expired]);
     } finally {
       cancel();
       controller.abort();
@@ -55888,7 +55884,7 @@ function createFetcher(deps, version2, { local, trusted }) {
         if (accept !== void 0) headers.set("accept", accept);
         if (origin !== void 0) headers.set("origin", origin);
         const read = body === false ? dropBody : body === "markdown" ? readMarkdown : (response) => readBody(response);
-        answer2 = queued(url, { init: { headers }, read, redirect: redirects === false ? () => null : anyRedirect });
+        answer2 = queued(url, { init: { headers }, read, redirect: redirects === false ? noRedirect : anyRedirect });
         kept.set(key, answer2);
       }
       return answer2;
@@ -55900,7 +55896,7 @@ function createFetcher(deps, version2, { local, trusted }) {
       return queued(url, {
         init: { method: "POST", headers, body: JSON.stringify(json) },
         read: (response) => readBody(response, void 0, ends && lineReader(ends)),
-        redirect: sameOrigin
+        redirect: noRedirect
       });
     }
   };
@@ -56132,7 +56128,8 @@ async function run4(checks, catalog2, version2, input2, deps) {
     pages: pages2,
     dns: own3.dns,
     lookup: deps.lookup,
-    version: version2
+    version: version2,
+    rules: new Set(chosen.map((check24) => check24.rule))
   };
   const pageChecks = chosen.filter((check24) => check24.judges === "page");
   const [siteResults, judged9] = await Promise.all([
@@ -60280,7 +60277,7 @@ var CURRENT2 = "2026-07-28";
 var OLDER3 = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 var ACCEPT = "application/json, text/event-stream";
 var UNSUPPORTED = -32022;
-var LONGEST_SESSION = 1e3;
+var SESSION = /^[\x21-\x7e]{1,4096}$/;
 var META = "io.modelcontextprotocol";
 function messages(version2) {
   const clientInfo = { name: "agentic-rollcall", version: version2 };
@@ -60303,6 +60300,7 @@ function eventReader(id) {
       if (/^data(:|$)/.test(text6)) data.push(text6.slice(5).replace(/^ /, ""));
       return false;
     }
+    if (data.length === 0) return false;
     const value = readJson2({ body: data.join("\n") })?.value;
     data = [];
     if (isObject(value) && value["id"] === id && (value["result"] ?? value["error"]) !== void 0) found2 = value;
@@ -60317,21 +60315,48 @@ function eventReader(id) {
   };
   return { line, last };
 }
-async function send(ctx, endpoint, message, headers = {}) {
+var isRedirect = (status) => status >= 300 && status < 400;
+function follow(ctx, line, method, { status, headers }) {
+  const location = [307, 308].includes(status) ? headers.get("location") : null;
+  const to = location === null ? null : URL.parse(location, line.at);
+  if (to === null) return { kind: "unclear", why: `answered ${method} with ${status}, which does not send a POST on` };
+  if (line.moved) return { kind: "unclear", why: "redirects more than once" };
+  if (to.origin !== new URL(line.at).origin) return { kind: "unclear", why: `redirects to another origin, ${cut(to.origin)}` };
+  const { endpoint, held: held3 } = placeAt(ctx, to.href, to.href, "http");
+  if (endpoint === null) return { kind: "not-asked", why: `redirects to an address that Rollcall does not ask: ${held3.why}` };
+  line.at = endpoint;
+  line.moved = true;
+  return null;
+}
+async function send(ctx, line, message, headers = {}) {
+  const { method } = message;
   const events = eventReader(message.id);
-  const response = await ctx.fetcher.post(endpoint, message, {
+  const post = () => ctx.fetcher.post(line.at, message, {
     headers: { accept: ACCEPT, ...headers },
     // nothing answers a notification
     ends: message.id === void 0 ? () => true : events.line
   });
-  if (response.truncated) throw new Error(`${endpoint} answered with more than 5 MB`);
+  const none = { method, result: null, error: null };
+  let response = await post();
+  while (isRedirect(response.status)) {
+    const ends = follow(ctx, line, method, response);
+    if (ends !== null) return { ...none, response, ends };
+    response = await post();
+  }
+  if (response.truncated) throw new Error(`${line.at} answered with more than 5 MB`);
+  if (response.status === 401) {
+    return { ...none, response, ends: { kind: "sign-in", challenge: response.headers.get("www-authenticate") ?? "" } };
+  }
   const value = typeOf(response) === "text/event-stream" ? events.last(response.body) : readJson2(response)?.value;
   const { result: result2, error } = isObject(value) ? value : {};
-  return { method: message.method, response, result: isObject(result2) ? result2 : null, error: isObject(error) ? error : null };
+  return { method, response, result: isObject(result2) ? result2 : null, error: isObject(error) ? error : null, ends: null };
 }
-var signIn = ({ response: { status, headers } }) => status === 401 ? { kind: "sign-in", challenge: headers.get("www-authenticate") ?? "" } : null;
+function errorText({ message, code }) {
+  if (isText7(message)) return `the error "${cut(message)}"`;
+  return typeof code === "number" ? `the error ${code}` : "an error";
+}
 function answered({ method, response: { status }, error }, lacking) {
-  const what = error !== null ? ` and the error "${cut(String(error["message"] ?? error["code"]))}"` : status === 200 ? ` and ${lacking}` : "";
+  const what = error !== null ? ` and ${errorText(error)}` : status === 200 ? ` and ${lacking}` : "";
   return `answered ${method} with ${status}${what}`;
 }
 var lacksTools = ({ result: result2 }) => {
@@ -60339,47 +60364,54 @@ var lacksTools = ({ result: result2 }) => {
   return isObject(capabilities) && capabilities["tools"] === void 0;
 };
 var NO_TOOLS = { kind: "no-tools", why: "does not say that it has tools" };
-async function listTools(ctx, endpoint, message, headers, version2) {
-  const reply = await send(ctx, endpoint, message, headers);
+async function listTools(ctx, line, message, headers, version2) {
+  const reply = await send(ctx, line, message, headers);
   requireAnswer(reply.response);
   const tools = reply.result?.["tools"];
   if (Array.isArray(tools)) return { kind: "tools", count: tools.length, version: version2 };
-  return signIn(reply) ?? { kind: "no-tools", why: answered(reply, "no list of tools") };
+  return reply.ends ?? { kind: "no-tools", why: answered(reply, "no list of tools") };
 }
 function versionsOf({ result: result2, error }) {
   const data = error?.["code"] === UNSUPPORTED ? error["data"] : void 0;
   const listed2 = result2?.["supportedVersions"] ?? (isObject(data) ? data["supported"] : void 0);
   return Array.isArray(listed2) ? listed2.filter(isText7) : [];
 }
-async function currentExchange(ctx, endpoint) {
+async function currentExchange(ctx, line) {
   const { discover, list: list4 } = messages(ctx.version);
   const headers = (method) => ({ "mcp-protocol-version": CURRENT2, "mcp-method": method });
   let first;
   try {
-    first = await send(ctx, endpoint, discover, headers(discover.method));
+    first = await send(ctx, line, discover, headers(discover.method));
   } catch {
     return null;
   }
   if (first.response.status === 429) requireAnswer(first.response);
   const versions = versionsOf(first);
   if (first.result !== null && versions.includes(CURRENT2)) {
-    return lacksTools(first) ? NO_TOOLS : listTools(ctx, endpoint, list4, headers(list4.method), CURRENT2);
+    return lacksTools(first) ? NO_TOOLS : listTools(ctx, line, list4, headers(list4.method), CURRENT2);
   }
   if (versions.length > 0 && !versions.some((version2) => version2 === CURRENT2 || OLDER3.includes(version2))) {
     return { kind: "unclear", why: `speaks only versions of the protocol that are not known here: ${cut(versions.join(", "))}` };
   }
-  return signIn(first);
+  return first.ends;
 }
 var ABSENT = /* @__PURE__ */ new Set([404, 405, 410]);
-async function olderExchange(ctx, endpoint) {
+var MAYBE_SSE = /* @__PURE__ */ new Set([400, 404, 405]);
+var getAt = (ctx, url) => ctx.fetcher.get(url, { accept: ACCEPT, body: false, redirects: false });
+var streams = (response) => typeOf(response) === "text/event-stream";
+async function olderExchange(ctx, line) {
   const { initialize, initialized, olderList } = messages(ctx.version);
-  const opened = await send(ctx, endpoint, initialize);
+  const opened = await send(ctx, line, initialize);
   requireAnswer(opened.response);
-  const denied = signIn(opened);
-  if (denied !== null) return denied;
+  if (opened.ends !== null) return opened.ends;
   const { status, headers } = opened.response;
   const version2 = opened.result?.["protocolVersion"];
   if (!isText7(version2)) {
+    if (MAYBE_SSE.has(status)) {
+      const stream = await getAt(ctx, line.at);
+      requireAnswer(stream);
+      if (streams(stream)) return { kind: "sse" };
+    }
     if (opened.error === null && ABSENT.has(status)) return { kind: "no-server", why: answered(opened, "") };
     if (status === 200 && isHtml(opened.response)) return { kind: "no-server", why: "answered initialize with a web page" };
     return { kind: "unclear", why: answered(opened, "no result of the protocol") };
@@ -60388,17 +60420,31 @@ async function olderExchange(ctx, endpoint) {
     return { kind: "unclear", why: `answered initialize with a version that is no date: ${cut(version2)}` };
   }
   const session = headers.get("mcp-session-id");
-  const next = {
-    "mcp-protocol-version": version2,
-    ...session !== null && session.length <= LONGEST_SESSION ? { "mcp-session-id": session } : {}
-  };
+  if (session && !SESSION.test(session)) {
+    return { kind: "unclear", why: "gave a session id that Rollcall does not send back: it is not 1 to 4,096 characters of visible ASCII" };
+  }
+  const next = { "mcp-protocol-version": version2, ...session && { "mcp-session-id": session } };
   try {
-    await send(ctx, endpoint, initialized, next);
+    await send(ctx, line, initialized, next);
   } catch {
   }
-  return lacksTools(opened) ? NO_TOOLS : listTools(ctx, endpoint, olderList, next, version2);
+  return lacksTools(opened) ? NO_TOOLS : listTools(ctx, line, olderList, next, version2);
 }
-var askMcp = perRun(async (ctx, endpoint) => await currentExchange(ctx, endpoint) ?? olderExchange(ctx, endpoint));
+var ASKING = "mcp-server-responds";
+var NOT_IN_RUN = `it was not asked, because ${ASKING} is not among the rules of the run`;
+async function withoutPost(ctx, endpoint) {
+  try {
+    const { status, headers } = await getAt(ctx, endpoint);
+    if (status === 401) return { kind: "sign-in", challenge: headers.get("www-authenticate") ?? "" };
+  } catch {
+  }
+  return { kind: "not-asked", why: NOT_IN_RUN };
+}
+var askMcp = perRun(async (ctx, endpoint) => {
+  if (!ctx.rules.has(ASKING)) return withoutPost(ctx, endpoint);
+  const line = { at: endpoint, moved: false };
+  return await currentExchange(ctx, line) ?? olderExchange(ctx, line);
+});
 var CARD_TYPE = "application/mcp-server-card+json";
 var CARDS = ["/.well-known/mcp/server-card.json", "/.well-known/mcp/server-card", "/.well-known/mcp.json"];
 var REMOTES = 20;
@@ -60429,12 +60475,17 @@ function remotePlace(ctx, { url, type, variables }, base) {
   });
   return lacks ? { endpoint: null, transport: "http", held: { why: `${cut(url)} needs a value that only a user can give`, fault: false } } : placeAt(ctx, address, base, type);
 }
+var plainPathOf = ({ pathname }) => pathname.replace(/\/$/, "");
+function isHome(ctx, address, base) {
+  const [url, site] = [URL.parse(address, base), new URL(ctx.site)];
+  return url !== null && sameHostname(url.hostname, site.hostname) && url.port === site.port && plainPathOf(url) === plainPathOf(site) && url.search === "";
+}
 function placeOfCard(ctx, { url: base, value }) {
   const { remotes, transport, packages } = value;
   const listed2 = Array.isArray(remotes) ? remotes.slice(0, REMOTES) : [];
   const places2 = listed2.flatMap((remote) => isObject(remote) && isText7(remote["url"]) ? [remotePlace(ctx, { ...remote, url: remote["url"] }, base)] : []);
   const older = isObject(transport) ? transport : { type: transport };
-  const address = [older["endpoint"], older["url"], value["endpoint"], value["serverUrl"], value["url"]].find(isText7);
+  const address = [older["endpoint"], older["url"], value["endpoint"], value["serverUrl"]].find(isText7) ?? (isText7(value["url"]) && !isHome(ctx, value["url"], base) ? value["url"] : void 0);
   if (places2.length === 0 && address !== void 0) places2.push(placeAt(ctx, address, base, older["type"]));
   const best = places2.find(({ endpoint, transport: by }) => endpoint !== null && by === "http") ?? places2.find(({ endpoint }) => endpoint !== null) ?? places2[0];
   if (best !== void 0) return best;
@@ -60457,8 +60508,18 @@ async function guessedCard(ctx, address) {
 }
 var MOST = 3;
 var NOWHERE = { endpoint: null, transport: "http", held: null };
-async function entryServer(ctx, { url, data }, catalog2) {
-  const without2 = (why, sure = true) => ({ ...NOWHERE, from: "the AI catalog", card: null, noCard: { why, sure } });
+function serversOf2(ctx, card, from) {
+  const place = placeOfCard(ctx, card);
+  const list4 = card.value["servers"];
+  const listed2 = place !== null || !Array.isArray(list4) ? [] : list4.slice(0, MOST).flatMap((value) => {
+    const inner = isObject(value) ? { url: card.url, value } : null;
+    const at = inner === null ? null : placeOfCard(ctx, inner);
+    return at === null ? [] : [{ ...at, from, card: inner, noCard: null }];
+  });
+  return listed2.length > 0 ? listed2 : [{ ...place ?? NOWHERE, from, card, noCard: null }];
+}
+async function entryServers(ctx, { url, data }, catalog2) {
+  const without2 = (why, sure = true) => [{ ...NOWHERE, from: "the AI catalog", card: null, noCard: { why, sure } }];
   let card;
   if (data !== null && isCard2(data)) card = { url: catalog2, value: data };
   else if (url === null) return without2("its entry in the AI catalog holds no card");
@@ -60469,24 +60530,24 @@ async function entryServer(ctx, { url, data }, catalog2) {
     if (refused !== null) return without2(`${cut(url)} was not asked: ${refused}`, false);
     card = await cardAt2(ctx, url);
   }
-  return "none" in card ? without2(card.none) : { ...placeOfCard(ctx, card) ?? NOWHERE, from: "the AI catalog", card, noCard: null };
+  return "none" in card ? without2(card.none) : serversOf2(ctx, card, "the AI catalog");
 }
 var siteLink = (site, { hostname, pathname }) => (bare2(hostname) === site || hostname.endsWith(`.${site}`)) && (/\/mcp\/?$/i.test(pathname) || hostname.startsWith("mcp."));
 var bareAddress = (address) => plainAddress(address).replace(/^https?:/, "");
 async function endpointBehind(ctx, link3) {
-  const get = (url) => ctx.fetcher.get(url, { accept: ACCEPT, body: false, redirects: false });
-  let response = await get(link3);
-  const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+  let response = await getAt(ctx, link3);
+  const location = isRedirect(response.status) ? response.headers.get("location") : null;
   const to = location === null ? null : URL.parse(location, link3)?.href ?? null;
-  if (to !== null && bareAddress(to) === bareAddress(link3)) response = await get(to);
+  if (to !== null && bareAddress(to) === bareAddress(link3)) response = await getAt(ctx, to);
   requireAnswer(response);
-  const type = typeOf(response);
-  if (type === "text/html") return null;
-  return type === "text/event-stream" || [400, 401, 405, 406].includes(response.status) ? response.url : null;
+  if (typeOf(response) === "text/html") return null;
+  return streams(response) || [400, 401, 405, 406].includes(response.status) ? response.url : null;
 }
-var isMcp = (answer2) => answer2.kind === "tools" || answer2.kind === "no-tools" || answer2.kind === "sign-in" && (answer2.challenge === "" || /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(answer2.challenge));
+var isMcp = (answer2) => ["tools", "no-tools", "sse"].includes(answer2.kind) || answer2.kind === "sign-in" && (answer2.challenge === "" || /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(answer2.challenge));
+var noServer = ({ doubtful }) => doubtful ?? "the site shows no sign of an MCP server";
 var mcpServers = perRun(async (ctx) => {
   const servers = [];
+  let doubtful = null;
   const failures2 = [];
   const attempt3 = async (work) => {
     try {
@@ -60516,7 +60577,7 @@ var mcpServers = perRun(async (ctx) => {
     const catalog2 = await aiCatalog(ctx);
     if ("none" in catalog2) return;
     for (const entry of catalog2.entries.filter(({ type }) => type.toLowerCase() === CARD_TYPE).slice(0, MOST)) {
-      await attempt3(async () => add(await entryServer(ctx, entry, catalog2.finalUrl)));
+      await attempt3(async () => (await entryServers(ctx, entry, catalog2.finalUrl)).forEach(add));
     }
   });
   let known = false;
@@ -60527,7 +60588,7 @@ var mcpServers = perRun(async (ctx) => {
       const card = await guessedCard(ctx, address);
       if ("none" in card) return;
       known = true;
-      add({ ...placeOfCard(ctx, card) ?? NOWHERE, from: address, card, noCard: null });
+      serversOf2(ctx, card, address).forEach(add);
     });
   }
   await attempt3(async () => {
@@ -60539,6 +60600,8 @@ var mcpServers = perRun(async (ctx) => {
   });
   const links3 = [];
   await attempt3(async () => {
+    const home = await ctx.fetcher.get(ctx.site);
+    if (home.status < 400 && !home.truncated && !isHtml(home)) return;
     const { root, url } = await homePage(ctx);
     links3.push(...pageLinks(root, new URL(url)).pages.map((link3) => link3.url.href));
   });
@@ -60551,12 +60614,15 @@ var mcpServers = perRun(async (ctx) => {
   for (const link3 of candidates2.slice(0, MOST - servers.length)) {
     await attempt3(async () => {
       const endpoint = await endpointBehind(ctx, link3);
-      if (endpoint !== null && isMcp(await askMcp(ctx, endpoint))) {
-        await addWithout({ endpoint, transport: "http", held: null }, "a link of the home page or llms.txt");
-      }
+      if (endpoint === null) return;
+      const answer2 = await askMcp(ctx, endpoint);
+      if (isMcp(answer2)) {
+        const transport = answer2.kind === "sse" ? "sse" : "http";
+        await addWithout({ endpoint, transport, held: null }, "a link of the home page or llms.txt");
+      } else if (answer2.kind === "not-asked") doubtful ??= `${cut(endpoint)} may be an MCP server: ${answer2.why}`;
     });
   }
-  return { servers, failed: failures2.length === 0 ? null : { error: failures2[0] } };
+  return { servers, failed: failures2.length === 0 ? null : { error: failures2[0] }, doubtful };
 });
 
 // src/own/oauth.ts
@@ -60739,7 +60805,7 @@ function metadataIn(challenge) {
   const [, quoted4, bareword] = /(?:^|[\s,])resource_metadata=(?:"([^"]*)"|([^\s,"]+))/i.exec(challenge) ?? [];
   return quoted4 ?? bareword ?? null;
 }
-var signIn2 = perRun(async (ctx) => {
+var signIn = perRun(async (ctx) => {
   const failures2 = [];
   const attempt3 = async (work) => {
     try {
@@ -60751,11 +60817,13 @@ var signIn2 = perRun(async (ctx) => {
   const resources = [];
   const accounts = [];
   const { origin } = new URL(ctx.site);
-  const { servers, failed } = await mcpServers(ctx);
+  const { servers, failed, doubtful } = await mcpServers(ctx);
+  const unasked = doubtful === null ? [] : [doubtful];
   const endpoints = servers.flatMap(({ endpoint, transport }) => endpoint === null || transport === "sse" ? [] : [endpoint]);
   for (const endpoint of endpoints) {
     await attempt3(async () => {
       const answer2 = await askMcp(ctx, endpoint);
+      if (answer2.kind === "not-asked") unasked.push(`the MCP server at ${cut(endpoint)} may ask for sign-in: ${answer2.why}`);
       if (answer2.kind !== "sign-in") return;
       accounts.push(`${cut(endpoint)} asks for sign-in`);
       const { challenge } = answer2;
@@ -60817,9 +60885,11 @@ var signIn2 = perRun(async (ctx) => {
     lacking,
     issuers,
     accounts: accounts[0] ?? null,
+    unasked: unasked[0] ?? null,
     failed: failed ?? unread ?? (failures2.length === 0 ? null : { error: failures2[0] })
   };
 });
+var skipOf = ({ unasked }, message) => ({ status: "skip", message: unasked === null ? message : `${message}; ${unasked}` });
 async function authFile(ctx, address) {
   const url = mayAsk(ctx, address);
   const refusal2 = refusalOfText(ctx);
@@ -61151,7 +61221,8 @@ var agentTaskAccess = {
   rule: "agent-task-access",
   judges: "site",
   async run(ctx) {
-    const { servers, failed: unread } = await mcpServers(ctx);
+    const survey = await mcpServers(ctx);
+    const { servers, failed: unread } = survey;
     const server = servers.find(({ endpoint, card }) => endpoint !== null || card !== null);
     if (server !== void 0) {
       const { endpoint, card } = server;
@@ -61170,6 +61241,7 @@ var agentTaskAccess = {
       if (tool !== null) return { status: "pass", message: tool };
     }
     if (failed !== null) throw failed.error;
+    if (survey.doubtful !== null) return { status: "skip", message: noServer(survey) };
     const [api, auth, file] = [await apiSite(ctx), await authFile(ctx, new URL("/auth.md", ctx.site).href), await poppy(ctx)];
     const sign = servers.length > 0 ? named(servers[0]) : api.sign?.strong ? api.sign.why : "url" in auth ? `${auth.url} is served` : "none" in file ? null : `${file.url} is served`;
     if (sign !== null) {
@@ -61282,12 +61354,12 @@ function operationsToAsk(site, document3) {
   const chosen = [];
   const left = /* @__PURE__ */ new Map();
   const origin = new URL(site);
-  const serversOf3 = serverReader(document3);
+  const serversOf4 = serverReader(document3);
   let held3 = null;
   for (const operation of document3.operations) {
     let why = barred(operation);
     if (why === null) {
-      const address = addressOf4(origin, operation.path, serversOf3(operation));
+      const address = addressOf4(origin, operation.path, serversOf4(operation));
       const refusal2 = "why" in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
       if ("why" in address) why = address.why;
       else if (refusal2 !== null) {
@@ -61309,7 +61381,7 @@ function acceptOf(document3, operation) {
   const success = operation.responses.find(isSuccess);
   return typesOf(document3, operation, success.value).find((type) => type.length <= LONGEST_TYPE && MEDIA_TYPE.test(type)) ?? "application/json";
 }
-var isRedirect = ({ status }) => status >= 300 && status < 400;
+var isRedirect2 = ({ status }) => status >= 300 && status < 400;
 var callApi = perRun(async (ctx) => {
   const { document: document3 } = await apiSite(ctx);
   const called = [];
@@ -61319,7 +61391,7 @@ var callApi = perRun(async (ctx) => {
     try {
       const response = await ctx.fetcher.get(url, { accept: acceptOf(document3, operation), body: false, redirects: false });
       requireAnswer(response);
-      if (isRedirect(response)) redirected2.push(url);
+      if (isRedirect2(response)) redirected2.push(url);
       else called.push({ operation, url, response });
     } catch (error) {
       failed ??= { error };
@@ -61380,7 +61452,7 @@ var apiErrors = {
     if (missing2 === null) return noAddress(ctx);
     const { response, apart: apart3 } = missing2;
     const { url, status, body } = response;
-    if (isRedirect(response)) return redirectSkip(url);
+    if (isRedirect2(response)) return redirectSkip(url);
     if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
     const say = (verdict2, what) => ({ status: verdict2, message: `${cut(url)} answered ${status}${what}` });
     if (status < 400) return say("warn", ", although nothing is there");
@@ -61427,7 +61499,7 @@ var apiRateLimits = {
     let elsewhere3 = redirected2[0];
     try {
       const missing2 = await missingCall(ctx);
-      if (missing2 !== null && isRedirect(missing2.response)) elsewhere3 ??= missing2.response.url;
+      if (missing2 !== null && isRedirect2(missing2.response)) elsewhere3 ??= missing2.response.url;
       else if (missing2 !== null) responses.push(missing2.response);
     } catch (error) {
       unread ??= { error };
@@ -61519,14 +61591,15 @@ var authMd = {
     const address = typeof skill === "string" ? URL.parse(skill, site)?.href : void 0;
     const named4 = address === void 0 ? file : await authFile(ctx, address);
     if (!("none" in named4)) return judged(named4, metadata);
-    const { accounts, documents, failed } = await signIn2(ctx);
+    const survey = await signIn(ctx);
+    const { accounts, documents, failed } = survey;
     if (failed !== null) throw failed.error;
     const unsure = [file, named4].find(({ sure }) => !sure);
     if (unsure !== void 0) return { status: "skip", message: unsure.none };
     const sign = accounts ?? ("url" in metadata ? `${cut(metadata.url)} is OAuth metadata` : documents.length > 0 ? `${cut(documents[0].url)} is a protected-resource document` : null);
     if (sign !== null) return { status: "fail", message: `${file.none}, but callers sign in: ${sign}` };
     const link3 = await signInLink(ctx);
-    return link3 !== null ? { status: "warn", message: `${file.none}, but the home page links to ${cut(link3)}` } : { status: "skip", message: "the site shows no sign of accounts or sign-in, and has no auth.md" };
+    return link3 !== null ? { status: "warn", message: `${file.none}, but the home page links to ${cut(link3)}` } : skipOf(survey, "the site shows no sign of accounts or sign-in, and has no auth.md");
   }
 };
 
@@ -62203,7 +62276,7 @@ var corsPolicy = {
   async run(ctx) {
     const response = await crossOriginCall(ctx, ORIGIN);
     if (response === null) return noAddress(ctx);
-    if (isRedirect(response)) return redirectSkip(response.url);
+    if (isRedirect2(response)) return redirectSkip(response.url);
     const url = cut(response.url);
     const allowed = response.headers.get(ALLOWED);
     if (allowed === null) {
@@ -63685,7 +63758,7 @@ function nextPart({ url, response, text: text6, markdown }, pageUrl) {
   }
   return null;
 }
-async function follow({ url, text: text6 }, next, counted, ctx) {
+async function follow2({ url, text: text6 }, next, counted, ctx) {
   const link3 = `${url} links its next part at ${cut(next.url.href)}`;
   const isFile = /\.mdx?$/i.test(next.url.pathname);
   const { response, kind } = await markdownFrom(ctx, next.url.href, isFile ? void 0 : "text/markdown");
@@ -63719,7 +63792,7 @@ function signOf({ lines }) {
 var markdownComplete = copyCheck("markdown-complete", async (copy, ctx, pageUrl) => {
   const next = nextPart(copy, pageUrl);
   const sign = signOf(copy.markdown);
-  const followed = next === null ? null : await follow(copy, next, next.called || sign !== null, ctx);
+  const followed = next === null ? null : await follow2(copy, next, next.called || sign !== null, ctx);
   if (followed !== null) return followed;
   return sign === null ? { status: "pass", message: `${copy.url} shows no sign that a part is missing` } : {
     status: "warn",
@@ -63985,7 +64058,8 @@ var mcpServerCard = {
   rule: "mcp-server-card",
   judges: "site",
   async run(ctx) {
-    const { servers, failed } = await mcpServers(ctx);
+    const survey = await mcpServers(ctx);
+    const { servers, failed } = survey;
     const cards = servers.flatMap(({ card }) => card === null ? [] : [card]);
     const without2 = servers.flatMap(({ endpoint, from, noCard }) => noCard === null ? [] : [{ sure: noCard.sure, text: `${endpoint === null ? `A server in ${from}` : cut(endpoint)}: ${noCard.why}` }]);
     const lacking = without2.find(({ sure }) => sure);
@@ -63997,7 +64071,7 @@ var mcpServerCard = {
       };
     }
     if (failed !== null) throw failed.error;
-    if (without2.length === 0) return { status: "skip", message: "the site shows no sign of an MCP server" };
+    if (without2.length === 0) return { status: "skip", message: noServer(survey) };
     if (lacking === void 0) return { status: "skip", message: `no card could be judged. ${without2[0].text}` };
     if (cards.length > 0) {
       return { status: "warn", message: `${cards.length} of ${servers.length} MCP servers ${cards.length === 1 ? "has" : "have"} a card. ${lacking.text}` };
@@ -64037,13 +64111,14 @@ var mcpServerCardComplete = {
   rule: "mcp-server-card-complete",
   judges: "site",
   async run(ctx) {
-    const { servers, failed } = await mcpServers(ctx);
+    const survey = await mcpServers(ctx);
+    const { servers, failed } = survey;
     const read = await Promise.all(servers.flatMap((server) => server.card === null ? [] : [gapsOf(ctx, server, server.card).then((found2) => ({ ...found2, at: cut(server.card.url) }))]));
     if (read.length === 0) {
       if (failed !== null) throw failed.error;
       return {
         status: "skip",
-        message: servers.length === 0 ? "the site shows no sign of an MCP server" : "no MCP server of the site has a card"
+        message: servers.length === 0 ? noServer(survey) : "no MCP server of the site has a card"
       };
     }
     const worst = read.find(({ fails }) => fails) ?? read.find(({ gaps }) => gaps.length > 0);
@@ -64065,13 +64140,18 @@ async function judged4(ctx, { endpoint, transport, card, noCard, held: held3 }) 
     return { status: "skip", message: `no endpoint to ask: ${why}` };
   }
   const at = cut(endpoint);
-  if (transport === "sse") return { status: "warn", message: `${at} uses the retired SSE transport, which is not asked` };
+  const retired = { status: "warn", message: `${at} uses the retired SSE transport` };
+  if (transport === "sse") return retired;
   const answer2 = await askMcp(ctx, endpoint);
   switch (answer2.kind) {
     case "tools":
       return answer2.count === 0 ? { status: "warn", message: `${at} lists no tools` } : { status: "pass", message: `${at} lists ${answer2.count} ${answer2.count === 1 ? "tool" : "tools"}` };
     case "sign-in":
       return answer2.challenge === "" ? { status: "warn", message: `${at} answered 401 without a WWW-Authenticate header, so a client cannot learn how to sign in` } : { status: "skip", message: `${at} asks for sign-in, so its tools cannot be seen` };
+    case "sse":
+      return retired;
+    case "not-asked":
+      return { status: "skip", message: `${at} ${answer2.why}` };
     default:
       return { status: answer2.kind === "no-server" ? "fail" : "warn", message: `${at} ${answer2.why}` };
   }
@@ -64080,11 +64160,12 @@ var mcpServerResponds = {
   rule: "mcp-server-responds",
   judges: "site",
   async run(ctx) {
-    const { servers, failed } = await mcpServers(ctx);
+    const survey = await mcpServers(ctx);
+    const { servers, failed } = survey;
     const worst = await worstOf(servers.map((server) => judged4(ctx, server)));
     if (worst === void 0) {
       if (failed !== null) throw failed.error;
-      return { status: "skip", message: "the site shows no sign of an MCP server" };
+      return { status: "skip", message: noServer(survey) };
     }
     return worst;
   }
@@ -64301,12 +64382,13 @@ var oauthChainComplete = {
   rule: "oauth-chain-complete",
   judges: "site",
   async run(ctx) {
-    const { documents, issuers, failed } = await signIn2(ctx);
+    const survey = await signIn(ctx);
+    const { documents, issuers, failed } = survey;
     const scoped = documents.some(({ value }) => hasScopes(value));
     const worst = await worstOf(issuers.map((server) => judged6(ctx, server, scoped, failed)));
     if (worst !== void 0 && worst.status !== "skip") return worst;
     if (failed !== null) throw failed.error;
-    return worst ?? { status: "skip", message: "the site names no authorization server that may be asked" };
+    return worst ?? skipOf(survey, "the site names no authorization server that may be asked");
   }
 };
 
@@ -64330,7 +64412,8 @@ var oauthProtectedResource = {
   rule: "oauth-protected-resource",
   judges: "site",
   async run(ctx) {
-    const { resources, addresses, documents, lacking, failed } = await signIn2(ctx);
+    const survey = await signIn(ctx);
+    const { resources, addresses, documents, lacking, failed } = survey;
     const files = [...new Map(documents.map((document3) => [document3.url, document3])).values()];
     const verdicts = files.map((document3) => judged7(document3, addresses));
     const wrong = verdicts.find(({ status }) => status === "fail") ?? verdicts.find(({ status }) => status === "warn");
@@ -64350,15 +64433,12 @@ var oauthProtectedResource = {
       const { why } = resources.find(({ address }) => address === missing2.address);
       return { status: "fail", message: `${why}, but there is no document: ${missing2.why}` };
     }
-    return {
-      status: "skip",
-      message: lacking.length > 0 ? `no document could be judged: ${lacking[0].why}` : "the site has no protected-resource document, and no resource of its own is known to need a token"
-    };
+    return lacking.length > 0 ? { status: "skip", message: `no document could be judged: ${lacking[0].why}` } : skipOf(survey, "the site has no protected-resource document, and no resource of its own is known to need a token");
   }
 };
 
 // src/rules/oauth-server-metadata.ts
-function serversOf2(site, issuers) {
+function serversOf3(site, issuers) {
   const own3 = issuers.filter((issuer) => issuer.own);
   const itself = own3.find(({ issuer }) => sameAddress(issuer, site));
   const others = own3.filter((issuer) => issuer !== itself);
@@ -64382,8 +64462,9 @@ var oauthServerMetadata = {
   rule: "oauth-server-metadata",
   judges: "site",
   async run(ctx) {
-    const { issuers, failed } = await signIn2(ctx);
-    const servers = serversOf2(new URL(ctx.site).origin, issuers);
+    const survey = await signIn(ctx);
+    const { issuers, failed } = survey;
+    const servers = serversOf3(new URL(ctx.site).origin, issuers);
     const other = async () => (await Promise.all(servers.map(async ({ issuer }) => "value" in await serverMetadata(ctx, issuer)))).includes(true);
     const all2 = servers.map((server) => judged8(ctx, server, other));
     const worst = await worstOf(all2);
@@ -64392,7 +64473,7 @@ var oauthServerMetadata = {
     }
     if (worst.status !== "skip") return worst;
     const held3 = (await Promise.all(all2)).find(({ message }) => message !== "");
-    return held3 ?? { status: "skip", message: "the site serves no OAuth metadata and names no authorization server of its own" };
+    return held3 ?? skipOf(survey, "the site serves no OAuth metadata and names no authorization server of its own");
   }
 };
 
@@ -64880,11 +64961,11 @@ var identifies = ({ types, properties }) => types.some((type) => IDENTITY.has(ty
 var PART2 = /Page$|^(?:WebPageElement|SiteNavigationElement|WP(?:Header|Footer|SideBar|AdBlock)|BreadcrumbList|ItemList|ListItem|ImageObject|SearchAction|ReadAction)$/;
 var isPart = (types) => types.length > 0 && types.every((type) => PART2.test(type) || ARTICLE_TYPES.has(type));
 function isAtHome({ types, id, properties }, home) {
-  const isHome = (value) => {
+  const isHome2 = (value) => {
     const url = typeof value === "string" ? URL.parse(value, home) : null;
     return url !== null && sameHostname(url.hostname, home.hostname) && url.search === "" && (url.pathname === "/" || url.pathname === home.pathname);
   };
-  return [properties["url"]].flat().some((value) => isHome(isObject(value) ? value["@id"] : value)) || id !== null && isHome(id) && !(isPart(types) && id.includes("#"));
+  return [properties["url"]].flat().some((value) => isHome2(isObject(value) ? value["@id"] : value)) || id !== null && isHome2(id) && !(isPart(types) && id.includes("#"));
 }
 function rank3({ types }) {
   if (types.some((type) => type !== "Person" && IDENTITY.has(type))) return 0;

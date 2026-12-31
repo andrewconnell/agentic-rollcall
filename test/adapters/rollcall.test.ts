@@ -92,6 +92,16 @@ describe('rollcallAdapter', () => {
     expect([adapter.id, adapter.sendsUrlsTo, adapter.detail({}, SITE)]).toEqual(['rollcall', null, []]);
   });
 
+  it('gives a check the rules of the run, without those that are excluded', async () => {
+    const site = vi.fn(async (_ctx: SiteContext): Promise<Finding> => ({ status: 'pass', message: '' }));
+    const rules = async (exclude: OwnOptions['exclude']) => {
+      await rollcallAdapter(checks(titled, site), CATALOG, '1.2.3').run(input([SITE], { exclude }), deps({ [SITE]: titledPage }).deps);
+      return [...site.mock.lastCall![0].rules];
+    };
+    await expect(rules([])).resolves.toEqual(['page-title', 'site-file']);
+    await expect(rules([{ rule: 'page-title', reason: 'x' }])).resolves.toEqual(['site-file']);
+  });
+
   it('gives a check the hosts of the options, the DNS lookup and the version of the tool', async () => {
     const given = deps({ [SITE]: titledPage }).deps;
     const site = vi.fn(async (_ctx: SiteContext): Promise<Finding> => ({ status: 'pass', message: '' }));

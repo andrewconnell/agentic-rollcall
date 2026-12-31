@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { askMcp, mcpServers, placeOfCard } from '../../src/own/mcp.ts';
 import { CHECKS } from '../../src/rules/index.ts';
-import { context, HUGE, SITE, type Canned, type World } from '../rules/context.ts';
+import { context, HUGE, SITE, type Answer, type Canned, type World } from '../rules/context.ts';
 import {
   card, catalog, CATALOG, current, discovery, gate, html, json, methodsOf, NOW, older, opening, POPPY, poppyWith, postsOf,
   rpcError, speaks, stream, tools, WELL_KNOWN,
@@ -126,8 +126,13 @@ describe('askMcp', () => {
     }));
     expect(sent.map(({ headers }) => headers['mcp-session-id'])).toEqual([undefined, undefined, 's-1', 's-1']);
     expect(new Set(sent.map(({ method }) => method))).toEqual(new Set(['POST']));
-    const long = await ask(speaks({ initialize: opening({}, { 'mcp-session-id': 'x'.repeat(5000) }), 'tools/list': tools(1) }));
-    expect(long.sent.some(({ headers }) => 'mcp-session-id' in headers)).toBe(false);
+    for (const [id, kind] of [['~'.repeat(4096), 'tools'], ['', 'tools'], ['x'.repeat(4097), 'unclear'], ['a b', 'unclear'], ['\u00e9', 'unclear']] as const) {
+      const { answer, methods } = await ask(speaks({ initialize: opening({}, { 'mcp-session-id': id }), 'tools/list': tools(1) }));
+      expect(answer.kind, id.slice(0, 9)).toBe(kind);
+      if (kind === 'tools') continue;
+      expect(answer).toHaveProperty('why', 'gave a session id that Rollcall does not send back: it is not 1 to 4,096 characters of visible ASCII');
+      expect(methods).toEqual(['server/discover', 'initialize']);
+    }
   });
 
   it('does not wait for what follows the notification, nor for its success', async () => {
@@ -164,11 +169,12 @@ describe('askMcp', () => {
 
   it.each([
     [{ status: 400 }, 'answered initialize with 400'], [{ status: 403, ...html('no') }, 'answered initialize with 403'],
-    [{ to: 'https://b.test/' }, 'answered initialize with 302'],
+    [{ to: 'https://b.test/' }, 'answered initialize with 302, which does not send a POST on'],
     [json({ ok: true }), 'answered initialize with 200 and no result of the protocol'],
     // how a server of the current revision alone answers a method that it does not know
     [json(rpcError(3, -32601), { status: 404 }), 'answered initialize with 404 and the error "No such thing"'],
-    [json({ error: { code: -1 } }), 'answered initialize with 200 and the error "-1"'],
+    [json({ error: { code: -1 } }), 'answered initialize with 200 and the error -1'],
+    [json({ error: { code: {}, message: { a: 1 } } }), 'answered initialize with 200 and an error'],
     [opening({ protocolVersion: 'x\ny' }), 'answered initialize with a version that is no date: x\ny'],
   ])('is not sure where initialize gets %j', async (initialize, why) => {
     const { answer, methods } = await ask(speaks({ initialize }));
@@ -210,16 +216,92 @@ describe('askMcp', () => {
     expect(JSON.stringify(sent)).not.toMatch(/delete_all|more|tools\/call/);
   });
 
-  it('takes a POST along a redirect only on its origin', async () => {
+  describe('at a redirect', () => {
     const moved = (location: string, status = 307): Canned => ({ status, headers: { location } });
-    const { ctx, sent } = context({ '/mcp': moved('/v1/mcp', 308), '/v1/mcp': current() });
-    await expect(askMcp(ctx, AT)).resolves.toMatchObject({ kind: 'tools' });
-    expect(sent.map(({ url }) => url)).toEqual([AT, `${SITE}v1/mcp`, AT, `${SITE}v1/mcp`]);
-    for (const server of [moved('https://b.test/mcp'), moved('http://localhost:3000/'), moved('/v1/mcp', 302)]) {
-      const away = await ask(server);
-      expect(away.answer).toMatchObject({ kind: 'unclear' });
-      expect(new Set(away.sent.map(({ url }) => url))).toEqual(new Set([AT]));
+    const NEXT = `${SITE}v1/mcp`;
+
+    it('follows one on the origin, and keeps to the new address', async () => {
+      for (const [status, to] of [[307, `${AT}/`], [308, NEXT]] as const) {
+        const { ctx, sent } = context({ '/mcp': moved(to, status), [to]: older() });
+        await expect(askMcp(ctx, AT)).resolves.toMatchObject({ kind: 'tools' });
+        expect(methodsOf(sent)).toEqual(['server/discover', ...OLDER_CALLS]);
+        expect(sent.map(({ url }) => url)).toEqual([AT, to, to, to, to]);
+      }
+    });
+
+    it.each([
+      '/cart/checkout?buy=1', '/cart/add', '/mcp?buy=1', 'https://u:p@a.test/x',
+    ])('does not follow one to %s, and does not hold it against the server', async (location) => {
+      const { answer, sent } = await ask(moved(location));
+      expect(answer).toMatchObject({ kind: 'not-asked', why: expect.stringContaining('redirects to an address that Rollcall does not ask: ') });
+      expect(sent.map(({ url }) => url)).toEqual([AT]);
+    });
+
+    it('ends at the second of a chain', async () => {
+      const chain = Object.fromEntries(Array.from({ length: 12 }, (_, index) => [`/${index}`, moved(`/${index + 1}`)]));
+      const { ctx, sent } = context(chain);
+      await expect(askMcp(ctx, `${SITE}0`)).resolves.toEqual({ kind: 'unclear', why: 'redirects more than once' });
+      expect(sent.map(({ url }) => url)).toEqual([`${SITE}0`, `${SITE}1`]);
+      const loop = await ask(moved('/mcp'));
+      expect([loop.answer.kind, loop.sent.length]).toEqual(['unclear', 2]);
+    });
+
+    it.each([
+      [moved('https://b.test/mcp'), 'redirects to another origin, https://b.test'],
+      [moved('http://localhost:3000/'), 'redirects to another origin, http://localhost:3000'],
+      [moved('/v1/mcp', 301), 'answered server/discover with 301, which does not send a POST on'],
+      [moved('/v1/mcp', 302), 'answered server/discover with 302, which does not send a POST on'],
+      [moved('/v1/mcp', 303), 'answered server/discover with 303, which does not send a POST on'],
+      [moved('http://['), 'answered server/discover with 307, which does not send a POST on'],
+      [{ status: 308 }, 'answered server/discover with 308, which does not send a POST on'],
+    ])('does not follow %j', async (server, why) => {
+      const { answer, sent } = await ask(server);
+      expect(answer).toEqual({ kind: 'unclear', why });
+      expect(sent.map(({ url }) => url)).toEqual([AT]);
+    });
+
+    it('does so at any message', async () => {
+      const { ctx, sent } = context({
+        '/mcp': speaks({ initialize: opening(), 'notifications/initialized': { status: 202 }, 'tools/list': { status: 307, headers: { location: '/v1/mcp' } } }),
+        '/v1/mcp': speaks({ 'tools/list': tools(1) }),
+      });
+      await expect(askMcp(ctx, AT)).resolves.toMatchObject({ kind: 'tools', count: 1 });
+      expect(postsOf(sent)).toHaveLength(5);
+    });
+  });
+
+  it('knows the retired transport by how it answers a GET', async () => {
+    const retired = (status: number, get: Answer | Error): Canned => (_, __, { method }) => (method === 'GET' ? get : { status });
+    const events: Answer = { body: 'event: endpoint\n', type: 'text/event-stream', open: true };
+    for (const status of [400, 404, 405]) {
+      const { answer, sent } = await ask(retired(status, events));
+      expect(answer).toEqual({ kind: 'sse' });
+      expect(sent.map(({ method }) => method)).toEqual(['POST', 'POST', 'GET']);
     }
+    expect((await ask(retired(410, events))).sent.map(({ method }) => method)).toEqual(['POST', 'POST']);
+    await expect(ask(retired(405, { status: 503 }))).rejects.toThrow('503');
+    await expect(ask(retired(405, new Error('reset')))).rejects.toThrow('reset');
+  });
+
+  it('reads 5 MB of empty lines in little time', async () => {
+    const started = Date.now();
+    const { answer } = await ask(speaks({ 'server/discover': discovery(), 'tools/list': { body: '\n'.repeat(5_000_000), type: 'text/event-stream' } }));
+    expect(answer).toMatchObject({ kind: 'no-tools' });
+    expect(Date.now() - started).toBeLessThan(5000);
+  });
+
+  it('sends no POST in a run without mcp-server-responds, and reads what a GET shows', async () => {
+    const world = { without: ['mcp-server-responds'] };
+    const sees = async (server: Canned) => {
+      const { answer, sent } = await ask(server, world);
+      expect(sent.map(({ method }) => method)).toEqual(['GET']);
+      return answer;
+    };
+    const why = 'it was not asked, because mcp-server-responds is not among the rules of the run';
+    await expect(sees(current())).resolves.toEqual({ kind: 'not-asked', why });
+    await expect(sees(new Error('reset'))).resolves.toEqual({ kind: 'not-asked', why });
+    await expect(sees(gate('Bearer'))).resolves.toEqual({ kind: 'sign-in', challenge: 'Bearer' });
+    await expect(sees(gate())).resolves.toEqual({ kind: 'sign-in', challenge: '' });
   });
 
   it('asks each endpoint once for the run', async () => {
@@ -301,6 +383,37 @@ describe('mcpServers', () => {
   it('takes a card when the address that no site has cannot be read', async () => {
     const files = { [WELL_KNOWN]: json(card()), '/rollcall-missing-page-check-7f3a9c': new Error('reset') };
     expect((await survey(files)).servers).toHaveLength(1);
+  });
+
+  it('has no links on a site that answers with data', async () => {
+    await expect(survey({ '/': json({ name: 'an API' }) })).resolves.toMatchObject({ servers: [], failed: null });
+  });
+
+  it('uses the list of servers of a file that names no place of its own', async () => {
+    const listed = [1, { name: 'x' }, card({ remotes: [{ url: '/a' }] }), card({ remotes: [{ url: '/b' }] })];
+    const file = { name: 'a', url: SITE, servers: listed.slice(1) };
+    const places: Array<Record<string, Canned>> = [{ [WELL_KNOWN]: json(file) }, { [CATALOG]: catalog({ data: file }) }];
+    for (const files of places) {
+      const { servers } = await survey(files);
+      expect(servers.map(({ endpoint, card: found }) => [endpoint, found!.value])).toEqual([[`${SITE}a`, listed[2]], [`${SITE}b`, listed[3]]]);
+    }
+    const own = await survey({ [WELL_KNOWN]: json({ ...file, endpoint: '/mcp' }) });
+    expect(own.servers).toMatchObject([{ endpoint: AT }]);
+    const { servers: [none] } = await survey({ [WELL_KNOWN]: json({ ...file, servers: [1, {}] }) });
+    expect(none).toMatchObject({ endpoint: null, held: null, card: { value: { name: 'a' } } });
+  });
+
+  it('takes a linked address for a server of the retired transport', async () => {
+    const server: Canned = (_, __, { method }) => (method === 'GET' ? { type: 'text/event-stream' } : { status: 405 });
+    await expect(survey({ '/': LINK, '/mcp': server })).resolves.toMatchObject({ servers: [{ endpoint: AT, transport: 'sse' }] });
+  });
+
+  it('says what it does not know of a linked address in a run without mcp-server-responds', async () => {
+    const world = { without: ['mcp-server-responds'] };
+    const { servers, doubtful, methods } = await survey({ '/': html('<a href="/mcp">x</a><a href="/b/mcp">x</a>'), '/mcp': current(), '/b/mcp': current() }, world);
+    expect([servers, methods]).toEqual([[], []]);
+    expect(doubtful).toBe(`${AT} may be an MCP server: it was not asked, because mcp-server-responds is not among the rules of the run`);
+    await expect(survey({ '/': LINK, '/mcp': gate('Bearer') }, world)).resolves.toMatchObject({ servers: [{ endpoint: AT }], doubtful: null, methods: [] });
   });
 
   it('names one server once', async () => {
@@ -408,11 +521,28 @@ describe('mcpServers', () => {
 
 describe('the four checks together', () => {
   const RULES = ['mcp-server-responds', 'mcp-server-card', 'mcp-server-card-complete', 'agent-task-access'];
-  const all = async (files: Record<string, Canned>) => {
-    const { ctx, sent } = context({ '/': html('<a href="/d/mcp">x</a><a href="/e/mcp">x</a>'), ...files });
-    await Promise.allSettled(RULES.map((rule) => (CHECKS.get(rule) as { run(from: typeof ctx): Promise<unknown> }).run(ctx)));
+  const all = async (files: Record<string, Canned>, world: World = {}) => {
+    const { ctx, sent } = context({ '/': html('<a href="/d/mcp">x</a><a href="/e/mcp">x</a>'), ...files }, undefined, world);
+    await Promise.allSettled(RULES.filter((rule) => ctx.rules.has(rule)).map((rule) => (CHECKS.get(rule) as { run(from: typeof ctx): Promise<unknown> }).run(ctx)));
     return sent;
   };
+
+  it('send at most 15 POSTs when each server is behind a redirect', async () => {
+    const names = ['a', 'b', 'c'];
+    const sent = await all({
+      [POPPY]: poppyWith(...names.map((name) => `/${name}`)),
+      ...Object.fromEntries(names.flatMap((name) => [[`/${name}`, { status: 308, headers: { location: `/${name}/` } }], [`/${name}/`, older()]])),
+    });
+    expect(postsOf(sent)).toHaveLength(15);
+  });
+
+  it('send no POST in a run without mcp-server-responds', async () => {
+    const sent = await all({
+      [CATALOG]: catalog({ data: card() }), [POPPY]: poppyWith('/c/mcp'),
+      ...Object.fromEntries(['/mcp', '/c/mcp', '/d/mcp', '/e/mcp'].map((url) => [url, older()])),
+    }, { without: ['mcp-server-responds'] });
+    expect(sent.map(({ method }) => method)).not.toContain('POST');
+  });
 
   it('send at most 12 POSTs, all of them the known messages without credentials', async () => {
     const sent = await all({
@@ -479,6 +609,13 @@ describe('placeOfCard', () => {
     for (const local of [{ transport: { type: 'stdio' } }, { packages: [{}] }]) {
       expect(held(local)).toEqual({ why: 'the server runs on the machine of its caller', fault: false });
     }
+  });
+
+  it('does not take the website for the endpoint', () => {
+    for (const url of ['/', SITE, 'http://www.a.test', `${SITE}#top`]) expect(place({ url })).toBeNull();
+    for (const url of ['https://a.test:8443/', `${SITE}?mcp`, 'https://mcp.a.test/']) expect(place({ url })).not.toBeNull();
+    // these members are only for the endpoint
+    expect(place({ endpoint: '/' })).toEqual(asked(SITE));
   });
 
   it('finds none in a card that names none', () => {

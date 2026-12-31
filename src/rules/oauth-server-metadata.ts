@@ -1,5 +1,5 @@
 import { cut, worstOf, type Check, type Finding, type SiteContext } from '../own/check.ts';
-import { lacksMembers, sameAddress, serverMetadata, signIn, wrongAddresses, type Issuer } from '../own/oauth.ts';
+import { lacksMembers, sameAddress, serverMetadata, signIn, skipOf, wrongAddresses, type Issuer } from '../own/oauth.ts';
 
 type Server = Pick<Issuer, 'issuer' | 'guessed'> & { named: boolean };
 
@@ -31,7 +31,8 @@ export const oauthServerMetadata: Check = {
   rule: 'oauth-server-metadata',
   judges: 'site',
   async run(ctx) {
-    const { issuers, failed } = await signIn(ctx);
+    const survey = await signIn(ctx);
+    const { issuers, failed } = survey;
     const servers = serversOf(new URL(ctx.site).origin, issuers);
     const other = async (): Promise<boolean> => (await Promise.all(servers.map(async ({ issuer }) =>
       'value' in await serverMetadata(ctx, issuer)))).includes(true);
@@ -43,6 +44,6 @@ export const oauthServerMetadata: Check = {
     }
     if (worst.status !== 'skip') return worst;
     const held = (await Promise.all(all)).find(({ message }) => message !== '');
-    return held ?? { status: 'skip', message: 'the site serves no OAuth metadata and names no authorization server of its own' };
+    return held ?? skipOf(survey, 'the site serves no OAuth metadata and names no authorization server of its own');
   },
 };

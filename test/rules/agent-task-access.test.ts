@@ -69,6 +69,11 @@ describe('agent-task-access', () => {
     for (const rest of [html('Hi'), json({ ok: true }), { body: 'OK' }]) await expect(run({}, { rest })).resolves.toEqual(none);
   });
 
+  it('skips a site whose one MCP server was not asked', async () => {
+    await expect(run({ '/': html('<a href="/mcp">x</a>'), '/mcp': current(), '/auth.md': AUTH }, { without: ['mcp-server-responds'] })).resolves
+      .toEqual({ status: 'skip', message: `${SITE}mcp may be an MCP server: it was not asked, because mcp-server-responds is not among the rules of the run` });
+  });
+
   it('counts auth.md when the address that no site has cannot be read', async () => {
     await expect(run({ '/auth.md': AUTH, '/rollcall-missing-page-check-7f3a9c': { status: 500 } })).resolves.toHaveProperty('status', 'warn');
   });

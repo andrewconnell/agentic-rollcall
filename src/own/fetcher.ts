@@ -11,7 +11,6 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const START_BYTES = 64 * 1024;     // of a web page that is not wanted
 const MAX_REDIRECTS = 10;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
-const REPEATS = new Set([307, 308]);   // of them, those that ask for the same method and body
 
 export interface FetchVariant {
   accept?: string;
@@ -45,7 +44,7 @@ export interface Fetcher {
   get(url: string, variant?: FetchVariant): Promise<Fetched>;
   /**
    * Sends JSON, for the opening exchange with an MCP server and nothing else. The answer is not
-   * kept. A 307 or 308 on the same origin is followed; any other redirect is the answer.
+   * kept. A redirect is the answer, and is not followed.
    */
   post(url: string, json: unknown, options?: PostOptions): Promise<Fetched>;
 }
@@ -141,11 +140,7 @@ interface Ask {
 
 const anyRedirect: Ask['redirect'] = ({ status, headers }) => (REDIRECTS.has(status) ? headers.get('location') : null);
 
-// a body is sent on only to where it was meant for
-const sameOrigin: Ask['redirect'] = ({ status, headers }, from) => {
-  const location = REPEATS.has(status) ? headers.get('location') : null;
-  return location !== null && URL.parse(location, from)?.origin === new URL(from).origin ? location : null;
-};
+const noRedirect: Ask['redirect'] = () => null;
 
 /** `allowed` says which private or local hosts may be asked; a request to another, or a redirect to it, rejects. */
 export function createFetcher(deps: Deps, version: string, { local, trusted }: Allowed): Fetcher {
@@ -229,7 +224,7 @@ export function createFetcher(deps: Deps, version: string, { local, trusted }: A
         if (accept !== undefined) headers.set('accept', accept);
         if (origin !== undefined) headers.set('origin', origin);
         const read: Ask['read'] = body === false ? dropBody : body === 'markdown' ? readMarkdown : (response) => readBody(response);
-        answer = queued(url, { init: { headers }, read, redirect: redirects === false ? () => null : anyRedirect });
+        answer = queued(url, { init: { headers }, read, redirect: redirects === false ? noRedirect : anyRedirect });
         kept.set(key, answer);
       }
       return answer;
@@ -241,7 +236,7 @@ export function createFetcher(deps: Deps, version: string, { local, trusted }: A
       return queued(url, {
         init: { method: 'POST', headers, body: JSON.stringify(json) },
         read: (response) => readBody(response, undefined, ends && lineReader(ends)),
-        redirect: sameOrigin,
+        redirect: noRedirect,
       });
     },
   };

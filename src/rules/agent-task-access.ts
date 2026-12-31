@@ -5,7 +5,7 @@ import { apiSite } from '../own/api.ts';
 import { cut, homePage, type Check, type Failed, type SiteContext } from '../own/check.ts';
 import { pageLinks } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
-import { mcpServers, type McpServer } from '../own/mcp.ts';
+import { mcpServers, noServer, type McpServer } from '../own/mcp.ts';
 import { authFile } from '../own/oauth.ts';
 import { readLlmsTxt } from './llms-txt.ts';
 import { codeText, lineAt, pipedDownload } from './sdk-or-cli.ts';
@@ -47,7 +47,8 @@ export const agentTaskAccess: Check = {
   rule: 'agent-task-access',
   judges: 'site',
   async run(ctx) {
-    const { servers, failed: unread } = await mcpServers(ctx);
+    const survey = await mcpServers(ctx);
+    const { servers, failed: unread } = survey;
     const server = servers.find(({ endpoint, card }) => endpoint !== null || card !== null);
     if (server !== undefined) {
       const { endpoint, card } = server;
@@ -67,6 +68,7 @@ export const agentTaskAccess: Check = {
     }
     // what follows says that the site has neither
     if (failed !== null) throw failed.error;
+    if (survey.doubtful !== null) return { status: 'skip', message: noServer(survey) };
 
     const [api, auth, file] = [await apiSite(ctx), await authFile(ctx, new URL('/auth.md', ctx.site).href), await poppy(ctx)];
     const sign = servers.length > 0 ? named(servers[0]!)

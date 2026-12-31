@@ -1,7 +1,7 @@
 import { isObject } from '../adapters/shared.ts';
 import { cut, homePage, type Check, type Finding, type SiteContext } from '../own/check.ts';
 import { pageLinks } from '../own/links.ts';
-import { authFile, ownHost, serverMetadata, signIn, type ServerMetadata } from '../own/oauth.ts';
+import { authFile, ownHost, serverMetadata, signIn, skipOf, type ServerMetadata } from '../own/oauth.ts';
 
 // at the start of a word, so that `disclaimer` does not count
 const REGISTERS = /(?<![\p{L}\p{N}])(?:regist(?:er|ration)|sign[ -]?up|agent_auth|api[ -]?key|access[ -]?token|claim)/iu;
@@ -43,7 +43,8 @@ export const authMd: Check = {
     if (!('none' in named)) return judged(named, metadata);
 
     // what follows says that the file is absent
-    const { accounts, documents, failed } = await signIn(ctx);
+    const survey = await signIn(ctx);
+    const { accounts, documents, failed } = survey;
     if (failed !== null) throw failed.error;
     const unsure = [file, named].find(({ sure }) => !sure);
     if (unsure !== undefined) return { status: 'skip', message: unsure.none };
@@ -52,6 +53,6 @@ export const authMd: Check = {
     if (sign !== null) return { status: 'fail', message: `${file.none}, but callers sign in: ${sign}` };
     const link = await signInLink(ctx);
     return link !== null ? { status: 'warn', message: `${file.none}, but the home page links to ${cut(link)}` }
-      : { status: 'skip', message: 'the site shows no sign of accounts or sign-in, and has no auth.md' };
+      : skipOf(survey, 'the site shows no sign of accounts or sign-in, and has no auth.md');
   },
 };

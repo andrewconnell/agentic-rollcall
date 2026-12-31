@@ -410,16 +410,8 @@ describe('createFetcher', () => {
       expect(asked.map(({ init }) => init.method)).toEqual(['POST', 'POST', undefined]);
     });
 
-    it.each([307, 308])('follows a %i on its origin, with the body', async (status) => {
-      const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('/b', status) : new Response('there')));
-      expect(await fetcher.post(URL_A, [1])).toMatchObject({
-        finalUrl: `${URL_A}b`, body: 'there', redirects: [{ from: URL_A, to: `${URL_A}b`, status }],
-      });
-      expect(asked[1]!.init).toMatchObject({ method: 'POST', body: '[1]' });
-    });
-
     it.each([
-      ['a 302', '/b', 302], ['a 307 to another origin', 'https://b.test/', 307],
+      ['a 302', '/b', 302], ['a 307 on its origin', '/b', 307], ['a 308 on its origin', '/b', 308], ['a 307 to another origin', 'https://b.test/', 307],
       ['a 308 to another scheme', 'http://a.test/', 308], ['a 307 to no URL', 'http://[', 307],
     ])('takes %s as the answer', async (_, location, status) => {
       const { fetcher, asked } = stub(() => redirect(location, status));

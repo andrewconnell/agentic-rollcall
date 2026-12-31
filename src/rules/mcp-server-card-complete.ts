@@ -2,7 +2,7 @@
 // the description is all that says what a server can do.
 import { isObject } from '../adapters/shared.ts';
 import { cut, type Check, type SiteContext } from '../own/check.ts';
-import { askMcp, mcpServers, nameOf, placeOfCard, type McpCard, type McpServer } from '../own/mcp.ts';
+import { askMcp, mcpServers, nameOf, noServer, placeOfCard, type McpCard, type McpServer } from '../own/mcp.ts';
 
 type Json = Record<string, unknown>;
 
@@ -46,14 +46,15 @@ export const mcpServerCardComplete: Check = {
   rule: 'mcp-server-card-complete',
   judges: 'site',
   async run(ctx) {
-    const { servers, failed } = await mcpServers(ctx);
+    const survey = await mcpServers(ctx);
+    const { servers, failed } = survey;
     const read = await Promise.all(servers.flatMap((server) => (server.card === null ? []
       : [gapsOf(ctx, server, server.card).then((found) => ({ ...found, at: cut(server.card!.url) }))])));
     if (read.length === 0) {
       if (failed !== null) throw failed.error;
       return {
         status: 'skip',
-        message: servers.length === 0 ? 'the site shows no sign of an MCP server' : 'no MCP server of the site has a card',
+        message: servers.length === 0 ? noServer(survey) : 'no MCP server of the site has a card',
       };
     }
     const worst = read.find(({ fails }) => fails) ?? read.find(({ gaps }) => gaps.length > 0);

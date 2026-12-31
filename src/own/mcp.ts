@@ -2,7 +2,7 @@
 // is the only module that sends a POST. What it can send is all in `messages`,
 // and nothing that a site says becomes a part of it.
 import { isObject } from '../adapters/shared.ts';
-import { bare } from './access.ts';
+import { bare, sameHostname } from './access.ts';
 import { aiCatalog, poppy, poppyApis } from './agent-files.ts';
 import {
   cut, homePage, isHtml, MISSING_PATH, notTextFile, perRun, readFile, readJson, readJsonObject, requireAnswer, typeOf, type Failed,
@@ -24,7 +24,7 @@ const CURRENT = '2026-07-28';              // the first revision without `initia
 const OLDER = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 const ACCEPT = 'application/json, text/event-stream';
 const UNSUPPORTED = -32022;                // the error for a version that the server does not speak
-const LONGEST_SESSION = 1_000;             // characters of a session id that is sent back
+const SESSION = /^[\x21-\x7e]{1,4096}$/;     // a session id that is sent back
 const META = 'io.modelcontextprotocol';
 
 interface Message { jsonrpc: '2.0'; id?: number; method: string; params?: unknown }
@@ -48,10 +48,15 @@ export type McpAnswer =
   | { kind: 'tools'; count: number; version: string }
   | { kind: 'no-tools'; why: string }                   // the exchange worked, the list did not
   | { kind: 'sign-in'; challenge: string }              // WWW-Authenticate of the 401, '' for none
+  | { kind: 'sse' }                                     // the retired transport, by how it answers a GET
+  | { kind: 'not-asked'; why: string }                  // held back here, which says nothing of the server
   | { kind: 'unclear'; why: string }
   | { kind: 'no-server'; why: string };
 
-interface Reply { method: string; response: Fetched; result: Json | null; error: Json | null }
+// `ends`: what the exchange ends with, whatever else the answer holds
+interface Reply { method: string; response: Fetched; result: Json | null; error: Json | null; ends: McpAnswer | null }
+// where the messages of one exchange go: `at` changes with the one redirect that is followed
+interface Line { at: string; moved: boolean }
 
 // Reads the events of a stream line by line until the one that answers `id`.
 function eventReader(id: number | undefined): { line: (text: string) => boolean; last: (body: string) => unknown } {
@@ -62,6 +67,7 @@ function eventReader(id: number | undefined): { line: (text: string) => boolean;
       if (/^data(:|$)/.test(text)) data.push(text.slice(5).replace(/^ /, ''));
       return false;
     }
+    if (data.length === 0) return false;
     const value = readJson({ body: data.join('\n') })?.value;
     data = [];
     // a server's own request can have the same id
@@ -79,25 +85,53 @@ function eventReader(id: number | undefined): { line: (text: string) => boolean;
   return { line, last };
 }
 
-async function send(ctx: SiteContext, endpoint: string, message: Message, headers: Record<string, string> = {}): Promise<Reply> {
+const isRedirect = (status: number): boolean => status >= 300 && status < 400;
+
+// Takes the line to where a redirect leads, or says why it does not.
+function follow(ctx: SiteContext, line: Line, method: string, { status, headers }: Fetched): McpAnswer | null {
+  const location = [307, 308].includes(status) ? headers.get('location') : null;
+  const to = location === null ? null : URL.parse(location, line.at);
+  if (to === null) return { kind: 'unclear', why: `answered ${method} with ${status}, which does not send a POST on` };
+  if (line.moved) return { kind: 'unclear', why: 'redirects more than once' };
+  if (to.origin !== new URL(line.at).origin) return { kind: 'unclear', why: `redirects to another origin, ${cut(to.origin)}` };
+  const { endpoint, held } = placeAt(ctx, to.href, to.href, 'http');
+  if (endpoint === null) return { kind: 'not-asked', why: `redirects to an address that Rollcall does not ask: ${held!.why}` };
+  line.at = endpoint;
+  line.moved = true;
+  return null;
+}
+
+async function send(ctx: SiteContext, line: Line, message: Message, headers: Record<string, string> = {}): Promise<Reply> {
+  const { method } = message;
   const events = eventReader(message.id);
-  const response = await ctx.fetcher.post(endpoint, message, {
+  const post = (): Promise<Fetched> => ctx.fetcher.post(line.at, message, {
     headers: { accept: ACCEPT, ...headers },
     // nothing answers a notification
     ends: message.id === undefined ? () => true : events.line,
   });
-  if (response.truncated) throw new Error(`${endpoint} answered with more than 5 MB`);
+  const none = { method, result: null, error: null };
+  let response = await post();
+  while (isRedirect(response.status)) {
+    const ends = follow(ctx, line, method, response);
+    if (ends !== null) return { ...none, response, ends };
+    response = await post();
+  }
+  if (response.truncated) throw new Error(`${line.at} answered with more than 5 MB`);
+  if (response.status === 401) {
+    return { ...none, response, ends: { kind: 'sign-in', challenge: response.headers.get('www-authenticate') ?? '' } };
+  }
   const value = typeOf(response) === 'text/event-stream' ? events.last(response.body) : readJson(response)?.value;
   const { result, error } = isObject(value) ? value : {};
-  return { method: message.method, response, result: isObject(result) ? result : null, error: isObject(error) ? error : null };
+  return { method, response, result: isObject(result) ? result : null, error: isObject(error) ? error : null, ends: null };
 }
 
-const signIn = ({ response: { status, headers } }: Reply): McpAnswer | null =>
-  (status === 401 ? { kind: 'sign-in', challenge: headers.get('www-authenticate') ?? '' } : null);
+function errorText({ message, code }: Json): string {
+  if (isText(message)) return `the error "${cut(message)}"`;
+  return typeof code === 'number' ? `the error ${code}` : 'an error';
+}
 
 function answered({ method, response: { status }, error }: Reply, lacking: string): string {
-  const what = error !== null ? ` and the error "${cut(String(error['message'] ?? error['code']))}"`
-    : status === 200 ? ` and ${lacking}` : '';
+  const what = error !== null ? ` and ${errorText(error)}` : status === 200 ? ` and ${lacking}` : '';
   return `answered ${method} with ${status}${what}`;
 }
 
@@ -108,13 +142,13 @@ const lacksTools = ({ result }: Reply): boolean => {
 const NO_TOOLS: McpAnswer = { kind: 'no-tools', why: 'does not say that it has tools' };
 
 async function listTools(
-  ctx: SiteContext, endpoint: string, message: Message, headers: Record<string, string>, version: string,
+  ctx: SiteContext, line: Line, message: Message, headers: Record<string, string>, version: string,
 ): Promise<McpAnswer> {
-  const reply = await send(ctx, endpoint, message, headers);
+  const reply = await send(ctx, line, message, headers);
   requireAnswer(reply.response);
   const tools = reply.result?.['tools'];
   if (Array.isArray(tools)) return { kind: 'tools', count: tools.length, version };
-  return signIn(reply) ?? { kind: 'no-tools', why: answered(reply, 'no list of tools') };
+  return reply.ends ?? { kind: 'no-tools', why: answered(reply, 'no list of tools') };
 }
 
 // the versions that the answer to `server/discover` names
@@ -125,37 +159,48 @@ function versionsOf({ result, error }: Reply): string[] {
 }
 
 // null leaves it to the older exchange: a server of an older revision can answer this in any way
-async function currentExchange(ctx: SiteContext, endpoint: string): Promise<McpAnswer | null> {
+async function currentExchange(ctx: SiteContext, line: Line): Promise<McpAnswer | null> {
   const { discover, list } = messages(ctx.version);
   const headers = (method: string) => ({ 'mcp-protocol-version': CURRENT, 'mcp-method': method });
   let first: Reply;
   try {
-    first = await send(ctx, endpoint, discover, headers(discover.method));
+    first = await send(ctx, line, discover, headers(discover.method));
   } catch {
     return null;
   }
   if (first.response.status === 429) requireAnswer(first.response);
   const versions = versionsOf(first);
   if (first.result !== null && versions.includes(CURRENT)) {
-    return lacksTools(first) ? NO_TOOLS : listTools(ctx, endpoint, list, headers(list.method), CURRENT);
+    return lacksTools(first) ? NO_TOOLS : listTools(ctx, line, list, headers(list.method), CURRENT);
   }
   if (versions.length > 0 && !versions.some((version) => version === CURRENT || OLDER.includes(version))) {
     return { kind: 'unclear', why: `speaks only versions of the protocol that are not known here: ${cut(versions.join(', '))}` };
   }
-  return signIn(first);
+  return first.ends;
 }
 
 const ABSENT = new Set([404, 405, 410]);
+// how a server of the retired transport answers a POST to the address of its stream
+const MAYBE_SSE = new Set([400, 404, 405]);
 
-async function olderExchange(ctx: SiteContext, endpoint: string): Promise<McpAnswer> {
+const getAt = (ctx: SiteContext, url: string): Promise<Fetched> =>
+  ctx.fetcher.get(url, { accept: ACCEPT, body: false, redirects: false });
+
+const streams = (response: Fetched): boolean => typeOf(response) === 'text/event-stream';
+
+async function olderExchange(ctx: SiteContext, line: Line): Promise<McpAnswer> {
   const { initialize, initialized, olderList } = messages(ctx.version);
-  const opened = await send(ctx, endpoint, initialize);
+  const opened = await send(ctx, line, initialize);
   requireAnswer(opened.response);
-  const denied = signIn(opened);
-  if (denied !== null) return denied;
+  if (opened.ends !== null) return opened.ends;
   const { status, headers } = opened.response;
   const version = opened.result?.['protocolVersion'];
   if (!isText(version)) {
+    if (MAYBE_SSE.has(status)) {
+      const stream = await getAt(ctx, line.at);
+      requireAnswer(stream);
+      if (streams(stream)) return { kind: 'sse' };
+    }
     // a server of the current revision alone answers a method that it does not know with 404 and an error
     if (opened.error === null && ABSENT.has(status)) return { kind: 'no-server', why: answered(opened, '') };
     if (status === 200 && isHtml(opened.response)) return { kind: 'no-server', why: 'answered initialize with a web page' };
@@ -166,25 +211,44 @@ async function olderExchange(ctx: SiteContext, endpoint: string): Promise<McpAns
     return { kind: 'unclear', why: `answered initialize with a version that is no date: ${cut(version)}` };
   }
   const session = headers.get('mcp-session-id');
-  const next = {
-    'mcp-protocol-version': version,
-    ...(session !== null && session.length <= LONGEST_SESSION ? { 'mcp-session-id': session } : {}),
-  };
+  if (session && !SESSION.test(session)) {
+    return { kind: 'unclear', why: 'gave a session id that Rollcall does not send back: it is not 1 to 4,096 characters of visible ASCII' };
+  }
+  const next = { 'mcp-protocol-version': version, ...(session && { 'mcp-session-id': session }) };
   try {
-    await send(ctx, endpoint, initialized, next);
+    await send(ctx, line, initialized, next);
   } catch {
     // the list shows whether the server goes on
   }
-  return lacksTools(opened) ? NO_TOOLS : listTools(ctx, endpoint, olderList, next, version);
+  return lacksTools(opened) ? NO_TOOLS : listTools(ctx, line, olderList, next, version);
+}
+
+/** The rule whose question the exchange is. Without it in the run, no POST is sent. */
+const ASKING = 'mcp-server-responds';
+const NOT_IN_RUN = `it was not asked, because ${ASKING} is not among the rules of the run`;
+
+// what a GET shows, which can only be that callers sign in
+async function withoutPost(ctx: SiteContext, endpoint: string): Promise<McpAnswer> {
+  try {
+    const { status, headers } = await getAt(ctx, endpoint);
+    if (status === 401) return { kind: 'sign-in', challenge: headers.get('www-authenticate') ?? '' };
+  } catch {
+    // a server need not answer a GET
+  }
+  return { kind: 'not-asked', why: NOT_IN_RUN };
 }
 
 /**
  * What the server at `endpoint` answers to the messages that open a connection and to the request
- * for its tools, at most 4. `endpoint` is one that `mcpServers` gives. Throws when it gave no answer
- * to judge.
+ * for its tools: at most 4, one more for a redirect, and a GET. `endpoint` is one that `mcpServers`
+ * gives. Throws when it gave no answer to judge. In a run without `mcp-server-responds` there is a
+ * GET alone.
  */
-export const askMcp = perRun(async (ctx, endpoint): Promise<McpAnswer> =>
-  await currentExchange(ctx, endpoint) ?? olderExchange(ctx, endpoint));
+export const askMcp = perRun(async (ctx, endpoint): Promise<McpAnswer> => {
+  if (!ctx.rules.has(ASKING)) return withoutPost(ctx, endpoint);
+  const line: Line = { at: endpoint, moved: false };
+  return await currentExchange(ctx, line) ?? olderExchange(ctx, line);
+});
 
 // ---- Cards ----
 
@@ -232,6 +296,15 @@ function remotePlace(ctx: SiteContext, { url, type, variables }: Json & { url: s
     : placeAt(ctx, address, base, type);
 }
 
+const plainPathOf = ({ pathname }: URL): string => pathname.replace(/\/$/, '');
+
+// a bare `url` is often the website of the server's maker
+function isHome(ctx: SiteContext, address: string, base: string): boolean {
+  const [url, site] = [URL.parse(address, base), new URL(ctx.site)];
+  return url !== null && sameHostname(url.hostname, site.hostname) && url.port === site.port
+    && plainPathOf(url) === plainPathOf(site) && url.search === '';
+}
+
 /** Where a card says that its server answers, or null when it names no place. */
 export function placeOfCard(ctx: SiteContext, { url: base, value }: McpCard): Place | null {
   const { remotes, transport, packages } = value;
@@ -239,7 +312,8 @@ export function placeOfCard(ctx: SiteContext, { url: base, value }: McpCard): Pl
   const places = listed.flatMap((remote) => (isObject(remote) && isText(remote['url'])
     ? [remotePlace(ctx, { ...remote, url: remote['url'] }, base)] : []));
   const older = isObject(transport) ? transport : { type: transport };
-  const address = [older['endpoint'], older['url'], value['endpoint'], value['serverUrl'], value['url']].find(isText);
+  const address = [older['endpoint'], older['url'], value['endpoint'], value['serverUrl']].find(isText)
+    ?? (isText(value['url']) && !isHome(ctx, value['url'], base) ? value['url'] : undefined);
   if (places.length === 0 && address !== undefined) places.push(placeAt(ctx, address, base, older['type']));
   const best = places.find(({ endpoint, transport: by }) => endpoint !== null && by === 'http')
     ?? places.find(({ endpoint }) => endpoint !== null) ?? places[0];
@@ -281,9 +355,22 @@ export interface McpServer extends Place {
 
 const NOWHERE: Place = { endpoint: null, transport: 'http', held: null };
 
-// the server of a catalog's entry
-async function entryServer(ctx: SiteContext, { url, data }: { url: string | null; data: Json | null }, catalog: string): Promise<McpServer> {
-  const without = (why: string, sure = true): McpServer => ({ ...NOWHERE, from: 'the AI catalog', card: null, noCard: { why, sure } });
+// The server that a card is of. A file with no place of its own can hold a list of servers instead.
+function serversOf(ctx: SiteContext, card: McpCard, from: string): McpServer[] {
+  const place = placeOfCard(ctx, card);
+  const list = card.value['servers'];
+  const listed = place !== null || !Array.isArray(list) ? [] : list.slice(0, MOST).flatMap((value: unknown) => {
+    const inner = isObject(value) ? { url: card.url, value } : null;
+    const at = inner === null ? null : placeOfCard(ctx, inner);
+    return at === null ? [] : [{ ...at, from, card: inner, noCard: null }];
+  });
+  return listed.length > 0 ? listed : [{ ...place ?? NOWHERE, from, card, noCard: null }];
+}
+
+// the servers of a catalog's entry
+async function entryServers(ctx: SiteContext, { url, data }: { url: string | null; data: Json | null }, catalog: string): Promise<McpServer[]> {
+  const without = (why: string, sure = true): McpServer[] =>
+    [{ ...NOWHERE, from: 'the AI catalog', card: null, noCard: { why, sure } }];
   let card: Found;
   if (data !== null && isCard(data)) card = { url: catalog, value: data };
   else if (url === null) return without('its entry in the AI catalog holds no card');
@@ -294,8 +381,7 @@ async function entryServer(ctx: SiteContext, { url, data }: { url: string | null
     if (refused !== null) return without(`${cut(url)} was not asked: ${refused}`, false);
     card = await cardAt(ctx, url);
   }
-  return 'none' in card ? without(card.none)
-    : { ...placeOfCard(ctx, card) ?? NOWHERE, from: 'the AI catalog', card, noCard: null };
+  return 'none' in card ? without(card.none) : serversOf(ctx, card, 'the AI catalog');
 }
 
 const siteLink = (site: string, { hostname, pathname }: URL): boolean =>
@@ -306,24 +392,29 @@ const bareAddress = (address: string): string => plainAddress(address).replace(/
 // The address of a link when it answers a GET as an MCP endpoint does and not as a web page. Of the
 // redirects, only one that changes no more than the closing slash or the scheme is followed.
 async function endpointBehind(ctx: SiteContext, link: string): Promise<string | null> {
-  const get = (url: string): Promise<Fetched> => ctx.fetcher.get(url, { accept: ACCEPT, body: false, redirects: false });
-  let response = await get(link);
-  const location = response.status >= 300 && response.status < 400 ? response.headers.get('location') : null;
+  let response = await getAt(ctx, link);
+  const location = isRedirect(response.status) ? response.headers.get('location') : null;
   const to = location === null ? null : URL.parse(location, link)?.href ?? null;
-  if (to !== null && bareAddress(to) === bareAddress(link)) response = await get(to);
+  if (to !== null && bareAddress(to) === bareAddress(link)) response = await getAt(ctx, to);
   requireAnswer(response);
-  const type = typeOf(response);
-  if (type === 'text/html') return null;
-  return type === 'text/event-stream' || [400, 401, 405, 406].includes(response.status) ? response.url : null;
+  if (typeOf(response) === 'text/html') return null;
+  return streams(response) || [400, 401, 405, 406].includes(response.status) ? response.url : null;
 }
 
 // a page behind a password also answers 401, and names another way to sign in
-const isMcp = (answer: McpAnswer): boolean => answer.kind === 'tools' || answer.kind === 'no-tools'
+const isMcp = (answer: McpAnswer): boolean => ['tools', 'no-tools', 'sse'].includes(answer.kind)
   || (answer.kind === 'sign-in' && (answer.challenge === '' || /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(answer.challenge)));
 
+/** `doubtful`: the first linked address that may be a server but was not asked, and why. */
+export interface McpSurvey { servers: McpServer[]; failed: Failed; doubtful: string | null }
+
+/** Why a site is not judged that has no server. */
+export const noServer = ({ doubtful }: McpSurvey): string => doubtful ?? 'the site shows no sign of an MCP server';
+
 /** The site's MCP servers, the first 3, and the first file or address that could not be read. */
-export const mcpServers = perRun(async (ctx): Promise<{ servers: McpServer[]; failed: Failed }> => {
+export const mcpServers = perRun(async (ctx): Promise<McpSurvey> => {
   const servers: McpServer[] = [];
+  let doubtful = null as string | null;       // set in a function below
   const failures: unknown[] = [];
   const attempt = async (work: () => Promise<void>): Promise<void> => {
     try {
@@ -356,7 +447,7 @@ export const mcpServers = perRun(async (ctx): Promise<{ servers: McpServer[]; fa
     const catalog = await aiCatalog(ctx);
     if ('none' in catalog) return;
     for (const entry of catalog.entries.filter(({ type }) => type.toLowerCase() === CARD_TYPE).slice(0, MOST)) {
-      await attempt(async () => add(await entryServer(ctx, entry, catalog.finalUrl)));
+      await attempt(async () => (await entryServers(ctx, entry, catalog.finalUrl)).forEach(add));
     }
   });
   let known = false;
@@ -367,7 +458,7 @@ export const mcpServers = perRun(async (ctx): Promise<{ servers: McpServer[]; fa
       const card = await guessedCard(ctx, address);
       if ('none' in card) return;
       known = true;
-      add({ ...placeOfCard(ctx, card) ?? NOWHERE, from: address, card, noCard: null });
+      serversOf(ctx, card, address).forEach(add);
     });
   }
   await attempt(async () => {
@@ -380,6 +471,9 @@ export const mcpServers = perRun(async (ctx): Promise<{ servers: McpServer[]; fa
 
   const links: string[] = [];
   await attempt(async () => {
+    const home = await ctx.fetcher.get(ctx.site);
+    // a site that answers with data, such as an API's own host, has no links
+    if (home.status < 400 && !home.truncated && !isHtml(home)) return;
     const { root, url } = await homePage(ctx);
     links.push(...pageLinks(root, new URL(url)).pages.map((link) => link.url.href));
   });
@@ -394,10 +488,13 @@ export const mcpServers = perRun(async (ctx): Promise<{ servers: McpServer[]; fa
   for (const link of candidates.slice(0, MOST - servers.length)) {
     await attempt(async () => {
       const endpoint = await endpointBehind(ctx, link);
-      if (endpoint !== null && isMcp(await askMcp(ctx, endpoint))) {
-        await addWithout({ endpoint, transport: 'http', held: null }, 'a link of the home page or llms.txt');
-      }
+      if (endpoint === null) return;
+      const answer = await askMcp(ctx, endpoint);
+      if (isMcp(answer)) {
+        const transport = answer.kind === 'sse' ? 'sse' : 'http';
+        await addWithout({ endpoint, transport, held: null }, 'a link of the home page or llms.txt');
+      } else if (answer.kind === 'not-asked') doubtful ??= `${cut(endpoint)} may be an MCP server: ${answer.why}`;
     });
   }
-  return { servers, failed: failures.length === 0 ? null : { error: failures[0] } };
+  return { servers, failed: failures.length === 0 ? null : { error: failures[0] }, doubtful };
 });

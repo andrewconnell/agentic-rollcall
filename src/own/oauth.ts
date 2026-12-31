@@ -6,7 +6,8 @@ import { isObject } from '../adapters/shared.ts';
 import { bare, sameHostname } from './access.ts';
 import { apiSite } from './api.ts';
 import {
-  cut, isHtml, jsonObjectOf, MISSING_PATH, perRun, readJson, requireAnswer, type Failed, type SiteContext,
+  cut, isHtml, jsonObjectOf, MISSING_PATH, perRun, readJson, requireAnswer, type Failed, type Finding,
+  type SiteContext,
 } from './check.ts';
 import type { Fetched } from './fetcher.ts';
 import { isPrivateHost, mayAsk } from './local.ts';
@@ -273,6 +274,7 @@ export interface SignIn {
   lacking: Array<{ address: string; why: string; sure: boolean }>;     // resources on an own host without a document
   issuers: Issuer[];                                     // the first 3
   accounts: string | null;                               // the first thing that shows that some caller signs in
+  unasked: string | null;                                // an MCP server that may need a token, and why that is not known
   failed: Failed;
 }
 
@@ -306,11 +308,13 @@ export const signIn = perRun(async (ctx): Promise<SignIn> => {
   const accounts: string[] = [];
   const { origin } = new URL(ctx.site);
 
-  const { servers, failed } = await mcpServers(ctx);
+  const { servers, failed, doubtful } = await mcpServers(ctx);
+  const unasked = doubtful === null ? [] : [doubtful];
   const endpoints = servers.flatMap(({ endpoint, transport }) => (endpoint === null || transport === 'sse' ? [] : [endpoint]));
   for (const endpoint of endpoints) {
     await attempt(async () => {
       const answer = await askMcp(ctx, endpoint);
+      if (answer.kind === 'not-asked') unasked.push(`the MCP server at ${cut(endpoint)} may ask for sign-in: ${answer.why}`);
       if (answer.kind !== 'sign-in') return;
       accounts.push(`${cut(endpoint)} asks for sign-in`);
       const { challenge } = answer;
@@ -373,10 +377,14 @@ export const signIn = perRun(async (ctx): Promise<SignIn> => {
   return {
     resources: resources.map(({ address, why }) => ({ address, why })),
     addresses: [...endpoints, ...bases.map(({ url }) => url)],
-    documents, lacking, issuers, accounts: accounts[0] ?? null,
+    documents, lacking, issuers, accounts: accounts[0] ?? null, unasked: unasked[0] ?? null,
     failed: failed ?? unread ?? (failures.length === 0 ? null : { error: failures[0] }),
   };
 });
+
+/** `message` for a skip, with what is not known of an MCP server. */
+export const skipOf = ({ unasked }: SignIn, message: string): Finding =>
+  ({ status: 'skip', message: unasked === null ? message : `${message}; ${unasked}` });
 
 // ---- auth.md ----
 

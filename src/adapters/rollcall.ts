@@ -134,6 +134,7 @@ async function run(
   const chosen = selection.run.map((rule) => checks.get(rule.id)!);
   const context: SiteContext = {
     site: own.site, fetcher, pages, dns: own.dns, lookup: deps.lookup, version,
+    rules: new Set(chosen.map((check) => check.rule)),
   };
   const pageChecks = chosen.filter((check) => check.judges === 'page');
   const [siteResults, judged] = await Promise.all([

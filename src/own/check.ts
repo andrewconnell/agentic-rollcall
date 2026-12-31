@@ -14,6 +14,7 @@ export interface SiteContext {
   dns: string[];                   // the hosts whose DNS records are checked
   lookup: Deps['lookup'];
   version: string;                 // of this tool
+  rules: ReadonlySet<string>;      // the ids of the rules that the run checks
 }
 export type Check =
   | { rule: string; judges: 'site'; run(ctx: SiteContext): Promise<Finding> }

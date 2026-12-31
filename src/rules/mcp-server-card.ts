@@ -1,11 +1,12 @@
 import { cut, type Check } from '../own/check.ts';
-import { mcpServers } from '../own/mcp.ts';
+import { mcpServers, noServer } from '../own/mcp.ts';
 
 export const mcpServerCard: Check = {
   rule: 'mcp-server-card',
   judges: 'site',
   async run(ctx) {
-    const { servers, failed } = await mcpServers(ctx);
+    const survey = await mcpServers(ctx);
+    const { servers, failed } = survey;
     const cards = servers.flatMap(({ card }) => (card === null ? [] : [card]));
     const without = servers.flatMap(({ endpoint, from, noCard }) => (noCard === null ? []
       : [{ sure: noCard.sure, text: `${endpoint === null ? `A server in ${from}` : cut(endpoint)}: ${noCard.why}` }]));
@@ -19,7 +20,7 @@ export const mcpServerCard: Check = {
     }
     // what follows says that something is absent
     if (failed !== null) throw failed.error;
-    if (without.length === 0) return { status: 'skip', message: 'the site shows no sign of an MCP server' };
+    if (without.length === 0) return { status: 'skip', message: noServer(survey) };
     if (lacking === undefined) return { status: 'skip', message: `no card could be judged. ${without[0]!.text}` };
     if (cards.length > 0) {
       return { status: 'warn', message: `${cards.length} of ${servers.length} MCP servers ${cards.length === 1 ? 'has' : 'have'} a card. ${lacking.text}` };

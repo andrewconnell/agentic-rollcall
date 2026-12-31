@@ -1,6 +1,6 @@
 import { sameHostname } from '../own/access.ts';
 import { cut, type Check, type Finding } from '../own/check.ts';
-import { isAtRoot, leadsTo, sameAddress, signIn, type ResourceDocument } from '../own/oauth.ts';
+import { isAtRoot, leadsTo, sameAddress, signIn, skipOf, type ResourceDocument } from '../own/oauth.ts';
 
 const isAddress = (value: unknown): value is string =>
   typeof value === 'string' && ['http:', 'https:'].includes(URL.parse(value)?.protocol ?? '');
@@ -35,7 +35,8 @@ export const oauthProtectedResource: Check = {
   rule: 'oauth-protected-resource',
   judges: 'site',
   async run(ctx) {
-    const { resources, addresses, documents, lacking, failed } = await signIn(ctx);
+    const survey = await signIn(ctx);
+    const { resources, addresses, documents, lacking, failed } = survey;
     const files = [...new Map(documents.map((document) => [document.url, document])).values()];
     const verdicts = files.map((document) => judged(document, addresses));
     const wrong = verdicts.find(({ status }) => status === 'fail') ?? verdicts.find(({ status }) => status === 'warn');
@@ -57,10 +58,7 @@ export const oauthProtectedResource: Check = {
       const { why } = resources.find(({ address }) => address === missing.address)!;
       return { status: 'fail', message: `${why}, but there is no document: ${missing.why}` };
     }
-    return {
-      status: 'skip',
-      message: lacking.length > 0 ? `no document could be judged: ${lacking[0]!.why}`
-        : 'the site has no protected-resource document, and no resource of its own is known to need a token',
-    };
+    return lacking.length > 0 ? { status: 'skip', message: `no document could be judged: ${lacking[0]!.why}` }
+      : skipOf(survey, 'the site has no protected-resource document, and no resource of its own is known to need a token');
   },
 };

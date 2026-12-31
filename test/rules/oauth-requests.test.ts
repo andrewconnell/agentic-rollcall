@@ -1,14 +1,14 @@
 // What the four checks of sign-in send together, on a site that names all it can.
 import { describe, expect, it } from 'vitest';
 import { CHECKS } from '../../src/rules/index.ts';
-import { SITE, type Canned } from './context.ts';
-import { gate, POPPY, poppyWith, postsOf } from './mcp.ts';
+import { judge, SITE, type Canned, type World } from './context.ts';
+import { current, gate, POPPY, poppyWith, postsOf } from './mcp.ts';
 import { api, endpointsOf, forbidden, IDP, metadata, metadataOf, oauth2, OPENID, RESOURCE, resource, SERVER, site } from './oauth.ts';
 
 const RULES = ['oauth-server-metadata', 'oauth-protected-resource', 'oauth-chain-complete', 'auth-md'];
 
-async function all(files: Record<string, Canned>) {
-  const { ctx, sent } = site(files);
+async function all(files: Record<string, Canned>, world: World = {}) {
+  const { ctx, sent } = site(files, world);
   for (const rule of RULES) {
     const check = CHECKS.get(rule);
     if (check?.judges !== 'site') throw new Error(`no site check ${rule}`);
@@ -34,6 +34,26 @@ describe('the checks of sign-in', () => {
     // the exchange with the MCP servers is the one of the MCP checks
     expect(postsOf(sent).every(({ url }) => mcp.includes(url))).toBe(true);
     expect(postsOf(sent).length).toBeLessThanOrEqual(12);
+  });
+
+  it('send no POST in a run without mcp-server-responds, and say what they do not know', async () => {
+    const world = { without: ['mcp-server-responds'] };
+    const home = { body: '<!doctype html>', type: 'text/html' };
+    const files = { ...servers, '/': home, '/b': current(), [POPPY]: poppyWith('/a', '/b') };
+    expect((await all(files, world)).map(({ method }) => method)).not.toContain('POST');
+    // the 401 of a GET is enough
+    await expect(judge('oauth-protected-resource', files, undefined, undefined, world)).resolves
+      .toMatchObject({ status: 'fail', message: expect.stringContaining('the MCP server asks for sign-in') });
+    for (const rule of RULES) {
+      await expect(judge(rule, { [POPPY]: poppyWith('/b'), '/b': current(), '/': home }, undefined, undefined, world), rule).resolves
+        .toMatchObject({ status: 'skip', message: expect.stringContaining(`; the MCP server at ${SITE}b may ask for sign-in: it was not asked`) });
+    }
+  });
+
+  it('name a linked address that may be an MCP server and was not asked', async () => {
+    const files = { '/': { body: '<!doctype html><a href="/mcp">MCP</a>', type: 'text/html' }, '/mcp': current() };
+    await expect(judge('auth-md', files, undefined, undefined, { without: ['mcp-server-responds'] })).resolves
+      .toMatchObject({ status: 'skip', message: expect.stringContaining(`; ${SITE}mcp may be an MCP server: it was not asked`) });
   });
 
   it('ask for at most 20 documents when none is there', async () => {

@@ -23,7 +23,15 @@ describe('mcp-server-responds', () => {
 
   it('warns about the retired transport without asking it', async () => {
     await expect(run({ [WELL_KNOWN]: json(card({ remotes: [{ type: 'sse', url: '/mcp' }] })), '/mcp': new Error('asked') })).resolves
-      .toEqual({ status: 'warn', message: `${AT} uses the retired SSE transport, which is not asked` });
+      .toEqual({ status: 'warn', message: `${AT} uses the retired SSE transport` });
+    await expect(one((_, __, { method }) => (method === 'GET' ? { type: 'text/event-stream' } : { status: 405 }))).resolves
+      .toEqual({ status: 'warn', message: `${AT} uses the retired SSE transport` });
+  });
+
+  it('skips a server that sends the scanner to an address that it does not ask', async () => {
+    await expect(one({ status: 307, headers: { location: '/cart/add' } })).resolves
+      .toMatchObject({ status: 'skip', message: expect.stringContaining(`${AT} redirects to an address that Rollcall does not ask`) });
+    await expect(one({ status: 307, headers: { location: 'https://b.test/' } })).resolves.toHaveProperty('status', 'warn');
   });
 
   it('does not judge a server that asks for sign-in, but wants a challenge', async () => {
@@ -55,6 +63,9 @@ describe('mcp-server-responds', () => {
   it('skips a site without a sign of a server, also one that answers every address the same', async () => {
     const none = { status: 'skip', message: 'the site shows no sign of an MCP server' };
     await expect(run({})).resolves.toEqual(none);
+    for (const rule of ['mcp-server-responds', 'mcp-server-card', 'mcp-server-card-complete']) {
+      await expect(judge(rule, { '/': json({ name: 'an API' }) }), rule).resolves.toEqual(none);
+    }
     for (const rest of [html('<a href="/mcp">MCP</a>'), json({ ok: true })]) {
       for (const rule of ['mcp-server-responds', 'mcp-server-card', 'mcp-server-card-complete']) {
         const found = await judge(rule, { '/': html('<a href="/mcp">MCP</a>') }, undefined, undefined, { rest });
