@@ -1,13 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { loadCatalog } from '../src/catalog.ts';
 import { GENERATED, renderFixes, rulesWithoutFix, writeFixes } from './fix-entries.mts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
-const LIST = 'scripts/rules-without-fix.txt';
 
 const entry = (rule: string, title: string) => `---
 rule: ${rule}
@@ -104,15 +103,10 @@ test('the file stays small and holds nothing about this project', () => {
   assert.ok(!text.includes('What we did here'));
 });
 
-test('rules-without-fix.txt lists every rule without an entry', () => {
-  const written = new Set(readdirSync(join(REPO_ROOT, 'catalog', 'fixes')).map((file) => file.replace(/\.md$/, '')));
-  const without = loadCatalog().rules.map(({ id }) => id).filter((id) => !written.has(id)).sort();
-  assert.deepEqual(rulesWithoutFix(), without);
-  assert.equal(
-    readFileSync(join(REPO_ROOT, LIST), 'utf8'),
-    without.map((id) => `${id}\n`).join(''),
-    `${LIST} is out of date. Run: node scripts/fix-entries.mts --missing > ${LIST}`,
-  );
+test('every rule has a fix entry', () => {
+  const without = rulesWithoutFix();
+  assert.deepEqual(without, [], `No fix entry for: ${without.join(', ')}. `
+    + 'Write catalog/fixes/<rule-id>.md as docs/catalog.md describes, then run: npm run build');
 });
 
 test("the file stays out of the action's archive", () => {

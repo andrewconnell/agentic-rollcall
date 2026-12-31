@@ -207,7 +207,7 @@ needs: headers
 
 An entry has no heading of level 3 or deeper, no indented heading and no heading underlined with `=` or `-`. Its code blocks are fenced with three backticks, on a line of their own (not the line of a list marker), and closed.
 
-`npm run build` writes the two parts of every entry to [`catalog/fixes.generated.json`](../catalog/fixes.generated.json). Commit it with the entry, and never edit it by hand. A rule without an entry is listed in [`scripts/rules-without-fix.txt`](../scripts/rules-without-fix.txt); after you add or remove an entry, run `node scripts/fix-entries.mts --missing > scripts/rules-without-fix.txt`.
+`npm run build` writes the two parts of every entry to [`catalog/fixes.generated.json`](../catalog/fixes.generated.json). Commit it with the entry, and never edit it by hand. [`scripts/fix-entries.test.mts`](../scripts/fix-entries.test.mts) fails when a rule has no entry, and when the file is older than the entries.
 
 An entry never tells anyone to publish something that is not true of their site in order to pass a rule. The [licence rule](#licence-rule) applies to entries too. [`scripts/fix-registry.test.mts`](../scripts/fix-registry.test.mts) checks the format.
 
