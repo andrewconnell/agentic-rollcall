@@ -656,19 +656,19 @@ var require_Alias = __commonJS({
           if (ctx)
             ctx.aliasResolveCache = nodes;
         }
-        let found = void 0;
+        let found2 = void 0;
         for (const node2 of nodes) {
           if (node2 === this)
             break;
           if (node2.anchor === this.source)
-            found = node2;
+            found2 = node2;
         }
-        if (found && ctx) {
+        if (found2 && ctx) {
           const { anchors: anchors2, doc: doc2, maxAliasCount } = ctx;
-          let data = anchors2.get(found);
+          let data = anchors2.get(found2);
           if (!data) {
-            toJS.toJS(found, null, ctx);
-            data = anchors2.get(found);
+            toJS.toJS(found2, null, ctx);
+            data = anchors2.get(found2);
           }
           if (data?.res === void 0) {
             const msg = "This should not happen: Alias anchor was not resolved?";
@@ -677,14 +677,14 @@ var require_Alias = __commonJS({
           if (maxAliasCount >= 0) {
             data.count += 1;
             if (data.aliasCount === 0)
-              data.aliasCount = getAliasCount(doc2, found, anchors2);
+              data.aliasCount = getAliasCount(doc2, found2, anchors2);
             if (data.count * data.aliasCount > maxAliasCount) {
               const msg = "Excessive alias count indicates a resource exhaustion attack";
               throw new ReferenceError(msg);
             }
           }
         }
-        return found;
+        return found2;
       }
       toJSON(_arg, ctx) {
         if (!ctx)
@@ -3790,7 +3790,7 @@ var require_resolve_props = __commonJS({
       let tag = null;
       let newlineAfterProp = null;
       let comma = null;
-      let found = null;
+      let found2 = null;
       let start = null;
       for (const token of tokens) {
         if (reqSpace) {
@@ -3827,7 +3827,7 @@ var require_resolve_props = __commonJS({
             if (atNewline) {
               if (comment)
                 comment += token.source;
-              else if (!found || indicator !== "seq-item-ind")
+              else if (!found2 || indicator !== "seq-item-ind")
                 spaceBefore = true;
             } else
               commentSep += token.source;
@@ -3861,9 +3861,9 @@ var require_resolve_props = __commonJS({
           case indicator:
             if (anchor2 || tag)
               onError(token, "BAD_PROP_ORDER", `Anchors and tags must be after the ${token.source} indicator`);
-            if (found)
+            if (found2)
               onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.source} in ${flow3 ?? "collection"}`);
-            found = token;
+            found2 = token;
             atNewline = indicator === "seq-item-ind" || indicator === "explicit-key-ind";
             hasSpace = false;
             break;
@@ -3892,7 +3892,7 @@ var require_resolve_props = __commonJS({
         onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
       return {
         comma,
-        found,
+        found: found2,
         spaceBefore,
         comment,
         hasNewline,
@@ -9662,9 +9662,9 @@ var require_querying = __commonJS({
           return node2;
         }
         if (recurse && (0, domhandler_1.hasChildren)(node2) && node2.children.length > 0) {
-          var found = findOne(test3, node2.children, true);
-          if (found)
-            return found;
+          var found2 = findOne(test3, node2.children, true);
+          if (found2)
+            return found2;
         }
       }
       return null;
@@ -35029,7 +35029,7 @@ var rules_default = {
       id: "agent-checkout",
       title: "Checkout accepts agent payments",
       description: "A store lets an agent complete a purchase through a payment method made for agents.",
-      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 paid operations and never one whose address names a cart, checkout, order, purchase, payment, charge or subscription, or is under an API address of the ACP or UCP file. It looks for a checkout, AP2 or payment terms, and stops at the first. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. A store takes a product with an offer and a cart, basket or add-to-cart sign of its own.",
+      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 paid operations and never one whose path has a part that contains cart, checkout, order, buy, pay, payment, purchase, charge or subscribe, also run into another word, or is a word for a cart such as basket, nor one under an API address of an ACP or UCP file that the run read. It looks for a checkout, AP2 or payment terms, and stops at the first. It skips when only operations it never asks could give a way. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. A store takes a product with an offer and a cart, basket or add-to-cart sign of its own.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35082,7 +35082,7 @@ var rules_default = {
       id: "x402",
       title: "x402 payments are supported",
       description: "A site that charges per request asks for payment with HTTP status 402 and x402 payment terms.",
-      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 read operations described as paid, never one whose address names a cart, checkout, order, purchase, payment, charge or subscription, or is under an API address of the ACP or UCP file. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, and does not fail.",
+      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 read operations described as paid, never one whose path has a part that contains cart, checkout, order, buy, pay, payment, purchase, charge or subscribe, also run into another word, or is a word for a cart such as basket, nor one under an API address of an ACP or UCP file that the run read. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, and does not fail. It also skips when only operations it never asks could decide.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35100,7 +35100,7 @@ var rules_default = {
       id: "mpp",
       title: "MPP payment terms are published",
       description: "A site that charges for API calls states its Machine Payments Protocol terms in its OpenAPI document.",
-      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 read operations described as paid, never one whose address names a cart, checkout, order, purchase, payment, charge or subscription, or is under an API address of the ACP or UCP file. It fails only a site that asks for payment by MPP and states no terms, and skips one that shows no sign of charging or charges by another protocol only.",
+      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 read operations described as paid, never one whose path has a part that contains cart, checkout, order, buy, pay, payment, purchase, charge or subscribe, also run into another word, or is a word for a cart such as basket, nor one under an API address of an ACP or UCP file that the run read. It fails only a site that asks for payment by MPP and states no terms, and skips one that shows no sign of charging or charges by another protocol only. It also skips when only operations it never asks could decide.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35632,7 +35632,7 @@ function ruleRow(catalog2, rule, runs2, primary) {
     const scope = run6.scanner === "rollcall" ? rule.judges : rule.scope;
     if (checks.length > 0) cells[run6.scanner] = toCell(checks, scope === "site");
   }
-  const found = Object.values(cells);
+  const found2 = Object.values(cells);
   return {
     ruleId: rule.id,
     title: rule.title,
@@ -35640,8 +35640,8 @@ function ruleRow(catalog2, rule, runs2, primary) {
     job: rule.job,
     severity: rule.severity,
     scope: rule.scope,
-    verdict: verdictOf(found),
-    flag: flagOf(found, primary),
+    verdict: verdictOf(found2),
+    flag: flagOf(found2, primary),
     references: rule.references,
     cells
   };
@@ -35829,21 +35829,21 @@ function parseAcceptFile(path, content3, catalog2) {
   });
 }
 function problemMessages(catalog2, runs2) {
-  const found = /* @__PURE__ */ new Map();
+  const found2 = /* @__PURE__ */ new Map();
   for (const run6 of runs2) {
     for (const check24 of run6.available ? run6.checks : []) {
       const rule = ruleFor(catalog2, run6.scanner, check24.checkId);
       if (rule === void 0) continue;
-      const byScanner = found.get(rule.id) ?? {};
+      const byScanner = found2.get(rule.id) ?? {};
       const known = byScanner[run6.scanner] ?? [];
       for (const message of check24.messages ?? (isProblem(check24.status) ? [check24.message] : [])) {
         if (known.some((other) => collapsed(other) === collapsed(message))) continue;
         known.push(message);
-        found.set(rule.id, { ...byScanner, [run6.scanner]: known });
+        found2.set(rule.id, { ...byScanner, [run6.scanner]: known });
       }
     }
   }
-  return found;
+  return found2;
 }
 function brokenPins(rule, pin, messages) {
   return SCANNER_IDS.flatMap((scanner) => {
@@ -47331,7 +47331,7 @@ async function check(ctx) {
   }
   const tested = results.filter((r) => !r.error);
   const fetchErrors = results.filter((r) => r.error).length;
-  const found = results.filter((r) => r.found);
+  const found2 = results.filter((r) => r.found);
   const notFound = tested.filter((r) => !r.found);
   if (tested.length === 0) {
     return {
@@ -47349,21 +47349,21 @@ async function check(ctx) {
       }
     };
   }
-  const nearTop = found.filter((r) => (r.positionPercent ?? 1) <= TOP_THRESHOLD);
-  const buried = found.filter((r) => (r.positionPercent ?? 0) > DEEP_THRESHOLD);
+  const nearTop = found2.filter((r) => (r.positionPercent ?? 1) <= TOP_THRESHOLD);
+  const buried = found2.filter((r) => (r.positionPercent ?? 0) > DEEP_THRESHOLD);
   let status;
   let message;
   const pageLabel2 = sampled ? "sampled pages" : "pages";
   const suffix = fetchErrors > 0 ? `; ${fetchErrors} failed to fetch` : "";
-  if (found.length === 0) {
+  if (found2.length === 0) {
     status = "fail";
     message = `No llms.txt directive found in HTML of any of ${tested.length} ${pageLabel2}${suffix}`;
   } else if (buried.length > 0 && nearTop.length === 0) {
     status = "warn";
-    message = `llms.txt directive found in HTML of ${found.length} of ${tested.length} ${pageLabel2}, but buried deep in the page (past ${Math.round(DEEP_THRESHOLD * 100)}%)${suffix}`;
+    message = `llms.txt directive found in HTML of ${found2.length} of ${tested.length} ${pageLabel2}, but buried deep in the page (past ${Math.round(DEEP_THRESHOLD * 100)}%)${suffix}`;
   } else if (notFound.length > 0) {
     status = "warn";
-    message = `llms.txt directive found in HTML of ${found.length} of ${tested.length} ${pageLabel2} (${notFound.length} missing)${suffix}`;
+    message = `llms.txt directive found in HTML of ${found2.length} of ${tested.length} ${pageLabel2} (${notFound.length} missing)${suffix}`;
   } else {
     status = "pass";
     message = `llms.txt directive found in HTML of all ${tested.length} ${pageLabel2}${nearTop.length > 0 ? ", near the top of content" : ""}${suffix}`;
@@ -47377,7 +47377,7 @@ async function check(ctx) {
       totalPages,
       testedPages: tested.length,
       sampled,
-      foundCount: found.length,
+      foundCount: found2.length,
       notFoundCount: notFound.length,
       nearTopCount: nearTop.length,
       buriedCount: buried.length,
@@ -47485,7 +47485,7 @@ async function check2(ctx) {
   }
   const tested = results.filter((r) => !r.error);
   const fetchErrors = results.filter((r) => r.error).length;
-  const found = results.filter((r) => r.found);
+  const found2 = results.filter((r) => r.found);
   const notFound = tested.filter((r) => !r.found);
   if (tested.length === 0) {
     return {
@@ -47503,21 +47503,21 @@ async function check2(ctx) {
       }
     };
   }
-  const nearTop = found.filter((r) => (r.positionPercent ?? 1) <= TOP_THRESHOLD2);
-  const buried = found.filter((r) => (r.positionPercent ?? 0) > DEEP_THRESHOLD2);
+  const nearTop = found2.filter((r) => (r.positionPercent ?? 1) <= TOP_THRESHOLD2);
+  const buried = found2.filter((r) => (r.positionPercent ?? 0) > DEEP_THRESHOLD2);
   let status;
   let message;
   const pageLabel2 = sampled ? "sampled pages" : "pages";
   const suffix = fetchErrors > 0 ? `; ${fetchErrors} had no markdown version` : "";
-  if (found.length === 0) {
+  if (found2.length === 0) {
     status = "fail";
     message = `No llms.txt directive found in markdown of any of ${tested.length} ${pageLabel2}${suffix}`;
   } else if (buried.length > 0 && nearTop.length === 0) {
     status = "warn";
-    message = `llms.txt directive found in markdown of ${found.length} of ${tested.length} ${pageLabel2}, but buried deep in the page (past ${Math.round(DEEP_THRESHOLD2 * 100)}%)${suffix}`;
+    message = `llms.txt directive found in markdown of ${found2.length} of ${tested.length} ${pageLabel2}, but buried deep in the page (past ${Math.round(DEEP_THRESHOLD2 * 100)}%)${suffix}`;
   } else if (notFound.length > 0) {
     status = "warn";
-    message = `llms.txt directive found in markdown of ${found.length} of ${tested.length} ${pageLabel2} (${notFound.length} missing)${suffix}`;
+    message = `llms.txt directive found in markdown of ${found2.length} of ${tested.length} ${pageLabel2} (${notFound.length} missing)${suffix}`;
   } else {
     status = "pass";
     message = `llms.txt directive found in markdown of all ${tested.length} ${pageLabel2}${nearTop.length > 0 ? ", near the top of content" : ""}${suffix}`;
@@ -47531,7 +47531,7 @@ async function check2(ctx) {
       totalPages,
       testedPages: tested.length,
       sampled,
-      foundCount: found.length,
+      foundCount: found2.length,
       notFoundCount: notFound.length,
       nearTopCount: nearTop.length,
       buriedCount: buried.length,
@@ -49360,10 +49360,10 @@ var docusaurus = (root, claimed) => {
     const tabs = tablist.querySelectorAll(".tabs__item");
     if (tabs.length === 0)
       continue;
-    const found = findContainerWithPanels(tablist, claimed);
-    if (!found)
+    const found2 = findContainerWithPanels(tablist, claimed);
+    if (!found2)
       continue;
-    const { container, panels } = found;
+    const { container, panels } = found2;
     const labels = tabs.map((t) => textOf(t));
     const panelData = panels.map((p, i) => ({
       label: labels[i] ?? null,
@@ -49473,12 +49473,12 @@ var genericAria = (root, claimed) => {
     const el = tablist;
     if (isInsideClaimed(el, claimed))
       continue;
-    const found = findContainerWithPanels(el, claimed);
+    const found2 = findContainerWithPanels(el, claimed);
     const tabs = el.querySelectorAll('[role="tab"]');
-    if (!found) {
+    if (!found2) {
       continue;
     }
-    const { container, panels } = found;
+    const { container, panels } = found2;
     const panelData = [];
     const count4 = tabs.length > 0 ? tabs.length : panels.length;
     for (let i = 0; i < count4; i++) {
@@ -54440,7 +54440,7 @@ function pagesByCheck(tags) {
   return checks;
 }
 function toChecks(report, score) {
-  const found = pagesByCheck(
+  const found2 = pagesByCheck(
     score.tagScores ? Object.values(score.tagScores) : untaggedScores(report)
   );
   return report.results.map(({ id, status, message }) => ({
@@ -54449,7 +54449,7 @@ function toChecks(report, score) {
     status: toStatus(status),
     message,
     link: report.checkDefinitions?.[id]?.specUrl ?? null,
-    pages: [...found.get(id) ?? []].map(([url, page]) => ({ url, status: page }))
+    pages: [...found2.get(id) ?? []].map(([url, page]) => ({ url, status: page }))
   }));
 }
 function runnerOptions(config) {
@@ -55365,10 +55365,10 @@ var runs = (element) => tagOf(element) === "script" && RUNS.test((element.getAtt
 var cut = (value) => value.length > 200 ? `${value.slice(0, 200)}...` : value;
 var UNJUDGED = /* @__PURE__ */ new Set(["template", "noscript"]);
 function elements(root, skips = () => false) {
-  const found = [];
+  const found2 = [];
   const left = [root];
   for (let element = left.pop(); element !== void 0; element = left.pop()) {
-    if (element !== root) found.push(element);
+    if (element !== root) found2.push(element);
     for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
       const child = element.childNodes[index2];
       if (child instanceof import_node_html_parser6.TextNode) continue;
@@ -55376,7 +55376,7 @@ function elements(root, skips = () => false) {
       if (!UNJUDGED.has(tagOf(next)) && !skips(next)) left.push(next);
     }
   }
-  return found;
+  return found2;
 }
 function visibleText(root, reading = {}) {
   const {
@@ -55572,7 +55572,7 @@ function webUrl(text6) {
 var EmptySitemap = class extends Error {
 };
 async function sitemapPages(roots, fetcher) {
-  const found = [];
+  const found2 = [];
   const seen = new Set(roots);
   const named3 = seen.size;
   const read = async (root, url, depth) => {
@@ -55584,7 +55584,7 @@ async function sitemapPages(roots, fetcher) {
     if (truncated) throw new Error(`the sitemap ${url} is larger than 5 MB`);
     const { xml, locs } = sitemapLocations(body);
     if (!/<sitemapindex[\s>]/.test(xml)) {
-      for (const loc of locs) found.push(loc);
+      for (const loc of locs) found2.push(loc);
       return;
     }
     if (depth === DEPTH) throw new Error(`the sitemap ${url} is nested too deeply`);
@@ -55597,8 +55597,8 @@ async function sitemapPages(roots, fetcher) {
     }
   };
   for (const root of new Set(roots)) await read(root, root, 0);
-  if (found.length === 0) throw new EmptySitemap(`the sitemap ${roots[0]} lists no pages`);
-  return found;
+  if (found2.length === 0) throw new EmptySitemap(`the sitemap ${roots[0]} lists no pages`);
+  return found2;
 }
 function unique(urls) {
   const pages2 = /* @__PURE__ */ new Map();
@@ -55641,9 +55641,9 @@ async function selectPages(own3, fetcher) {
   const { list: list4, sitemap: sitemap2 } = own3.pages;
   if (list4.length === 0 && sitemap2 === null) return { pages: [own3.site], dropped: 0 };
   const matches2 = sitemap2 === null ? [] : await fromSitemap(sitemap2, own3.site, fetcher, list4.length === 0);
-  const found = unique([...list4, ...matches2]);
-  const pages2 = found.slice(0, own3.maxPages);
-  return { pages: pages2, dropped: found.length - pages2.length };
+  const found2 = unique([...list4, ...matches2]);
+  const pages2 = found2.slice(0, own3.maxPages);
+  return { pages: pages2, dropped: found2.length - pages2.length };
 }
 
 // src/own/select.ts
@@ -55983,7 +55983,7 @@ function shorten3(text6) {
   return `${text6.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
 }
 function inline(text6) {
-  return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found) => ENTITIES2[found]);
+  return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES2[found2]);
 }
 function cell(text6) {
   return inline(text6).replaceAll("|", "\\|");
@@ -55991,7 +55991,7 @@ function cell(text6) {
 function webUrl2(url) {
   const parsed2 = URL.parse(url);
   if (parsed2?.protocol !== "https:" && parsed2?.protocol !== "http:") return null;
-  return parsed2.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found) => `%${found.charCodeAt(0).toString(16).toUpperCase()}`);
+  return parsed2.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found2) => `%${found2.charCodeAt(0).toString(16).toUpperCase()}`);
 }
 function link2(text6, url) {
   const href = webUrl2(url);
@@ -56086,7 +56086,7 @@ function uncheckedWords({ pages: pages2 }, id) {
   return unchecked === 0 ? "" : `${count(unchecked, "page")} could not be checked`;
 }
 function failedChecks({ rows }) {
-  return rows.flatMap(({ title, cells: { rollcall: found } }) => found?.status === "error" && found.pages.length === 0 ? [{ title, message: found.message }] : []);
+  return rows.flatMap(({ title, cells: { rollcall: found2 } }) => found2?.status === "error" && found2.pages.length === 0 ? [{ title, message: found2.message }] : []);
 }
 
 // src/render/detail.ts
@@ -56140,8 +56140,8 @@ var ACCEPTED_LEGEND = "\u2611\uFE0F accepted by the site owner (not counted).";
 var SUMMARY_CAP_BYTES = 1e6;
 function cellsOf(row) {
   return SCANNER_IDS.flatMap((id) => {
-    const found = row.cells[id];
-    return found === void 0 ? [] : [[id, found]];
+    const found2 = row.cells[id];
+    return found2 === void 0 ? [] : [[id, found2]];
   });
 }
 function scopeWords(report, { scanner, scope, scopeCount, headline: headline4 }) {
@@ -56177,9 +56177,9 @@ function scannerLine(report, scanner) {
     return `- ${link2(OWN_NAME, site)}: ${scopeWords(report, scanner)}; ${OWN_PLACE}`;
   }
   const score = firstUrlMissing(report, scanner) ? "no score; the first URL did not answer" : headlineWords(scanner.headline);
-  const found = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten3(scanner.reason))}`;
+  const found2 = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten3(scanner.reason))}`;
   const earlier2 = earlierWords(scanner);
-  return `- ${link2(own3 ? OWN_NAME : name, site)}: ${found}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
+  return `- ${link2(own3 ? OWN_NAME : name, site)}: ${found2}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
 }
 function block(heading, lines) {
   return lines.length === 0 ? [] : [heading, "", ...lines, ""];
@@ -56222,7 +56222,7 @@ function messageLine(lead, { message }) {
 }
 function linksOf(row, cells) {
   const sources = [
-    ...cells.map(([id, found]) => [SCANNERS[id].name, found.link ?? ""]),
+    ...cells.map(([id, found2]) => [SCANNERS[id].name, found2.link ?? ""]),
     ...(row.verdict === "fail" ? row.references : []).map((url) => ["reference", url])
   ];
   const links3 = /* @__PURE__ */ new Map();
@@ -56258,7 +56258,7 @@ function pinLines(report, row) {
 }
 function problemItem(report, row, verdict2, rules) {
   const { word, pages: pages2 } = PROBLEMS[verdict2];
-  const cells = cellsOf(row).filter(([, found]) => found.status === verdict2);
+  const cells = cellsOf(row).filter(([, found2]) => found2.status === verdict2);
   const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
   const judging = judgingOf(row, rules);
   const also = seeAlso(report, row, rules);
@@ -56266,7 +56266,7 @@ function problemItem(report, row, verdict2, rules) {
     `- ${DOTS[verdict2]} **${word}: ${inline(row.title)}**${severityWords(row)}`,
     ...goal === void 0 ? [] : [`  - Goal: ${inline(goal)}`],
     ...judging === null ? [] : [`  - ${JUDGING}: ${inline(judging)}`],
-    ...cells.map(([id, found]) => messageLine(`${id}${pages2(found)}`, found)),
+    ...cells.map(([id, found2]) => messageLine(`${id}${pages2(found2)}`, found2)),
     ...also === null ? [] : [`  - ${inline(also)}`],
     ...pinLines(report, row),
     ...linkLines(row, cells)
@@ -56291,12 +56291,12 @@ function warnings(report, rules) {
 }
 function acceptedScanners(row) {
   const cells = cellsOf(row).filter(
-    (found) => isProblem(found[1].status)
+    (found2) => isProblem(found2[1].status)
   );
   return [
-    ...cells.flatMap(([id, found]) => {
-      const lead = `${SCANNERS[id].name} ${DOTS[found.status]}${PROBLEMS[found.status].pages(found)}`;
-      const messages = row.accepted?.messages?.[id] ?? [found.message];
+    ...cells.flatMap(([id, found2]) => {
+      const lead = `${SCANNERS[id].name} ${DOTS[found2.status]}${PROBLEMS[found2.status].pages(found2)}`;
+      const messages = row.accepted?.messages?.[id] ?? [found2.message];
       if (messages.length === 1) return [messageLine(lead, { message: messages[0] })];
       return [`  - ${lead}:`, ...messages.map((message) => `    - ${quoted2(message)}`)];
     }),
@@ -56348,20 +56348,20 @@ function notRun(report, rules) {
 }
 function disagreements(all2) {
   const rows = all2.filter((row) => row.flag === "disagreement");
-  const lines = rows.flatMap((row) => cellsOf(row).map(([id, found], index2) => {
+  const lines = rows.flatMap((row) => cellsOf(row).map(([id, found2], index2) => {
     const title = index2 === 0 ? cell(row.title) : "";
-    return `| ${title} | ${id} | ${DOTS[found.status]} | ${cell(shorten3(found.message))} |`;
+    return `| ${title} | ${id} | ${DOTS[found2.status]} | ${cell(shorten3(found2.message))} |`;
   }));
   return collapsed2("Scanners disagree", rows.length, lines.length === 0 ? [] : ["| Rule | Scanner | Result | Message |", "| --- | --- | --- | --- |", ...lines]);
 }
-function marked(row, found) {
-  return found.mixed || row.flag === "scope-difference" && found.status === "fail";
+function marked(row, found2) {
+  return found2.mixed || row.flag === "scope-difference" && found2.status === "fail";
 }
 function statusCell(row, id) {
-  const found = row.cells[id];
-  if (found === void 0) return "";
-  const unchecked = uncheckedWords(found, id);
-  return `${DOTS[found.status]}${pageCount(found)}${marked(row, found) ? " \u2020" : ""}${unchecked === "" ? "" : ` \xB7 ${unchecked}`}`;
+  const found2 = row.cells[id];
+  if (found2 === void 0) return "";
+  const unchecked = uncheckedWords(found2, id);
+  return `${DOTS[found2.status]}${pageCount(found2)}${marked(row, found2) ? " \u2020" : ""}${unchecked === "" ? "" : ` \xB7 ${unchecked}`}`;
 }
 function table(report, rows) {
   if (rows.length === 0) return [];
@@ -56381,8 +56381,8 @@ function table(report, rows) {
 }
 function badPages(row) {
   const pages2 = /* @__PURE__ */ new Map();
-  for (const [id, found] of cellsOf(row)) {
-    for (const { url, status, reason } of found.pages) {
+  for (const [id, found2] of cellsOf(row)) {
+    for (const { url, status, reason } of found2.pages) {
       const key = pageKey(url);
       if (status === "pass" || status === "skip") continue;
       if (status === "error" && (id !== "rollcall" || pages2.has(key))) continue;
@@ -56523,7 +56523,7 @@ var DOT_WORDS = {
   error: "error"
 };
 function escapeHtml(value) {
-  return value.replace(/[&<>"']/g, (found) => ENTITIES3[found]);
+  return value.replace(/[&<>"']/g, (found2) => ENTITIES3[found2]);
 }
 function text5(value) {
   return escapeHtml(shorten3(value));
@@ -56627,12 +56627,12 @@ ${report.scanners.map((scanner) => scannerCard(report, scanner)).join("\n")}
     "</section>"
   ].join("\n");
 }
-function severity({ severity: found }) {
-  return found === null ? "" : ` <small>(${found})</small>`;
+function severity({ severity: found2 }) {
+  return found2 === null ? "" : ` <small>(${found2})</small>`;
 }
 function links2(row, cells) {
-  const found = linksOf(row, cells).map(({ label, href }) => anchor(label, href));
-  return found.length === 0 ? [] : [`<p class="links">Links: ${found.join(" ")}</p>`];
+  const found2 = linksOf(row, cells).map(({ label, href }) => anchor(label, href));
+  return found2.length === 0 ? [] : [`<p class="links">Links: ${found2.join(" ")}</p>`];
 }
 function pageCounts({ pages: pages2, testedPages, failingPages }) {
   if (testedPages <= 1) return "";
@@ -56656,14 +56656,14 @@ function item(sign, row, lines) {
   ].join("\n");
 }
 function problem(report, row, verdict2, rules) {
-  const cells = cellsOf(row).filter(([, found]) => found.status === verdict2);
+  const cells = cellsOf(row).filter(([, found2]) => found2.status === verdict2);
   const goal = rules.find(({ id }) => id === row.ruleId)?.description;
   const judging = judgingOf(row, rules);
   const also = seeAlso(report, row, rules);
   return item(dot(verdict2), row, [
     ...goal === void 0 ? [] : [`<p class="goal">${text5(goal)}</p>`],
     ...judging === null ? [] : [`<p class="goal">${JUDGING}: ${text5(judging)}</p>`],
-    ...cells.map(([id, found]) => `<p>${said(id, found.message, pageCounts(found))}</p>`),
+    ...cells.map(([id, found2]) => `<p>${said(id, found2.message, pageCounts(found2))}</p>`),
     ...brokenPins2(report, row).map(({ why, pinned, current }) => `<p>${text5(why)}</p>
 ${list3([
       ...pinned.map((message) => `Pinned: ${quoted3(message)}`),
@@ -56696,11 +56696,11 @@ function pageLabel(report, url) {
   return path === "/" ? url : path;
 }
 function pages(report) {
-  const found = /* @__PURE__ */ new Map();
+  const found2 = /* @__PURE__ */ new Map();
   for (const row of [...report.rows, ...report.unmapped]) {
     for (const { url, status, reason } of badPages(row)) {
-      const page = found.get(pageKey(url)) ?? { url, fail: [], warn: [], error: [] };
-      found.set(pageKey(url), page);
+      const page = found2.get(pageKey(url)) ?? { url, fail: [], warn: [], error: [] };
+      found2.set(pageKey(url), page);
       page[status].push({ row, reason });
     }
   }
@@ -56708,7 +56708,7 @@ function pages(report) {
     ({ row }) => `${text5(row.title)}${row.accepted === void 0 ? "" : ` ${ACCEPTED}`}`
   ));
   const byReason = (rows2) => [...new Set(rows2.map(({ reason }) => reason))].map((why) => `${why === void 0 ? "" : text5(why)}${names2(rows2.filter(({ reason }) => reason === why))}`).join("\n");
-  const all2 = [...found.values()];
+  const all2 = [...found2.values()];
   const unchecked = all2.some(({ error }) => error.length > 0);
   const toFix = all2.filter(({ fail, warn }) => fail.length + warn.length > 0).length;
   const others = all2.length - toFix;
@@ -56735,13 +56735,13 @@ ${rows.map((row) => problem(report, row, "warn", rules)).join("\n")}
   ]);
 }
 function acceptedItem(row) {
-  const cells = cellsOf(row).filter(([, found]) => isProblem(found.status));
+  const cells = cellsOf(row).filter(([, found2]) => isProblem(found2.status));
   return item(ACCEPTED, row, [
     `<p>Reason: ${quoted3(row.accepted.reason)}</p>`,
-    ...cells.map(([id, found]) => {
-      const messages = row.accepted.messages?.[id] ?? [found.message];
-      const counts2 = pageCounts(found);
-      return messages.length === 1 ? `<p>${dot(found.status)} ${said(id, messages[0], counts2)}</p>` : `<p>${dot(found.status)} <b>${SCANNERS[id].name}${counts2}:</b></p>
+    ...cells.map(([id, found2]) => {
+      const messages = row.accepted.messages?.[id] ?? [found2.message];
+      const counts2 = pageCounts(found2);
+      return messages.length === 1 ? `<p>${dot(found2.status)} ${said(id, messages[0], counts2)}</p>` : `<p>${dot(found2.status)} <b>${SCANNERS[id].name}${counts2}:</b></p>
 ${list3(messages.map(quoted3))}`;
     }),
     ...links2(row, cells)
@@ -56762,18 +56762,18 @@ ${list3(unused)}`]
 function disagreements2(rows) {
   return section("disagreements", "Scanners disagree", rows.filter((row) => row.flag === "disagreement").map((row) => [
     `<h3>${text5(row.title)}</h3>`,
-    list3(cellsOf(row).map(([id, found]) => `${dot(found.status)} ${said(id, found.message)}`))
+    list3(cellsOf(row).map(([id, found2]) => `${dot(found2.status)} ${said(id, found2.message)}`))
   ].join("\n")));
 }
 function answer(row, id) {
-  const found = row.cells[id];
-  if (found === void 0) return "";
-  const { failingPages, testedPages } = found;
-  const unchecked = uncheckedWords(found, id);
+  const found2 = row.cells[id];
+  if (found2 === void 0) return "";
+  const { failingPages, testedPages } = found2;
+  const unchecked = uncheckedWords(found2, id);
   return [
-    dot(found.status),
+    dot(found2.status),
     ...failingPages > 0 && testedPages > 1 ? [`${failingPages} of ${testedPages} pages`] : [],
-    ...marked(row, found) ? ['<span class="mark">\u2020</span>'] : [],
+    ...marked(row, found2) ? ['<span class="mark">\u2020</span>'] : [],
     ...unchecked === "" ? [] : [`\xB7 ${unchecked}`]
   ].join(" ");
 }
@@ -57002,8 +57002,8 @@ var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
 var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
 function challengeOf({ status, headers, body }) {
   for (const [name, value] of CHALLENGE_HEADERS) {
-    const found = headers.get(name);
-    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
+    const found2 = headers.get(name);
+    if (found2 !== null && value.test(found2)) return `the header ${name}: ${found2}`;
   }
   if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
   const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
@@ -57052,8 +57052,8 @@ function unwrapped(text6) {
   if (open === null) return text6;
   let rest = text6.slice(open[0].length).trimEnd();
   for (const end of [["*/"], ["-->", "]]>"], ["//", "/*"]]) {
-    const found = end.find((each) => rest.endsWith(each));
-    if (found !== void 0) rest = rest.slice(0, -found.length).trimEnd();
+    const found2 = end.find((each) => rest.endsWith(each));
+    if (found2 !== void 0) rest = rest.slice(0, -found2.length).trimEnd();
   }
   return rest;
 }
@@ -57219,7 +57219,7 @@ var COMMENT_TYPES = /* @__PURE__ */ new Set(["Comment", "UserComments", "Review"
 var PAGE_WIDE = /* @__PURE__ */ new Set(["html", "body", "main", "article"]);
 var isComment = (element) => !PAGE_WIDE.has(tagOf(element)) && [...wordsOf(element, "class"), ...wordsOf(element, "id")].some((word) => COMMENTS.test(word));
 function ownElements(root) {
-  const found = [];
+  const found2 = [];
   const left = [{ element: root, inArticle: tagOf(root) === "article", inItem: false }];
   for (let next = left.pop(); next !== void 0; next = left.pop()) {
     const { element } = next;
@@ -57228,7 +57228,7 @@ function ownElements(root) {
       const tag = tagOf(element);
       if (tag === "template" || tag === "noscript" || isHidden(element) || isComment(element)) continue;
       if (tag === "article" && inArticle) continue;
-      found.push(element);
+      found2.push(element);
       inArticle ||= tag === "article";
       const types = itemTypes(element);
       if (types.some((type) => ARTICLE_TYPES.has(type))) inItem = true;
@@ -57239,7 +57239,7 @@ function ownElements(root) {
       if (!(child instanceof import_node_html_parser7.TextNode)) left.push({ element: child, inArticle, inItem });
     }
   }
-  return found;
+  return found2;
 }
 var MOST_NODES2 = 100;
 var MOST_RAW = 4e3;
@@ -57308,11 +57308,11 @@ var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
 var NAME = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
 var LINE = new RegExp(`${BY}${NAME}(?: ${NAME}){0,3}$`, "u");
 var NEAR = 10;
-function places(found) {
+function places(found2) {
   const menu = /* @__PURE__ */ new Set();
   const apart2 = /* @__PURE__ */ new Set();
   const content3 = /* @__PURE__ */ new Set();
-  for (const element of found) {
+  for (const element of found2) {
     const tag = tagOf(element);
     const above = element.parentNode;
     if (tag === "main" || tag === "article" || content3.has(above)) content3.add(element);
@@ -57323,11 +57323,11 @@ function places(found) {
   }
   return { menu, apart: apart2 };
 }
-function bylineOf(found) {
-  const { menu, apart: apart2 } = places(found);
+function bylineOf(found2) {
+  const { menu, apart: apart2 } = places(found2);
   const lineOf = lineReader();
   let unsure = null;
-  for (const element of found) {
+  for (const element of found2) {
     if (NOT_A_BYLINE.has(tagOf(element))) continue;
     const mark = markOf(element, menu.has(element) || apart2.has(element));
     if (mark === null || !mark.sure && menu.has(element) || !new RegExp("\\p{L}", "u").test(lineOf(element, 300) ?? "")) continue;
@@ -57335,10 +57335,10 @@ function bylineOf(found) {
     unsure ??= mark;
   }
   let read = 0;
-  for (const [index2, element] of found.entries()) {
+  for (const [index2, element] of found2.entries()) {
     if (!["h1", "time"].includes(tagOf(element))) continue;
-    for (read = Math.max(read, index2 - NEAR); read < Math.min(found.length, index2 + NEAR + 1); read += 1) {
-      const line = lineOf(found[read], 100);
+    for (read = Math.max(read, index2 - NEAR); read < Math.min(found2.length, index2 + NEAR + 1); read += 1) {
+      const line = lineOf(found2[read], 100);
       if (line === null || !LIKE_LINE.test(line)) continue;
       const byline = { where: `the line "${line}"`, sure: LINE.test(line) };
       if (byline.sure) return byline;
@@ -57352,10 +57352,10 @@ function bylineOf(found) {
 var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
 var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
 var BEFORE = 2;
-function oneArticle(found) {
+function oneArticle(found2) {
   const nested = /* @__PURE__ */ new Set();
   const outermost2 = [];
-  for (const element of found) {
+  for (const element of found2) {
     if (tagOf(element) !== "article" || nested.has(element)) continue;
     outermost2.push(element);
     for (const under of elements(element)) nested.add(under);
@@ -57370,8 +57370,8 @@ function around(article) {
 var isDated = (element) => tagOf(element) === "time" && (element.getAttribute("datetime") ?? "").trim() !== "";
 function pageKind(page) {
   if (atRoot(page)) return null;
-  const found = elements(pageHtml(page), isHidden);
-  const meta = new Map(found.filter((element) => tagOf(element) === "meta").map((element) => [
+  const found2 = elements(pageHtml(page), isHidden);
+  const meta = new Map(found2.filter((element) => tagOf(element) === "meta").map((element) => [
     (element.getAttribute("property") ?? element.getAttribute("name") ?? "").trim().toLowerCase(),
     (element.getAttribute("content") ?? "").trim().toLowerCase()
   ]));
@@ -57379,7 +57379,7 @@ function pageKind(page) {
     return { kind: "product", why: "its markup names a product" };
   }
   if (!meta.get("article:published_time") && meta.get("og:type") !== "article") return null;
-  const article = oneArticle(found);
+  const article = oneArticle(found2);
   if (article === null) return null;
   const near = around(article);
   const what = near.some(isDated) ? "a date" : bylineOf(near)?.sure ? "a byline" : null;
@@ -57403,28 +57403,28 @@ function inJsonLd({ entities }) {
   return { main: [...main2.values()], all: entities.filter(({ types }) => articleType(types) !== void 0).length };
 }
 function inMicrodata(root) {
-  const found = { main: [], all: 0 };
+  const found2 = { main: [], all: 0 };
   const nested = /* @__PURE__ */ new Set();
   for (const element of elements(root, isHidden)) {
     const types = itemTypes(element);
     if (types.length === 0) continue;
     const type = articleType(types);
-    if (type !== void 0) found.all += 1;
+    if (type !== void 0) found2.all += 1;
     if (nested.has(element) || types.every((each) => each.endsWith("Page"))) continue;
-    if (type !== void 0) found.main.push(type);
+    if (type !== void 0) found2.main.push(type);
     for (const under of elements(element)) nested.add(under);
   }
-  return found;
+  return found2;
 }
 function editorial(page, data) {
   if (atRoot(page)) return null;
-  const found = [inJsonLd(data), inMicrodata(pageHtml(page))];
-  if (found.some(({ main: main2 }) => main2.length > 1)) return null;
-  const type = found.flatMap(({ main: main2 }) => main2)[0];
+  const found2 = [inJsonLd(data), inMicrodata(pageHtml(page))];
+  if (found2.some(({ main: main2 }) => main2.length > 1)) return null;
+  const type = found2.flatMap(({ main: main2 }) => main2)[0];
   if (type !== void 0) {
     return { why: `its structured data has ${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`, declared: true };
   }
-  if (found.some(({ all: all2 }) => all2 > 1)) return null;
+  if (found2.some(({ all: all2 }) => all2 > 1)) return null;
   const kind = pageKind(page);
   return kind?.kind === "article" ? { why: kind.why, declared: false } : null;
 }
@@ -57465,22 +57465,22 @@ var readAcp = (ctx) => protocolFile(ctx, "/.well-known/acp.json", isAcp);
 var readUcp = (ctx) => protocolFile(ctx, "/.well-known/ucp", isUcp);
 var MOST_ADDRESSES = 100;
 async function apiAddresses(ctx) {
-  const found = /* @__PURE__ */ new Map();
+  const found2 = /* @__PURE__ */ new Map();
   for (const file of files.get(ctx)?.values() ?? []) {
     const read = await file.catch(() => null);
     if (read === null || !("json" in read)) continue;
     const left = [read.json];
-    while (left.length > 0 && found.size < MOST_ADDRESSES) {
+    while (left.length > 0 && found2.size < MOST_ADDRESSES) {
       const value = left.pop();
       if (typeof value !== "object" || value === null) continue;
       for (const [key, under] of Object.entries(value)) {
         const url = (key === "api_base_url" || key === "endpoint") && typeof under === "string" ? URL.parse(under, ctx.site) : null;
-        if (url !== null) found.set(url.href, url);
+        if (url !== null) found2.set(url.href, url);
         left.push(under);
       }
     }
   }
-  return [...found.values()];
+  return [...found2.values()];
 }
 async function readAgentCard(ctx) {
   const card = await publishedJson(ctx, "/.well-known/agent-card.json", isAgentCard);
@@ -57576,9 +57576,9 @@ function addressOf(element, name, base) {
   const value = element.getAttribute(name)?.trim();
   return value ? URL.parse(value, base) : null;
 }
-function within(found, holds2) {
+function within(found2, holds2) {
   const under = /* @__PURE__ */ new Set();
-  for (const element of found) {
+  for (const element of found2) {
     if (under.has(element) || !holds2(element)) continue;
     for (const each of elements(element)) under.add(each);
   }
@@ -57590,10 +57590,10 @@ function hasCart(root, base, site) {
     const url = attribute2 === void 0 ? null : addressOf(element, attribute2, base);
     return url !== null && ["http:", "https:"].includes(url.protocol) && !onSite2(url, site);
   };
-  const found = elements(root, elsewhere2);
-  const linked = within(found, (element) => tagOf(element) === "a" && element.hasAttribute("href"));
-  const formed = within(found, (element) => tagOf(element) === "form");
-  return found.some((element) => {
+  const found2 = elements(root, elsewhere2);
+  const linked = within(found2, (element) => tagOf(element) === "a" && element.hasAttribute("href"));
+  const formed = within(found2, (element) => tagOf(element) === "form");
+  return found2.some((element) => {
     const adds = () => formed.has(element) || !linked.has(element);
     if (element.getAttribute("name")?.toLowerCase() === "add-to-cart") return adds();
     const tag = tagOf(element);
@@ -57680,9 +57680,9 @@ var acp = {
   rule: "acp",
   judges: "site",
   async run(ctx) {
-    const found = await readAcp(ctx);
-    if (!("json" in found)) return missingFile(ctx, found);
-    const { url, json } = found;
+    const found2 = await readAcp(ctx);
+    if (!("json" in found2)) return missingFile(ctx, found2);
+    const { url, json } = found2;
     const fault = faultOf(json);
     if (fault !== null) return { status: "warn", message: `${url}: ${fault}` };
     const { version: version2 } = json["protocol"];
@@ -57727,7 +57727,7 @@ function offerFault(offer) {
 }
 function offerTerms(offers, x4022) {
   const faults = offers.filter(isObject).map(offerFault);
-  return faults.includes(null) ? { protocols: { x402: x4022, mpp: "complete" }, fault: null } : { protocols: { x402: x4022, mpp: "incomplete" }, fault: faults[0] ?? NO_OFFERS };
+  return faults.includes(null) ? { protocols: { x402: x4022, mpp: "complete" }, fault: null, offers: true } : { protocols: { x402: x4022, mpp: "incomplete" }, fault: faults[0] ?? NO_OFFERS, offers: true };
 }
 function termsIn(info) {
   const list4 = Array.isArray(info["protocols"]) ? info["protocols"] : [];
@@ -57743,51 +57743,34 @@ function termsIn(info) {
     const price = info["price"];
     const lacks = ["method", "intent"].find((key) => !isObject(mpp2) || !hasText(mpp2[key]));
     const fault = lacks !== void 0 ? `the mpp protocol has no ${lacks}` : isObject(price) && (price["amount"] != null || price["mode"] === "dynamic") ? null : "the operation has no price amount";
-    return { protocols: { x402: x4022, mpp: fault === null ? "complete" : "incomplete" }, fault };
+    return { protocols: { x402: x4022, mpp: fault === null ? "complete" : "incomplete" }, fault, offers: true };
   }
-  if (named3.size > 0) return { protocols: { x402: x4022, mpp: null }, fault: null };
+  if (named3.size > 0) return { protocols: { x402: x4022, mpp: null }, fault: null, offers: false };
   if (["intent", "method", "amount"].some((key) => key in info)) return offerTerms([info], x4022);
-  return { protocols: { x402: x4022, mpp: "incomplete" }, fault: NO_OFFERS };
+  return { protocols: { x402: x4022, mpp: "incomplete" }, fault: NO_OFFERS, offers: false };
 }
 var METHODS = /* @__PURE__ */ new Set(["get", "put", "post", "delete", "options", "head", "patch"]);
-var ORDERING = /* @__PURE__ */ new Set([
-  "checkout",
-  "checkouts",
-  "cart",
-  "carts",
-  "order",
-  "orders",
-  "purchase",
-  "purchases",
-  "payment",
-  "payments",
-  "pay",
-  "buy",
-  "charge",
-  "charges",
-  "subscribe"
-]);
-var WORD_ENDS = /[-_.]|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
-var orders = (path) => path.split("/").some((segment) => isCartSegment(segment) || segment.split(WORD_ENDS).some((word) => ORDERING.has(word.toLowerCase())));
+var ORDERING = /checkout|cart|order|buy|pay|purchase|charge|subscribe/i;
+var orders = (path) => path.split("/").some((segment) => isCartSegment(segment) || ORDERING.test(segment));
 function paidOperations(document3) {
-  const found = [];
+  const found2 = [];
   let read = 0;
   for (const [path, item2] of Object.entries(document3["paths"])) {
     if (!path.startsWith("/") || !isObject(item2)) continue;
     for (const [method, body] of Object.entries(item2)) {
       if (!METHODS.has(method) || !isObject(body)) continue;
-      if (read === MOST_OPERATIONS) return { found, more: true };
+      if (read === MOST_OPERATIONS) return { found: found2, more: true };
       read += 1;
       const info = body["x-payment-info"];
       const priced = isObject(info);
       const declares402 = isObject(body["responses"]) && "402" in body["responses"];
       if (!priced && !declares402) continue;
-      const terms = priced ? termsIn(info) : { protocols: { x402: false, mpp: null }, fault: null };
+      const terms = priced ? termsIn(info) : { protocols: { x402: false, mpp: null }, fault: null, offers: false };
       const name = cut(`${method.toUpperCase()} ${path}`);
-      found.push({ operation: { name, priced, ...terms, declares402, answer: null }, method, path, item: item2, body });
+      found2.push({ operation: { name, priced, ...terms, declares402, answer: null }, method, path, item: item2, body });
     }
   }
-  return { found, more: false };
+  return { found: found2, more: false };
 }
 var required = (parameters) => Array.isArray(parameters) && parameters.some((each) => isObject(each) && ("$ref" in each || each["required"] === true));
 var firstServers = (...levels) => levels.map((level) => level["servers"]).find((servers) => Array.isArray(servers) && servers.length > 0);
@@ -57807,10 +57790,10 @@ function isUnder(url, address) {
   const path = trimmed(address.pathname);
   return sameHostname(url.hostname, address.hostname) && url.port === address.port && (url.pathname === path || url.pathname.startsWith(`${path}/`));
 }
-function toAsk(found, document3, from, site, apis) {
+function toAsk(found2, document3, from, site, apis) {
   const chosen = { asked: [], left: null };
   const bases = /* @__PURE__ */ new Map();
-  const ordered = [...found.filter(({ operation }) => operation.priced), ...found.filter(({ operation }) => !operation.priced)];
+  const ordered = [...found2.filter(({ operation }) => operation.priced), ...found2.filter(({ operation }) => !operation.priced)];
   for (const { operation, method, path, item: item2, body } of ordered) {
     if (chosen.asked.length === MOST_ASKED) break;
     if (method !== "get" || path.includes("{") || required(item2["parameters"]) || required(body["parameters"])) continue;
@@ -57851,8 +57834,8 @@ async function workOut(ctx) {
     published = { url, none: documentFailure, unsure: true };
   }
   const document3 = "json" in published ? { url, none: null, unsure: false } : { url, none: published.none, unsure: published.unsure };
-  const { found, more } = "json" in published ? paidOperations(published.json) : { found: [], more: false };
-  const chosen = "json" in published ? toAsk(found, published.json, published.response.finalUrl, ctx.site, await apiAddresses(ctx)) : { asked: [], left: null };
+  const { found: found2, more } = "json" in published ? paidOperations(published.json) : { found: [], more: false };
+  const chosen = "json" in published ? toAsk(found2, published.json, published.response.finalUrl, ctx.site, await apiAddresses(ctx)) : { asked: [], left: null };
   const answers = await Promise.all(chosen.asked.map((each) => ask(ctx, each.url)));
   answers.forEach(({ paywall, status }, index2) => {
     chosen.asked[index2].operation.answer = paywall ?? status;
@@ -57864,11 +57847,13 @@ async function workOut(ctx) {
   return {
     paywalls: [...paywalls.values()],
     document: document3,
-    operations: found.map(({ operation }) => operation),
-    unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure ?? unreadRest ?? chosen.left
+    operations: found2.map(({ operation }) => operation),
+    unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure ?? unreadRest,
+    leftOut: chosen.left
   };
 }
 var charges = /* @__PURE__ */ new WeakMap();
+var neverAsked = (leftOut) => `the paid operations are ones this scanner never asks (${leftOut})`;
 function readCharges(ctx) {
   let read = charges.get(ctx);
   if (read === void 0) {
@@ -57880,42 +57865,43 @@ function readCharges(ctx) {
 
 // src/rules/agent-checkout.ts
 var isCheckout = (name) => name.slice(name.lastIndexOf(".") + 1).toLowerCase() === "checkout";
+var found = (message) => ({ status: "pass", message });
 async function wayToPay(ctx) {
   let failure = null;
   const read = async (file) => {
     try {
-      const found = await file(ctx);
-      return "json" in found ? found : null;
+      const found2 = await file(ctx);
+      return "json" in found2 ? found2 : null;
     } catch (error) {
       failure ??= reasonOf(error);
       return null;
     }
   };
   const ucp2 = await read(readUcp);
-  if (ucp2 !== null && ucpCapabilities(ucp2.json).some(isCheckout)) return `${ucp2.url} has a checkout capability`;
+  if (ucp2 !== null && ucpCapabilities(ucp2.json).some(isCheckout)) return found(`${ucp2.url} has a checkout capability`);
   const acp2 = await read(readAcp);
-  if (acp2 !== null && acpServices(acp2.json).some(isCheckout)) return `${acp2.url} has a checkout service`;
-  if (ucp2 !== null && hasAp2Mandate(ucp2.json)) return `${ucp2.url} has the AP2 mandate capability`;
+  if (acp2 !== null && acpServices(acp2.json).some(isCheckout)) return found(`${acp2.url} has a checkout service`);
+  if (ucp2 !== null && hasAp2Mandate(ucp2.json)) return found(`${ucp2.url} has the AP2 mandate capability`);
   const card = await read(readAgentCard);
   const ap22 = card === null ? null : ap2Extension(card.json);
   if (ap22 !== null && (ap22.roles === null || ap22.roles.some((role) => role.toLowerCase() === "merchant"))) {
-    return `${card.url} declares AP2 for a merchant`;
+    return found(`${card.url} declares AP2 for a merchant`);
   }
-  const { paywalls, document: document3, operations, unread } = await readCharges(ctx);
+  const { paywalls, document: document3, operations, unread, leftOut } = await readCharges(ctx);
   const paywall = paywalls.find(({ x402: x4022, mpp: mpp2 }) => x4022 === "terms" || mpp2);
-  if (paywall !== void 0) return `${paywall.url} answers 402 with payment terms`;
+  if (paywall !== void 0) return found(`${paywall.url} answers 402 with payment terms`);
   const paid = operations.find(({ protocols }) => protocols.x402 || protocols.mpp === "complete");
-  if (paid !== void 0) return `${document3.url} states payment terms for ${paid.name}`;
+  if (paid !== void 0) return found(`${document3.url} states payment terms for ${paid.name}`);
   failure ??= unread;
   if (failure !== null) throw new Error(failure);
-  return null;
+  return leftOut === null ? null : { status: "skip", message: neverAsked(leftOut) };
 }
 var agentCheckout = {
   rule: "agent-checkout",
   judges: "site",
   async run(ctx) {
     const way = await wayToPay(ctx);
-    if (way !== null) return { status: "pass", message: way };
+    if (way !== null) return way;
     if (await storeSigns(ctx) === null) return { status: "skip", message: NO_STORE };
     return {
       status: "warn",
@@ -58063,9 +58049,9 @@ function matches(pattern, path) {
   const last = anchored ? rest.pop() : void 0;
   let end = first.length;
   for (const part of rest) {
-    const found = path.indexOf(part, end);
-    if (found === -1) return false;
-    end = found + part.length;
+    const found2 = path.indexOf(part, end);
+    if (found2 === -1) return false;
+    end = found2 + part.length;
   }
   if (last !== void 0) return path.length - last.length >= end && path.endsWith(last);
   return !anchored || end === path.length;
@@ -58435,7 +58421,7 @@ var KEY_SPACE = 150;
 var CODE_CLASS = /highlight|code|hljs/i;
 var UNREAD = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
 function candidates(root) {
-  const found = [];
+  const found2 = [];
   const left = [{ element: root }];
   const rows = [];
   for (let next = left.pop(); next !== void 0; next = left.pop()) {
@@ -58451,7 +58437,7 @@ function candidates(root) {
         code: tag === "table" && (code || CODE_CLASS.test(element.getAttribute("class") ?? ""))
       };
       if (tag === "pre" && table3 !== void 0) table3.code = true;
-      found.push(candidate);
+      found2.push(candidate);
       outer = candidate;
       table3 = tag === "table" ? candidate : void 0;
       row = void 0;
@@ -58469,7 +58455,7 @@ function candidates(root) {
     }
   }
   for (const { table: table3, row } of rows) if (row.data) table3.cells.push(row.cells);
-  return found;
+  return found2;
 }
 function isEvenTable({ cells, code }) {
   if (code || cells.length < ROWS) return false;
@@ -58516,15 +58502,15 @@ var bulkDataKeptOut = {
   async run(page) {
     const root = pageHtml(page);
     const all2 = lengthOf(pageText(root));
-    const found = `the page holds ${all2} characters of text`;
-    if (all2 <= FITS) return { status: "pass", message: found };
+    const found2 = `the page holds ${all2} characters of text`;
+    if (all2 <= FITS) return { status: "pass", message: found2 };
     const body = elements(root).find((element) => tagOf(element) === "body") ?? root;
     const { data, counted } = blocks(body);
     for (const [run6] of pageText(root, (element) => counted.has(element)).matchAll(/[A-Za-z0-9+/=]+/g)) {
       if (isEncoded(run6)) data.push({ name: "a run of encoded data", length: run6.length });
     }
     const total = data.reduce((sum, each) => sum + each.length, 0);
-    if (total <= all2 / 2) return { status: "pass", message: `${found}, and data is not most of it` };
+    if (total <= all2 / 2) return { status: "pass", message: `${found2}, and data is not most of it` };
     const largest = data.reduce((one2, other) => other.length > one2.length ? other : one2);
     const share = (length) => Math.round(length / all2 * 100);
     return {
@@ -58559,8 +58545,8 @@ function directives(headers) {
   }));
 }
 var seconds = (value) => /^\d+$/.test(value) ? Number(value) : 0;
-function lifetimeOf(headers, found) {
-  const maxAge = found.get("max-age");
+function lifetimeOf(headers, found2) {
+  const maxAge = found2.get("max-age");
   if (maxAge !== void 0) return seconds(maxAge);
   const expires = headers.get("expires");
   if (expires === null) return null;
@@ -58569,23 +58555,23 @@ function lifetimeOf(headers, found) {
   return Number.isNaN(left) ? 0 : left;
 }
 function judged({ finalUrl, headers }) {
-  const found = directives(headers);
-  const lifetime = lifetimeOf(headers, found);
+  const found2 = directives(headers);
+  const lifetime = lifetimeOf(headers, found2);
   const validator = headers.has("etag") || headers.has("last-modified");
   const sent = ["cache-control", "expires"].flatMap((name) => {
     const value = headers.get(name);
     return value === null ? [] : [headerAsFound(name, value)];
   });
   const message = `${finalUrl} sends ${sent.length === 0 ? "no caching headers" : sent.join("; ")}${validator ? ", with" : ", without"} an ETag or Last-Modified header`;
-  const revalidated = found.has("no-cache") || found.has("no-store");
+  const revalidated = found2.has("no-cache") || found2.has("no-store");
   if (!revalidated) {
-    if (lifetime === null) return { status: validator ? shared(found) : "warn", message };
+    if (lifetime === null) return { status: validator ? shared(found2) : "warn", message };
     if (lifetime > DAY) return { status: validator ? "warn" : "fail", message };
     if (lifetime > SOON) return { status: "warn", message };
   }
-  return { status: shared(found), message };
+  return { status: shared(found2), message };
 }
-var shared = (found) => !["no-cache", "no-store", "private"].some((name) => found.has(name)) && seconds(found.get("s-maxage") ?? "") > DAY ? "warn" : "pass";
+var shared = (found2) => !["no-cache", "no-store", "private"].some((name) => found2.has(name)) && seconds(found2.get("s-maxage") ?? "") > DAY ? "warn" : "pass";
 async function onLlmsTxt(ctx) {
   try {
     const { why } = await readLlmsTxt(ctx);
@@ -58622,9 +58608,9 @@ var MONTH = `(?:${MONTHS})(?![\\p{L}])\\.?`;
 var DAY2 = "\\d{1,2}(?:\\.|st|nd|rd|th|er|\xBA)?";
 var IN_TEXT = new RegExp(`(?<![\\p{L}\\p{N}])(?:${MONTH} ${DAY2},? \\d{4}|${DAY2} (?:de )?${MONTH},?(?: del?)? \\d{4}|\\d{1,2}([./-])\\d{1,2}\\1\\d{4}|\\d{4}([./-])\\d{1,2}\\2\\d{1,2})(?!\\p{N})|\\d{4}\u5E74\\d{1,2}\u6708\\d{1,2}\u65E5`, "iu");
 function isDate2(value) {
-  const found = DATE.exec(value);
-  if (found === null) return false;
-  const [year, month, day] = [Number(found[1]), Number(found[2]), Number(found[3] ?? 1)];
+  const found2 = DATE.exec(value);
+  if (found2 === null) return false;
+  const [year, month, day] = [Number(found2[1]), Number(found2[2]), Number(found2[3] ?? 1)];
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
 }
@@ -58636,17 +58622,17 @@ function inData({ entities }) {
 }
 function times(own3) {
   const inside = /* @__PURE__ */ new Set();
-  const found = [];
+  const found2 = [];
   for (const container of own3) {
     if (!["main", "article"].includes(tagOf(container)) || inside.has(container)) continue;
     for (const element of ownElements(container)) {
       inside.add(element);
       if (tagOf(element) !== "time") continue;
       const datetime = element.getAttribute("datetime");
-      found.push(datetime === void 0 ? { place: "<time>", value: visibleText(element, { ends: (inner) => tagOf(inner) === "time" }) } : { place: "<time datetime>", value: datetime });
+      found2.push(datetime === void 0 ? { place: "<time>", value: visibleText(element, { ends: (inner) => tagOf(inner) === "time" }) } : { place: "<time datetime>", value: datetime });
     }
   }
-  return found;
+  return found2;
 }
 function datesOf(root, data) {
   const metas = elements(root, isHidden).filter((element) => tagOf(element) === "meta").map((element) => ({
@@ -58691,8 +58677,8 @@ var directives2 = (value) => value.split(/[;,]/).map((part) => {
 var sourceDirectives = (value) => directives2(value).filter(([name]) => /-src(-elem|-attr)?$/.test(name));
 var limitsLoading = (value) => sourceDirectives(value).length > 0;
 function allowsAnySource(value) {
-  const found = sourceDirectives(value);
-  return found.length === 1 && found[0][0] === "default-src" && found[0].includes("*");
+  const found2 = sourceDirectives(value);
+  return found2.length === 1 && found2[0][0] === "default-src" && found2[0].includes("*");
 }
 var contentSecurityPolicy = {
   rule: "content-security-policy",
@@ -58734,13 +58720,13 @@ var contentSignals = {
   async run(ctx) {
     const { url, lines, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no usage statement: ${url} ${why}` };
-    const found = lines.flatMap(({ key, value }) => {
+    const found2 = lines.flatMap(({ key, value }) => {
       const kind = KINDS.get(key);
       return kind === void 0 ? [] : [{ line: `${kind.name}: ${cut(value)}`, stated: kind.read(value).length > 0 }];
     });
-    const stated = found.find((each) => each.stated);
+    const stated = found2.find((each) => each.stated);
     if (stated !== void 0) return { status: "pass", message: `${url} states a preference: ${stated.line}` };
-    return found.length > 0 ? { status: "warn", message: `no preference could be read from ${url}: ${found[0].line}` } : { status: "fail", message: `${url} has no Content-Signal or Content-Usage line` };
+    return found2.length > 0 ? { status: "warn", message: `no preference could be read from ${url}: ${found2[0].line}` } : { status: "fail", message: `${url} has no Content-Signal or Content-Usage line` };
   }
 };
 
@@ -58777,14 +58763,14 @@ var contentStartsEarly = {
   judges: "page",
   async run(page) {
     const root = pageHtml(page);
-    const found = startOf(root);
-    if (found === void 0) {
+    const found2 = startOf(root);
+    if (found2 === void 0) {
       return {
         status: "skip",
         message: "no <main>, <article>, <h1> or paragraph of text to take as the start of the content"
       };
     }
-    const { start, guessed } = found;
+    const { start, guessed } = found2;
     const all2 = lengthOf(pageText(root));
     const before = ["html", "body"].includes(tagOf(start)) ? 0 : lengthOf(pageText(root, void 0, (element) => element === start));
     const message = `${before} of ${all2} characters of text come before the content at <${tagOf(start)}>`;
@@ -58858,8 +58844,8 @@ function subdomainsOf(hostname) {
 }
 function docsStrength(segments, hostname) {
   if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
-  const found = segments.map(wordStrength);
-  return found.find((strength) => strength === "unmistakable") ?? found.find((strength) => strength !== null) ?? null;
+  const found2 = segments.map(wordStrength);
+  return found2.find((strength) => strength === "unmistakable") ?? found2.find((strength) => strength !== null) ?? null;
 }
 var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
 var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
@@ -58984,7 +58970,7 @@ function highlighted(element) {
   return classes.length > 1 && HIGHLIGHTERS.some((name) => classes.includes(name));
 }
 function codeBlocks(root, skips = isHidden) {
-  const found = [];
+  const found2 = [];
   const left = [{ element: root, named: false, highlights: false }];
   for (let next = left.pop(); next !== void 0; next = left.pop()) {
     for (const node2 of next.element.childNodes) {
@@ -58998,14 +58984,14 @@ function codeBlocks(root, skips = isHidden) {
         continue;
       }
       const text6 = visibleText(child, { skips, standsFor: (each) => tagOf(each) === "br" ? "\n" : void 0 }).trim();
-      found.push({
+      found2.push({
         text: text6,
         lines: text6.split("\n").length,
         named: named3 || highlighted(child) || next.highlights || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
       });
     }
   }
-  return found;
+  return found2;
 }
 var TYPES2 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
 var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
@@ -59048,13 +59034,13 @@ async function docsSign(ctx) {
 
 // src/own/links.ts
 function webAddresses(addresses, base) {
-  const found = addresses.flatMap((address) => {
+  const found2 = addresses.flatMap((address) => {
     const url = URL.parse(address, base);
     if (url === null || url.protocol !== "http:" && url.protocol !== "https:") return [];
     url.hash = "";
     return [url.href];
   });
-  return [...new Set(found)];
+  return [...new Set(found2)];
 }
 var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
 var plainAddress = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
@@ -59138,32 +59124,32 @@ var developerDocsLinked = {
     if (through !== null) return { status: "pass", message: `${url} links to ${through}` };
     const hidden = await working(ctx, links3.filter((link3) => link3.hidden));
     if (hidden !== null) return { status: "warn", message: `only a hidden link of ${url} leads to ${hidden}` };
-    const found = await docsSign(ctx);
-    if (found === null) {
+    const found2 = await docsSign(ctx);
+    if (found2 === null) {
       const none = links3.length === 0 ? "links to none" : "has no link to documentation that works";
       return { status: "skip", message: `no developer documentation was found, and ${url} ${none}` };
     }
-    if (shown.some((link3) => plainAddress(link3) === plainAddress(found))) {
-      return { status: "pass", message: `${url} links to ${cut(found)}, which is developer documentation` };
+    if (shown.some((link3) => plainAddress(link3) === plainAddress(found2))) {
+      return { status: "pass", message: `${url} links to ${cut(found2)}, which is developer documentation` };
     }
     const { docs, unread } = await throughPages(ctx, shown, base, home.body);
     if (docs !== null) return { status: "pass", message: `${url} links to ${cut(docs)}, which is documentation` };
     if (unread !== null) {
       return {
         status: "warn",
-        message: `${cut(found)} is developer documentation, and ${url} links to ${cut(unread)}, which could not be read`
+        message: `${cut(found2)} is developer documentation, and ${url} links to ${cut(unread)}, which could not be read`
       };
     }
     const all2 = elements(root);
     if (!all2.some((element) => tagOf(element) === "a" && element.hasAttribute("href")) && all2.some(runs)) {
       return {
         status: "warn",
-        message: `${cut(found)} is developer documentation, and the HTML of ${url} has no link at all, only scripts`
+        message: `${cut(found2)} is developer documentation, and the HTML of ${url} has no link at all, only scripts`
       };
     }
     return {
       status: "fail",
-      message: `${cut(found)} is developer documentation, and no visible link of ${url} leads there`
+      message: `${cut(found2)} is developer documentation, and no visible link of ${url} leads there`
     };
   }
 };
@@ -59182,17 +59168,17 @@ var docsPagesStructured = {
     if (why === null) return { status: "skip", message: "not developer documentation by two signs" };
     const root = pageHtml(page);
     const length = lengthOf(pageText(root, isHidden));
-    const found = `developer documentation by ${why}; ${length} characters of text`;
+    const found2 = `developer documentation by ${why}; ${length} characters of text`;
     const scripted = elements(root).some(runs);
-    if (scripted && length < EMPTY) return { status: "fail", message: `${found}, which a script must add to` };
+    if (scripted && length < EMPTY) return { status: "fail", message: `${found2}, which a script must add to` };
     const headed = elements(root, isHidden).some((element) => HEADING.test(tagOf(element)) || roleOf(element) === "heading");
-    if (!headed && length >= LONG) return { status: "fail", message: `${found} and no heading` };
-    if (scripted && length < ENOUGH2) return { status: "warn", message: `${found}, fewer than ${ENOUGH2}, and a script` };
-    if (!headed) return { status: "warn", message: `${found} and no heading` };
+    if (!headed && length >= LONG) return { status: "fail", message: `${found2} and no heading` };
+    if (scripted && length < ENOUGH2) return { status: "warn", message: `${found2}, fewer than ${ENOUGH2}, and a script` };
+    if (!headed) return { status: "warn", message: `${found2} and no heading` };
     const blocks2 = codeBlocks(root).filter(({ text: text6, lines }) => lines > 1 || lengthOf(text6) >= LINE2);
     const named3 = blocks2.filter((block2) => block2.named).length;
     const code = blocks2.length === 0 ? "no code block" : `${named3} of ${blocks2.length} code blocks name a language`;
-    return { status: named3 * 2 >= blocks2.length ? "pass" : "warn", message: `${found}, headings, ${code}` };
+    return { status: named3 * 2 >= blocks2.length ? "pass" : "warn", message: `${found2}, headings, ${code}` };
   }
 };
 
@@ -59264,9 +59250,9 @@ var faqStructuredData = {
   async run(page) {
     const root = pageHtml(page);
     const data = readJsonLd(root, page.response.finalUrl);
-    const found = markup(root, data);
-    if (found === "question") return { status: "pass", message: "the FAQ markup holds a question" };
-    if (found === "empty") return { status: "warn", message: "the FAQ markup has no Question" };
+    const found2 = markup(root, data);
+    if (found2 === "question") return { status: "pass", message: "the FAQ markup holds a question" };
+    if (found2 === "empty") return { status: "warn", message: "the FAQ markup has no Question" };
     const shown = shownFaq(root);
     if (shown === null) return { status: "skip", message: "no visible FAQ and no FAQ markup" };
     if (!shown.titled) {
@@ -59285,8 +59271,8 @@ var CSP = "Content-Security-Policy";
 var XFO = "X-Frame-Options";
 function frameAncestors(value) {
   return value.split(",").flatMap((policy) => {
-    const found = policy.split(";").map((part) => part.trim().split(/\s+/)).find(([name]) => name.toLowerCase() === "frame-ancestors");
-    return found === void 0 ? [] : [found.slice(1)];
+    const found2 = policy.split(";").map((part) => part.trim().split(/\s+/)).find(([name]) => name.toLowerCase() === "frame-ancestors");
+    return found2 === void 0 ? [] : [found2.slice(1)];
   });
 }
 var frameProtection = {
@@ -59297,14 +59283,14 @@ var frameProtection = {
     const policy = headers.get(CSP) ?? "";
     const ancestors = frameAncestors(policy);
     if (ancestors.length > 0) {
-      const found2 = `${url} sends ${headerAsFound(CSP, policy)}`;
-      return ancestors.some((sources) => !sources.includes("*")) ? { status: "pass", message: found2 } : { status: "fail", message: `${found2}, which lets any site frame the page` };
+      const found3 = `${url} sends ${headerAsFound(CSP, policy)}`;
+      return ancestors.some((sources) => !sources.includes("*")) ? { status: "pass", message: found3 } : { status: "fail", message: `${found3}, which lets any site frame the page` };
     }
     const options = headers.get(XFO);
     const without = `no ${CSP} frame-ancestors`;
     if (options === null) return { status: "fail", message: `${url} sends no ${XFO} header and ${without}` };
-    const found = `${url} sends ${headerAsFound(XFO, options)}`;
-    return options.split(",").some((value) => /^(deny|sameorigin)$/i.test(value.trim())) ? { status: "pass", message: found } : { status: "fail", message: `${found}, not DENY or SAMEORIGIN, and ${without}` };
+    const found2 = `${url} sends ${headerAsFound(XFO, options)}`;
+    return options.split(",").some((value) => /^(deny|sameorigin)$/i.test(value.trim())) ? { status: "pass", message: found2 } : { status: "fail", message: `${found2}, not DENY or SAMEORIGIN, and ${without}` };
   }
 };
 
@@ -59352,10 +59338,10 @@ var hsts = {
     }
     const value = headers.get(NAME4);
     if (value === null) return { status: "fail", message: `${url} sends no ${NAME4} header` };
-    const found = `${url} sends ${headerAsFound(NAME4, value)}`;
+    const found2 = `${url} sends ${headerAsFound(NAME4, value)}`;
     const age = /(?:^|;)\s*max-age\s*=\s*"?(\d+)"?\s*(?:;|$)/i.exec(value.split(",")[0])?.[1];
-    if (age === void 0) return { status: "fail", message: `${found}, with no max-age` };
-    return Number(age) >= YEAR ? { status: "pass", message: found } : { status: "warn", message: `${found}, a max-age under ${YEAR}` };
+    if (age === void 0) return { status: "fail", message: `${found2}, with no max-age` };
+    return Number(age) >= YEAR ? { status: "pass", message: found2 } : { status: "warn", message: `${found2}, a max-age under ${YEAR}` };
   }
 };
 
@@ -59366,8 +59352,8 @@ var htmlDownloadSize = {
   judges: "page",
   async run(page) {
     const { bytes } = page.response;
-    const found = `the HTML is ${bytes} bytes`;
-    return bytes <= SMALL ? { status: "pass", message: found } : { status: "warn", message: `${found}, more than ${SMALL}` };
+    const found2 = `the HTML is ${bytes} bytes`;
+    return bytes <= SMALL ? { status: "pass", message: found2 } : { status: "warn", message: `${found2}, more than ${SMALL}` };
   },
   async judgeUnread(response, ctx) {
     const page = response.status < 400 && typeOf(response) === "text/html" && new URL(response.finalUrl).origin === new URL(ctx.site).origin;
@@ -59383,9 +59369,9 @@ var htmlTextSize = {
   judges: "page",
   async run(page) {
     const length = lengthOf(pageText(pageHtml(page)));
-    const found = `the page holds ${length} characters of text`;
-    if (length <= FITS2) return { status: "pass", message: found };
-    return length <= TOO_MANY2 ? { status: "warn", message: `${found}, more than ${FITS2}` } : { status: "fail", message: `${found}, more than ${TOO_MANY2}` };
+    const found2 = `the page holds ${length} characters of text`;
+    if (length <= FITS2) return { status: "pass", message: found2 };
+    return length <= TOO_MANY2 ? { status: "warn", message: `${found2}, more than ${FITS2}` } : { status: "fail", message: `${found2}, more than ${TOO_MANY2}` };
   }
 };
 
@@ -59476,11 +59462,11 @@ var indexingAllowed = {
       content: element.getAttribute("content") ?? ""
     })).find(({ name, content: content3 }) => NAMES.has(name) && bars(content3));
     const header = page.response.headers.get("x-robots-tag") ?? "";
-    const found = [
+    const found2 = [
       ...meta === void 0 ? [] : [`<meta name="${meta.name}"> says ${cut(meta.content)}`],
       ...bars(header) ? [`X-Robots-Tag says ${cut(header)}`] : []
     ];
-    return found.length === 0 ? { status: "pass", message: "no robots directive hides the page or bars quoting it" } : { status: "fail", message: found.join(" and ") };
+    return found2.length === 0 ? { status: "pass", message: "no robots directive hides the page or bars quoting it" } : { status: "fail", message: found2.join(" and ") };
   }
 };
 
@@ -59578,8 +59564,8 @@ function judged2(finalUrl, headers) {
     const rel = link3.rels.length === 0 ? "no rel" : `rel="${cut(link3.rels.join(" "))}"`;
     return { status: "pass", message: `${finalUrl} sends a Link header with ${rel} to ${cut(link3.target)}` };
   }
-  const found = headerAsFound("link", value);
-  return links3.length > 0 && links3.every(loadsOrOrders) ? { status: "fail", message: `${finalUrl} has only links that load or order pages: ${found}` } : { status: "warn", message: `${finalUrl} has no link for agents that can be told: ${found}` };
+  const found2 = headerAsFound("link", value);
+  return links3.length > 0 && links3.every(loadsOrOrders) ? { status: "fail", message: `${finalUrl} has only links that load or order pages: ${found2}` } : { status: "warn", message: `${finalUrl} has no link for agents that can be told: ${found2}` };
 }
 var linkHeaders = {
   rule: "link-headers",
@@ -59824,7 +59810,7 @@ function seenLines({ lines }) {
 var ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
 var TITLE2 = /\s*(?:(?:"[^"]*"|'[^']*'|\([^()]*\))\s*)?\)/y;
 function inlineOf(line) {
-  const found = [];
+  const found2 = [];
   const opened = [];
   for (let index2 = 0; index2 < line.length; index2 += 1) {
     if (line[index2] === "[") opened.push(index2);
@@ -59837,10 +59823,10 @@ function inlineOf(line) {
     if (!address) continue;
     TITLE2.lastIndex = ADDRESS.lastIndex;
     const end = TITLE2.test(line) ? TITLE2.lastIndex : ADDRESS.lastIndex;
-    found.push({ open, close: index2, end, image: line[open - 1] === "!", address });
+    found2.push({ open, close: index2, end, image: line[open - 1] === "!", address });
     index2 = end - 1;
   }
-  return found;
+  return found2;
 }
 function outermost(spans) {
   const kept = [];
@@ -59867,10 +59853,10 @@ function linksOfLine({ line, markup: markup2 }) {
     const address = bracketed ?? plain2;
     return [{ text: name, address, start: line.start + markup2.indexOf("["), form: "reference" }];
   }
-  const found = [];
+  const found2 = [];
   const inline2 = inlineOf(markup2);
   for (const { open, close: close2, image, address } of inline2) {
-    if (!image) found.push({ text: line.text.slice(open + 1, close2), address, start: line.start + open, form: "inline" });
+    if (!image) found2.push({ text: line.text.slice(open + 1, close2), address, start: line.start + open, form: "inline" });
   }
   let left = blanked(markup2, outermost(inline2.map(({ open, end }) => [open, end])));
   const spans = [];
@@ -59888,7 +59874,7 @@ function linksOfLine({ line, markup: markup2 }) {
       if (address !== void 0) {
         if (close !== Infinity) end = close;
         const text6 = line.text.slice(after, end);
-        found.push({ text: text6, address, start: line.start + tag.index, form: "html" });
+        found2.push({ text: text6, address, start: line.start + tag.index, form: "html" });
       }
     }
     if (tag.index >= (spans.at(-1)?.[1] ?? 0)) spans.push([tag.index, end]);
@@ -59896,9 +59882,9 @@ function linksOfLine({ line, markup: markup2 }) {
   left = blanked(left, spans);
   for (const bare3 of left.matchAll(BARE)) {
     const address = bare3[1] ?? trimmedAddress(bare3[0]);
-    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare3.index, form: "bare" });
+    if (!address.endsWith("://")) found2.push({ text: "", address, start: line.start + bare3.index, form: "bare" });
   }
-  return found.sort((one2, other) => one2.start - other.start);
+  return found2.sort((one2, other) => one2.start - other.start);
 }
 var linksOf2 = (markdown) => seenLines(markdown).flatMap(linksOfLine);
 var markdownLinks = (text6) => [...new Set(
@@ -60166,15 +60152,15 @@ var llmsTxtCoverage = {
   async run(ctx) {
     const llms = await readLlmsTxt(ctx);
     if (llms.why !== null) return { status: "skip", message: `no llms.txt to read: ${llms.url} ${llms.why}` };
-    let found;
+    let found2;
     try {
-      found = await sitePages(ctx);
+      found2 = await sitePages(ctx);
     } catch (error) {
       if (!(error instanceof EmptySitemap)) throw error;
       return { status: "skip", message: `no page to count: ${error.message}` };
     }
-    if (found === null) return { status: "skip", message: "no sitemap to compare llms.txt with" };
-    const { pages: pages2, docs, sure, listed } = found;
+    if (found2 === null) return { status: "skip", message: "no sitemap to compare llms.txt with" };
+    const { pages: pages2, docs, sure, listed } = found2;
     if (pages2.size === 0) return { status: "skip", message: "no page of the sitemap is one that llms.txt should list" };
     const { keys, unread, more, full } = await listingOf(ctx, llms);
     if (keys.size === 0) {
@@ -60395,10 +60381,10 @@ function pointerIn(markdown) {
   let inCode = false;
   for (const { kind, text: text6, start } of markdown.lines) {
     if (start >= at) break;
-    const found = PATH.exec(text6);
-    if (found === null) continue;
+    const found2 = PATH.exec(text6);
+    if (found2 === null) continue;
     if (kind === "code" || kind === "fence") inCode = true;
-    else at = Math.min(at, start + found.index);
+    else at = Math.min(at, start + found2.index);
   }
   return { at, inCode };
 }
@@ -60421,12 +60407,12 @@ var llmsTxtPointerMarkdown = {
 var linksToIndex = (element) => pointsToIndex(element.getAttribute("href") ?? "");
 function pointerIn2(page, shown) {
   const root = pageHtml(page);
-  const found = [];
+  const found2 = [];
   const written = PATH.exec(shown);
-  if (written !== null) found.push(lengthOf(shown.slice(0, written.index)));
+  if (written !== null) found2.push(lengthOf(shown.slice(0, written.index)));
   const link3 = elements(root, isHidden).find((element) => tagOf(element) === "a" && linksToIndex(element));
-  if (link3 !== void 0) found.push(lengthOf(pageText(root, isHidden, (element) => element === link3)));
-  return found.length === 0 ? null : Math.min(...found);
+  if (link3 !== void 0) found2.push(lengthOf(pageText(root, isHidden, (element) => element === link3)));
+  return found2.length === 0 ? null : Math.min(...found2);
 }
 var inSource = (page) => PATH.test(page.response.body) || elements(pageHtml(page)).some((element) => ["a", "link"].includes(tagOf(element)) && linksToIndex(element)) || readLinkHeader(page.response.headers.get("link") ?? "").some((link3) => pointsToIndex(link3.target));
 var llmsTxtPointerHtml = {
@@ -60470,8 +60456,8 @@ function judge(url, body) {
   const lines = proseLines(body);
   const titles = lines.filter((line) => line.startsWith("# ")).length;
   if (titles !== 1) {
-    const found = titles === 0 ? 'no "# " heading' : `${titles} "# " headings`;
-    return { status: "fail", message: `${url} has ${found}` };
+    const found2 = titles === 0 ? 'no "# " heading' : `${titles} "# " headings`;
+    return { status: "fail", message: `${url} has ${found2}` };
   }
   let section2 = false;
   let summary2 = false;
@@ -60523,19 +60509,19 @@ var loginWallAlternative = {
     const gated = await gatedPages(ctx);
     if (gated.length === 0) return { status: "skip", message: `none of ${ctx.pages.length} pages is behind a login` };
     const tested = gated.slice(0, TESTED3);
-    let found = 0;
+    let found2 = 0;
     const unread = [];
     for (const url of tested) {
       try {
-        if (await hasMarkdown(ctx, url)) found += 1;
+        if (await hasMarkdown(ctx, url)) found2 += 1;
       } catch (error) {
         unread.push(error);
       }
     }
     if (unread.length === tested.length) throw unread[0];
-    const message = `${found} of ${tested.length} pages behind a login have a markdown version, such as of ${tested[0]}`;
-    if (found === tested.length) return { status: "pass", message };
-    if (found > 0) return { status: "warn", message };
+    const message = `${found2} of ${tested.length} pages behind a login have a markdown version, such as of ${tested[0]}`;
+    if (found2 === tested.length) return { status: "pass", message };
+    if (found2 > 0) return { status: "warn", message };
     const llms = await readLlmsTxt(ctx);
     if (llms.why === null) return { status: "warn", message: `${message}; ${llms.url} is served` };
     if (unread.length > 0) throw unread[0];
@@ -60587,13 +60573,13 @@ function nextPart({ url, response, text: text6, markdown }, pageUrl) {
     target2.hash = "";
     return target2;
   };
-  const found = linksOf2(markdown).flatMap(({ address, start, text: name }) => {
+  const found2 = linksOf2(markdown).flatMap(({ address, start, text: name }) => {
     const target2 = partAt(address);
     if (target2 === null) return [];
     const early = /^https?:\/\//i.test(address) && isEarly(start, text6.length);
     return [{ url: target2, from: early ? "early" : "late", called: PART.test(name) }];
   });
-  if (found.length > 0) return found.find((next) => next.called) ?? found[0];
+  if (found2.length > 0) return found2.find((next) => next.called) ?? found2[0];
   for (const { target: target2, rels } of readLinkHeader(response.headers.get("link") ?? "")) {
     const next = rels.includes("next") ? partAt(target2) : null;
     if (next !== null) return { url: next, from: "header", called: false };
@@ -60624,9 +60610,9 @@ var SIGN = new RegExp(
 var count3 = (digits) => Number(digits.replaceAll(",", ""));
 function signOf({ lines }) {
   for (const [index2, { kind, text: text6 }] of lines.entries()) {
-    const found = kind === "text" ? SIGN.exec(text6) : null;
-    if (found === null) continue;
-    const [, page, pages2, shown, all2] = found;
+    const found2 = kind === "text" ? SIGN.exec(text6) : null;
+    if (found2 === null) continue;
+    const [, page, pages2, shown, all2] = found2;
     if (count3(page ?? shown) < count3(pages2 ?? all2)) return { line: index2 + 1, text: text6.trim() };
   }
   return null;
@@ -60679,13 +60665,13 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
   const pages2 = read.filter(({ state }) => state === "page");
   const of = (wanted) => judged4.filter(({ form }) => form === wanted).map(({ address }) => address);
   const [root, path, other] = [of("root"), of("path"), of("other")];
-  const found = [
+  const found2 = [
     ...path.length > 0 ? [`${path.length} depend on the folder of the page, such as ${cut(path[0])}`] : [],
     ...root.length > 0 ? [`${root.length} start at the site's root, such as ${cut(root[0])}`] : [],
     ...other.length > 0 ? [`${other.length} are no full address, such as ${cut(other[0])}`] : []
   ];
-  const allFull = found.length === 0;
-  let message = `${url}: ${judged4.length} links, ${allFull ? "all with a full address" : found.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
+  const allFull = found2.length === 0;
+  let message = `${url}: ${judged4.length} links, ${allFull ? "all with a full address" : found2.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
   if (broken.length > 0) message += `: ${broken.map(({ link: link3 }) => cut(link3)).join(", ")}`;
   if (pages2.length > 0) {
     message += `; ${pages2.length} markdown addresses lead to a web page, such as ${cut(pages2[0].link)}`;
@@ -60770,7 +60756,7 @@ function aroundIn(root) {
 }
 function contentOf(root, isAround) {
   const shown = elements(root, isUnshown);
-  const only = (found) => found.length === 1 ? found[0] : void 0;
+  const only = (found2) => found2.length === 1 ? found2[0] : void 0;
   const main2 = only(shown.filter(isMain));
   return only(elements(main2 ?? root, isAround).filter((element) => tagOf(element) === "article")) ?? main2 ?? shown.find((element) => tagOf(element) === "body") ?? root;
 }
@@ -60812,13 +60798,13 @@ function contentIn(marked2) {
       text6 += own3;
     }
   }
-  const found = wordsIn(text6);
+  const found2 = wordsIn(text6);
   let at = 0;
-  const linked = found.spans.map(([from, to]) => {
+  const linked = found2.spans.map(([from, to]) => {
     while (at < links3.length && links3[at][1] <= from) at += 1;
     return at < links3.length && links3[at][0] < to;
   });
-  return { ...found, linked, counted: linked.filter((each) => !each).length, length: lengthOf(outside) };
+  return { ...found2, linked, counted: linked.filter((each) => !each).length, length: lengthOf(outside) };
 }
 var runAt = (words2, start) => words2.slice(start, start + RUN).join(" ");
 var REFERENCE = /\]\[[^[\]\n]*\]/g;
@@ -60870,9 +60856,9 @@ var markdownParity = {
     const { content: content3, missing: missing2, share } = readings.map((each) => ({ content: each, ...compare2(each, runs2) })).reduce((one2, other) => other.share < one2.share ? other : one2);
     const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${content3.counted} words of the page's content`;
     if (share <= PASSES) return { status: "pass", message };
-    const found = `${message}${quoteOf(content3, missing2)}`;
-    if (share <= STUB || lengthOf(plain2) * SHORTER >= content3.length) return { status: "warn", message: found };
-    return nextPart(copy, finalUrl) === null ? { status: "fail", message: found } : { status: "warn", message: `${found}; it links a next part` };
+    const found2 = `${message}${quoteOf(content3, missing2)}`;
+    if (share <= STUB || lengthOf(plain2) * SHORTER >= content3.length) return { status: "warn", message: found2 };
+    return nextPart(copy, finalUrl) === null ? { status: "fail", message: found2 } : { status: "warn", message: `${found2}; it links a next part` };
   }
 };
 
@@ -60882,8 +60868,8 @@ var markdownUrlsCheck = {
   judges: "page",
   async run(page, ctx) {
     const url = page.response.finalUrl;
-    const found = await markdownAt(ctx, url);
-    if (found !== null) return { status: "pass", message: `${found.url} is the markdown version` };
+    const found2 = await markdownAt(ctx, url);
+    if (found2 !== null) return { status: "pass", message: `${found2.url} is the markdown version` };
     const link3 = announcedMarkdown(page);
     if (link3?.origin === new URL(ctx.site).origin && (await markdownFrom(ctx, link3.href)).kind !== null) {
       return { status: "warn", message: `no markdown address can be derived from ${url}; the page links to ${cut(link3.href)}` };
@@ -60914,7 +60900,7 @@ var mpp = {
   rule: "mpp",
   judges: "site",
   async run(ctx) {
-    const { paywalls, document: document3, operations, unread } = await readCharges(ctx);
+    const { paywalls, document: document3, operations, unread, leftOut } = await readCharges(ctx);
     const complete = operations.filter(({ protocols }) => protocols.mpp === "complete");
     const stated = complete.filter(({ declares402 }) => declares402);
     if (stated.length > 0) {
@@ -60926,11 +60912,15 @@ var mpp = {
     if (complete.length > 0) {
       return { status: "warn", message: `${document3.url}: ${complete[0].name} has MPP terms but its responses declare no 402` };
     }
+    const noSign = { status: "skip", message: "the site charges, but shows no sign of charging by MPP" };
+    const asks = paywalls.find((paywall) => paywall.mpp);
+    if (asks === void 0 && paywalls.some((paywall) => paywall.x402 === "terms") && !operations.some(({ offers }) => offers)) return noSign;
     const offered = operations.find(({ protocols }) => protocols.mpp === "incomplete");
     if (offered !== void 0) {
       return { status: "warn", message: `${document3.url}: ${offered.name}: ${offered.fault}` };
     }
     if (unread !== null) throw new Error(unread);
+    if (asks === void 0 && leftOut !== null) return { status: "skip", message: neverAsked(leftOut) };
     const charges2 = paywalls.some((paywall) => paywall.x402 === "terms" || paywall.mpp) || operations.some(({ priced }) => priced);
     if (!charges2) return { status: "skip", message: "no sign that the site charges for requests" };
     if (document3.unsure) {
@@ -60939,8 +60929,7 @@ var mpp = {
         message: `${document3.url} ${document3.none}, so its MPP terms cannot be read, though the site charges`
       };
     }
-    const asks = paywalls.find((paywall) => paywall.mpp);
-    if (asks === void 0) return { status: "skip", message: "the site charges, but shows no sign of charging by MPP" };
+    if (asks === void 0) return noSign;
     return {
       status: "fail",
       message: `${asks.url} asks for payment by MPP, but ${document3.url} ${document3.none ?? "states no MPP terms"}`
@@ -61009,8 +60998,8 @@ async function repeat(ctx, pages2, seen) {
     made += 1;
     try {
       const response = await ctx.fetcher.get(url, { again: made });
-      const found = interference(url, response);
-      if (found !== null) seen.push(found);
+      const found2 = interference(url, response);
+      if (found2 !== null) seen.push(found2);
       else if (response.status >= 500) silent.push(`${url} answered ${response.status}`);
     } catch (error) {
       silent.push(`${url}: ${reasonOf(error)}`);
@@ -61075,8 +61064,8 @@ var nosniff = {
     const { url, headers } = await homeHeaders(ctx);
     const value = headers.get(NAME6);
     if (value === null) return { status: "fail", message: `${url} sends no ${NAME6} header` };
-    const found = `${url} sends ${headerAsFound(NAME6, value)}`;
-    return value.split(",")[0].trim().toLowerCase() === "nosniff" ? { status: "pass", message: found } : { status: "fail", message: `${found}, not nosniff` };
+    const found2 = `${url} sends ${headerAsFound(NAME6, value)}`;
+    return value.split(",")[0].trim().toLowerCase() === "nosniff" ? { status: "pass", message: found2 } : { status: "fail", message: `${found2}, not nosniff` };
   }
 };
 
@@ -61105,8 +61094,8 @@ var STATEMENT = `${LOCATION}(?:(?:\\.href)?\\s*=\\s*${ELSEWHERE2}${LITERAL}${END
 var PROLOGUE = /^\s*(?:(?:"use strict"|'use strict');?\s*)?/;
 var AT_START = new RegExp(`^${STATEMENT}`);
 var ANYWHERE = new RegExp(`(?<![\\w$.])${STATEMENT}`);
-function scriptSends(found) {
-  const sources = found.filter((element) => runs(element) && !element.hasAttribute("src")).map(scriptText);
+function scriptSends(found2) {
+  const sources = found2.filter((element) => runs(element) && !element.hasAttribute("src")).map(scriptText);
   if (sources.some((source) => AT_START.test(source.replace(PROLOGUE, "")))) return "surely";
   return sources.some((source) => ANYWHERE.test(source)) ? "maybe" : "no";
 }
@@ -61133,10 +61122,10 @@ var redirectsAreSimple = {
   judges: "page",
   async run(page) {
     const root = pageHtml(page);
-    const found = elements(root);
+    const found2 = elements(root);
     const url = page.response.finalUrl;
-    const refresh = found.map((element) => refreshOf(element, url)).find((each) => each !== null);
-    const script = scriptSends(found);
+    const refresh = found2.map((element) => refreshOf(element, url)).find((each) => each !== null);
+    const script = scriptSends(found2);
     const thin = lengthOf(pageText(root, isHidden)) < ENOUGH4;
     if (refresh !== void 0) {
       const message = `${url} has a meta refresh to ${cut(refresh)}`;
@@ -61178,10 +61167,10 @@ var referrerPolicy = {
     const { url, headers } = await homeHeaders(ctx);
     const value = headers.get(NAME7);
     if (value === null) return { status: "fail", message: `${url} sends no ${NAME7} header` };
-    const found = `${url} sends ${headerAsFound(NAME7, value)}`;
+    const found2 = `${url} sends ${headerAsFound(NAME7, value)}`;
     const policy = value.split(",").map((token) => token.trim().toLowerCase()).findLast((token) => POLICIES.has(token));
-    if (policy === void 0) return { status: "fail", message: `${found}, which names no known policy` };
-    return policy === "unsafe-url" ? { status: "fail", message: `${found}, which passes on the whole address as unsafe-url` } : { status: "pass", message: found };
+    if (policy === void 0) return { status: "fail", message: `${found2}, which names no known policy` };
+    return policy === "unsafe-url" ? { status: "fail", message: `${found2}, which passes on the whole address as unsafe-url` } : { status: "pass", message: found2 };
   }
 };
 
@@ -61283,8 +61272,8 @@ function codeText2(root) {
 }
 var lineAt = (text6, at) => cut(text6.slice(at, at + NEAR2 + 1).split("\n")[0].trim());
 function commandOf(text6) {
-  const found = INSTALL.exec(text6) ?? ENTRY.exec(text6);
-  if (found !== null) return lineAt(text6, found.index);
+  const found2 = INSTALL.exec(text6) ?? ENTRY.exec(text6);
+  if (found2 !== null) return lineAt(text6, found2.index);
   for (const { index: index2 } of text6.matchAll(DOWNLOADS)) {
     const near = text6.slice(index2, index2 + NEAR2).split("\n")[0];
     if (PIPE.test(near) && ADDRESS2.test(near)) return lineAt(text6, index2);
@@ -61297,14 +61286,14 @@ function commandOf(text6) {
 }
 var headingText2 = (element) => textOf2(element, { ends: (inner) => HEADING2.test(tagOf(inner)) });
 function fromHtml(url, root) {
-  const found = { url, text: codeText2(root), links: [], headings: [] };
+  const found2 = { url, text: codeText2(root), links: [], headings: [] };
   for (const element of elements(root)) {
     const tag = tagOf(element);
     const href = tag === "a" ? element.getAttribute("href") : void 0;
-    if (href !== void 0) found.links.push({ address: href.trim(), text: linkText2(element) });
-    else if (HEADING2.test(tag)) found.headings.push(headingText2(element));
+    if (href !== void 0) found2.links.push({ address: href.trim(), text: linkText2(element) });
+    else if (HEADING2.test(tag)) found2.headings.push(headingText2(element));
   }
-  return found;
+  return found2;
 }
 function fromMarkdown2(url, body) {
   const markdown = readMarkdown2(body);
@@ -61426,9 +61415,9 @@ var sdkOrCli = {
     rest.delete(url);
     coverage.limit([...linked.slice(LINKED), ...listed.slice(LISTED2)].find((address) => !rest.has(address)));
     const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed]);
-    let found = look(url, first, false);
+    let found2 = look(url, first, false);
     for (const address of rest) {
-      if (found !== null) break;
+      if (found2 !== null) break;
       const isDocs = documentation.has(address) || docsAddress(new URL(address));
       try {
         const response = await ctx.fetcher.get(address);
@@ -61443,11 +61432,11 @@ var sdkOrCli = {
         const markdown = new URL(address).pathname === "/llms.txt";
         const html = isHtml(response);
         if (markdown && !html) {
-          found = look(address, fromMarkdown2(finalUrl, body), true);
+          found2 = look(address, fromMarkdown2(finalUrl, body), true);
         } else if (!markdown && html) {
           const tree = parseHtml(body);
           const shows = body !== home.body && (docsAddress(new URL(finalUrl)) || docsPage({ url: address, response, html: tree }) !== null);
-          found = look(address, fromHtml(finalUrl, tree), shows);
+          found2 = look(address, fromHtml(finalUrl, tree), shows);
         } else if (isDocs && !markdown) {
           coverage.miss(address);
         }
@@ -61455,7 +61444,7 @@ var sdkOrCli = {
         unread ??= { reason: error };
       }
     }
-    if (found !== null) return { status: "pass", message: found };
+    if (found2 !== null) return { status: "pass", message: found2 };
     const nothing = `no install command or package link was found in ${coverage.shown()}`;
     if (named3 !== null) return { status: "warn", message: `${named3}, but ${nothing}${coverage.gap()}` };
     if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
@@ -61486,12 +61475,12 @@ var serverRenderedContent = {
   async run(page) {
     const root = pageHtml(page);
     const length = lengthOf(pageText(root));
-    const found = `the HTML has ${length} characters of text`;
-    if (length >= ENOUGH5) return { status: "pass", message: found };
+    const found2 = `the HTML has ${length} characters of text`;
+    if (length >= ENOUGH5) return { status: "pass", message: found2 };
     if (!elements(root).some(runs)) {
-      return { status: "pass", message: `${found}; the page is short and has no script` };
+      return { status: "pass", message: `${found2}; the page is short and has no script` };
     }
-    return length < EMPTY2 ? { status: "fail", message: `${found}, fewer than ${EMPTY2}` } : { status: "warn", message: `${found}, fewer than ${ENOUGH5}` };
+    return length < EMPTY2 ? { status: "fail", message: `${found2}, fewer than ${EMPTY2}` } : { status: "warn", message: `${found2}, fewer than ${ENOUGH5}` };
   }
 };
 
@@ -61551,8 +61540,8 @@ var siteIdentity = {
     const { origin } = new URL(url);
     if (origin !== new URL(ctx.site).origin) return { status: "skip", message: `${ctx.site} redirects to ${origin}` };
     const data = readJsonLd(root, url);
-    const found = data.entities.filter(identifies).sort((a, b) => rank3(a) - rank3(b));
-    for (const { types, properties } of found) {
+    const found2 = data.entities.filter(identifies).sort((a, b) => rank3(a) - rank3(b));
+    for (const { types, properties } of found2) {
       const name = nameOf(properties["name"], data);
       if (name !== null) {
         const type = types.find((each) => each !== "Person" && IDENTITY.has(each)) ?? types[0] ?? "entity";
@@ -61563,7 +61552,7 @@ var siteIdentity = {
     const says = ({ entity, name }) => `the ${cut(entity.types[0] ?? "entity")} ${cut(name)}`;
     const atHome = named3.find(({ entity }) => isAtHome(entity, new URL(url)));
     if (atHome !== void 0) return { status: "pass", message: `${url} names the site: ${says(atHome)}` };
-    const [nameless] = found;
+    const [nameless] = found2;
     if (nameless !== void 0) {
       return { status: "warn", message: `the ${cut(nameless.types[0] ?? "entity")} that names the site on ${url} has no name` };
     }
@@ -61801,13 +61790,13 @@ function besideReader() {
     return row === void 0 ? [] : childElements(row);
   });
   const labelsIn = once((parent) => {
-    const found = /* @__PURE__ */ new Map();
+    const found2 = /* @__PURE__ */ new Map();
     let label;
     for (const child of childElements(parent)) {
       if (tagOf(child) === "label") label = child;
-      else if (label !== void 0) found.set(child, label);
+      else if (label !== void 0) found2.set(child, label);
     }
-    return found;
+    return found2;
   });
   return (first) => {
     const parent = first.parentNode;
@@ -61883,12 +61872,12 @@ var tabbedContentHeadings = {
       }
     }
     if (!judged4) return { status: "skip", message: "no tabs with headings in two or more of their panels" };
-    const found = `${generic} of ${all2} headings in tabs are the same in several tabs and name none`;
-    if (generic === 0) return { status: "pass", message: found };
+    const found2 = `${generic} of ${all2} headings in tabs are the same in several tabs and name none`;
+    if (generic === 0) return { status: "pass", message: found2 };
     const [text6, panels] = [...repeated].reduce((one2, other) => other[1] > one2[1] ? other : one2);
     const share = generic / all2;
-    if (share <= PASSES2) return { status: "pass", message: found };
-    const message = `${found}; "${text6}" is in ${panels} panels`;
+    if (share <= PASSES2) return { status: "pass", message: found2 };
+    const message = `${found2}; "${text6}" is in ${panels} panels`;
     return { status: share > FAILS && repeated.size > 1 ? "fail" : "warn", message };
   }
 };
@@ -61939,10 +61928,10 @@ var tdmrep = {
   judges: "site",
   async run(ctx) {
     const file = await readFile(ctx, "/.well-known/tdmrep.json");
-    const found = readDeclaration(file);
-    if ("locations" in found) {
-      const plural = found.locations === 1 ? "location" : "locations";
-      return { status: "pass", message: `${file.url} declares ${found.locations} ${plural}` };
+    const found2 = readDeclaration(file);
+    if ("locations" in found2) {
+      const plural = found2.locations === 1 ? "location" : "locations";
+      return { status: "pass", message: `${file.url} declares ${found2.locations} ${plural}` };
     }
     const { response, root } = await homePage(ctx);
     const header = declared(response.headers.get(NAME8));
@@ -61952,7 +61941,7 @@ var tdmrep = {
       const where = header === void 0 ? "a <meta> element" : "a response header";
       return { status: "pass", message: `the home page declares ${NAME8} ${value} in ${where}` };
     }
-    return "fault" in found ? { status: "warn", message: `${file.url} ${found.fault}` } : { status: "fail", message: `no reservation: ${file.url} ${found.none}, and the home page declares none` };
+    return "fault" in found2 ? { status: "warn", message: `${file.url} ${found2.fault}` } : { status: "fail", message: `no reservation: ${file.url} ${found2.none}, and the home page declares none` };
   }
 };
 
@@ -62166,12 +62155,12 @@ var trustPages = {
       if (kind.name === "contact" && direct) return [kind, { found: "a mailto: or tel: link" }];
       return [kind, await askLinks(ctx, kind, linksFor(kind, pages2), base, home)];
     }));
-    const found = [];
+    const found2 = [];
     const missing2 = [];
     const instead = [];
     let unknown = null;
     for (const [kind, result2] of results) {
-      if ("found" in result2) found.push([kind, result2.found]);
+      if ("found" in result2) found2.push([kind, result2.found]);
       else if ("missing" in result2) {
         missing2.push([kind, result2.missing]);
         instead.push(result2.instead);
@@ -62180,10 +62169,10 @@ var trustPages = {
     const why = missing2.map(([, reason]) => cut(reason)).join("; ");
     const lang = elements(root).find((element) => tagOf(element) === "html")?.getAttribute("lang")?.trim() ?? "";
     const unread = lang !== "" && !KNOWN2.test(lang);
-    if (missing2.length > 0 && found.length > 0) {
+    if (missing2.length > 0 && found2.length > 0) {
       return {
         status: "warn",
-        message: `found ${named2(found)}; missing or short: ${named2(missing2)}`
+        message: `found ${named2(found2)}; missing or short: ${named2(missing2)}`
       };
     }
     if (instead.includes("section")) {
@@ -62206,7 +62195,7 @@ var trustPages = {
       };
     }
     if (unknown !== null) throw new Error(reasonOf(unknown.reason), { cause: unknown.reason });
-    if (found.length === KINDS2.length) return { status: "pass", message: `found ${named2(found)}` };
+    if (found2.length === KINDS2.length) return { status: "pass", message: `found ${named2(found2)}` };
     return { status: "fail", message: `none of the about, contact and privacy pages was found with content: ${why}` };
   }
 };
@@ -62220,9 +62209,9 @@ var ucp = {
   rule: "ucp",
   judges: "site",
   async run(ctx) {
-    const found = await readUcp(ctx);
-    if (!("json" in found)) return missingFile(ctx, found);
-    const { url, json, response } = found;
+    const found2 = await readUcp(ctx);
+    if (!("json" in found2)) return missingFile(ctx, found2);
+    const { url, json, response } = found2;
     const { version: version2, services } = json["ucp"];
     const warn = (why) => ({ status: "warn", message: `${url}${why}` });
     if (!isDate(version2)) return warn(": ucp.version is not a date (YYYY-MM-DD)");
@@ -62263,7 +62252,7 @@ var x402 = {
   rule: "x402",
   judges: "site",
   async run(ctx) {
-    const { paywalls, document: document3, operations, unread } = await readCharges(ctx);
+    const { paywalls, document: document3, operations, unread, leftOut } = await readCharges(ctx);
     const terms = paywalls.find((paywall) => paywall.x402 === "terms");
     if (terms !== void 0) {
       return { status: "pass", message: `${terms.url} answers 402 with x402 payment terms` };
@@ -62273,6 +62262,7 @@ var x402 = {
       return { status: "warn", message: `${incomplete.url} answers 402 with x402 payment terms that are incomplete` };
     }
     if (unread !== null) throw new Error(unread);
+    if (leftOut !== null) return { status: "skip", message: neverAsked(leftOut) };
     const named3 = operations.filter(({ protocols }) => protocols.x402);
     if (named3.length > 0) {
       const asked2 = named3.find(({ answer: answer2 }) => answer2 !== null);
@@ -62445,9 +62435,9 @@ async function scan(adapter, input2, env) {
   }
 }
 function ownRun(own3, runs2, catalog2) {
-  const found = runs2.find(({ scanner }) => scanner === "rollcall");
-  if (found?.available) {
-    const { pages: pages2, dropped, unjudged: unjudged2, selection: selection2 } = found.raw;
+  const found2 = runs2.find(({ scanner }) => scanner === "rollcall");
+  if (found2?.available) {
+    const { pages: pages2, dropped, unjudged: unjudged2, selection: selection2 } = found2.raw;
     return {
       ...selection2,
       profiles: own3.profiles,
@@ -62518,9 +62508,9 @@ async function run5(options, env) {
   }
   const report = options.acceptList === null ? consolidated : applyAcceptList(consolidated, options.acceptList, problemMessages(env.catalog, runs2));
   if (options.acceptList !== null) logAccepted(report, env.deps.log);
-  const detail4 = Object.fromEntries(runs2.flatMap((found) => found.available ? [[
-    found.scanner,
-    detailOf(env.adapters[found.scanner], found.raw, report.target.primary, env.deps.log)
+  const detail4 = Object.fromEntries(runs2.flatMap((found2) => found2.available ? [[
+    found2.scanner,
+    detailOf(env.adapters[found2.scanner], found2.raw, report.target.primary, env.deps.log)
   ]] : []));
   const rendering = {
     detail: detail4,
@@ -62568,9 +62558,9 @@ function input(env, name) {
   return env[`INPUT_${name.toUpperCase()}`] ?? "";
 }
 function headline3({ report }, id) {
-  const found = report.scanners.find((entry) => entry.scanner === id)?.headline;
-  if (!found) return "";
-  return String(found.kind === "level" ? found.level : found.score);
+  const found2 = report.scanners.find((entry) => entry.scanner === id)?.headline;
+  if (!found2) return "";
+  return String(found2.kind === "level" ? found2.level : found2.score);
 }
 function runUrlOf({ GITHUB_SERVER_URL, GITHUB_REPOSITORY, GITHUB_RUN_ID }) {
   if (!GITHUB_SERVER_URL || !GITHUB_REPOSITORY || !GITHUB_RUN_ID) return null;

@@ -245,25 +245,27 @@ describe('readCharges', () => {
   it.each([
     '/cart', '/Checkout', '/api/checkoutSessions', '/CheckoutAPI', '/APIOrder', '/v1/orders', '/buy-now', '/pay_invoice',
     '/purchases', '/payment', '/payments', '/charge', '/charges', '/createSubscribe', '/subscribe',
+    '/createorder', '/addtocart', '/buynow', '/prepay', '/v1/autorecharge',
   ])('does not ask GET %s, and says so', async (path) => {
     const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc({ [path]: get() }) });
-    const { unread, operations: found } = await readCharges(ctx);
+    const { unread, leftOut, operations: found } = await readCharges(ctx);
     expect(asked).toEqual([SITE, `${SITE}openapi.json`]);
-    expect(unread).toBe(`GET ${path} was not asked: its address names a cart, an order or a payment`);
+    expect(unread).toBeNull();
+    expect(leftOut).toBe(`GET ${path} was not asked: its address names a cart, an order or a payment`);
     expect(found[0]!.answer).toBeNull();
   });
 
   it('judges a path that leaves its server by where it leads', async () => {
     const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc({ '/../r': get() }, { servers: [{ url: '/v1' }] }) });
-    expect((await readCharges(ctx)).unread).toBeNull();
+    expect((await readCharges(ctx)).leftOut).toBeNull();
     expect(asked.at(-1)).toBe(`${SITE}r`);
-    const { unread } = await read({ '/openapi.json': doc({ '/../checkout': get() }, { servers: [{ url: '/v1' }] }) });
-    expect(unread).toContain('was not asked');
+    const { leftOut } = await read({ '/openapi.json': doc({ '/../checkout': get() }, { servers: [{ url: '/v1' }] }) });
+    expect(leftOut).toContain('was not asked');
   });
 
   it('says so for what a server under a checkout leaves out', async () => {
-    const { unread } = await read({ '/openapi.json': doc({ '/r': get() }, { servers: [{ url: '/checkout' }] }) });
-    expect(unread).toBe('GET /r was not asked: its address names a cart, an order or a payment');
+    const { leftOut } = await read({ '/openapi.json': doc({ '/r': get() }, { servers: [{ url: '/checkout' }] }) });
+    expect(leftOut).toBe('GET /r was not asked: its address names a cart, an order or a payment');
   });
 
   const ACP = json({ protocol: { name: 'acp' }, api_base_url: 'https://www.a.test/agentic/' });
@@ -276,9 +278,9 @@ describe('readCharges', () => {
       '/': { body: '' }, '/openapi.json': doc({ [path]: get() }), '/.well-known/acp.json': ACP, '/.well-known/ucp': UCP,
     });
     await Promise.all([readAcp(ctx), readUcp(ctx)]);
-    const { unread } = await readCharges(ctx);
+    const { leftOut } = await readCharges(ctx);
     expect(asked).not.toContain(new URL(path, SITE).href);
-    expect(unread).toBe(`GET ${path} was not asked: it is under an API address of the ACP or UCP file`);
+    expect(leftOut).toBe(`GET ${path} was not asked: it is under an API address of the ACP or UCP file`);
   });
 
   it('asks what only looks like an address under an API address', async () => {
@@ -287,7 +289,7 @@ describe('readCharges', () => {
       '/.well-known/acp.json': ACP, '/.well-known/ucp': UCP,
     });
     await Promise.all([readAcp(ctx), readUcp(ctx)]);
-    expect((await readCharges(ctx)).unread).toBeNull();
+    expect((await readCharges(ctx)).leftOut).toBeNull();
     expect(asked).toEqual(expect.arrayContaining([`${SITE}agentic-news`, `${SITE}ucp`]));
   });
 

@@ -18,6 +18,9 @@ const DOC = `${SITE}openapi.json`;
 const run = (files: Record<string, Canned>, pages?: string[]) => judge('x402', files, SITE, pages);
 const NONE = { status: 'skip', message: 'no request asked for payment' };
 
+const NEVER = 'the paid operations are ones this scanner never asks '
+  + '(GET /orders was not asked: its address names a cart, an order or a payment)';
+
 describe('x402', () => {
   it('passes a page of the run that answers 402 with terms', async () => {
     await expect(run({ '/pro': PAID }, [SITE, `${SITE}pro`])).resolves.toEqual({
@@ -90,6 +93,17 @@ describe('x402', () => {
 
   it('cannot judge when the document cannot be read and nothing asked for payment', async () => {
     await expect(run({ '/openapi.json': { status: 503 } })).rejects.toThrow(`${DOC} answered 503`);
+  });
+
+  it('skips when the paid operations are ones it never asks', async () => {
+    await expect(run({ '/openapi.json': doc({ '/orders': operation('get') }) })).resolves
+      .toEqual({ status: 'skip', message: NEVER });
+  });
+
+  it('cannot judge when something else was not read, too', async () => {
+    await expect(run({
+      '/openapi.json': doc({ '/orders': operation('get'), '/r': operation('get') }), '/r': { status: 503 },
+    })).rejects.toThrow(`${SITE}r answered 503`);
   });
 
   it('passes on a 402 even when the document cannot be read', async () => {

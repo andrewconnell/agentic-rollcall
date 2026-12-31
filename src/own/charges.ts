@@ -14,6 +14,7 @@ export interface PaidOperation {
   priced: boolean;                                       // has an `x-payment-info` object
   protocols: { x402: boolean; mpp: 'complete' | 'incomplete' | null };
   fault: string | null;                                  // what an incomplete MPP offer lacks
+  offers: boolean;                                       // names MPP or holds offers, however short
   declares402: boolean;                                  // `responses` has a `402`
   answer: Paywall | number | null;                       // to a GET; the status when not 402; null when not asked or not answered
 }
@@ -22,6 +23,7 @@ export interface Charges {
   document: { url: string; none: string | null; unsure: boolean };   // /openapi.json, as in Published
   operations: PaidOperation[];                           // those that are priced or declare a 402
   unread: string | null;                                 // the first reason why something was not read
+  leftOut: string | null;                                // the first operation that is never asked for its address, and why
 }
 
 /** The most operations that are asked. */
@@ -65,7 +67,7 @@ export function paywallOf(response: Fetched): Paywall | null {
 
 // ---- The payment terms of an operation ----
 
-type Terms = Pick<PaidOperation, 'protocols' | 'fault'>;
+type Terms = Pick<PaidOperation, 'protocols' | 'fault' | 'offers'>;
 
 const hasText = (value: unknown): boolean => typeof value === 'string' && value !== '';
 const AMOUNT = /^(0|[1-9]\d*)$/;
@@ -83,8 +85,8 @@ function offerFault(offer: Record<string, unknown>): string | null {
 function offerTerms(offers: unknown[], x402: boolean): Terms {
   const faults = offers.filter(isObject).map(offerFault);
   return faults.includes(null)
-    ? { protocols: { x402, mpp: 'complete' }, fault: null }
-    : { protocols: { x402, mpp: 'incomplete' }, fault: faults[0] ?? NO_OFFERS };
+    ? { protocols: { x402, mpp: 'complete' }, fault: null, offers: true }
+    : { protocols: { x402, mpp: 'incomplete' }, fault: faults[0] ?? NO_OFFERS, offers: true };
 }
 
 // Reads the two shapes of `x-payment-info`: offers, as one or a list, and a
@@ -105,27 +107,22 @@ function termsIn(info: Record<string, unknown>): Terms {
     const fault = lacks !== undefined ? `the mpp protocol has no ${lacks}`
       : isObject(price) && (price['amount'] != null || price['mode'] === 'dynamic') ? null
         : 'the operation has no price amount';
-    return { protocols: { x402, mpp: fault === null ? 'complete' : 'incomplete' }, fault };
+    return { protocols: { x402, mpp: fault === null ? 'complete' : 'incomplete' }, fault, offers: true };
   }
-  if (named.size > 0) return { protocols: { x402, mpp: null }, fault: null };
+  if (named.size > 0) return { protocols: { x402, mpp: null }, fault: null, offers: false };
   if (['intent', 'method', 'amount'].some((key) => key in info)) return offerTerms([info], x402);
-  return { protocols: { x402, mpp: 'incomplete' }, fault: NO_OFFERS };
+  return { protocols: { x402, mpp: 'incomplete' }, fault: NO_OFFERS, offers: false };
 }
 
 // ---- The operations of the document ----
 
 const METHODS = new Set(['get', 'put', 'post', 'delete', 'options', 'head', 'patch']);
-// beside the words for a cart: words that name an order, a purchase or a payment
-const ORDERING: ReadonlySet<string> = new Set([
-  'checkout', 'checkouts', 'cart', 'carts', 'order', 'orders', 'purchase', 'purchases', 'payment', 'payments',
-  'pay', 'buy', 'charge', 'charges', 'subscribe',
-]);
-// the words of `checkout_sessions`, `createOrder` or `APIOrder`
-const WORD_ENDS = /[-_.]|(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])/;
+// beside the words for a cart: what an address that orders or pays holds, also
+// run together, as in `createorder`. `pay` covers `payment`
+const ORDERING = /checkout|cart|order|buy|pay|purchase|charge|subscribe/i;
 
 /** Whether an address's path names a cart, a checkout, an order, a purchase or a payment. */
-const orders = (path: string): boolean => path.split('/').some((segment) =>
-  isCartSegment(segment) || segment.split(WORD_ENDS).some((word) => ORDERING.has(word.toLowerCase())));
+const orders = (path: string): boolean => path.split('/').some((segment) => isCartSegment(segment) || ORDERING.test(segment));
 
 interface Found {
   operation: PaidOperation;
@@ -149,7 +146,8 @@ function paidOperations(document: Record<string, unknown>): { found: Found[]; mo
       const priced = isObject(info);
       const declares402 = isObject(body['responses']) && '402' in body['responses'];
       if (!priced && !declares402) continue;
-      const terms: Terms = priced ? termsIn(info) : { protocols: { x402: false, mpp: null }, fault: null };
+      const terms: Terms = priced
+        ? termsIn(info) : { protocols: { x402: false, mpp: null }, fault: null, offers: false };
       const name = cut(`${method.toUpperCase()} ${path}`);
       found.push({ operation: { name, priced, ...terms, declares402, answer: null }, method, path, item, body });
     }
@@ -272,11 +270,16 @@ async function workOut(ctx: SiteContext): Promise<Charges> {
     document,
     operations: found.map(({ operation }) => operation),
     unread: documentFailure ?? answers.find(({ failure }) => failure !== null)?.failure ?? pageFailure
-      ?? unreadRest ?? chosen.left,
+      ?? unreadRest,
+    leftOut: chosen.left,
   };
 }
 
 const charges = new WeakMap<SiteContext, Promise<Charges>>();
+
+/** The verdict's reason when all that could decide it is an operation in `leftOut`. */
+export const neverAsked = (leftOut: string): string =>
+  `the paid operations are ones this scanner never asks (${leftOut})`;
 
 /** Worked out once for a run. Never throws. */
 export function readCharges(ctx: SiteContext): Promise<Charges> {

@@ -78,6 +78,14 @@ describe('agent-checkout', () => {
     await expect(run({ [path]: { status: 503 } })).rejects.toThrow(`https://a.test${path} answered 503`);
   });
 
+  it('skips a store whose paid operations are ones it never asks', async () => {
+    const paths = { '/orders': { get: { responses: { 402: {} } } } };
+    await expect(run({ [DOC]: json({ openapi: '3.1.0', paths }) })).resolves.toEqual({
+      status: 'skip',
+      message: 'the paid operations are ones this scanner never asks (GET /orders was not asked: its address names a cart, an order or a payment)',
+    });
+  });
+
   it('passes on another source when one cannot be read', async () => {
     await expect(run({ [UCP]: { status: 503 }, [ACP]: acp('checkout') })).resolves.toMatchObject({ status: 'pass' });
   });

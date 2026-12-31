@@ -2,13 +2,13 @@
 // or by naming it in `/openapi.json`. No request carries a payment. A site that
 // charges by MPP instead is not failed here, so this check never fails.
 import type { Check } from '../own/check.ts';
-import { readCharges } from '../own/charges.ts';
+import { neverAsked, readCharges } from '../own/charges.ts';
 
 export const x402: Check = {
   rule: 'x402',
   judges: 'site',
   async run(ctx) {
-    const { paywalls, document, operations, unread } = await readCharges(ctx);
+    const { paywalls, document, operations, unread, leftOut } = await readCharges(ctx);
     const terms = paywalls.find((paywall) => paywall.x402 === 'terms');
     if (terms !== undefined) {
       return { status: 'pass', message: `${terms.url} answers 402 with x402 payment terms` };
@@ -19,6 +19,7 @@ export const x402: Check = {
     }
     // the terms may be in what was not read
     if (unread !== null) throw new Error(unread);
+    if (leftOut !== null) return { status: 'skip', message: neverAsked(leftOut) };
 
     const named = operations.filter(({ protocols }) => protocols.x402);
     if (named.length > 0) {

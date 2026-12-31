@@ -63,6 +63,41 @@ describe('mpp', () => {
     });
   });
 
+  it.each([{ status: 403 }, { body: '{', type: 'application/json' }])(
+    'skips a site that charges by x402 when its document cannot be read: %o', async (document) => {
+      await expect(run({ '/': X402, '/openapi.json': document })).resolves.toEqual({
+        status: 'skip', message: 'the site charges, but shows no sign of charging by MPP',
+      });
+    },
+  );
+
+  it('skips a site that charges by x402 and prices without naming a protocol', async () => {
+    const info = { price: '0.01', network: 'base' };
+    await expect(run({ '/': X402, '/openapi.json': doc({ '/a': operation(info) }) })).resolves.toEqual({
+      status: 'skip', message: 'the site charges, but shows no sign of charging by MPP',
+    });
+  });
+
+  it.each([{ offers: [] }, { protocols: ['mpp'] }, { intent: 'charge' }])(
+    'warns a site that charges by x402 and names MPP terms that are short: %o', async (info) => {
+      await expect(run({ '/': X402, '/openapi.json': doc({ '/a': operation(info) }) })).resolves
+        .toMatchObject({ status: 'warn' });
+    },
+  );
+
+  it('skips when the only paid operations are never asked', async () => {
+    const paths = { '/orders': { get: { responses: { 402: {} } } } };
+    await expect(run({ '/openapi.json': doc(paths) })).resolves.toEqual({
+      status: 'skip',
+      message: 'the paid operations are ones this scanner never asks (GET /orders was not asked: its address names a cart, an order or a payment)',
+    });
+  });
+
+  it('fails on a 402 that asks by MPP, whatever is never asked', async () => {
+    const paths = { '/orders': { get: { responses: { 402: {} } } } };
+    await expect(run({ '/': MPP, '/openapi.json': doc(paths) })).resolves.toMatchObject({ status: 'fail' });
+  });
+
   it.each<Record<string, Canned>>([
     {},
     { '/openapi.json': doc({ '/a': { get: { responses: { 402: {} } } } }) },
