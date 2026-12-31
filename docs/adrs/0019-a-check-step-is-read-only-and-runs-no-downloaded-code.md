@@ -41,7 +41,7 @@ approval_date: 2026-12-31
 
 - **Read-only:** a command in a check changes nothing on the site.
 - **No downloaded code:** no command fetches a package and runs it. To ask a registry whether a package exists is fine. To try the package is left to the owner.
-- **Trials:** a step that has an agent call a tool or submit a form names a test copy of the site, never the live one. A purchase is tested only in the provider's test mode.
+- **Trials:** a step that calls a tool, submits a form, presses the buttons of a page or has an agent do a task names a test copy of the site, never the live one. A purchase is tested only in the provider's test mode.
 - **The fixed MCP messages** that open a connection and list the tools are no trial, and may go to the live server ([ADR 0015](0015-the-only-post-is-a-fixed-mcp-exchange.md)).
 - **Honest:** no entry tells anyone to publish something that is not true of their site in order to pass.
 - **Protections:** no entry tells anyone to turn a protection off without asking the owner.
@@ -60,12 +60,8 @@ Trade-Offs:
 
 Risks & Mitigations:
 
-- No test enforces this decision. The guard for the entries checks their form, so a reviewer must read each command.
+- No test can tell whether a step tries something, so a reviewer must read each one. `scripts/fix-entries.test.mts` lists the entries with a trial, and fails when one of them does not name the test copy.
 - A request that only reads can still cost money, such as a question to a language model. The entry for `nlweb-ask` says to ask the owner first and to run it once.
-
-Follow-Up Actions:
-
-- Two entries do not name a test copy yet. `webmcp-coverage` says to use each form by hand, and `agent-task-access` has the owner ask a client for one task that only reads.
 
 ## References
 

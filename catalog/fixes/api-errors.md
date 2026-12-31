@@ -38,7 +38,7 @@ Replace `/api` with the path of your API:
 curl -sS -w '\n%{http_code} %{content_type}\n' -H 'Accept: application/problem+json' https://example.com/api/no-such-address
 ```
 
-It prints the JSON object, then `404 application/problem+json`. The body names no file, line or library. A 200 means that the API hides the error, or that the website answers. Run the tests of the clients that you have.
+It prints the JSON object, then `404 application/problem+json`. The body names no file, line or library. A 200 means that the API hides the error, or that the website answers. Run the tests of the clients that you have against a test copy of the API, never on the live site, because they can change data.
 
 ## What we did here
 

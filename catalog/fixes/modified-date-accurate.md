@@ -26,7 +26,7 @@ This prints the dates of a page that a machine can read:
 curl -sSfL https://example.com/blog/a-post | tr '\r\n\t' '   ' | grep -oiE '"date(Published|Modified)" *: *"[^"]*"|<time[^>]*>|<meta[^>]*article:(published|modified)_time[^>]*>'
 ```
 
-1. Keep the output, deploy the site again without a change of the text, and run it again: the output is the same.
+1. Keep the output, and run it again after the next deploy that leaves the text as it is: the output is the same. Do not deploy only to test this.
 1. After the next real change of the text it has the day of that change, in every place.
 
 This counts the dates in a sitemap. One day for nearly all pages points to the date of a build:

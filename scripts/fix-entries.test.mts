@@ -103,6 +103,18 @@ test('the file stays small and holds nothing about this project', () => {
   assert.ok(!text.includes('What we did here'));
 });
 
+// ADR 0019. Whether a step tries something is for a reader to see, so these are named by hand
+const TRIALS = [
+  'a2a-agent-card', 'agent-skills-index', 'agent-task-access', 'api-errors', 'auth-md', 'keyboard-access',
+  'personal-agent-protocol', 'webmcp-coverage', 'webmcp-safe-submit', 'webmcp-tools', 'widget-state',
+];
+
+test('a check that tries something does so on a test copy, never on the live site', () => {
+  const parts = JSON.parse(renderFixes()) as Record<string, { check: string }>;
+  const without = TRIALS.filter((id) => !/\btest copy\b[^.:]*\bnever on the live (site|one)\b/.test(parts[id]!.check));
+  assert.deepEqual(without, [], `Check it worked names no test copy in: ${without.join(', ')}`);
+});
+
 test('every rule has a fix entry', () => {
   const without = rulesWithoutFix();
   assert.deepEqual(without, [], `No fix entry for: ${without.join(', ')}. `

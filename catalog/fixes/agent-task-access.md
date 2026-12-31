@@ -31,7 +31,7 @@ curl -sSfL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[] |
 curl -sSfL https://example.com/llms.txt | grep -iE '(npx|bunx|uvx|pipx run|(brew|cargo|winget|pipx) install|npm (i|install) (-g|--global)) |command.line|\bCLI\b'
 ```
 
-The first prints the address of the server card. The second prints the line with the command. Then the owner connects a client, with an account of their own, and asks for one task that only reads. The answer matches what the site shows.
+The first prints the address of the server card. The second prints the line with the command. Then, on a test copy of the site, never on the live site, the owner connects a client with a test account and asks for one task that only reads. The answer matches what the test copy shows.
 
 ## What we did here
 

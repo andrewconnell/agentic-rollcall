@@ -35,7 +35,7 @@ key=your-key
 test "$(curl -sSfL "https://example.com/$key.txt")" = "$key" && echo 'key file is right' || echo 'key file is wrong'
 ```
 
-Then change one page and look at the log of the job, or of the plugin. It names that page and no unchanged one, with this answer:
+After the next real change of a page, look at the log of the job, or of the plugin. Do not change a page or send a message only to test this. It names that page and no unchanged one, with this answer:
 
 - 200: received. 202: received, and the key is still to be checked.
 - 403: the key file was not found or has another key. 422: an address is not of this host. 429: too many messages.

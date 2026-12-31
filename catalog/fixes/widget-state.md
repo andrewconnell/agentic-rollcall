@@ -26,7 +26,7 @@ needs: content
 
 ## Check it worked
 
-Run this in the browser console, work each widget with the keyboard, and run it again:
+Do this on a test copy of the site, never on the live site, because a widget can save what you set. Run this in the browser console, work each widget with the keyboard, and run it again:
 
 ```js
 [...document.querySelectorAll('[aria-expanded], [aria-selected], [aria-pressed], [aria-checked], summary, input[type="checkbox"], input[type="radio"]')]

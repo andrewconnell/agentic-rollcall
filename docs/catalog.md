@@ -226,7 +226,7 @@ needs: headers
 | `needs` | What the fix takes: `content` (add or change pages), `files` (publish a static file), `headers` (control the responses), `server` (run something) or `decision` (the owner must choose first). |
 | `# heading` | The title of the rule. |
 | **Fix** | Steps for an agent that works on somebody else's site. It names no path of this repo. Where hosts differ, it says what to do on each kind. The standard is in the `references` of the rule, which are the authority when the two differ. |
-| **Check it worked** | A command or an action, and the result to expect. A command in it changes nothing on the site, and downloads and runs no package. |
+| **Check it worked** | A command or an action, and the result to expect. A command in it changes nothing on the site, and downloads and runs no package. A step that tries something, such as a form, a tool or a task for an agent, says to do it on a test copy of the site, never on the live site. Add such an entry to `TRIALS` in [`scripts/fix-entries.test.mts`](../scripts/fix-entries.test.mts). |
 | **What we did here** | The outcome on this project's own site, with a link to the issue or pull request. It says so when the steps are not tested. It is last, so that a tool can cut it off. |
 
 **Fix** and **Check it worked** also go into the bundles, to be read away from this repository:

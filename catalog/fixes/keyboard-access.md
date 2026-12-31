@@ -24,7 +24,7 @@ needs: content
 
 ## Check it worked
 
-Press Tab from the top of the page, without the mouse. Focus reaches each control in reading order, is always visible, and leaves each part again. In a tab list, radio group or menu, Tab reaches one item and the arrow keys the others. An open modal dialog keeps the focus until it closes. Enter and Space work the buttons, Enter follows links.
+Do this on a test copy of the site, never on the live site, because a button can send or change something. Press Tab from the top of the page, without the mouse. Focus reaches each control in reading order, is always visible, and leaves each part again. In a tab list, radio group or menu, Tab reaches one item and the arrow keys the others. An open modal dialog keeps the focus until it closes. Enter and Space work the buttons, Enter follows links.
 
 This lists elements with a `tabindex` above 0:
 

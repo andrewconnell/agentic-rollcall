@@ -40,7 +40,7 @@ console.table([...document.querySelectorAll('form')].filter(f => f.checkVisibili
 console.log(document.modelContext ? (await document.modelContext.getTools()).map(t => t.name) : 'no WebMCP in this browser');
 ```
 
-The table lists the visible forms. Each one that the owner chose has a `toolname`, or a tool from a script in the list below the table. When a form has a `toolname` and the list lacks it, its name is invalid or it has no description. Then use each form by hand: it works as before.
+The table lists the visible forms. Each one that the owner chose has a `toolname`, or a tool from a script in the list below the table. When a form has a `toolname` and the list lacks it, its name is invalid or it has no description. Then, on a test copy of the site, never on the live site, use by hand each form that changes nothing, such as a search: it works as before. Leave the test of the other forms to the owner, on the test copy too.
 
 ## What we did here
 
