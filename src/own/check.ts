@@ -1,12 +1,20 @@
 // What a check of the own scanner is given and what it answers, and the
 // helpers that checks share for reading HTML.
 import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
-import type { Status } from '../types.ts';
+import { isObject } from '../adapters/shared.ts';
+import type { Deps, Status } from '../types.ts';
 import type { Fetched, Fetcher } from './fetcher.ts';
 
 export interface Finding { status: Status; message: string }
 export interface Page { url: string; response: Fetched; html: HTMLElement | null }   // null when not HTML
-export interface SiteContext { site: string; fetcher: Fetcher; pages: string[] }
+export interface SiteContext {
+  site: string;
+  fetcher: Fetcher;
+  pages: string[];
+  dns: string[];                   // the hosts whose DNS records are checked
+  lookup: Deps['lookup'];
+  version: string;                 // of this tool
+}
 export type Check =
   | { rule: string; judges: 'site'; run(ctx: SiteContext): Promise<Finding> }
   | {
@@ -63,8 +71,8 @@ export function isHtml(response: Pick<Fetched, 'headers' | 'body'>): boolean {
 }
 
 /** A file of the site. Throws when the server gave no answer to judge, or too large a file to read whole. */
-export async function readFile(ctx: SiteContext, path: string): Promise<Fetched> {
-  const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
+export async function readFile(ctx: SiteContext, path: string, accept?: string): Promise<Fetched> {
+  const response = await ctx.fetcher.get(new URL(path, ctx.site).href, { accept });
   requireAnswer(response);
   if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
   return response;
@@ -74,6 +82,35 @@ export async function readFile(ctx: SiteContext, path: string): Promise<Fetched>
 export function notTextFile(response: Fetched): string | null {
   if (response.status !== 200) return `answered ${response.status}`;
   return isHtml(response) ? 'is HTML, not a text file' : null;
+}
+
+export type JsonFile = { url: string; response: Fetched; value: Record<string, unknown> } | { none: string };
+
+/** A file that holds a JSON object, whatever its media type, or why there is none. Throws as `readFile` does. */
+export async function readJsonObject(ctx: SiteContext, url: string, accept?: string): Promise<JsonFile> {
+  const response = await readFile(ctx, url, accept);
+  if (response.status !== 200) return { none: `answered ${response.status}` };
+  if (isHtml(response)) return { none: 'is HTML, not JSON' };
+  const json = readJson(response);
+  if (json === null) return { none: 'is not JSON' };
+  return isObject(json.value) ? { url: response.url, response, value: json.value } : { none: 'is not a JSON object' };
+}
+
+/** The first address that a survey of the site could not read, null for none. */
+export type Failed = { error: unknown } | null;
+
+/** Makes `work` run once for each run and key, so that several checks share what it finds, a rejection too. */
+export function perRun<T>(
+  work: (ctx: SiteContext, key: string) => Promise<T>,
+): (ctx: SiteContext, key?: string) => Promise<T> {
+  const runs = new WeakMap<SiteContext, Map<string, Promise<T>>>();
+  return (ctx, key = '') => {
+    const kept = runs.get(ctx) ?? new Map<string, Promise<T>>();
+    runs.set(ctx, kept);
+    const result = kept.get(key) ?? work(ctx, key);
+    kept.set(key, result);
+    return result;
+  };
 }
 
 /** The home page's headers after redirects, and where they came from. Throws when it answers with an error. */

@@ -26,6 +26,7 @@ function stub(answer: Answer = () => new Response('ok')) {
       timers.push(timer);
       return () => { timer.cancelled = true; };
     },
+    lookup: async () => [],
   };
   return { asked, timers, sleep, deps, fetcher: createFetcher(deps, '1.2.3') };
 }
@@ -343,6 +344,96 @@ describe('createFetcher', () => {
       waits[sent - 1]?.();
     }
     await all;
+  });
+
+  it('sends an origin, as a request of its own', async () => {
+    const { fetcher, asked } = stub();
+    await fetcher.get(URL_A);
+    await fetcher.get(URL_A, { origin: 'https://b.test' });
+    await fetcher.get(URL_A, { origin: 'https://b.test' });
+    expect(asked.map(({ headers }) => headers.get('origin'))).toEqual([null, 'https://b.test']);
+  });
+
+  describe('post', () => {
+    it('sends JSON under its own name, with the headers given', async () => {
+      const { fetcher, asked } = stub(() => new Response('{}', { status: 202 }));
+      expect(await fetcher.post(URL_A, { id: 1 }, { headers: { Accept: 'text/event-stream', 'User-Agent': 'x' } }))
+        .toMatchObject({ url: URL_A, finalUrl: URL_A, status: 202, body: '{}', redirects: [] });
+      const [{ init, headers }] = asked as [(typeof asked)[0]];
+      expect(init).toMatchObject({ method: 'POST', body: '{"id":1}', redirect: 'manual' });
+      expect([...headers]).toEqual([
+        ['accept', 'text/event-stream'], ['content-type', 'application/json'], ['user-agent', USER_AGENT('1.2.3')],
+      ]);
+    });
+
+    it('keeps no answer', async () => {
+      const { fetcher, asked } = stub();
+      await fetcher.post(URL_A, { id: 1 });
+      await fetcher.post(URL_A, { id: 1 });
+      await fetcher.get(URL_A);
+      expect(asked.map(({ init }) => init.method)).toEqual(['POST', 'POST', undefined]);
+    });
+
+    it.each([307, 308])('follows a %i on its origin, with the body', async (status) => {
+      const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('/b', status) : new Response('there')));
+      expect(await fetcher.post(URL_A, [1])).toMatchObject({
+        finalUrl: `${URL_A}b`, body: 'there', redirects: [{ from: URL_A, to: `${URL_A}b`, status }],
+      });
+      expect(asked[1]!.init).toMatchObject({ method: 'POST', body: '[1]' });
+    });
+
+    it.each([
+      ['a 302', '/b', 302], ['a 307 to another origin', 'https://b.test/', 307],
+      ['a 308 to another scheme', 'http://a.test/', 308], ['a 307 to no URL', 'http://[', 307],
+    ])('takes %s as the answer', async (_, location, status) => {
+      const { fetcher, asked } = stub(() => redirect(location, status));
+      expect(await fetcher.post(URL_A, {})).toMatchObject({ status, body: 'moved', redirects: [] });
+      expect(asked).toHaveLength(1);
+    });
+
+    it('takes a 307 without a location as the answer', async () => {
+      const { fetcher } = stub(() => new Response(null, { status: 307 }));
+      expect(await fetcher.post(URL_A, {})).toMatchObject({ status: 307 });
+    });
+
+    it('stops at the line that `ends` names, in a stream that stays open', async () => {
+      const bytes = new TextEncoder().encode('data: é\r\n\r\ndata: 2\nrest\nmore');
+      const { response, state } = streamed([bytes.slice(0, 7), bytes.slice(7, 9), bytes.slice(9)], false);
+      const lines: string[] = [];
+      const { fetcher } = stub(() => response);
+      const { body, truncated } = await fetcher.post(URL_A, {}, {
+        ends: (line) => { lines.push(line); return line === 'data: 2'; },
+      });
+      expect(lines).toEqual(['data: é', '', 'data: 2']);
+      expect([body, truncated]).toEqual(['data: é\r\n\r\ndata: 2\nrest\nmore', false]);
+      expect(state.cancelled).toBe(true);
+    });
+
+    it('reads to the end when no line is the last', async () => {
+      const { fetcher } = stub(() => new Response('a\nb'));
+      const ends = vi.fn(() => false);
+      expect((await fetcher.post(URL_A, {}, { ends })).body).toBe('a\nb');
+      expect(ends.mock.calls).toEqual([['a']]);
+    });
+
+    it('reads 5 MB without a line end in little time', async () => {
+      const chunk = new Uint8Array(1024).fill(97);
+      const { fetcher } = stub(() => streamed(Array.from({ length: 5 * 1024 + 1 }, () => chunk)).response);
+      const started = Date.now();
+      expect(await fetcher.post(URL_A, {}, { ends: () => true })).toMatchObject({ truncated: true });
+      expect(Date.now() - started).toBeLessThan(5000);
+    });
+
+    it('shares the pause and the time limit of the other requests', async () => {
+      const { fetcher, sleep, timers } = stub((_, init) =>
+        (init.method === 'POST' ? new Promise<Response>(() => {}) : new Response()));
+      await fetcher.get(URL_A);
+      const failed = expect(fetcher.post(URL_A, {})).rejects.toThrow('no answer within 20 seconds');
+      await settle();
+      expect(sleep.mock.calls).toEqual([[100]]);
+      timers[1]!.expire();
+      await failed;
+    });
   });
 
   it('serves page selection', async () => {

@@ -1,6 +1,8 @@
 import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
-import { elements, homePage, isEarly, lengthOf, parseHtml, readJson, scriptText, typeOf, visibleText } from '../../src/own/check.ts';
+import {
+  elements, homePage, isEarly, lengthOf, parseHtml, perRun, readJson, readJsonObject, scriptText, typeOf, visibleText,
+} from '../../src/own/check.ts';
 import { context, HUGE, SITE } from '../rules/context.ts';
 
 describe('isEarly', () => {
@@ -258,5 +260,53 @@ describe('the parser after a parse', () => {
     } finally {
       Reflect.deleteProperty(TextNode.prototype, 'remove');
     }
+  });
+});
+
+describe('readJsonObject', () => {
+  it('gives the object, whatever its type, and asks for the media type named', async () => {
+    const { ctx } = context({ '/a.json': (_, headers) => ({ body: `{"accept":"${headers.get('accept')}"}` }) });
+    expect(await readJsonObject(ctx, `${SITE}a.json`, 'application/x+json')).toMatchObject({
+      url: `${SITE}a.json`, response: { status: 200 }, value: { accept: 'application/x+json' },
+    });
+    expect(await readJsonObject(ctx, '/a.json')).toMatchObject({ value: { accept: 'null' } });
+  });
+
+  it.each([
+    [{ status: 404, body: '{}' }, 'answered 404'],
+    [{ body: '<!doctype html><p>Home' }, 'is HTML, not JSON'],
+    [{ body: 'hello' }, 'is not JSON'],
+    [{ body: '[1]' }, 'is not a JSON object'],
+  ])('says why %j is none', async (answer, none) => {
+    expect(await readJsonObject(context({ '/a.json': answer }).ctx, '/a.json')).toEqual({ none });
+  });
+
+  it.each([
+    [{ status: 503 }, 'https://a.test/a.json answered 503'],
+    [HUGE, 'https://a.test/a.json is larger than 5 MB'],
+  ])('throws where there is no answer to judge', async (answer, reason) => {
+    await expect(readJsonObject(context({ '/a.json': answer }).ctx, '/a.json')).rejects.toThrow(reason);
+  });
+});
+
+describe('perRun', () => {
+  it('works once for each run and key', async () => {
+    const seen: string[] = [];
+    const survey = perRun(async (ctx, key) => { seen.push(`${ctx.site} ${key}`); return { key }; });
+    const [one, two] = [context({}).ctx, context({}).ctx];
+    expect(await survey(one)).toBe(await survey(one));
+    expect(await survey(one, 'b')).toEqual({ key: 'b' });
+    expect(seen).toEqual([`${SITE} `, `${SITE} b`]);
+    await survey(two);
+    expect(seen).toHaveLength(3);
+  });
+
+  it('keeps a rejection', async () => {
+    let times = 0;
+    const survey = perRun(async () => { times += 1; throw new Error('no'); });
+    const { ctx } = context({});
+    await expect(survey(ctx)).rejects.toThrow('no');
+    await expect(survey(ctx)).rejects.toThrow('no');
+    expect(times).toBe(1);
   });
 });

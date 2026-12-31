@@ -25,6 +25,7 @@ function deps(...answers: unknown[]): Deps {
     sleep: async () => {},
     log: () => {},
     startTimer: () => () => {},
+    lookup: async () => [],
   };
 }
 

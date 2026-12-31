@@ -7,7 +7,7 @@ import {
   cut, elements, homePage, isHidden, isHtml, lengthOf, oneLine, pageText, parseHtml, reasonOf, requireAnswer,
   runs, tagOf, MISSING_PATH, type Check, type SiteContext,
 } from '../own/check.ts';
-import { textOf } from '../own/labels.ts';
+import { pageLinks, type PageLink, type Section } from '../own/links.ts';
 
 interface Kind {
   name: string;
@@ -53,18 +53,6 @@ const EMPTY = 20;          // fewer is one, when it has a script
 const textOfPage = (root: HTMLElement): string =>
   oneLine(pageText(root, (element) => APART.has(tagOf(element)) || isHidden(element)));
 
-function decoded(text: string): string {
-  try {
-    return decodeURIComponent(text);
-  } catch {
-    return text;
-  }
-}
-
-const lastSegment = ({ pathname }: URL): string => decoded(pathname.split('/').filter(Boolean).at(-1) ?? '');
-
-const plain = (text: string): string => text.normalize('NFC').toLowerCase().replaceAll('\u00AD', '');
-
 // how well a link's text or address names a kind: 0 is the word itself, 1 begins
 // with it, 2 begins a longer word, as German compounds do; 3 to 5 are the same
 // for a generic word, and null is no match
@@ -79,50 +67,8 @@ function matchOf({ words, generic = [] }: Kind, text: string): number | null {
   return best;
 }
 
-interface Link { url: URL; text: string; segment: string; frame: boolean }   // in <footer> or <nav>
-
-interface Section { text: string; name: string; hash: string }
-
-// text of an address, as the words of a link are written
-const asWords = (text: string): string => plain(text.replace(/[-_]/g, ' '));
-
-// the links of the home page that lead to another page or to a part of this one, also those a menu hides
-function linksOf(root: HTMLElement, base: URL): { pages: Link[]; sections: Section[]; direct: boolean } {
-  const pages: Link[] = [];
-  const sections: Section[] = [];
-  let direct = false;                       // a mailto: or tel: link
-  const all = elements(root);
-  const framed = new Set<HTMLElement>();
-  for (const element of all) {
-    if (!['footer', 'nav'].includes(tagOf(element)) || framed.has(element)) continue;
-    for (const under of elements(element)) framed.add(under);
-  }
-  for (const element of all) {
-    const href = element.getAttribute('href')?.trim();
-    if (tagOf(element) !== 'a' || href === undefined) continue;
-    const url = URL.parse(href, base);
-    if (url === null) continue;
-    if (url.protocol === 'mailto:' || url.protocol === 'tel:') direct = true;
-    if (url.protocol !== 'http:' && url.protocol !== 'https:') continue;
-    const { hash } = url;
-    url.hash = '';
-    const here = url.href === base.href;
-    if (here && hash === '') continue;
-    // a link left open holds the next one, whose text is not its own
-    const text = plain(textOf(element, { ends: (inner) => tagOf(inner) === 'a' }));
-    if (here) {
-      // `#/about` is how some scripts write the address of a page
-      sections.push({ text, name: asWords(decoded(hash.replace(/^#[!/]*/, ''))), hash });
-      continue;
-    }
-    const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ''));
-    pages.push({ url, text, segment, frame: framed.has(element) });
-  }
-  return { pages, sections, direct };
-}
-
 // the links that name a kind, the best first, and of the same those of the footer and the menus
-function linksFor(kind: Kind, pages: Link[]): URL[] {
+function linksFor(kind: Kind, pages: PageLink[]): URL[] {
   const ranked = pages.flatMap((link) => {
     const ranks = [matchOf(kind, link.text), matchOf(kind, link.segment)].filter((rank) => rank !== null);
     return ranks.length === 0 ? [] : [{ url: link.url, rank: 2 * Math.min(...ranks) + (link.frame ? 0 : 1) }];
@@ -206,7 +152,7 @@ export const trustPages: Check = {
     if (!sameHostname(base.hostname, new URL(ctx.site).hostname)) {
       return { status: 'skip', message: `${ctx.site} redirects to ${base.origin}` };
     }
-    const { pages, sections, direct } = linksOf(root, base);
+    const { pages, sections, direct } = pageLinks(root, base);
     const home: Home = { url: base, body: response.body, text: textOfPage(root), sections };
     const results = await Promise.all(KINDS.map(async (kind): Promise<[Kind, Found]> => {
       if (kind.name === 'contact' && direct) return [kind, { found: 'a mailto: or tel: link' }];

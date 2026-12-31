@@ -153,7 +153,7 @@ Give the file to the action as `config`, or to the CLI as `--config`. A copy to 
 | --- | --- | --- |
 | `site` | The origin of the first URL in `urls` | The origin to judge, such as `https://example.com`, without a path. Required when the file has `pages` or `urls` is empty. |
 | `profiles` | `all` | A list of [kinds of site](#profiles) |
-| `dns` | The host of `site` | No check reads DNS records yet, so the key has no effect. It is a list of the hosts whose DNS records are checked. |
+| `dns` | The host of `site` | No check reads DNS records yet, so the key has no effect. It is a list of the host names whose DNS records are checked, such as `example.com`; an entry that is no host name is an input error. |
 | `pages.list` | empty | A list of pages, each a URL on `site` or a path |
 | `pages.sitemap.url` | none | The URL or path of a sitemap. It can be on another origin. Required in `pages.sitemap`. |
 | `pages.sitemap.include` | Every page | A list of [patterns](#patterns). A page is kept when at least one matches. |

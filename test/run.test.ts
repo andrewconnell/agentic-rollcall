@@ -606,6 +606,7 @@ describe('liveEnv', () => {
     expect(Buffer.from(env.font, 'base64').subarray(0, 4).toString()).toBe('wOF2');
     expect(env.runUrl).toBeNull();
     expect(env.deps.fetch).toBe(globalThis.fetch);
+    expect(env.deps.lookup).toBeTypeOf('function');
     await env.deps.sleep(0);
     env.deps.log('line');
     let fired = 0;

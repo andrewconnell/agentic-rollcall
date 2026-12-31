@@ -40,7 +40,7 @@ function deps(site: Record<string, Answer | Error>) {
     if (type !== null) response.headers.set('content-type', type);
     return response;
   }) as typeof globalThis.fetch;
-  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {} };
+  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [] };
   return { asked, agents, deps: stubbed };
 }
 
@@ -90,6 +90,13 @@ describe('rollcallAdapter', () => {
   it('is the local scanner with no detail', () => {
     const adapter = rollcallAdapter(new Map(), CATALOG, '1.2.3');
     expect([adapter.id, adapter.sendsUrlsTo, adapter.detail({}, SITE)]).toEqual(['rollcall', null, []]);
+  });
+
+  it('gives a check the hosts of the options, the DNS lookup and the version of the tool', async () => {
+    const given = deps({ [SITE]: titledPage }).deps;
+    const site = vi.fn(async (_ctx: SiteContext): Promise<Finding> => ({ status: 'pass', message: '' }));
+    await rollcallAdapter(checks(titled, site), CATALOG, '1.2.3').run(input([SITE], { dns: ['b.test'] }), given);
+    expect(site.mock.calls[0]![0]).toMatchObject({ dns: ['b.test'], lookup: given.lookup, version: '1.2.3' });
   });
 
   it('gives one result for each check, a page check the worst of its pages', async () => {

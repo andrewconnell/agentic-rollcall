@@ -1,6 +1,5 @@
 // What a caller asks for, checked once for the action and the CLI.
 import type { AgentDocsConfig } from 'afdocs';
-import { BlockList, isIP } from 'node:net';
 import { parseAcceptFile, type AcceptEntry } from './accept.ts';
 import { isObject } from './adapters/shared.ts';
 import { loadCatalog } from './catalog.ts';
@@ -9,6 +8,7 @@ import { parseYaml, readText } from './files.ts';
 import {
   parseOwnConfig, pickProfiles, unknownProfile, type OwnOptions, type RawOwnConfig,
 } from './own/config.ts';
+import { isLocalHost } from './own/local.ts';
 import { DEFAULT_SCANNERS, SCANNER_IDS, type Deps, type ScanInput, type ScannerId } from './types.ts';
 
 export interface RawInputs {
@@ -35,28 +35,6 @@ export interface Options {
 // not for the own scanner alone, which the page selection bounds
 const MAX_URLS = 10;
 const DEFAULT_MAX_PAGES = 200;
-const LOCAL_NAME = /^localhost$|\.(localhost|local|internal)$/;
-
-const LOCAL = new BlockList();
-for (const [network, prefix] of [
-  ['0.0.0.0', 32], ['127.0.0.0', 8], ['10.0.0.0', 8], ['172.16.0.0', 12], ['192.168.0.0', 16], ['169.254.0.0', 16],
-] as const) {
-  LOCAL.addSubnet(network, prefix);
-  // the IPv4-compatible form, such as ::127.0.0.1; `::` is 0.0.0.0 in it
-  LOCAL.addSubnet(`::${network}`, 96 + prefix, 'ipv6');
-}
-LOCAL.addAddress('::1', 'ipv6');
-LOCAL.addSubnet('fc00::', 7, 'ipv6');
-LOCAL.addSubnet('fe80::', 10, 'ipv6');
-
-// A courtesy check on the host as the URL writes it: names are not
-// resolved, so a public name that points at a private address gets by.
-function isLocalHost(hostname: string): boolean {
-  const host = hostname.replace(/^\[|\]$/g, '').replace(/\.+$/, '');
-  const family = isIP(host);
-  if (family === 0) return LOCAL_NAME.test(host);
-  return LOCAL.check(host, family === 4 ? 'ipv4' : 'ipv6');
-}
 
 function list(value: string, separator: RegExp): string[] {
   return value.split(separator).map((item) => item.trim()).filter((item) => item !== '');

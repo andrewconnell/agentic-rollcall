@@ -131,7 +131,9 @@ async function run(
   });
   const selection = selectRules(catalog, own, (id) => checks.has(id));
   const chosen = selection.run.map((rule) => checks.get(rule.id)!);
-  const context: SiteContext = { site: own.site, fetcher, pages };
+  const context: SiteContext = {
+    site: own.site, fetcher, pages, dns: own.dns, lookup: deps.lookup, version,
+  };
   const pageChecks = chosen.filter((check) => check.judges === 'page');
   const [siteResults, judged] = await Promise.all([
     Promise.all(chosen.filter((check) => check.judges === 'site').map((check) => siteResult(check, context))),
