@@ -273,13 +273,18 @@ When no page could be judged, the run log and the reports say so, with the reaso
 
 Each URL is fetched once for each way of asking, and all checks share the response. The one exception is `no-bot-interference`, which repeats requests on purpose. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
 
-A check can ask for more than the pages of the run, such as a well-known file or the markdown version of a page. With the `content`, `docs` or `all` profile, a run makes up to 5 requests for each page beyond the page itself, all of them for its markdown version:
+A check can ask for more than the pages of the run, such as a well-known file or the markdown version of a page. With the `content`, `docs` or `all` profile, a run makes up to 5 requests for each page to find its markdown version:
 
 - 1 request for the address of the page, with an `Accept: text/markdown` header.
 - 2 or 3 requests for addresses derived from the address of the page, such as `/about.md`. They stop at the first one that is markdown.
 - 1 request for the markdown address that the page links to, when no derived address is markdown and the link is on the site.
 
-A run of 200 pages can therefore make up to 1,200 requests for its pages. A redirect adds a request. The other requests are for the whole site, and their number does not grow with the pages beyond the limits below. Up to 10 pages behind a login get the first two kinds of request in every profile. These requests need your attention:
+With the `docs` or `all` profile, the checks that read the markdown version add up to 6 requests for each page:
+
+- Up to 5 requests for links of the markdown version that are on the site.
+- 1 request for the next part, when the markdown version links one.
+
+A run of 200 pages can therefore make up to 1,200 requests for its pages with the `content` profile, and up to 2,400 with `docs` or `all`. A redirect adds a request. The other requests are for the whole site, and their number does not grow with the pages beyond the limits below. Up to 10 pages behind a login get the first two kinds of request in every profile. These requests need your attention:
 
 | Check | What it requests |
 | --- | --- |
@@ -287,6 +292,9 @@ A run of 200 pages can therefore make up to 1,200 requests for its pages. A redi
 | `llms-txt-links-resolve` | The links in `llms.txt`, also those to other hosts, up to the numbers in the rule's `judging` field. It reads only the status, not the body. A link is broken only when it answers `404` or `410`, so a host that refuses an automated client or limits its requests does not break a link. |
 | `markdown-negotiation`, `markdown-urls`, `login-wall-alternative` | The markdown version of a page, by an `Accept: text/markdown` header, at an address derived from the address of the page, or at an address that the page links to on the site |
 | `trust-pages` | A few pages of the site that the home page links to, or usual addresses such as `/about`. It can also ask one address that does not exist, to tell a real page from a catch-all answer. |
+| The checks that read the markdown version of a page, such as `markdown-size` | One address that does not exist, ending in `.md`, once for the run, to tell a markdown version from a "not found" text |
+| `markdown-links-portable` | Links of a markdown version that are on the site, up to the number in the rule's `judging` field |
+| `markdown-complete` | The next part of a markdown version, when it links one |
 | `agent-search` | One search on `/.well-known/search`, for a word from the title of the home page |
 | `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |
 | `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |

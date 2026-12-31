@@ -25,10 +25,16 @@ import { imageAltText } from './image-alt-text.ts';
 import { indexingAllowed } from './indexing-allowed.ts';
 import { linkText } from './link-text.ts';
 import { llmsTxtLinksResolve } from './llms-txt-links-resolve.ts';
+import { llmsTxtPointerHtml } from './llms-txt-pointer-html.ts';
+import { llmsTxtPointerMarkdown } from './llms-txt-pointer-markdown.ts';
 import { llmsTxtSize } from './llms-txt-size.ts';
 import { llmsTxtStructure } from './llms-txt-structure.ts';
 import { llmsTxt } from './llms-txt.ts';
 import { loginWallAlternative } from './login-wall-alternative.ts';
+import { markdownCodeFences } from './markdown-code-fences.ts';
+import { markdownComplete } from './markdown-complete.ts';
+import { markdownLinksPortable } from './markdown-links-portable.ts';
+import { markdownSize } from './markdown-size.ts';
 import { markdownNegotiation } from './markdown-negotiation.ts';
 import { markdownUrlsCheck } from './markdown-urls.ts';
 import { missingPagesReturn404 } from './missing-pages-return-404.ts';
@@ -60,6 +66,7 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
+  markdownSize, markdownCodeFences, markdownLinksPortable, markdownComplete, llmsTxtPointerMarkdown, llmsTxtPointerHtml,
   structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, siteIdentity,
   contentDates, authorAttribution, trustPages,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,

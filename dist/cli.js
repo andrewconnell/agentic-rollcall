@@ -608,8 +608,8 @@ var require_Node = __commonJS({
         };
         const res = toJS.toJS(this, "", ctx);
         if (typeof onAnchor === "function")
-          for (const { count: count3, res: res2 } of ctx.anchors.values())
-            onAnchor(res2, count3);
+          for (const { count: count4, res: res2 } of ctx.anchors.values())
+            onAnchor(res2, count4);
         return typeof reviver === "function" ? applyReviver.applyReviver(reviver, { "": res }, "", res) : res;
       }
     };
@@ -717,13 +717,13 @@ var require_Alias = __commonJS({
         const anchor2 = anchors2 && source && anchors2.get(source);
         return anchor2 ? anchor2.count * anchor2.aliasCount : 0;
       } else if (identity.isCollection(node2)) {
-        let count3 = 0;
+        let count4 = 0;
         for (const item2 of node2.items) {
           const c = getAliasCount(doc, item2, anchors2);
-          if (c > count3)
-            count3 = c;
+          if (c > count4)
+            count4 = c;
         }
-        return count3;
+        return count4;
       } else if (identity.isPair(node2)) {
         const kc = getAliasCount(doc, node2.key, anchors2);
         const vc = getAliasCount(doc, node2.value, anchors2);
@@ -1375,9 +1375,9 @@ ${indent}${start}${value}${end}`;
       const str = value.replace(/\n+/g, `$&
 ${indent}`);
       if (actualString) {
-        const test2 = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str);
+        const test3 = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str);
         const { compat, tags } = ctx.doc.schema;
-        if (tags.some(test2) || compat?.some(test2))
+        if (tags.some(test3) || compat?.some(test3))
           return quotedString(value, ctx);
       }
       return implicitKey ? str : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, false));
@@ -3676,8 +3676,8 @@ var require_Document = __commonJS({
         };
         const res = toJS.toJS(this.contents, jsonArg ?? "", ctx);
         if (typeof onAnchor === "function")
-          for (const { count: count3, res: res2 } of ctx.anchors.values())
-            onAnchor(res2, count3);
+          for (const { count: count4, res: res2 } of ctx.anchors.values())
+            onAnchor(res2, count4);
         return typeof reviver === "function" ? applyReviver.applyReviver(reviver, { "": res }, "", res) : res;
       }
       /**
@@ -3754,12 +3754,12 @@ var require_errors = __commonJS({
         lineStr = prev + lineStr;
       }
       if (/[^ ]/.test(lineStr)) {
-        let count3 = 1;
+        let count4 = 1;
         const end = error.linePos[1];
         if (end?.line === line && end.col > col) {
-          count3 = Math.max(1, Math.min(end.col - col, 80 - ci));
+          count4 = Math.max(1, Math.min(end.col - col, 80 - ci));
         }
-        const pointer = " ".repeat(ci) + "^".repeat(count3);
+        const pointer = " ".repeat(ci) + "^".repeat(count4);
         error.message += `:
 
 ${lineStr}
@@ -6304,10 +6304,10 @@ var require_lexer = __commonJS({
         }
         return n;
       }
-      *pushUntil(test2) {
+      *pushUntil(test3) {
         let i = this.pos;
         let ch = this.buffer[i];
-        while (!test2(ch))
+        while (!test3(ch))
           ch = this.buffer[++i];
         return yield* this.pushToIndex(i, false);
       }
@@ -9609,22 +9609,22 @@ var require_querying = __commonJS({
     "use strict";
     Object.defineProperty(exports, "__esModule", { value: true });
     exports.filter = filter;
-    exports.find = find;
+    exports.find = find2;
     exports.findOneChild = findOneChild;
     exports.findOne = findOne;
     exports.existsOne = existsOne;
     exports.findAll = findAll;
     var domhandler_1 = require_lib2();
-    function filter(test2, node2, recurse, limit) {
+    function filter(test3, node2, recurse, limit) {
       if (recurse === void 0) {
         recurse = true;
       }
       if (limit === void 0) {
         limit = Infinity;
       }
-      return find(test2, Array.isArray(node2) ? node2 : [node2], recurse, limit);
+      return find2(test3, Array.isArray(node2) ? node2 : [node2], recurse, limit);
     }
-    function find(test2, nodes, recurse, limit) {
+    function find2(test3, nodes, recurse, limit) {
       var result2 = [];
       var nodeStack = [Array.isArray(nodes) ? nodes : [nodes]];
       var indexStack = [0];
@@ -9638,7 +9638,7 @@ var require_querying = __commonJS({
           continue;
         }
         var elem = nodeStack[0][indexStack[0]++];
-        if (test2(elem)) {
+        if (test3(elem)) {
           result2.push(elem);
           if (--limit <= 0)
             return result2;
@@ -9649,33 +9649,33 @@ var require_querying = __commonJS({
         }
       }
     }
-    function findOneChild(test2, nodes) {
-      return nodes.find(test2);
+    function findOneChild(test3, nodes) {
+      return nodes.find(test3);
     }
-    function findOne(test2, nodes, recurse) {
+    function findOne(test3, nodes, recurse) {
       if (recurse === void 0) {
         recurse = true;
       }
       var searchedNodes = Array.isArray(nodes) ? nodes : [nodes];
       for (var i = 0; i < searchedNodes.length; i++) {
         var node2 = searchedNodes[i];
-        if ((0, domhandler_1.isTag)(node2) && test2(node2)) {
+        if ((0, domhandler_1.isTag)(node2) && test3(node2)) {
           return node2;
         }
         if (recurse && (0, domhandler_1.hasChildren)(node2) && node2.children.length > 0) {
-          var found = findOne(test2, node2.children, true);
+          var found = findOne(test3, node2.children, true);
           if (found)
             return found;
         }
       }
       return null;
     }
-    function existsOne(test2, nodes) {
+    function existsOne(test3, nodes) {
       return (Array.isArray(nodes) ? nodes : [nodes]).some(function(node2) {
-        return (0, domhandler_1.isTag)(node2) && test2(node2) || (0, domhandler_1.hasChildren)(node2) && existsOne(test2, node2.children);
+        return (0, domhandler_1.isTag)(node2) && test3(node2) || (0, domhandler_1.hasChildren)(node2) && existsOne(test3, node2.children);
       });
     }
-    function findAll(test2, nodes) {
+    function findAll(test3, nodes) {
       var result2 = [];
       var nodeStack = [Array.isArray(nodes) ? nodes : [nodes]];
       var indexStack = [0];
@@ -9689,7 +9689,7 @@ var require_querying = __commonJS({
           continue;
         }
         var elem = nodeStack[0][indexStack[0]++];
-        if ((0, domhandler_1.isTag)(elem) && test2(elem))
+        if ((0, domhandler_1.isTag)(elem) && test3(elem))
           result2.push(elem);
         if ((0, domhandler_1.hasChildren)(elem) && elem.children.length > 0) {
           indexStack.unshift(0);
@@ -9770,15 +9770,15 @@ var require_legacy = __commonJS({
       return funcs.length === 0 ? null : funcs.reduce(combineFuncs);
     }
     function testElement(options, node2) {
-      var test2 = compileTest(options);
-      return test2 ? test2(node2) : true;
+      var test3 = compileTest(options);
+      return test3 ? test3(node2) : true;
     }
     function getElements(options, nodes, recurse, limit) {
       if (limit === void 0) {
         limit = Infinity;
       }
-      var test2 = compileTest(options);
-      return test2 ? (0, querying_js_1.filter)(test2, nodes, recurse, limit) : [];
+      var test3 = compileTest(options);
+      return test3 ? (0, querying_js_1.filter)(test3, nodes, recurse, limit) : [];
     }
     function getElementById(id, nodes, recurse) {
       if (recurse === void 0) {
@@ -12007,9 +12007,9 @@ var require_matcher = __commonJS({
       }
       return nodes;
     }
-    function existsOne(test2, elems) {
+    function existsOne(test3, elems) {
       return elems.some((elem) => {
-        return isTag(elem) ? test2(elem) || existsOne(test2, getChildren(elem)) : false;
+        return isTag(elem) ? test3(elem) || existsOne(test3, getChildren(elem)) : false;
       });
     }
     function getSiblings(node2) {
@@ -12019,31 +12019,31 @@ var require_matcher = __commonJS({
     function hasAttrib(elem, name) {
       return getAttributeValue(elem, name) !== void 0;
     }
-    function findOne(test2, elems) {
+    function findOne(test3, elems) {
       let elem = null;
       for (let i = 0, l = elems === null || elems === void 0 ? void 0 : elems.length; i < l && !elem; i++) {
         const el = elems[i];
-        if (test2(el)) {
+        if (test3(el)) {
           elem = el;
         } else {
           const childs = getChildren(el);
           if (childs && childs.length > 0) {
-            elem = findOne(test2, childs);
+            elem = findOne(test3, childs);
           }
         }
       }
       return elem;
     }
-    function findAll(test2, nodes) {
+    function findAll(test3, nodes) {
       let result2 = [];
       for (let i = 0, j = nodes.length; i < j; i++) {
         if (!isTag(nodes[i]))
           continue;
-        if (test2(nodes[i]))
+        if (test3(nodes[i]))
           result2.push(nodes[i]);
         const childs = getChildren(nodes[i]);
         if (childs)
-          result2 = result2.concat(findAll(test2, childs));
+          result2 = result2.concat(findAll(test3, childs));
       }
       return result2;
     }
@@ -12674,16 +12674,16 @@ var require_html = __commonJS({
         const mapChild = /* @__PURE__ */ new Map();
         let el = this;
         let old = null;
-        function findOne(test2, elems) {
+        function findOne(test3, elems) {
           let elem = null;
           for (let i = 0, l = elems.length; i < l && !elem; i++) {
             const el2 = elems[i];
-            if (test2(el2)) {
+            if (test3(el2)) {
               elem = el2;
             } else {
               const child = mapChild.get(el2);
               if (child) {
-                elem = findOne(test2, [child]);
+                elem = findOne(test3, [child]);
               }
             }
           }
@@ -12918,15 +12918,15 @@ var require_html = __commonJS({
         if (this.parentNode) {
           const children = this.parentNode.childNodes;
           let i = 0;
-          let find = false;
+          let find2 = false;
           while (i < children.length) {
             const child = children[i++];
-            if (find) {
+            if (find2) {
               if (child instanceof _HTMLElement) {
                 return child || null;
               }
             } else if (this === child) {
-              find = true;
+              find2 = true;
             }
           }
           return null;
@@ -12948,15 +12948,15 @@ var require_html = __commonJS({
         if (this.parentNode) {
           const children = this.parentNode.childNodes;
           let i = children.length;
-          let find = false;
+          let find2 = false;
           while (i > 0) {
             const child = children[--i];
-            if (find) {
+            if (find2) {
               if (child instanceof _HTMLElement) {
                 return child || null;
               }
             } else if (this === child) {
-              find = true;
+              find2 = true;
             }
           }
           return null;
@@ -14657,7 +14657,7 @@ var require_select = __commonJS({
     var truncateUrl = function(url, num) {
       return url.replace(/^(?:\w+:\/\/|\/+)/, "").replace(/(?:\/+|\/*#.*?)$/, "").split("/", num).join("/");
     };
-    var parseNth = function(param_, test2) {
+    var parseNth = function(param_, test3) {
       var param = param_.replace(/\s+/g, ""), cap;
       if (param === "even") {
         param = "2n+0";
@@ -14672,13 +14672,13 @@ var require_select = __commonJS({
         offset: cap[4] ? cap[3] === "-" ? -cap[4] : +cap[4] : 0
       };
     };
-    var nth = function(param_, test2, last) {
-      var param = parseNth(param_), group = param.group, offset = param.offset, find2 = !last ? child : lastChild, advance = !last ? next : prev;
+    var nth = function(param_, test3, last) {
+      var param = parseNth(param_), group = param.group, offset = param.offset, find3 = !last ? child : lastChild, advance = !last ? next : prev;
       return function(el) {
         if (!parentIsElement(el)) return;
-        var rel = find2(el.parentNode), pos = 0;
+        var rel = find3(el.parentNode), pos = 0;
         while (rel) {
-          if (test2(rel, el)) pos++;
+          if (test3(rel, el)) pos++;
           if (rel === el) {
             pos -= offset;
             return group && pos ? pos % group === 0 && pos < 0 === group < 0 : !pos;
@@ -14778,9 +14778,9 @@ var require_select = __commonJS({
         return !el.firstChild;
       },
       ":not": function(sel) {
-        var test2 = compileGroup(sel);
+        var test3 = compileGroup(sel);
         return function(el) {
-          return !test2(el);
+          return !test3(el);
         };
       },
       ":first-of-type": function(el) {
@@ -14837,8 +14837,8 @@ var require_select = __commonJS({
         return selectors[":is"](sel);
       },
       ":nth-match": function(param, last) {
-        var args = param.split(/\s*,\s*/), arg = args.shift(), test2 = compileGroup(args.join(","));
-        return nth(arg, test2, last);
+        var args = param.split(/\s*,\s*/), arg = args.shift(), test3 = compileGroup(args.join(","));
+        return nth(arg, test3, last);
       },
       ":nth-last-match": function(param) {
         return selectors[":nth-match"](param, true);
@@ -14952,7 +14952,7 @@ var require_select = __commonJS({
       },
       ":has": function(param) {
         return function(el) {
-          return find(param, el).length > 0;
+          return find2(param, el).length > 0;
         };
       }
       // Potentially add more pseudo selectors for
@@ -14999,40 +14999,40 @@ var require_select = __commonJS({
       }
     };
     var combinators = {
-      " ": function(test2) {
+      " ": function(test3) {
         return function(el) {
           while (el = el.parentNode) {
-            if (test2(el)) return el;
+            if (test3(el)) return el;
           }
         };
       },
-      ">": function(test2) {
+      ">": function(test3) {
         return function(el) {
           if (el = el.parentNode) {
-            return test2(el) && el;
+            return test3(el) && el;
           }
         };
       },
-      "+": function(test2) {
+      "+": function(test3) {
         return function(el) {
           if (el = prev(el)) {
-            return test2(el) && el;
+            return test3(el) && el;
           }
         };
       },
-      "~": function(test2) {
+      "~": function(test3) {
         return function(el) {
           while (el = prev(el)) {
-            if (test2(el)) return el;
+            if (test3(el)) return el;
           }
         };
       },
-      "noop": function(test2) {
+      "noop": function(test3) {
         return function(el) {
-          return test2(el) && el;
+          return test3(el) && el;
         };
       },
-      "ref": function(test2, name) {
+      "ref": function(test3, name) {
         var node2;
         function ref(el) {
           var doc = el.ownerDocument, nodes = doc.getElementsByTagName("*"), i = nodes.length;
@@ -15049,7 +15049,7 @@ var require_select = __commonJS({
           if (!node2 || !node2.getAttribute) return;
           var attr = node2.getAttribute(name) || "";
           if (attr[0] === "#") attr = attr.substring(1);
-          if (attr === el.id && test2(node2)) {
+          if (attr === el.id && test3(node2)) {
             return node2;
           }
         };
@@ -15100,7 +15100,7 @@ var require_select = __commonJS({
     rules.ident = replace2(rules.ident, "cssid", rules.cssid);
     rules.str_escape = replace2(rules.str_escape, "escape", rules.escape);
     var compile = function(sel_) {
-      var sel = sel_.trim(), test2, filter = [], buff = [], subject, qname, cap, op, ref;
+      var sel = sel_.trim(), test3, filter = [], buff = [], subject, qname, cap, op, ref;
       while (sel) {
         if (cap = rules.qname.exec(sel)) {
           sel = sel.substring(cap[0].length);
@@ -15147,23 +15147,23 @@ var require_select = __commonJS({
         filter.push(combinators[op](makeSimple(buff)));
         buff = [];
       }
-      test2 = makeTest(filter);
-      test2.qname = qname;
-      test2.sel = sel;
+      test3 = makeTest(filter);
+      test3.qname = qname;
+      test3.sel = sel;
       if (subject) {
-        subject.lname = test2.qname;
-        subject.test = test2;
+        subject.lname = test3.qname;
+        subject.test = test3;
         subject.qname = subject.qname;
-        subject.sel = test2.sel;
-        test2 = subject;
+        subject.sel = test3.sel;
+        test3 = subject;
       }
       if (ref) {
-        ref.test = test2;
-        ref.qname = test2.qname;
-        ref.sel = test2.sel;
-        test2 = ref;
+        ref.test = test3;
+        ref.qname = test3.qname;
+        ref.sel = test3.sel;
+        test3 = ref;
       }
-      return test2;
+      return test3;
     };
     var tok = function(cap, qname) {
       if (qname) {
@@ -15233,12 +15233,12 @@ var require_select = __commonJS({
       return subject;
     };
     var compileGroup = function(sel) {
-      var test2 = compile(sel), tests = [test2];
-      while (test2.sel) {
-        test2 = compile(test2.sel);
-        tests.push(test2);
+      var test3 = compile(sel), tests = [test3];
+      while (test3.sel) {
+        test3 = compile(test3.sel);
+        tests.push(test3);
       }
-      if (tests.length < 2) return test2;
+      if (tests.length < 2) return test3;
       return function(el) {
         var l = tests.length, i = 0;
         for (; i < l; i++) {
@@ -15246,18 +15246,18 @@ var require_select = __commonJS({
         }
       };
     };
-    var find = function(sel, node2) {
-      var results = [], test2 = compile(sel), scope = node2.getElementsByTagName(test2.qname), i = 0, el;
+    var find2 = function(sel, node2) {
+      var results = [], test3 = compile(sel), scope = node2.getElementsByTagName(test3.qname), i = 0, el;
       while (el = scope[i++]) {
-        if (test2(el)) results.push(el);
+        if (test3(el)) results.push(el);
       }
-      if (test2.sel) {
-        while (test2.sel) {
-          test2 = compile(test2.sel);
-          scope = node2.getElementsByTagName(test2.qname);
+      if (test3.sel) {
+        while (test3.sel) {
+          test3 = compile(test3.sel);
+          scope = node2.getElementsByTagName(test3.qname);
           i = 0;
           while (el = scope[i++]) {
-            if (test2(el) && indexOf.call(results, el) === -1) {
+            if (test3(el) && indexOf.call(results, el) === -1) {
               results.push(el);
             }
           }
@@ -15285,19 +15285,19 @@ var require_select = __commonJS({
           return context.getElementsByTagName(sel);
         }
       }
-      return find(sel, context);
+      return find2(sel, context);
     };
     exports.selectors = selectors;
     exports.operators = operators;
     exports.combinators = combinators;
     exports.matches = function(el, sel) {
-      var test2 = { sel };
+      var test3 = { sel };
       do {
-        test2 = compile(test2.sel);
-        if (test2(el)) {
+        test3 = compile(test3.sel);
+        if (test3(el)) {
           return true;
         }
-      } while (test2.sel);
+      } while (test3.sel);
       return false;
     };
   }
@@ -16658,10 +16658,10 @@ var require_style_parser = __commonJS({
             if (i < len) {
               const next = value.charCodeAt(i++);
               if (isHexDigit(next)) {
-                let count3 = 1;
-                while (count3 < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
+                let count4 = 1;
+                while (count4 < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
                   i++;
-                  count3++;
+                  count4++;
                 }
                 if (i < len) {
                   const ws = value.charCodeAt(i);
@@ -16928,10 +16928,10 @@ var require_CSSStyleDeclaration = __commonJS({
       return i;
     }
     function consumeHexEscapeTail(value, i, len) {
-      let count3 = 1;
-      while (count3 < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
+      let count4 = 1;
+      while (count4 < 6 && i < len && isHexDigit(value.charCodeAt(i))) {
         i++;
-        count3++;
+        count4++;
       }
       if (i < len) {
         const ws = value.charCodeAt(i);
@@ -20563,16 +20563,16 @@ var require_CharacterData = __commonJS({
       //     Return a DOMString whose value is the UTF-16 code
       //     units from the offsetth UTF-16 code unit to the
       //     offset+countth UTF-16 code unit in data.
-      substringData: { value: function substringData(offset, count3) {
+      substringData: { value: function substringData(offset, count4) {
         if (arguments.length < 2) {
           throw new TypeError("Not enough arguments");
         }
         offset = offset >>> 0;
-        count3 = count3 >>> 0;
-        if (offset > this.data.length || offset < 0 || count3 < 0) {
+        count4 = count4 >>> 0;
+        if (offset > this.data.length || offset < 0 || count4 < 0) {
           utils.IndexSizeError();
         }
-        return this.data.substring(offset, offset + count3);
+        return this.data.substring(offset, offset + count4);
       } },
       // void appendData(DOMString data);
       // The appendData(data) method must append data to the context
@@ -20608,8 +20608,8 @@ var require_CharacterData = __commonJS({
       //
       //     Starting from offset UTF-16 code units remove count
       //     UTF-16 code units from the context object's data.
-      deleteData: { value: function deleteData(offset, count3) {
-        return this.replaceData(offset, count3, "");
+      deleteData: { value: function deleteData(offset, count4) {
+        return this.replaceData(offset, count4, "");
       } },
       // void replaceData(unsigned long offset, unsigned long count,
       //          DOMString data);
@@ -20619,15 +20619,15 @@ var require_CharacterData = __commonJS({
       // count as arguments followed by the insertData() method
       // with offset and data as arguments and re-throw any
       // exceptions these methods might have thrown.
-      replaceData: { value: function replaceData(offset, count3, data) {
+      replaceData: { value: function replaceData(offset, count4, data) {
         var curtext = this.data, len = curtext.length;
         offset = offset >>> 0;
-        count3 = count3 >>> 0;
+        count4 = count4 >>> 0;
         data = String(data);
         if (offset > len || offset < 0) utils.IndexSizeError();
-        if (offset + count3 > len)
-          count3 = len - offset;
-        var prefix = curtext.substring(0, offset), suffix = curtext.substring(offset + count3);
+        if (offset + count4 > len)
+          count4 = len - offset;
+        var prefix = curtext.substring(0, offset), suffix = curtext.substring(offset + count4);
         this.data = prefix + data + suffix;
       } },
       // Utility method that Node.isEqualNode() calls to test Text and
@@ -25377,12 +25377,12 @@ var require_HTMLParser = __commonJS({
       this.attrs.push(this.MARKER);
     };
     HTMLParser.ActiveFormattingElements.prototype.push = function(elt, attrs) {
-      var count3 = 0;
+      var count4 = 0;
       for (var i = this.list.length - 1; i >= 0; i--) {
         if (this.list[i] === this.MARKER) break;
         if (equal(elt, this.list[i], this.attrs[i])) {
-          count3++;
-          if (count3 === 3) {
+          count4++;
+          if (count4 === 3) {
             this.list.splice(i, 1);
             this.attrs.splice(i, 1);
             break;
@@ -31031,8 +31031,8 @@ var require_turndown_cjs = __commonJS({
       }
       return destination;
     }
-    function repeat2(character, count3) {
-      return Array(count3 + 1).join(character);
+    function repeat2(character, count4) {
+      return Array(count4 + 1).join(character);
     }
     function trimLeadingNewlines(string3) {
       return string3.replace(/^\n*/, "");
@@ -32720,13 +32720,13 @@ var require_parse4 = __commonJS({
         consume(token.value);
       };
       const negate = () => {
-        let count3 = 1;
+        let count4 = 1;
         while (peek() === "!" && (peek(2) !== "(" || peek(3) === "?")) {
           advance();
           state.start++;
-          count3++;
+          count4++;
         }
-        if (count3 % 2 === 0) {
+        if (count4 % 2 === 0) {
           return false;
         }
         state.negated = true;
@@ -33743,6 +33743,7 @@ var rules_default = {
       id: "llms-txt-pointer-html",
       title: "HTML pages point to llms.txt",
       description: "Each HTML page mentions llms.txt near its start, so an agent that lands on the page learns the index exists.",
+      judging: "Near the start means within the first 5,000 characters or the first 10% of the text. A later mention gives a warning. A site without an llms.txt is not judged. A mention that only the source of the page shows, such as in a comment, also gives a warning.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33759,6 +33760,7 @@ var rules_default = {
       id: "llms-txt-pointer-markdown",
       title: "Markdown pages point to llms.txt",
       description: "Each markdown page mentions llms.txt near its start, so an agent that reads only markdown learns the index exists.",
+      judging: "Near the start means within the first 5,000 characters or the first 10% of the text. A later mention gives a warning. A site without an llms.txt is not judged.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -34153,6 +34155,7 @@ var rules_default = {
       id: "markdown-complete",
       title: "Markdown arrives in one piece",
       description: "One request returns the full markdown page, or the response links clearly to the parts that follow.",
+      judging: 'Clearly means a full address within the first 5,000 characters or the first 10% of the text. Any other link that works gives a warning, and so does a count such as "Page 1 of 5" without a link.',
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34169,6 +34172,7 @@ var rules_default = {
       id: "markdown-size",
       title: "Markdown pages are a readable size",
       description: "A markdown page is short enough that an agent does not cut it off.",
+      judging: "Up to 50,000 characters pass, and more than 100,000 fail. A size between the two gives a warning.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34284,6 +34288,7 @@ var rules_default = {
       id: "markdown-links-portable",
       title: "Links in markdown are absolute",
       description: "Markdown pages use full addresses that work, so a link survives when the text is read away from its source.",
+      judging: "It warns about addresses that start at the site's root, and fails when 10% or more depend on the folder of the page. It opens up to 5 links of each page on the same site, and fails when at least 2 and half or more of them are broken.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -35411,17 +35416,17 @@ function isProfileList(value) {
 function checkProblems(checks) {
   if (!isObject2(checks)) return ["checks must be an object"];
   const problems = [];
-  let count3 = 0;
+  let count4 = 0;
   for (const [scanner, ids] of Object.entries(checks)) {
     if (!DEFAULT_SCANNERS.includes(scanner)) {
       problems.push(`checks has unknown scanner '${scanner}'`);
     } else if (!isTextList(ids)) {
       problems.push(`checks.${scanner} must be a list of check ids`);
     } else {
-      count3 += ids.length;
+      count4 += ids.length;
     }
   }
-  if (problems.length === 0 && count3 === 0 && Object.keys(checks).length > 0) {
+  if (problems.length === 0 && count4 === 0 && Object.keys(checks).length > 0) {
     problems.push("checks has no check ids");
   }
   return problems;
@@ -40671,7 +40676,7 @@ function tokenizeCharacterReference(effects, ok2, nok) {
   const self = this;
   let size = 0;
   let max;
-  let test2;
+  let test3;
   return start;
   function start(code) {
     effects.enter("characterReference");
@@ -40689,7 +40694,7 @@ function tokenizeCharacterReference(effects, ok2, nok) {
     }
     effects.enter("characterReferenceValue");
     max = 31;
-    test2 = asciiAlphanumeric;
+    test3 = asciiAlphanumeric;
     return value(code);
   }
   function numeric(code) {
@@ -40699,18 +40704,18 @@ function tokenizeCharacterReference(effects, ok2, nok) {
       effects.exit("characterReferenceMarkerHexadecimal");
       effects.enter("characterReferenceValue");
       max = 6;
-      test2 = asciiHexDigit;
+      test3 = asciiHexDigit;
       return value;
     }
     effects.enter("characterReferenceValue");
     max = 7;
-    test2 = asciiDigit;
+    test3 = asciiDigit;
     return value(code);
   }
   function value(code) {
     if (code === 59 && size) {
       const token = effects.exit("characterReferenceValue");
-      if (test2 === asciiAlphanumeric && !decodeNamedCharacterReference(self.sliceSerialize(token))) {
+      if (test3 === asciiAlphanumeric && !decodeNamedCharacterReference(self.sliceSerialize(token))) {
         return nok(code);
       }
       effects.enter("characterReferenceMarker");
@@ -40719,7 +40724,7 @@ function tokenizeCharacterReference(effects, ok2, nok) {
       effects.exit("characterReference");
       return ok2;
     }
-    if (test2(code) && size++ < max) {
+    if (test3(code) && size++ < max) {
       effects.consume(code);
       return value;
     }
@@ -41173,9 +41178,9 @@ var SpliceBuffer = class {
    *   Any removed items.
    */
   splice(start, deleteCount, items) {
-    const count3 = deleteCount || 0;
+    const count4 = deleteCount || 0;
     this.setCursor(Math.trunc(start));
-    const removed = this.right.splice(this.right.length - count3, Number.POSITIVE_INFINITY);
+    const removed = this.right.splice(this.right.length - count4, Number.POSITIVE_INFINITY);
     if (items) chunkedPush(this.left, items);
     return removed.reverse();
   }
@@ -46962,9 +46967,9 @@ async function checkLlmsTxtLinksResolve(ctx) {
       }
     }
     let maxCount = 0;
-    for (const [origin, count3] of originCounts) {
-      if (count3 > maxCount) {
-        maxCount = count3;
+    for (const [origin, count4] of originCounts) {
+      if (count4 > maxCount) {
+        maxCount = count4;
         dominantCrossOrigin = origin;
       }
     }
@@ -49392,8 +49397,8 @@ var mkdocs = (root, claimed) => {
     if (labels.length === 0 && panels.length === 0)
       continue;
     const panelData = [];
-    const count3 = Math.max(labels.length, panels.length);
-    for (let i = 0; i < count3; i++) {
+    const count4 = Math.max(labels.length, panels.length);
+    for (let i = 0; i < count4; i++) {
       panelData.push({
         label: labels[i] ? textOf(labels[i]) : null,
         html: panels[i] ? panels[i].outerHTML : ""
@@ -49402,7 +49407,7 @@ var mkdocs = (root, claimed) => {
     claimed.add(el);
     groups.push({
       framework: "mkdocs",
-      tabCount: count3,
+      tabCount: count4,
       htmlSlice: el.outerHTML,
       panels: panelData
     });
@@ -49421,8 +49426,8 @@ var sphinx = (root, claimed) => {
     if (tabs.length === 0 && panels.length === 0)
       continue;
     const panelData = [];
-    const count3 = Math.max(tabs.length, panels.length);
-    for (let i = 0; i < count3; i++) {
+    const count4 = Math.max(tabs.length, panels.length);
+    for (let i = 0; i < count4; i++) {
       panelData.push({
         label: tabs[i] ? textOf(tabs[i]) : null,
         html: panels[i] ? panels[i].outerHTML : ""
@@ -49431,7 +49436,7 @@ var sphinx = (root, claimed) => {
     claimed.add(el);
     groups.push({
       framework: "sphinx",
-      tabCount: count3,
+      tabCount: count4,
       htmlSlice: el.outerHTML,
       panels: panelData
     });
@@ -49450,8 +49455,8 @@ var msLearn = (root, claimed) => {
     if (tabs.length === 0 || panels.length === 0)
       continue;
     const panelData = [];
-    const count3 = Math.max(tabs.length, panels.length);
-    for (let i = 0; i < count3; i++) {
+    const count4 = Math.max(tabs.length, panels.length);
+    for (let i = 0; i < count4; i++) {
       panelData.push({
         label: tabs[i] ? textOf(tabs[i]) : null,
         html: panels[i] ? panels[i].outerHTML : ""
@@ -49460,7 +49465,7 @@ var msLearn = (root, claimed) => {
     claimed.add(el);
     groups.push({
       framework: "microsoft-learn",
-      tabCount: count3,
+      tabCount: count4,
       htmlSlice: el.outerHTML,
       panels: panelData
     });
@@ -49481,8 +49486,8 @@ var genericAria = (root, claimed) => {
     }
     const { container, panels } = found;
     const panelData = [];
-    const count3 = tabs.length > 0 ? tabs.length : panels.length;
-    for (let i = 0; i < count3; i++) {
+    const count4 = tabs.length > 0 ? tabs.length : panels.length;
+    for (let i = 0; i < count4; i++) {
       panelData.push({
         label: tabs[i] ? textOf(tabs[i]) : null,
         html: panels[i] ? panels[i].outerHTML : ""
@@ -49491,7 +49496,7 @@ var genericAria = (root, claimed) => {
     claimed.add(container);
     groups.push({
       framework: "generic-aria",
-      tabCount: count3,
+      tabCount: count4,
       htmlSlice: container.outerHTML,
       panels: panelData
     });
@@ -49945,10 +49950,10 @@ async function check12(ctx) {
         headerGroupCount.set(h, (headerGroupCount.get(h) ?? 0) + 1);
     }
     const crossGenericSet = /* @__PURE__ */ new Set();
-    for (const [header, count3] of headerGroupCount) {
-      if (count3 >= 2 && ![...allLabels].some((l) => header.includes(l))) {
+    for (const [header, count4] of headerGroupCount) {
+      if (count4 >= 2 && ![...allLabels].some((l) => header.includes(l))) {
         crossGenericSet.add(header);
-        crossGroupRepeatedHeaders.push({ url: page.url, header, groupCount: count3 });
+        crossGroupRepeatedHeaders.push({ url: page.url, header, groupCount: count4 });
       }
     }
     for (const hs of perGroup) {
@@ -50517,9 +50522,9 @@ function uniformity(cellCounts) {
   for (const n of cellCounts)
     tally.set(n, (tally.get(n) ?? 0) + 1);
   let modal = 0;
-  for (const count3 of tally.values())
-    if (count3 > modal)
-      modal = count3;
+  for (const count4 of tally.values())
+    if (count4 > modal)
+      modal = count4;
   return modal / cellCounts.length;
 }
 function htmlTableStats(html) {
@@ -50871,8 +50876,8 @@ async function check15(ctx) {
   } else {
     const worst = flagged.reduce((a, b) => b.convertedCharacters > a.convertedCharacters ? b : a);
     const band = overallStatus === "warn" ? `convert to ${formatSize4(passThreshold)}\u2013${formatSize4(failThreshold)} chars` : `convert to over ${formatSize4(failThreshold)} chars`;
-    const count3 = overallStatus === "warn" ? warnBucket : failBucket;
-    message = `${count3} of ${successful.length} ${pageLabel2} ${band} mainly because of embedded data (worst: ${describeWorst(worst)})${suffix}`;
+    const count4 = overallStatus === "warn" ? warnBucket : failBucket;
+    message = `${count4} of ${successful.length} ${pageLabel2} ${band} mainly because of embedded data (worst: ${describeWorst(worst)})${suffix}`;
   }
   return {
     id,
@@ -51250,10 +51255,10 @@ function getDominantSegment(urls, position2) {
   }
   let dominant = "";
   let dominantCount = 0;
-  for (const [seg, count3] of counts2) {
-    if (count3 > dominantCount) {
+  for (const [seg, count4] of counts2) {
+    if (count4 > dominantCount) {
       dominant = seg;
-      dominantCount = count3;
+      dominantCount = count4;
     }
   }
   return dominantCount > urls.length * 0.5 ? dominant : null;
@@ -53920,12 +53925,12 @@ var RESOLUTION_TEMPLATES = {
   }
 };
 function architectureNote(d) {
-  const count3 = d.architectureSignaturePages ?? 0;
+  const count4 = d.architectureSignaturePages ?? 0;
   const maxRatio = d.architectureSignatureMaxRatio;
-  if (count3 === 0 || maxRatio === void 0)
+  if (count4 === 0 || maxRatio === void 0)
     return "";
-  const pages2 = count3 === 1 ? "page ships" : "pages ship";
-  return ` ${count3} of the oversized ${pages2} many times more bytes than content (up to ~${maxRatio}:1). That ratio is an architecture signature (hydration payloads, embedded duplicate content), so the fix lives in framework configuration, not in the docs themselves.`;
+  const pages2 = count4 === 1 ? "page ships" : "pages ship";
+  return ` ${count4} of the oversized ${pages2} many times more bytes than content (up to ~${maxRatio}:1). That ratio is an architecture signature (hydration payloads, embedded duplicate content), so the fix lives in framework configuration, not in the docs themselves.`;
 }
 function completenessReasons(d, kind) {
   const r = d.reasons;
@@ -55215,6 +55220,7 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 // src/own/check.ts
 var import_node_html_parser6 = __toESM(require_dist2(), 1);
 var MISSING_PATH = "/rollcall-missing-page-check-7f3a9c";
+var isEarly = (before, all2) => before <= 5e3 || before <= all2 * 0.1;
 function reasonOf(error) {
   if (!(error instanceof Error)) return String(error);
   return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
@@ -55449,7 +55455,7 @@ function createFetcher(deps, version2) {
     turns.set(host, turn);
     return turn;
   };
-  const follow = async (url, headers, read, signal) => {
+  const follow2 = async (url, headers, read, signal) => {
     const redirects = [];
     let current = url;
     for (; ; ) {
@@ -55484,7 +55490,7 @@ function createFetcher(deps, version2) {
       });
     });
     try {
-      return await Promise.race([follow(url, headers, read, controller.signal), expired]);
+      return await Promise.race([follow2(url, headers, read, controller.signal), expired]);
     } finally {
       cancel();
     }
@@ -57626,7 +57632,7 @@ var ariaHiddenUse = {
     }
     const hidden = /* @__PURE__ */ new Set();
     const disabled = /* @__PURE__ */ new Set();
-    let count3 = 0;
+    let count4 = 0;
     let first = "";
     for (const element of elements(root, outOfReach)) {
       const under = hidden.has(element) || ariaHidden(element);
@@ -57636,14 +57642,14 @@ var ariaHiddenUse = {
         if (off) disabled.add(child);
       }
       if (under && takesFocus(element, off)) {
-        if (count3 === 0) first = named(element);
-        count3 += 1;
+        if (count4 === 0) first = named(element);
+        count4 += 1;
       }
     }
-    if (count3 === 0) return { status: "pass", message: 'no element that can take focus is under aria-hidden="true"' };
+    if (count4 === 0) return { status: "pass", message: 'no element that can take focus is under aria-hidden="true"' };
     return {
       status: "warn",
-      message: count3 === 1 ? `1 element that can take focus is, or is under, aria-hidden="true": ${first}` : `${count3} elements that can take focus are, or are under, aria-hidden="true", the first ${first}`
+      message: count4 === 1 ? `1 element that can take focus is, or is under, aria-hidden="true": ${first}` : `${count4} elements that can take focus are, or are under, aria-hidden="true", the first ${first}`
     };
   }
 };
@@ -58697,6 +58703,182 @@ var llmsTxtLinksResolve = {
   }
 };
 
+// src/own/link-header.ts
+function readLinkHeader(value) {
+  const links3 = [];
+  let at = 0;
+  const take = (pattern) => {
+    pattern.lastIndex = at;
+    const taken = pattern.exec(value)[0];
+    at += taken.length;
+    return taken;
+  };
+  while (at < value.length) {
+    take(/[\s,;]*/y);
+    let target2 = null;
+    if (value[at] === "<") {
+      const end = value.indexOf(">", at);
+      if (end === -1) break;
+      target2 = value.slice(at + 1, end).trim();
+      at = end + 1;
+    }
+    const parameters = /* @__PURE__ */ new Map();
+    while (at < value.length && value[at] !== ",") {
+      const name = take(/[^=;,"]*/y).trim().toLowerCase();
+      let given2 = "";
+      if (value[at] === "=") {
+        at += 1;
+        take(/\s*/y);
+      }
+      if (value[at] === '"') {
+        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
+        take(/[^;,]*/y);
+      } else {
+        given2 = take(/[^;,]*/y).trim();
+      }
+      if (!parameters.has(name)) parameters.set(name, given2);
+      if (value[at] === ";") at += 1;
+    }
+    if (target2 === null) continue;
+    links3.push({
+      target: target2,
+      rels: (parameters.get("rel") ?? "").toLowerCase().split(/\s+/).filter((rel) => rel !== ""),
+      type: (parameters.get("type") ?? "").toLowerCase()
+    });
+  }
+  return links3;
+}
+
+// src/own/markdown-copy.ts
+var copyOf = (response) => ({
+  url: response.finalUrl,
+  response,
+  text: response.body,
+  markdown: readMarkdown2(response.body)
+});
+var NOTICE_LENGTH = 2e3;
+function saysNotFound({ text: text6, markdown }) {
+  if (text6.length >= NOTICE_LENGTH) return false;
+  const heading = markdown.lines.find((line) => line.kind === "text" && /^ {0,3}#{1,6}\s/.test(line.text));
+  const title = heading?.text.replace(/^[\s#]+|[\s#.!]+$/g, "") ?? "";
+  return /^(?:error )?404\b|\bnot found$/i.test(title);
+}
+async function missingBody(ctx) {
+  try {
+    const { status, body } = await ctx.fetcher.get(new URL(`${MISSING_PATH}.md`, ctx.site).href, { body: "markdown" });
+    return status === 200 ? body : null;
+  } catch {
+    return null;
+  }
+}
+async function find(page, ctx) {
+  const { finalUrl } = page.response;
+  const announced = announcedMarkdown(page);
+  const places2 = [
+    ...markdownUrls(finalUrl).map((url) => () => markdownFrom(ctx, url)),
+    () => negotiated(ctx, finalUrl)
+  ];
+  if (announced?.origin === new URL(ctx.site).origin) places2.push(() => markdownFrom(ctx, announced.href));
+  let failed;
+  for (const ask2 of places2) {
+    try {
+      const { response, kind } = await ask2();
+      if (kind === null) continue;
+      const copy = copyOf(response);
+      if (!saysNotFound(copy) && copy.text !== await missingBody(ctx)) return copy;
+    } catch (error) {
+      failed ??= { error };
+    }
+  }
+  if (failed !== void 0) throw failed.error;
+  return null;
+}
+var copies = /* @__PURE__ */ new WeakMap();
+function markdownCopy(page, ctx) {
+  const known = copies.get(page) ?? find(page, ctx);
+  copies.set(page, known);
+  return known;
+}
+function copyCheck(rule, judge2) {
+  return {
+    rule,
+    judges: "page",
+    async run(page, ctx) {
+      const url = page.response.finalUrl;
+      const copy = await markdownCopy(page, ctx);
+      return copy === null ? { status: "skip", message: `${url} has no markdown version` } : judge2(copy, ctx, url);
+    },
+    async judgeUnread(response, ctx) {
+      const own3 = new URL(response.finalUrl).origin === new URL(ctx.site).origin;
+      return own3 && !response.truncated && markdownKind(response) !== null ? judge2(copyOf(response), ctx, response.finalUrl) : null;
+    }
+  };
+}
+
+// src/rules/llms-txt-pointer-markdown.ts
+var PATH = /\/llms\.txt(?![\p{L}\p{N}_-])/iu;
+var NAME4 = /(?<![\p{L}\p{N}_/-])llms\.txt(?![\p{L}\p{N}_-])/iu;
+var pointsToIndex = (address) => /(?:^|\/)llms\.txt$/i.test(address.split(/[?#]/, 1)[0]);
+async function nothingToPointTo(ctx) {
+  const { url, why } = await readLlmsTxt(ctx);
+  return why === null ? null : { status: "skip", message: `no llms.txt to point to: ${url} ${why}` };
+}
+function pointerIn(markdown) {
+  let at = linksOf2(markdown).find((link3) => pointsToIndex(link3.address))?.start ?? Infinity;
+  let inCode = false;
+  for (const { kind, text: text6, start } of markdown.lines) {
+    if (start >= at) break;
+    const found = PATH.exec(text6);
+    if (found === null) continue;
+    if (kind === "code" || kind === "fence") inCode = true;
+    else at = Math.min(at, start + found.index);
+  }
+  return { at, inCode };
+}
+var copies2 = copyCheck("llms-txt-pointer-markdown", async ({ url, text: text6, markdown }, ctx) => {
+  const none = await nothingToPointTo(ctx);
+  if (none !== null) return none;
+  const { at, inCode } = pointerIn(markdown);
+  if (at !== Infinity) {
+    return isEarly(at, text6.length) ? { status: "pass", message: `${url} points to llms.txt near its start` } : { status: "warn", message: `${url} points to llms.txt only after ${at} characters` };
+  }
+  if (inCode) return { status: "warn", message: `${url} has /llms.txt only in code` };
+  return NAME4.test(text6) ? { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` } : { status: "fail", message: `${url} does not mention llms.txt` };
+});
+var llmsTxtPointerMarkdown = {
+  ...copies2,
+  run: async (page, ctx) => await nothingToPointTo(ctx) ?? copies2.run(page, ctx)
+};
+
+// src/rules/llms-txt-pointer-html.ts
+var linksToIndex = (element) => pointsToIndex(element.getAttribute("href") ?? "");
+function pointerIn2(page, shown) {
+  const root = pageHtml(page);
+  const found = [];
+  const written = PATH.exec(shown);
+  if (written !== null) found.push(lengthOf(shown.slice(0, written.index)));
+  const link3 = elements(root, isHidden).find((element) => tagOf(element) === "a" && linksToIndex(element));
+  if (link3 !== void 0) found.push(lengthOf(pageText(root, isHidden, (element) => element === link3)));
+  return found.length === 0 ? null : Math.min(...found);
+}
+var inSource = (page) => PATH.test(page.response.body) || elements(pageHtml(page)).some((element) => ["a", "link"].includes(tagOf(element)) && linksToIndex(element)) || readLinkHeader(page.response.headers.get("link") ?? "").some((link3) => pointsToIndex(link3.target));
+var llmsTxtPointerHtml = {
+  rule: "llms-txt-pointer-html",
+  judges: "page",
+  async run(page, ctx) {
+    const none = await nothingToPointTo(ctx);
+    if (none !== null) return none;
+    const url = page.response.finalUrl;
+    const shown = oneLine(pageText(pageHtml(page), isHidden));
+    const before = pointerIn2(page, shown);
+    if (before !== null) {
+      return isEarly(before, lengthOf(shown)) ? { status: "pass", message: `${url} points to llms.txt near the start of its text` } : { status: "warn", message: `${url} points to llms.txt only after ${before} characters of text` };
+    }
+    if (NAME4.test(shown)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
+    return inSource(page) ? { status: "warn", message: `${url} has llms.txt only where a reader of the page does not see it` } : { status: "fail", message: `${url} does not mention llms.txt` };
+  }
+};
+
 // src/rules/llms-txt-size.ts
 var PASS = 5e4;
 var FAIL = 1e5;
@@ -58876,6 +59058,162 @@ var loginWallAlternative = {
   }
 };
 
+// src/rules/markdown-code-fences.ts
+var markdownCodeFences = copyCheck("markdown-code-fences", ({ url, markdown }) => {
+  const open = markdown.fences.filter((fence) => !fence.closed);
+  const certain = open.find((fence) => !fence.doubtful);
+  if (certain !== void 0) {
+    return { status: "fail", message: `${url} opens a code fence at line ${certain.line} and never closes it` };
+  }
+  return open.length > 0 ? {
+    status: "warn",
+    message: `${url} has an open fence at line ${open[0].line}, indented so far that it may be a code block`
+  } : { status: "pass", message: `${url} leaves no code fence open; it has ${markdown.fences.length}` };
+});
+
+// src/rules/markdown-complete.ts
+var ENDING = /(?:\/|\/index|\.(?:mdx?|html?)|\/page\/\d+)$/i;
+var ENDINGS = 6;
+var NUMBERED = /\/page\/(\d+)(?=\/|\.[a-z]+$|$)/i;
+var CURSORS = ["cursor", "after", "page_token", "pageToken"];
+function documentOf({ pathname }) {
+  let path = pathname;
+  for (let taken = 0; taken < ENDINGS; taken += 1) path = path.replace(ENDING, "");
+  return path;
+}
+var numberOf = (value, none) => value && /^\d+$/.test(value) ? Number(value) : none;
+var pageOf = ({ pathname, searchParams }) => numberOf(searchParams.get("page") ?? searchParams.get("p") ?? NUMBERED.exec(pathname)?.[1], 1);
+var offsetOf = ({ searchParams }) => numberOf(searchParams.get("offset") ?? searchParams.get("start") ?? searchParams.get("skip"), 0);
+var isFurther = (target2, own3) => pageOf(target2) > pageOf(own3) || offsetOf(target2) > offsetOf(own3) || CURSORS.some((name) => {
+  const value = target2.searchParams.get(name);
+  return value !== null && value !== own3.searchParams.get(name);
+});
+function nextPart({ url, response, text: text6, markdown }, pageUrl) {
+  const own3 = new URL(url);
+  const documents = /* @__PURE__ */ new Set([documentOf(own3), documentOf(new URL(pageUrl))]);
+  const partAt = (address) => {
+    const target2 = URL.parse(address, own3);
+    if (target2 === null || !/^https?:$/.test(target2.protocol) || !sameHostname(target2.hostname, own3.hostname) || !documents.has(documentOf(target2)) || !isFurther(target2, own3)) return null;
+    target2.hash = "";
+    return target2;
+  };
+  for (const { address, start } of linksOf2(markdown)) {
+    const target2 = partAt(address);
+    if (target2 !== null) {
+      const early = /^https?:\/\//i.test(address) && isEarly(start, text6.length);
+      return { url: target2, from: early ? "early" : "late" };
+    }
+  }
+  for (const { target: target2, rels } of readLinkHeader(response.headers.get("link") ?? "")) {
+    const next = rels.includes("next") ? partAt(target2) : null;
+    if (next !== null) return { url: next, from: "header" };
+  }
+  return null;
+}
+async function follow({ url, text: text6 }, next, ctx) {
+  const link3 = `${url} links its next part at ${cut(next.url.href)}`;
+  const accept = /\.mdx?$/i.test(next.url.pathname) ? void 0 : "text/markdown";
+  const { response, kind } = await markdownFrom(ctx, next.url.href, accept);
+  const { status, body } = response;
+  if (status === 404 || status === 410) return { status: "fail", message: `${link3}, which answers ${status}` };
+  if (status === 200 && body.trim() === "") return { status: "fail", message: `${link3}, which answers with an empty body` };
+  if (kind === null || body === text6) {
+    return { status: "warn", message: `${link3}, which answers ${status} and not the next part in markdown` };
+  }
+  if (next.from === "early") return { status: "pass", message: `${link3}, which is markdown` };
+  const where = next.from === "header" ? "only in the Link header" : "only as a relative or late link";
+  return { status: "warn", message: `${link3}, ${where}` };
+}
+var COUNT = "(\\d[\\d,]*)";
+var THINGS = "(?:(?:results|items|entries)\\s+)?";
+var SIGN = new RegExp(
+  `^[>#*_|\\-\\s]*(?:[^\\s:]{1,30}:[*_\\s]*)?(?:page\\s+${COUNT}\\s+of\\s+${COUNT}|(?:showing|displaying)\\s+${THINGS}(?:the\\s+first\\s+|\\d[\\d,]*\\s*(?:-|\u2013|to)\\s*)?${COUNT}\\s+${THINGS}of\\s+${COUNT})`,
+  "i"
+);
+var count3 = (digits) => Number(digits.replaceAll(",", ""));
+function signOf({ lines }) {
+  for (const [index2, { kind, text: text6 }] of lines.entries()) {
+    const found = kind === "text" ? SIGN.exec(text6) : null;
+    if (found === null) continue;
+    const [, page, pages2, shown, all2] = found;
+    if (count3(page ?? shown) < count3(pages2 ?? all2)) return { line: index2 + 1, text: text6.trim() };
+  }
+  return null;
+}
+var markdownComplete = copyCheck("markdown-complete", (copy, ctx, pageUrl) => {
+  const next = nextPart(copy, pageUrl);
+  if (next !== null) return follow(copy, next, ctx);
+  const sign = signOf(copy.markdown);
+  return sign === null ? { status: "pass", message: `${copy.url} shows no sign that a part is missing` } : {
+    status: "warn",
+    message: `${copy.url} says at line ${sign.line} that there is more, and links no next part: ${cut(sign.text)}`
+  };
+});
+
+// src/rules/markdown-links-portable.ts
+var TESTED2 = 5;
+var MARKDOWN_PATH = /\.mdx?$/i;
+function formOf(address) {
+  if (address === "" || address.startsWith("#") || /[{}$<>]/.test(address)) return null;
+  if (address.includes("@") && !address.includes("/")) return null;
+  if (/^https?:\/\//i.test(address)) return "full";
+  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(address)?.[1];
+  if (scheme !== void 0 && !/^https?$/i.test(scheme)) return null;
+  if (address.startsWith("/")) return "root";
+  const path = address.split(/[?#]/, 1)[0];
+  return address.startsWith("./") || address.startsWith("../") || address.includes("/") || /\.(?:mdx?|html?)$/i.test(path) ? "path" : "other";
+}
+async function test2(ctx, link3) {
+  const file = MARKDOWN_PATH.test(new URL(link3).pathname);
+  const response = await ctx.fetcher.get(link3, { body: file ? "markdown" : false });
+  requireAnswer(response);
+  let state = response.status === 404 || response.status === 410 ? "broken" : "fine";
+  if (file && response.status === 200 && isHtml(response)) {
+    state = MARKDOWN_PATH.test(new URL(response.finalUrl).pathname) ? "broken" : "page";
+  }
+  return { link: link3, state };
+}
+var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, markdown }, ctx) => {
+  const judged3 = [...new Set(linksOf2(markdown).map((link3) => link3.address))].flatMap((address) => {
+    const form = formOf(address);
+    return form === null ? [] : [{ address, form }];
+  });
+  if (judged3.length === 0) return { status: "pass", message: `${url} has no link to judge` };
+  const { origin } = new URL(ctx.site);
+  const candidates = webAddresses(judged3.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
+  const answers = await Promise.allSettled(evenly(candidates, TESTED2).map((link3) => test2(ctx, link3)));
+  const read = answers.flatMap((answer2) => answer2.status === "fulfilled" ? [answer2.value] : []);
+  const broken = read.filter(({ state }) => state === "broken");
+  const pages2 = read.filter(({ state }) => state === "page");
+  const of = (wanted) => judged3.filter(({ form }) => form === wanted).map(({ address }) => address);
+  const [root, path, other] = [of("root"), of("path"), of("other")];
+  const found = [
+    ...path.length > 0 ? [`${path.length} depend on the folder of the page, such as ${cut(path[0])}`] : [],
+    ...root.length > 0 ? [`${root.length} start at the site's root, such as ${cut(root[0])}`] : [],
+    ...other.length > 0 ? [`${other.length} are no full address, such as ${cut(other[0])}`] : []
+  ];
+  const allFull = found.length === 0;
+  let message = `${url}: ${judged3.length} links, ${allFull ? "all with a full address" : found.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
+  if (broken.length > 0) message += `: ${broken.map(({ link: link3 }) => cut(link3)).join(", ")}`;
+  if (pages2.length > 0) {
+    message += `; ${pages2.length} markdown addresses lead to a web page, such as ${cut(pages2[0].link)}`;
+  }
+  if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
+  if (path.length > 0 && path.length * 10 >= judged3.length || broken.length >= 2 && broken.length * 2 >= read.length) {
+    return { status: "fail", message };
+  }
+  return { status: allFull && broken.length === 0 && pages2.length === 0 ? "pass" : "warn", message };
+});
+
+// src/rules/markdown-size.ts
+var PASS2 = 5e4;
+var FAIL2 = 1e5;
+var markdownSize = copyCheck("markdown-size", ({ url, text: text6 }) => {
+  const { length } = [...text6];
+  const status = length <= PASS2 ? "pass" : length <= FAIL2 ? "warn" : "fail";
+  return { status, message: `${url} has ${length} characters of markdown` };
+});
+
 // src/rules/markdown-negotiation.ts
 var markdownNegotiation = {
   rule: "markdown-negotiation",
@@ -58924,13 +59262,13 @@ var missingPagesReturn404 = {
 };
 
 // src/rules/nlweb-ask.ts
-var PATH = `/ask?query=${encodeURIComponent("What is this site about?")}&streaming=false&mode=list`;
+var PATH2 = `/ask?query=${encodeURIComponent("What is this site about?")}&streaming=false&mode=list`;
 var GUARDED2 = [400, 401, 403, 405];
 var nlwebAsk = {
   rule: "nlweb-ask",
   judges: "site",
   async run(ctx) {
-    const response = await ctx.fetcher.get(new URL(PATH, ctx.site).href, { accept: "application/json" });
+    const response = await ctx.fetcher.get(new URL(PATH2, ctx.site).href, { accept: "application/json" });
     requireAnswer(response);
     const { url, status, body, truncated } = response;
     if (status === 200 && truncated) throw new Error(`${url} is larger than 5 MB`);
@@ -58995,8 +59333,8 @@ async function repeat(ctx, pages2, seen) {
 }
 function counts({ made, seen, silent }) {
   const parts = ["challenged", "refused (403)", "rate limited (429)"].flatMap((kind) => {
-    const count3 = seen.filter((each) => each.kind === kind).length;
-    return count3 === 0 ? [] : [`${count3} ${kind}`];
+    const count4 = seen.filter((each) => each.kind === kind).length;
+    return count4 === 0 ? [] : [`${count4} ${kind}`];
   });
   if (silent.length > 0) parts.push(`${silent.length} without an answer`);
   const first = seen[0]?.what ?? silent[0];
@@ -59042,15 +59380,15 @@ var noLoginWall = {
 };
 
 // src/rules/nosniff.ts
-var NAME4 = "X-Content-Type-Options";
+var NAME5 = "X-Content-Type-Options";
 var nosniff = {
   rule: "nosniff",
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME4);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME4} header` };
-    const found = `${url} sends ${headerAsFound(NAME4, value)}`;
+    const value = headers.get(NAME5);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME5} header` };
+    const found = `${url} sends ${headerAsFound(NAME5, value)}`;
     return value.split(",")[0].trim().toLowerCase() === "nosniff" ? { status: "pass", message: found } : { status: "fail", message: `${found}, not nosniff` };
   }
 };
@@ -59135,7 +59473,7 @@ var redirectsAreSimple = {
 };
 
 // src/rules/referrer-policy.ts
-var NAME5 = "Referrer-Policy";
+var NAME6 = "Referrer-Policy";
 var POLICIES = /* @__PURE__ */ new Set([
   "no-referrer",
   "no-referrer-when-downgrade",
@@ -59151,9 +59489,9 @@ var referrerPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME5);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME5} header` };
-    const found = `${url} sends ${headerAsFound(NAME5, value)}`;
+    const value = headers.get(NAME6);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME6} header` };
+    const found = `${url} sends ${headerAsFound(NAME6, value)}`;
     const policy = value.split(",").map((token) => token.trim().toLowerCase()).findLast((token) => POLICIES.has(token));
     if (policy === void 0) return { status: "fail", message: `${found}, which names no known policy` };
     return policy === "unsafe-url" ? { status: "fail", message: `${found}, which passes on the whole address as unsafe-url` } : { status: "pass", message: found };
@@ -59431,13 +59769,13 @@ var structuredDataValid = {
 };
 
 // src/rules/tdmrep.ts
-var NAME6 = "tdm-reservation";
+var NAME7 = "tdm-reservation";
 function entryFault(entry) {
   if (!isObject(entry)) return "is not an object";
   if (typeof entry.location !== "string") return "has no string location";
-  const reservation = entry[NAME6];
+  const reservation = entry[NAME7];
   if (reservation === 0 || reservation === 1) return null;
-  return reservation === "0" || reservation === "1" ? `writes ${NAME6} as a string, not a number` : `has no ${NAME6} of 0 or 1`;
+  return reservation === "0" || reservation === "1" ? `writes ${NAME7} as a string, not a number` : `has no ${NAME7} of 0 or 1`;
 }
 function readDeclaration(file) {
   const why = notTextFile(file);
@@ -59465,12 +59803,12 @@ var tdmrep = {
       return { status: "pass", message: `${file.url} declares ${found.locations} ${plural}` };
     }
     const { response, root } = await homePage(ctx);
-    const header = declared(response.headers.get(NAME6));
-    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME6).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
+    const header = declared(response.headers.get(NAME7));
+    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME7).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
     const value = header ?? meta;
     if (value !== void 0) {
       const where = header === void 0 ? "a <meta> element" : "a response header";
-      return { status: "pass", message: `the home page declares ${NAME6} ${value} in ${where}` };
+      return { status: "pass", message: `the home page declares ${NAME7} ${value} in ${where}` };
     }
     return "fault" in found ? { status: "warn", message: `${file.url} ${found.fault}` } : { status: "fail", message: `no reservation: ${file.url} ${found.none}, and the home page declares none` };
   }
@@ -59791,6 +60129,12 @@ var CHECKS = new Map([
   linkText2,
   markdownNegotiation,
   markdownUrlsCheck,
+  markdownSize,
+  markdownCodeFences,
+  markdownLinksPortable,
+  markdownComplete,
+  llmsTxtPointerMarkdown,
+  llmsTxtPointerHtml,
   structuredDataValid,
   structuredDataPageType,
   structuredDataLinked,
@@ -59907,11 +60251,11 @@ function detailOf(adapter, raw, primary, log) {
 }
 function logAccepted({ rows, tally, acceptList }, log) {
   const { unused, unmatchedPins } = acceptList;
-  const count3 = tally.accepted;
+  const count4 = tally.accepted;
   const ids = rows.filter((row) => row.accepted !== void 0).map((row) => row.ruleId);
   const named3 = ids.slice(0, LOGGED_RULES_CAP).join(", ");
-  const more = count3 > LOGGED_RULES_CAP ? ` and ${count3 - LOGGED_RULES_CAP} more` : "";
-  log(`accept-file: ${count3} ${count3 === 1 ? "rule" : "rules"} accepted${count3 > 0 ? `: ${named3}${more}` : ""}`);
+  const more = count4 > LOGGED_RULES_CAP ? ` and ${count4 - LOGGED_RULES_CAP} more` : "";
+  log(`accept-file: ${count4} ${count4 === 1 ? "rule" : "rules"} accepted${count4 > 0 ? `: ${named3}${more}` : ""}`);
   for (const rule of unused) {
     log(rows.find(({ ruleId }) => ruleId === rule)?.verdict === "pass" ? `accept-file: '${rule}' passes, so its entry may no longer be needed` : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }

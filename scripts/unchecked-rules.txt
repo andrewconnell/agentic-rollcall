@@ -20,13 +20,7 @@ form-labels
 link-headers
 llms-txt-coverage
 llms-txt-links-markdown
-llms-txt-pointer-html
-llms-txt-pointer-markdown
-markdown-code-fences
-markdown-complete
-markdown-links-portable
 markdown-parity
-markdown-size
 mcp-server-card
 mcp-server-card-complete
 mcp-server-responds

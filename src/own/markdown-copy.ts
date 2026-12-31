@@ -75,7 +75,7 @@ export function markdownCopy(page: Page, ctx: SiteContext): Promise<MarkdownCopy
 /** A page check that judges the markdown version of a page, or a listed page that is markdown itself. */
 export function copyCheck(
   rule: string, judge: (copy: MarkdownCopy, ctx: SiteContext, pageUrl: string) => Finding | Promise<Finding>,
-): Check {
+): Check & { judges: 'page' } {
   return {
     rule,
     judges: 'page',
