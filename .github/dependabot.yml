@@ -39,7 +39,8 @@ updates:
       # these are development dependencies only because the bundles hold
       # their code; each gets its own PR, since an upgrade can change the
       # report and needs a fresh dist/. The trees that node-html-parser
-      # builds decide verdicts, and its pinned version follows afdocs.
+      # builds decide verdicts, so check them before an upgrade. afdocs
+      # brings its own version, which can be an older one.
       dev-dependencies:
         dependency-type: development
         exclude-patterns:

@@ -53,7 +53,7 @@ function textBesideForms(root: HTMLElement): number {
   const wrappers = new Set<HTMLElement>();
   // children before their parents, so that each element is looked at once
   for (const element of elements(root, unseen).reverse()) {
-    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
+    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode!);
   }
   return lengthOf(pageText(root, (element) =>
     unseen(element) || (tagOf(element) === 'form' && !wrappers.has(element))));

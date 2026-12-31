@@ -194,49 +194,12 @@ export const BLOCKS: ReadonlySet<string> = new Set([
 ]);
 
 // The end of a tag after an unquoted value that ends in a slash, such as
-// `<a href=/posts/>`. The slash is part of the value, but the parser takes
-// `/>` for the end of an element without content, so white space goes
-// between the two. It is a form feed, for `visibleText` to know it again
-// where the pattern met text and not a tag.
+// `<img src=/logo/>`. The slash is part of the value, but the parser drops it
+// from an element that has no content, so white space goes between the two. It
+// is a form feed, for `visibleText` to know it again where the pattern met text
+// and not a tag.
 const SLASH_END = /(=[^\s"'<>=]*\/)>/g;
 const SET_APART = '/\f>';
-
-// The parser looks for the end of a comment again from each `<!--`, to the end
-// of the page when there is none, which takes minutes for a page full of them.
-// After this many without an end, a form feed keeps the rest from being looked
-// at. They stay text, as they are to the parser without it.
-const OPEN_COMMENTS = 100;
-
-function boundComments(body: string): string {
-  const ended = body.lastIndexOf('-->') + 1;
-  let open = 0;
-  return body.slice(0, ended)
-    + body.slice(ended).replace(/<!--/g, (start) => ((open += 1) > OPEN_COMMENTS ? '<\f!--' : start));
-}
-
-/**
- * Runs `work`, a parse, without the parser's removal of each new text from its
- * parent before it is added there. That removal copies the list of the
- * parent's children, so the time grew with the square of their number, and it
- * never finds the text: a parse only adds. The parser is shared with afdocs,
- * so its class is left as it was found; a parse gives no other code a turn.
- *
- * This works around `node-html-parser` 7.1.0. It can go when the parser is
- * 9.0.2 or later, which fixed the cause, and the trees of that version have
- * been checked against the tests that pin them.
- */
-function onlyAdding<T>(work: () => T): T {
-  const owned = Object.hasOwn(TextNode.prototype, 'remove');
-  const { remove } = TextNode.prototype;
-  TextNode.prototype.remove = function kept() { return this; };
-  try {
-    return work();
-  } finally {
-    // an inherited method is put back by taking ours away
-    if (owned) TextNode.prototype.remove = remove;
-    else Reflect.deleteProperty(TextNode.prototype, 'remove');
-  }
-}
 
 /**
  * A page's HTML as a tree, near to the one a browser makes but not the same:
@@ -245,12 +208,12 @@ function onlyAdding<T>(work: () => T): T {
  * whatever is in it.
  */
 export function parseHtml(body: string): HTMLElement {
-  return onlyAdding(() => parse(boundComments(body).replace(SLASH_END, '$1\f>'), {
+  return parse(body.replace(SLASH_END, '$1\f>'), {
     // the parser's repair of unclosed tags takes minutes for a few kilobytes of them
     parseNoneClosedTags: true,
     // `pre` is left to be parsed, as its content is HTML
     blockTextElements: { script: true, style: true, noscript: true },
-  }));
+  });
 }
 
 /** A page check's tree. The engine gives page checks only pages that it parsed. */

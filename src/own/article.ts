@@ -144,7 +144,7 @@ function places(found: HTMLElement[]): { menu: Set<HTMLElement>; apart: Set<HTML
   // a parent comes before its children
   for (const element of found) {
     const tag = tagOf(element);
-    const above = element.parentNode;
+    const above = element.parentNode!;
     if (tag === 'main' || tag === 'article' || content.has(above)) content.add(element);
     if (tag === 'nav' || menu.has(above)) menu.add(element);
     if (tag === 'aside' || apart.has(above) || (tag === 'header' || tag === 'footer') && !content.has(element)) {

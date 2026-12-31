@@ -136,7 +136,7 @@ function besideReader(): (first: HTMLElement) => LabelFor {
     return found;
   });
   return (first) => {
-    const parent = first.parentNode;
+    const parent = first.parentNode!;
     if (hasClass(first, 'tabbed-block')) {
       const row = rowIn(parent.parentNode ?? parent);
       return (_, index) => row[index];

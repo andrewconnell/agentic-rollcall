@@ -60,7 +60,7 @@ function hiddenByClass(all: HTMLElement[]): Seen {
     // a class of the whole page hides it only until a style sheet or a script is there
     const classes = ['html', 'body'].includes(tagOf(element)) ? [] : wordsOf(element, 'class');
     const hides = classes.some((name) => HIDES.test(name));
-    const above = found.get(element.parentNode);
+    const above = found.get(element.parentNode!);
     const isForm = tagOf(element) === 'form';
     if ((hides && !isForm && !classes.some((name) => SHOWS.test(name))) || (above === 'hidden' && !isForm)) found.set(element, 'hidden');
     else if (hides || above !== undefined) found.set(element, 'unsure');

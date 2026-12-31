@@ -31,7 +31,7 @@ function oneArticle(found: HTMLElement[]): HTMLElement | null {
 
 // the article and what stands just before it, as a theme can put its header there
 function around(article: HTMLElement): HTMLElement[] {
-  const siblings = article.parentNode.childNodes.filter((node) => !(node instanceof TextNode)) as HTMLElement[];
+  const siblings = article.parentNode!.childNodes.filter((node) => !(node instanceof TextNode)) as HTMLElement[];
   const at = siblings.indexOf(article);
   return [...siblings.slice(Math.max(0, at - BEFORE), at), article]
     .filter((element) => !isHidden(element)).flatMap((element) => [element, ...ownElements(element)]);
@@ -225,7 +225,7 @@ function cardsOf(root: HTMLElement, page: string): number {
   // without a main, the header and footer of the page are not its content
   const scope = main ?? shown.find((element) => tagOf(element) === 'body') ?? root;
   const content = elements(scope, (element) => isUnshown(element) || isBeside(element)
-    || main === undefined && FRAME.has(tagOf(element)) && tagOf(element.parentNode) !== 'article');
+    || main === undefined && FRAME.has(tagOf(element)) && tagOf(element.parentNode!) !== 'article');
   const held = new Map<HTMLElement, Held>();
   const sets = new Map<HTMLElement, Map<string, { cards: number; addresses: Set<string> }>>();
   // from the end: all that an element holds is read before it, and what comes first is written last
@@ -243,7 +243,7 @@ function cardsOf(root: HTMLElement, page: string): number {
       // a link around the heading
       if (own.heading) own.byHeading ??= own.first;
     }
-    const parent = element.parentNode;
+    const parent = element.parentNode!;
     const address = own.byHeading ?? own.first;
     if (CARD_TAGS.has(tag) && own.heading && address) {
       const named = sets.get(parent) ?? new Map<string, { cards: number; addresses: Set<string> }>();

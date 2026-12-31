@@ -1,4 +1,4 @@
-import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
+import { TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
 import {
   elements, homePage, isEarly, isHidden, jsonObjectOf, lengthOf, parseHtml, perRun, readJson, reasonOf, scriptText, typeOf,
@@ -77,7 +77,6 @@ describe('parseHtml', () => {
     expect(Date.now() - started).toBeLessThan(5000);
   });
 
-  // 0.4 s where it was written; the parser alone takes well over a minute
   it.each([
     ['side by side', `<pre>${'<span>x</span> '.repeat(133_000)}</pre>`],
     ['never closed', `<pre>${'<span></p>x '.repeat(133_000)}`],
@@ -95,20 +94,8 @@ describe('parseHtml', () => {
     expect(Date.now() - started).toBeLessThan(5000);
   });
 
-  it('takes a comment that never ends for text, and one that ends for a comment', () => {
-    expect(visibleText(parseHtml('<p>a<!-- b --><!-- c</p><i>d</i>'))).toBe('a<!-- c d');
-    const many = visibleText(parseHtml(`<!-- x -->${'<!--<b>a</b>'.repeat(150)}`));
-    expect(many.replaceAll('\f', '')).toBe('<!--a'.repeat(150));
-  });
-
-  it('gives the parser its method back, also when the parse throws', () => {
-    const { remove } = TextNode.prototype;
-    const root = parseHtml('<p>a</p>');
-    expect(TextNode.prototype.remove).toBe(remove);
-    expect(() => parseHtml(undefined as unknown as string)).toThrow(TypeError);
-    expect(TextNode.prototype.remove).toBe(remove);
-    root.querySelector('p')!.childNodes[0]!.remove();
-    expect(visibleText(root)).toBe('');
+  it('takes a comment that never ends to the end of the page, as a browser does', () => {
+    expect(visibleText(parseHtml('<p>a<!-- b -->c<!-- d</p><i>e</i>'))).toBe('ac');
   });
 
   it('parses the content of pre, and not that of script', () => {
@@ -206,67 +193,22 @@ const treeOf = (node: Node): Tree => (node instanceof TextNode
   ? node.rawText
   : [(node as HTMLElement).rawTagName ?? '', (node as HTMLElement).attributes, ...node.childNodes.map(treeOf)]);
 
-const SLOPPY = [
-  '<p><b><i>one</b> two</i></p>',
-  '<p>one<p>two</p></p>',
-  '<b><p>one</b>two</p>',
-  '<table><td>one<td>two<tr><th>three</table>',
-  '<tr><td>one</td></tr>',
-  '<div><table><p>one</p></table></div>',
-  '<a href="/a">one<a href="/b">two</a> three</a>',
-  '<ul><li>one<li>two<ul><li>three</ul></ul>',
-  '<ol><li><p>one<li><p>two</ol>',
-  '<html>loose <body>text</body></html>',
-  'no element at all',
-  '&amp; &lt;p&gt; &#x41; &unknown; & alone',
-  '<p><![CDATA[<b>one</b>]]></p>',
-  '<script>let a = "<p>one</p>"; // <!--</script><p>two</p>',
-  '<style>p::after { content: "<b>" }</style><noscript><p>off</noscript>',
-  '<pre><span>one</span>\n  <span>two</pre> three',
-  '<div><span>one</div>two</span>',
-  '</p>one</div><br/><br></br><hr>',
-  '<h1>one<h2>two</h1>three',
-  '<select><option>one<option>two</select><dl><dt>a<dd>b<dt>c</dl>',
-  '<div a=1 a=2 b=\'x y\' c><!-- note --><img src=x.png>',
-];
-
 describe('the trees that parseHtml builds', () => {
-  // the patch of `TextNode.prototype.remove` rests on a parse only ever adding
-  it.each(SLOPPY)('are those of the parser itself: %s', (html) => {
-    const own = parse(html, { parseNoneClosedTags: true, blockTextElements: { script: true, style: true, noscript: true } });
-    expect(treeOf(parseHtml(html))).toEqual(treeOf(own));
-  });
-
   // written out, so that a parser that builds other trees fails here
   it.each<[string, Tree]>([
     ['<p><b><i>one</b> two</i></p>', ['', {}, ['p', {}, ['b', {}, ['i', {}, 'one', ' two']]]]],
     ['<table><td>one<td>two<tr><th>three</table>',
-      ['', {}, ['table', {}, ['td', {}, 'one'], ['td', {}, 'two', ['tr', {}, ['th', {}, 'three']]]]]],
+      ['', {}, ['table', {}, ['td', {}, 'one'], ['td', {}, 'two'], ['tr', {}, ['th', {}, 'three']]]]],
+    ['<ol><li><p>one<li><p>two</ol>', ['', {}, ['ol', {}, ['li', {}, ['p', {}, 'one']], ['li', {}, ['p', {}, 'two']]]]],
+    ['<dl><dt>a<dd>b<dt>c</dl>', ['', {}, ['dl', {}, ['dt', {}, 'a'], ['dd', {}, 'b'], ['dt', {}, 'c']]]],
+    ['<p>one<section>two</section>', ['', {}, ['p', {}, 'one'], ['section', {}, 'two']]],
+    ['<h1>one<h2>two</h2>', ['', {}, ['h1', {}, 'one'], ['h2', {}, 'two']]],
+    ['<img src=/a/>one', ['', {}, ['img', { src: '/a/' }], 'one']],
     ['<a href="/a">one<a href="/b">two</a> three</a>',
       ['', {}, ['a', { href: '/a' }, 'one', ['a', { href: '/b' }, 'two'], ' three']]],
     ['<div><span>one</div>two</span>', ['', {}, ['div', {}, ['span', {}, 'one', 'two']]]],
   ])('stay as they are: %s', (html, tree) => {
     expect(treeOf(parseHtml(html))).toEqual(tree);
-  });
-});
-
-describe('the parser after a parse', () => {
-  it('has its own method of text nodes no more than before', () => {
-    // the parser gives text nodes none of their own: it is inherited
-    expect(Object.hasOwn(TextNode.prototype, 'remove')).toBe(false);
-    parseHtml('<p>one</p>');
-    expect(Object.hasOwn(TextNode.prototype, 'remove')).toBe(false);
-  });
-
-  it('gets back a method that text nodes have of their own', () => {
-    const own = function remove(this: TextNode) { return this; };
-    TextNode.prototype.remove = own;
-    try {
-      parseHtml('<p>one</p>');
-      expect(TextNode.prototype.remove).toBe(own);
-    } finally {
-      Reflect.deleteProperty(TextNode.prototype, 'remove');
-    }
   });
 });
 
