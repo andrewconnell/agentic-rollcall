@@ -24,7 +24,7 @@ needs: content
 ## Check it worked
 
 ```sh
-curl -s https://example.com/ | tr '\n' ' ' | grep -oiE '<html[^>]*>'
+curl -sSfL https://example.com/ | tr '\r\n\t' '   ' | grep -oiE '<html[^>]*>'
 ```
 
 It prints a `lang` with the code of the page's language. Run it for one page of each language.

@@ -28,10 +28,11 @@ needs: content
 Run this in the browser console, also with menus and dialogs open:
 
 ```js
+const name = e => (e.getAttribute('aria-labelledby') || '').split(/\s+/).map(i => document.getElementById(i)?.textContent || '').join(' ').trim()
+  || e.getAttribute('aria-label')?.trim() || (e.matches('img, input[type="image"]') && e.alt)
+  || [...e.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType === 1 && !n.matches('[hidden], [aria-hidden="true"], script, style, noscript') ? name(n) : '').join(' ').replace(/\s+/g, ' ').trim() || e.title || '';
 [...document.querySelectorAll('button, [role="button"], input[type="button"], input[type="image"]')]
-  .filter(b => b.checkVisibility() && ![b.getAttribute('aria-label'), b.getAttribute('aria-labelledby'), b.textContent,
-    b.tagName === 'INPUT' && b.value, b.getAttribute('alt'), b.querySelector('img[alt]')?.alt, b.title]
-    .some(t => t && t.trim()))
+  .filter(b => b.checkVisibility() && !name(b) && !(b.type === 'button' && b.tagName === 'INPUT' && b.value.trim()))
 ```
 
 It returns an empty array.

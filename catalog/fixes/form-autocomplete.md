@@ -13,7 +13,7 @@ needs: content
 1. Add the `autocomplete` token of the HTML standard that fits:
    - **Name:** `name`, or `given-name` and `family-name`; `organization`.
    - **Contact:** `email`, `tel`.
-   - **Address:** `street-address` or `address-line1` and `address-line2`, `address-level2` (city), `address-level1` (state or region), `postal-code`, `country` (code) or `country-name`.
+   - **Address:** `address-line1` and `address-line2` for one-line fields, `street-address` only for a `<textarea>`, `address-level2` (city), `address-level1` (state or region), `postal-code`, `country` (code) or `country-name`.
    - **Payment:** `cc-name`, `cc-number`, `cc-exp`, `cc-csc`.
    - **Sign-in:** `username`, `current-password`, `new-password`, `one-time-code`.
 

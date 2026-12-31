@@ -26,10 +26,10 @@ needs: content
 This prints the headings and code tags of a page:
 
 ```sh
-curl -s https://example.com/docs/install | grep -oiE '<(h[1-6]|pre|code)( [^>]*)?>'
+curl -sSfL https://example.com/docs/install | tr '\r\n\t' '   ' | grep -oiE '<(h[1-6]|pre|code)( [^>]*)?>'
 ```
 
-It lists headings, and each code block names a language on its `pre` or `code` tag, or on an element around it. Search the HTML for a sentence that the page shows.
+It lists headings, and each code block names a language on its `pre` or `code` tag, or on an element around it: if a `pre` shows none, look at the element around it. Search the HTML for a sentence that the page shows.
 
 ## What we did here
 

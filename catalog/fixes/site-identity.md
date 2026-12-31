@@ -23,14 +23,14 @@ needs: content
    </script>
    ```
 
-1. Add `logo`, `sameAs` and contact details only where true. `sameAs` lists only profiles that the owner holds.
+1. Add `logo` (for a person, `image`), `sameAs` and contact details only where true. `sameAs` lists only profiles that the owner holds.
 1. For a personal site, use `Person` in place of `Organization`. A shop or local business can use a narrower type, such as `OnlineStore` or `LocalBusiness`.
 1. If an SEO plugin already writes such data, set its name fields instead of adding a second block.
 
 ## Check it worked
 
 ```sh
-curl -s https://example.com/ | python3 -c 'import json,re,sys; [print(json.dumps(json.loads(b),indent=1)) for b in re.findall(r"(?is)<script[^>]*application/ld\+json[^>]*>(.*?)</script>",sys.stdin.read())]'
+curl -sSfL https://example.com/ | python3 -c 'import json,re,sys; [print(json.dumps(json.loads(b),indent=1)) for b in re.findall(r"(?is)<script[^>]*application/ld\+json[^>]*>(.*?)</script>",sys.stdin.read())]'
 ```
 
 An `Organization`, `WebSite` or `Person` entity has the right `name`. Then use https://validator.schema.org/.

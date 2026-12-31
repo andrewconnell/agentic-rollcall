@@ -29,7 +29,7 @@ needs: content
 This prints the JSON-LD of an article:
 
 ```sh
-curl -s https://example.com/blog/a-post | python3 -c 'import json,re,sys; [print(json.dumps(json.loads(b),indent=1)) for b in re.findall(r"(?is)<script[^>]*application/ld\+json[^>]*>(.*?)</script>",sys.stdin.read())]'
+curl -sSfL https://example.com/blog/a-post | python3 -c 'import json,re,sys; [print(json.dumps(json.loads(b),indent=1)) for b in re.findall(r"(?is)<script[^>]*application/ld\+json[^>]*>(.*?)</script>",sys.stdin.read())]'
 ```
 
 The article has an `author` with the right name, directly or through an `@id` of an entity with that name. Compare it with the byline.

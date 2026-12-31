@@ -30,10 +30,10 @@ needs: content
 This prints the images that have no `alt`:
 
 ```sh
-curl -s https://example.com/ | tr '\n' ' ' | grep -oiE '<img[^>]*>' | grep -viE '[[:space:]]alt([=[:space:]/>])'
+curl -sSfL https://example.com/ | tr '\r\n\t' '   ' | grep -oiE '<img[^>]*>' | grep -viE '[[:space:]]alt([=[:space:]/>])'
 ```
 
-It prints nothing, unless an image is named another way, such as with `aria-label`. Then read the new texts beside their images.
+It prints nothing, unless an image is named another way, such as with `aria-label`. A `>` inside an attribute can make a false hit, so look at each one. Then read the new texts beside their images.
 
 ## What we did here
 

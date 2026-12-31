@@ -27,7 +27,7 @@ needs: content
 ## Check it worked
 
 ```sh
-curl -s https://example.com/ | tr -d ' \t\r\n' | grep -oE '\{"@id":"[^"]+"\}|"@id":"[^"]+"' | sort | uniq -c
+curl -sSfL https://example.com/ | tr -d ' \t\r\n' | grep -oE '\{"@id":"[^"]+"\}|"@id":"[^"]+"' | sort | uniq -c
 ```
 
 A reference prints with braces, and its address also appears as the `@id` of an entity. Then paste the address into https://validator.schema.org/ and see that the entities nest.

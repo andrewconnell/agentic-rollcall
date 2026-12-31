@@ -26,7 +26,7 @@ needs: content
 ## Check it worked
 
 ```sh
-curl -s https://example.com/ | tr '\n' ' ' | grep -oiE '<(main|nav|header|footer|aside)( [^>]*)?>'
+curl -sSfL https://example.com/ | tr '\r\n\t' '   ' | grep -oiE '<(main|nav|header|footer|aside)( [^>]*)?>'
 ```
 
 It prints one `<main>`, and each of several `<nav>` elements has its own name. Then view the page: it looks as before.

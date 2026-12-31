@@ -31,10 +31,10 @@ needs: content
 This prints the questions in the markup:
 
 ```sh
-curl -s https://example.com/faq | python3 -c 'import json,re,sys; [print(q.get("name")) for b in re.findall(r"(?is)<script[^>]*application/ld\+json[^>]*>(.*?)</script>",sys.stdin.read()) for d in [json.loads(b)] if isinstance(d,dict) and d.get("@type")=="FAQPage" for q in d["mainEntity"]]'
+curl -sSfL https://example.com/faq | python3 -c 'import json,re,sys; w=lambda n: [n]*("Question" in str(n.get("@type")))+[q for v in n.values() for q in w(v)] if isinstance(n,dict) else [q for v in n for q in w(v)] if isinstance(n,list) else []; [print(q.get("name")) for b in re.findall(r"(?is)<script[^>]*application/ld\+json[^>]*>(.*?)</script>",sys.stdin.read()) for q in w(json.loads(b))]'
 ```
 
-Compare them with the page: the same questions, in the same words. For a block with `@graph`, or markup from a plugin, use https://validator.schema.org/.
+Compare them with the page: the same questions, in the same words. Then check the markup with https://validator.schema.org/.
 
 ## What we did here
 

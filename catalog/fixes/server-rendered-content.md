@@ -11,7 +11,7 @@ needs: server
 
 1. Request the page without a browser and read the HTML. An empty root element and a "Loading" message mean that scripts build the text in the browser.
 1. Find how the site renders, and turn on static generation or server rendering for the public pages.
-   - **Next.js:** fetch the data in server components, not in browser effects. `output: 'export'` writes static files.
+   - **Next.js:** fetch the data in server components, not in browser effects. `output: 'export'` writes static files; set it only when no route needs a server at request time.
    - **Nuxt:** keep server rendering on, or run `nuxt generate`.
    - **SvelteKit:** remove `ssr = false`, and set `export const prerender = true` for pages that can be built ahead.
    - **Angular:** add server rendering with `ng add @angular/ssr`.
@@ -26,7 +26,7 @@ needs: server
 This prints the number of characters of text in the HTML:
 
 ```sh
-curl -s https://example.com/ | python3 -c 'import re,sys; t=re.sub(r"(?is)<(script|style|noscript|template|svg|head)\b.*?</\1\s*>|<!--.*?-->|<[^>]+>"," ",sys.stdin.read()); print(len(" ".join(t.split())))'
+curl -sSfL https://example.com/ | python3 -c 'import re,sys; t=re.sub(r"(?is)<(script|style|noscript|template|svg|head)\b.*?</\1\s*>|<!--.*?-->|<[^>]+>"," ",sys.stdin.read()); print(len(" ".join(t.split())))'
 ```
 
 A page with scripts needs at least 200, and the number should be close to the text you see in a browser. Then search the HTML for a sentence from the middle of the page.

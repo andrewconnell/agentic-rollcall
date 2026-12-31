@@ -26,7 +26,7 @@ needs: content
 This prints the heading levels of a page, in order:
 
 ```sh
-curl -s https://example.com/ | grep -oiE '<h[1-6][ >]' | tr -dc '1-6\n'
+curl -sSfL https://example.com/ | tr '\r\n\t' '   ' | grep -oiE '<h[1-6][ >]' | tr -dc '1-6\n'
 ```
 
 There is exactly one `1`, and no number is more than one higher than the line before it.

@@ -29,14 +29,15 @@ Run these in the browser console of each page with a form. The first lists field
 
 ```js
 [...document.querySelectorAll('input, select, textarea')].filter(f => !['hidden', 'submit', 'button', 'reset', 'image'].includes(f.type) &&
-  f.checkVisibility() && !f.labels.length && !f.getAttribute('aria-label') && !f.getAttribute('aria-labelledby'))
+  f.checkVisibility() && ![...f.labels].some(l => l.textContent.trim()) && !f.getAttribute('aria-label')?.trim() && !f.title.trim() &&
+  !(f.getAttribute('aria-labelledby') || '').split(/\s+/).some(i => document.getElementById(i)?.textContent.trim()))
 ```
 
 ```js
 [...document.querySelectorAll('[id]')].map(e => e.id).filter((id, i, all) => all.indexOf(id) !== i)
 ```
 
-Both return an empty array. Click a label: its field takes focus.
+The first returns an empty array, and the second lists no id of a field. Click a label: its field takes focus.
 
 ## What we did here
 

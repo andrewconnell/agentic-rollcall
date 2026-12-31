@@ -9,7 +9,7 @@ needs: content
 
 ## Fix
 
-1. Find where the text comes from. Look first for repeated parts: a full navigation tree, a mega menu, a second copy of the menu for small screens, tab panels that hold the same text for each variant, or data written into the page.
+1. Find where the text comes from. Look first for repeated parts: a full navigation tree, a mega menu, a second copy of the menu for small screens, tab panels that hold the same text for each variant, or data written into the page as visible text.
 1. Cut the repeats in the layout or template. One menu that styles adapt to each screen is enough.
 1. If the content itself is long, split the page by topic. Give each part its own address, title and heading, and link the parts from a short overview page.
 1. For long lists, paginate with real `<a href>` links, so that a client without JavaScript reaches each page. A button that loads more does not do this.
@@ -21,7 +21,7 @@ needs: content
 This prints the number of characters of text in a page:
 
 ```sh
-curl -s https://example.com/docs/long-page | python3 -c 'import re,sys; t=re.sub(r"(?is)<(script|style|noscript|template|svg|head)\b.*?</\1\s*>|<!--.*?-->|<[^>]+>"," ",sys.stdin.read()); print(len(" ".join(t.split())))'
+curl -sSfL https://example.com/docs/long-page | python3 -c 'import re,sys; t=re.sub(r"(?is)<(script|style|noscript|template|svg|head)\b.*?</\1\s*>|<!--.*?-->|<[^>]+>"," ",sys.stdin.read()); print(len(" ".join(t.split())))'
 ```
 
 Each page you changed prints 50000 or less. More than 100000 fails the rule.

@@ -28,7 +28,7 @@ needs: content
 This prints the types in the JSON-LD of a page:
 
 ```sh
-curl -s https://example.com/blog/a-post | grep -oE '"@type": *"[A-Za-z]+"'
+curl -sSfL https://example.com/blog/a-post | tr -d '\r\n\t' | grep -oE '"@type" *: *("[^"]+"|\[[^]]*\])'
 ```
 
 It includes the type that fits the page. Then paste the address into https://validator.schema.org/.

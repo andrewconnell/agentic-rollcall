@@ -26,7 +26,7 @@ needs: content
 ## Check it worked
 
 ```sh
-curl -s https://example.com/about | tr '\n' ' ' | grep -oiE '<title[^>]*>[^<]*'
+curl -sSfL https://example.com/about | tr '\r\n\t' '   ' | grep -oiE '<title[^>]*>[^<]*'
 ```
 
 It prints one line with a title that says what this page is about. Run it for another page: the title differs. An inline SVG can have a `<title>` of its own, which is fine.

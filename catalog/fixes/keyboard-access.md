@@ -16,7 +16,7 @@ needs: content
    <button type="button" class="card-toggle">Show details</button>
    ```
 
-1. If an element cannot be replaced, it needs `tabindex="0"`, a role and handlers for Enter and Space.
+1. If an element cannot be replaced, it needs `tabindex="0"`, a role and key handlers: Enter and Space for a button, Enter for a link.
 1. Remove `tabindex` values above 0, and fix the order in the source. Check CSS that moves elements.
 1. Keep the focus outline visible. Do not remove it without a replacement, such as a `:focus-visible` style.
 1. Menus and dialogs: Escape closes them, and focus returns to the control that opened them.
@@ -24,7 +24,7 @@ needs: content
 
 ## Check it worked
 
-Press Tab from the top of the page, without the mouse. Focus reaches each control in reading order, is always visible, and leaves each part again. Enter and Space work the buttons, Enter follows links.
+Press Tab from the top of the page, without the mouse. Focus reaches each control in reading order, is always visible, and leaves each part again. In a tab list, radio group or menu, Tab reaches one item and the arrow keys the others. An open modal dialog keeps the focus until it closes. Enter and Space work the buttons, Enter follows links.
 
 This lists elements with a `tabindex` above 0:
 

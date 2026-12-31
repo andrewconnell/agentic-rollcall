@@ -26,8 +26,9 @@ needs: content
 Run this in the browser console, with menus and dialogs both closed and open:
 
 ```js
-[...document.querySelectorAll('[aria-hidden="true"]')].flatMap(h => [h, ...h.querySelectorAll('*')])
-  .filter(e => e.tabIndex >= 0 && !e.matches(':disabled') && !e.closest('[inert]') && e.checkVisibility({ visibilityProperty: true }))
+[...document.querySelectorAll('html[aria-hidden="true"], body[aria-hidden="true"]'),
+  ...[...document.querySelectorAll('[aria-hidden="true"], [aria-hidden="true"] *')]
+    .filter(e => (e.tabIndex >= 0 || e.isContentEditable) && !e.matches('a:not([href], [tabindex]), :disabled') && !e.closest('[inert]') && e.checkVisibility({ visibilityProperty: true }))]
 ```
 
 It returns an empty array. Then press Tab through the page.

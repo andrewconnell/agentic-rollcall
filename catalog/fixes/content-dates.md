@@ -25,12 +25,12 @@ needs: content
    ```
 
 1. Set `dateModified` only when the content changed. Leave it out if you do not know.
-1. In a static-site generator, set the date in front matter or take it from the content's commit history. A shallow clone in the build gives wrong history.
+1. In a static-site generator, set the date in front matter or take it from the content's commit history. A shallow clone in the build gives wrong history, and the first commit of a file can be the day it moved from another system, not of publication.
 
 ## Check it worked
 
 ```sh
-curl -s https://example.com/blog/a-post | grep -oE '"date(Published|Modified)": *"[^"]*"|<time[^>]*datetime="[^"]*"'
+curl -sSfL https://example.com/blog/a-post | tr '\r\n\t' '   ' | grep -oE '"date(Published|Modified)" *: *"[^"]*"|<time[^>]*datetime="[^"]*"'
 ```
 
 It prints the dates that the page shows, not the day of the last deploy.

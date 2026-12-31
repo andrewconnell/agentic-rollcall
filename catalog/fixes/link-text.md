@@ -18,7 +18,7 @@ needs: content
    ```
 
 1. Use `aria-label` only where the design has no room. It replaces the visible words, so start it with them: `aria-label="Read more about pricing"`.
-1. Remove links that lead nowhere. Do not hide a link with `aria-hidden` to pass.
+1. A link with `href="#"` or `javascript:` that runs a script is a button: make it a `<button>`. Remove a link only when it does nothing. Do not hide a link with `aria-hidden` to pass.
 1. Fix shared components once, such as "Read more" in a theme. Take the name from the page it links.
 
 ## Check it worked
@@ -26,13 +26,14 @@ needs: content
 Run this in the browser console of a page:
 
 ```js
-[...document.querySelectorAll('a[href]')].filter(a => !a.closest('[hidden], [aria-hidden="true"]'))
-  .map(a => [[a.getAttribute('aria-label'), a.textContent, a.querySelector('img[alt]')?.alt, a.title]
-    .map(t => (t || '').trim()).find(Boolean) || '', a.href])
-  .filter(([name]) => !name || /^(click here|here|read more|more|link)$/i.test(name))
+const name = e => (e.getAttribute('aria-labelledby') || '').split(/\s+/).map(i => document.getElementById(i)?.textContent || '').join(' ').trim()
+  || e.getAttribute('aria-label')?.trim() || (e.matches('img, input[type="image"]') && e.alt)
+  || [...e.childNodes].map(n => n.nodeType === 3 ? n.data : n.nodeType === 1 && !n.matches('[hidden], [aria-hidden="true"], script, style, noscript') ? name(n) : '').join(' ').replace(/\s+/g, ' ').trim() || e.title || '';
+[...document.querySelectorAll('a[href]')].filter(a => !a.closest('[hidden], [aria-hidden="true"]')).map(a => [name(a), a.href])
+  .filter(([n]) => !n || /^(click here|here|read more|more|link)$/i.test(n))
 ```
 
-It returns an empty array. A link named by `aria-labelledby` can show here by mistake.
+It returns an empty array.
 
 ## What we did here
 

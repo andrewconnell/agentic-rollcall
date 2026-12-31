@@ -29,12 +29,12 @@ needs: content
 Run this in the browser console, work each widget with the keyboard, and run it again:
 
 ```js
-[...document.querySelectorAll('[aria-expanded], [aria-selected], [aria-pressed], [aria-checked]')]
-  .map(e => e.textContent.trim().slice(0, 30) + ' ' + ['aria-expanded', 'aria-selected', 'aria-pressed', 'aria-checked']
-    .filter(a => e.hasAttribute(a)).map(a => a + '=' + e.getAttribute(a)).join(' '))
+[...document.querySelectorAll('[aria-expanded], [aria-selected], [aria-pressed], [aria-checked], summary, input[type="checkbox"], input[type="radio"]')]
+  .map(e => (e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.textContent).trim().slice(0, 30) + ' ' + (e.matches('summary') ? 'open=' + e.parentElement.open
+    : 'checked' in e ? 'checked=' + e.checked : ['aria-expanded', 'aria-selected', 'aria-pressed', 'aria-checked'].filter(a => e.hasAttribute(a)).map(a => a + '=' + e.getAttribute(a)).join(' ')))
 ```
 
-Each widget is listed, and its value matches what you see both times.
+Each widget from your list is there, and its value matches what you see both times. One that is missing states nothing.
 
 ## What we did here
 
