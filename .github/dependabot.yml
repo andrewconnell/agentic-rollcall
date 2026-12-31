@@ -36,14 +36,16 @@ updates:
     commit-message:
       prefix: build
     groups:
-      # these three are development dependencies only because the bundles
-      # hold their code; each gets its own PR, since an upgrade can change
-      # the report and needs a fresh dist/
+      # these are development dependencies only because the bundles hold
+      # their code; each gets its own PR, since an upgrade can change the
+      # report and needs a fresh dist/. The trees that node-html-parser
+      # builds decide verdicts, and its pinned version follows afdocs.
       dev-dependencies:
         dependency-type: development
         exclude-patterns:
           - afdocs
           - isagentready
+          - node-html-parser
           - yaml
 
   # The project site (site/) is its own npm package with its own

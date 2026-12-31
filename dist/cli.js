@@ -55339,6 +55339,7 @@ function boundComments(body) {
   return body.slice(0, ended) + body.slice(ended).replace(/<!--/g, (start) => (open += 1) > OPEN_COMMENTS ? "<\f!--" : start);
 }
 function onlyAdding(work) {
+  const owned = Object.hasOwn(import_node_html_parser6.TextNode.prototype, "remove");
   const { remove } = import_node_html_parser6.TextNode.prototype;
   import_node_html_parser6.TextNode.prototype.remove = function kept() {
     return this;
@@ -55346,7 +55347,8 @@ function onlyAdding(work) {
   try {
     return work();
   } finally {
-    import_node_html_parser6.TextNode.prototype.remove = remove;
+    if (owned) import_node_html_parser6.TextNode.prototype.remove = remove;
+    else Reflect.deleteProperty(import_node_html_parser6.TextNode.prototype, "remove");
   }
 }
 function parseHtml(body) {

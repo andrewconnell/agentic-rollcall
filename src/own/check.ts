@@ -141,15 +141,22 @@ function boundComments(body: string): string {
  * parent before it is added there. That removal copies the list of the
  * parent's children, so the time grew with the square of their number, and it
  * never finds the text: a parse only adds. The parser is shared with afdocs,
- * so it gets its method back; a parse gives no other code a turn.
+ * so its class is left as it was found; a parse gives no other code a turn.
+ *
+ * This works around `node-html-parser` 7.1.0. It can go when the parser is
+ * 9.0.2 or later, which fixed the cause, and the trees of that version have
+ * been checked against the tests that pin them.
  */
 function onlyAdding<T>(work: () => T): T {
+  const owned = Object.hasOwn(TextNode.prototype, 'remove');
   const { remove } = TextNode.prototype;
   TextNode.prototype.remove = function kept() { return this; };
   try {
     return work();
   } finally {
-    TextNode.prototype.remove = remove;
+    // an inherited method is put back by taking ours away
+    if (owned) TextNode.prototype.remove = remove;
+    else Reflect.deleteProperty(TextNode.prototype, 'remove');
   }
 }
 
