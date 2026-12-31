@@ -34,8 +34,16 @@ const isFurther = (target: URL, own: URL): boolean => pageOf(target) > pageOf(ow
     return value !== null && value !== own.searchParams.get(name);
   });
 
-interface Next { url: URL; from: 'early' | 'late' | 'header' }   // `early`: in the text, early and in full
+// how a text calls the rest of itself; "next page" and "older" are also said of a list
+const PART = /\b(?:next|following|second) part\b|\bpart \d+\b|\bcontinued?\b|\brest of\b/i;
 
+interface Next {
+  url: URL;
+  from: 'early' | 'late' | 'header';     // `early`: in the text, early and in full
+  called: boolean;                       // the text of the link calls it a part of the document
+}
+
+/** The link that may lead to the next part: a list links its next page in the same way, and is whole. */
 export function nextPart({ url, response, text, markdown }: MarkdownCopy, pageUrl: string): Next | null {
   const own = new URL(url);
   const documents = new Set([documentOf(own), documentOf(new URL(pageUrl))]);
@@ -46,24 +54,26 @@ export function nextPart({ url, response, text, markdown }: MarkdownCopy, pageUr
     target.hash = '';
     return target;
   };
-  for (const { address, start } of linksOf(markdown)) {
+  const found = linksOf(markdown).flatMap(({ address, start, text: name }): Next[] => {
     const target = partAt(address);
-    if (target !== null) {
-      const early = /^https?:\/\//i.test(address) && isEarly(start, text.length);
-      return { url: target, from: early ? 'early' : 'late' };
-    }
-  }
+    if (target === null) return [];
+    const early = /^https?:\/\//i.test(address) && isEarly(start, text.length);
+    return [{ url: target, from: early ? 'early' : 'late', called: PART.test(name) }];
+  });
+  if (found.length > 0) return found.find((next) => next.called) ?? found[0]!;
   for (const { target, rels } of readLinkHeader(response.headers.get('link') ?? '')) {
     const next = rels.includes('next') ? partAt(target) : null;
-    if (next !== null) return { url: next, from: 'header' };
+    if (next !== null) return { url: next, from: 'header', called: false };
   }
   return null;
 }
 
-async function follow({ url, text }: MarkdownCopy, next: Next, ctx: SiteContext): Promise<Finding> {
+// null when the link leads to no part of the document
+async function follow({ url, text }: MarkdownCopy, next: Next, counted: boolean, ctx: SiteContext): Promise<Finding | null> {
   const link = `${url} links its next part at ${cut(next.url.href)}`;
-  const accept = /\.mdx?$/i.test(next.url.pathname) ? undefined : 'text/markdown';
-  const { response, kind } = await markdownFrom(ctx, next.url.href, accept);
+  const isFile = /\.mdx?$/i.test(next.url.pathname);
+  const { response, kind } = await markdownFrom(ctx, next.url.href, isFile ? undefined : 'text/markdown');
+  if (kind === null && !counted && !isFile) return null;
   const { status, body } = response;
   if (status === 404 || status === 410) return { status: 'fail', message: `${link}, which answers ${status}` };
   if (status === 200 && body.trim() === '') return { status: 'fail', message: `${link}, which answers with an empty body` };
@@ -98,10 +108,11 @@ function signOf({ lines }: MarkdownText): { line: number; text: string } | null 
   return null;
 }
 
-export const markdownComplete = copyCheck('markdown-complete', (copy, ctx, pageUrl) => {
+export const markdownComplete = copyCheck('markdown-complete', async (copy, ctx, pageUrl) => {
   const next = nextPart(copy, pageUrl);
-  if (next !== null) return follow(copy, next, ctx);
   const sign = signOf(copy.markdown);
+  const followed = next === null ? null : await follow(copy, next, next.called || sign !== null, ctx);
+  if (followed !== null) return followed;
   return sign === null
     ? { status: 'pass', message: `${copy.url} shows no sign that a part is missing` }
     : {

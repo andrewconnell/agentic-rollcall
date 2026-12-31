@@ -34144,7 +34144,7 @@ var rules_default = {
       id: "markdown-parity",
       title: "Markdown and HTML say the same thing",
       description: "The markdown version of a page contains the same substantive content as the HTML version.",
-      judging: "Rollcall's own check compares the words of the page's main content (the only <main> or else <article> or else the body, without navigation, sidebars, footers, forms, buttons, notices and hidden text) with those of the markdown. Each Chinese or Japanese character counts as a word. Up to 10% of those words may be missing from the markdown, and more than 10% gives a warning. It fails only when two signs hold together: more than 50% of the words are missing, and the markdown's text is less than half as long as the page's content; a markdown version that links a next part warns instead. Text that only the markdown has is not judged, and neither is a page with fewer than 100 words of content.",
+      judging: "The check compares the words of the page's main content with those of the markdown. The content is the only <article> in the only <main>, or else that <main>, the only <article>, or the body. Navigation, footers, forms, buttons, notices, hidden text and elements whose class or id names a sidebar, a table of contents, comments, related posts, share buttons or a newsletter are left out, and words in links do not count. Each Chinese or Japanese character counts as a word. Up to 10% of the words may be missing from the markdown, and more gives a warning. It fails only when the markdown is a stub: more than 90% of the words are missing, and its text is less than a tenth as long as the content. A markdown version that links a next part warns instead. Text that only the markdown has is not judged, and neither is a page with fewer than 100 words of content.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34161,7 +34161,7 @@ var rules_default = {
       id: "markdown-complete",
       title: "Markdown arrives in one piece",
       description: "One request returns the full markdown page, or the response links clearly to the parts that follow.",
-      judging: 'Clearly means a full address within the first 5,000 characters or the first 10% of the text. Any other link that works gives a warning, and so does a count such as "Page 1 of 5" without a link.',
+      judging: 'Clearly means a full address within the first 5,000 characters or the first 10% of the text. Any other link that works gives a warning, and so does a count such as "Page 1 of 5" without a link. A link to a later page of the same address counts when it leads to markdown. When it does not, it counts only when its text calls it a part of the document, such as "Next part" or "Continue", or when the markdown has such a count: the pages of a list are not parts of one document. A link that counts fails when it answers 404, 410 or with an empty body.',
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -55373,7 +55373,13 @@ function elements(root, skips = () => false) {
   return found;
 }
 function visibleText(root, reading = {}) {
-  const { skips = () => false, ends = () => false, standsFor = () => void 0, apart: allApart = false } = reading;
+  const {
+    skips = () => false,
+    ends = () => false,
+    standsFor = () => void 0,
+    around: around2 = () => void 0,
+    apart: allApart = false
+  } = reading;
   let text6 = "";
   let apart2 = false;
   let spaced = true;
@@ -55395,9 +55401,12 @@ function visibleText(root, reading = {}) {
         apart2 = true;
         left.push(null);
       }
+      const marks = around2(element);
+      if (marks !== void 0) left.push(marks[1]);
       const instead = standsFor(element);
       if (instead !== void 0) left.push(` ${instead} `);
       else for (let index2 = node2.childNodes.length - 1; index2 >= 0; index2 -= 1) left.push(node2.childNodes[index2]);
+      if (marks !== void 0) left.push(marks[0]);
     }
   }
   return text6;
@@ -60034,6 +60043,7 @@ var isFurther = (target2, own3) => pageOf(target2) > pageOf(own3) || offsetOf(ta
   const value = target2.searchParams.get(name);
   return value !== null && value !== own3.searchParams.get(name);
 });
+var PART = /\b(?:next|following|second) part\b|\bpart \d+\b|\bcontinued?\b|\brest of\b/i;
 function nextPart({ url, response, text: text6, markdown }, pageUrl) {
   const own3 = new URL(url);
   const documents = /* @__PURE__ */ new Set([documentOf(own3), documentOf(new URL(pageUrl))]);
@@ -60043,23 +60053,24 @@ function nextPart({ url, response, text: text6, markdown }, pageUrl) {
     target2.hash = "";
     return target2;
   };
-  for (const { address, start } of linksOf2(markdown)) {
+  const found = linksOf2(markdown).flatMap(({ address, start, text: name }) => {
     const target2 = partAt(address);
-    if (target2 !== null) {
-      const early = /^https?:\/\//i.test(address) && isEarly(start, text6.length);
-      return { url: target2, from: early ? "early" : "late" };
-    }
-  }
+    if (target2 === null) return [];
+    const early = /^https?:\/\//i.test(address) && isEarly(start, text6.length);
+    return [{ url: target2, from: early ? "early" : "late", called: PART.test(name) }];
+  });
+  if (found.length > 0) return found.find((next) => next.called) ?? found[0];
   for (const { target: target2, rels } of readLinkHeader(response.headers.get("link") ?? "")) {
     const next = rels.includes("next") ? partAt(target2) : null;
-    if (next !== null) return { url: next, from: "header" };
+    if (next !== null) return { url: next, from: "header", called: false };
   }
   return null;
 }
-async function follow({ url, text: text6 }, next, ctx) {
+async function follow({ url, text: text6 }, next, counted, ctx) {
   const link3 = `${url} links its next part at ${cut(next.url.href)}`;
-  const accept = /\.mdx?$/i.test(next.url.pathname) ? void 0 : "text/markdown";
-  const { response, kind } = await markdownFrom(ctx, next.url.href, accept);
+  const isFile = /\.mdx?$/i.test(next.url.pathname);
+  const { response, kind } = await markdownFrom(ctx, next.url.href, isFile ? void 0 : "text/markdown");
+  if (kind === null && !counted && !isFile) return null;
   const { status, body } = response;
   if (status === 404 || status === 410) return { status: "fail", message: `${link3}, which answers ${status}` };
   if (status === 200 && body.trim() === "") return { status: "fail", message: `${link3}, which answers with an empty body` };
@@ -60086,10 +60097,11 @@ function signOf({ lines }) {
   }
   return null;
 }
-var markdownComplete = copyCheck("markdown-complete", (copy, ctx, pageUrl) => {
+var markdownComplete = copyCheck("markdown-complete", async (copy, ctx, pageUrl) => {
   const next = nextPart(copy, pageUrl);
-  if (next !== null) return follow(copy, next, ctx);
   const sign = signOf(copy.markdown);
+  const followed = next === null ? null : await follow(copy, next, next.called || sign !== null, ctx);
+  if (followed !== null) return followed;
   return sign === null ? { status: "pass", message: `${copy.url} shows no sign that a part is missing` } : {
     status: "warn",
     message: `${copy.url} says at line ${sign.line} that there is more, and links no next part: ${cut(sign.text)}`
@@ -60178,7 +60190,8 @@ var markdownNegotiation = {
 var RUN = 4;
 var LEAST = 100;
 var PASSES = 10;
-var FAILS = 50;
+var STUB = 90;
+var SHORTER = 10;
 var STRETCH = 8;
 var AROUND2 = /* @__PURE__ */ new Set(["nav", "header", "footer", "aside", "form", "button", "select", "svg"]);
 var AROUND_ROLES = /* @__PURE__ */ new Set(["navigation", "banner", "contentinfo", "complementary", "button", "tablist"]);
@@ -60197,18 +60210,42 @@ var AROUND_WORDS = /* @__PURE__ */ new Set([
 ]);
 var UNSELECTABLE = /user-select\s*:\s*none/i;
 var CONTENT = /^(?:section|article|main|h[1-6])$/;
-var isAround = (element) => isUnshown(element) || AROUND2.has(tagOf(element)) || AROUND_ROLES.has(roleOf(element)) || element.hasAttribute("data-markdown-ignore") || AROUND_CLASS.test(element.getAttribute("class") ?? "") || UNSELECTABLE.test(element.getAttribute("style") ?? "") || !CONTENT.test(tagOf(element)) && AROUND_CLASS.test(element.getAttribute("id") ?? "") || wordsOf(element, "class").some((word) => AROUND_WORDS.has(word.toLowerCase()));
-function contentOf(root) {
-  const shown = elements(root, isUnshown);
-  const only = (matches2) => {
-    const found = shown.filter(matches2);
-    return found.length === 1 ? found[0] : void 0;
-  };
-  return only((element) => tagOf(element) === "main" || roleOf(element) === "main") ?? only((element) => tagOf(element) === "article") ?? shown.find((element) => tagOf(element) === "body") ?? root;
+var BESIDE = /(?:^|[^a-z0-9])(?:sidebar|book-summary|toc|comments|related|share|newsletter)(?![a-z0-9])/;
+var HOLDER = /^(?:has|with|no|without)-|:/;
+function namesBeside(word) {
+  const name = word.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  return BESIDE.test(name) && !HOLDER.test(name);
 }
-function readingsOf(content3) {
+var isMain = (element) => tagOf(element) === "main" || roleOf(element) === "main";
+function aroundIn(root) {
+  const holders = /* @__PURE__ */ new Set();
+  for (const element of elements(root)) {
+    if (tagOf(element) !== "h1" && !isMain(element)) continue;
+    for (let each = element; each !== null && !holders.has(each); each = each.parentNode) holders.add(each);
+  }
+  return (element) => {
+    if (isUnshown(element) || AROUND2.has(tagOf(element)) || AROUND_ROLES.has(roleOf(element)) || element.hasAttribute("data-markdown-ignore") || UNSELECTABLE.test(element.getAttribute("style") ?? "") || AROUND_CLASS.test(element.getAttribute("class") ?? "")) return true;
+    const classes = wordsOf(element, "class");
+    if (classes.some((word) => AROUND_WORDS.has(word.toLowerCase()))) return true;
+    const isHolder = holders.has(element);
+    if (!isHolder && classes.some(namesBeside)) return true;
+    if (CONTENT.test(tagOf(element))) return false;
+    const id = element.getAttribute("id") ?? "";
+    return AROUND_CLASS.test(id) || !isHolder && !classes.includes("section") && namesBeside(id);
+  };
+}
+function contentOf(root, isAround) {
+  const shown = elements(root, isUnshown);
+  const only = (found) => found.length === 1 ? found[0] : void 0;
+  const main2 = only(shown.filter(isMain));
+  return only(elements(main2 ?? root, isAround).filter((element) => tagOf(element) === "article")) ?? main2 ?? shown.find((element) => tagOf(element) === "body") ?? root;
+}
+var OPEN = "\uFDD0";
+var CLOSE = "\uFDD1";
+var markLink = (element) => tagOf(element) === "a" && element.hasAttribute("href") ? [OPEN, CLOSE] : void 0;
+function readingsOf(content3, isAround) {
   const skips = (element) => element !== content3 && isAround(element);
-  return [false, true].map((apart2) => visibleText(content3, { skips, apart: apart2 }));
+  return [false, true].map((apart2) => visibleText(content3, { skips, apart: apart2, around: markLink }));
 }
 var SPACELESS = ["Han", "Hiragana", "Katakana", "Thai", "Lao", "Khmer", "Myanmar"].map((name) => `\\p{Script_Extensions=${name}}`).join("");
 var WORD = new RegExp(
@@ -60216,8 +60253,8 @@ var WORD = new RegExp(
   "gu"
 );
 var UNSEEN_MARKS = new RegExp("\\p{Cf}", "gu");
-function wordsIn(source) {
-  const text6 = source.normalize("NFKC").replace(UNSEEN_MARKS, "");
+var normal = (text6) => text6.normalize("NFKC").replace(UNSEEN_MARKS, "");
+function wordsIn(text6) {
   const words2 = [];
   const spans = [];
   for (const match of text6.matchAll(WORD)) {
@@ -60225,6 +60262,29 @@ function wordsIn(source) {
     spans.push([match.index, match.index + match[0].length]);
   }
   return { text: text6, words: words2, spans };
+}
+function contentIn(marked2) {
+  let text6 = "";
+  let outside = "";
+  let depth = 0;
+  const links3 = [];
+  for (const part of marked2.split(/([\uFDD0\uFDD1])/)) {
+    if (part === OPEN) depth += 1;
+    else if (part === CLOSE) depth -= 1;
+    else {
+      const own3 = normal(part);
+      if (depth > 0) links3.push([text6.length, text6.length + own3.length]);
+      else outside += own3;
+      text6 += own3;
+    }
+  }
+  const found = wordsIn(text6);
+  let at = 0;
+  const linked = found.spans.map(([from, to]) => {
+    while (at < links3.length && links3[at][1] <= from) at += 1;
+    return at < links3.length && links3[at][0] < to;
+  });
+  return { ...found, linked, counted: linked.filter((each) => !each).length, length: lengthOf(outside) };
 }
 var runAt = (words2, start) => words2.slice(start, start + RUN).join(" ");
 var REFERENCE = /\]\[[^[\]\n]*\]/g;
@@ -60237,18 +60297,17 @@ function saidBy(markdown, plain2) {
 function runsOf(parts) {
   const runs2 = /* @__PURE__ */ new Set();
   for (const part of parts) {
-    const { words: words2 } = wordsIn(part);
+    const { words: words2 } = wordsIn(normal(part));
     for (let start = 0; start + RUN <= words2.length; start += 1) runs2.add(runAt(words2, start));
   }
   return runs2;
 }
-function compare2(text6, runs2) {
-  const content3 = wordsIn(text6);
-  const missing2 = content3.words.map(() => true);
-  for (let start = 0; start + RUN <= content3.words.length; start += 1) {
-    if (runs2.has(runAt(content3.words, start))) missing2.fill(false, start, start + RUN);
+function compare2({ words: words2, linked, counted }, runs2) {
+  const missing2 = linked.map((each) => !each);
+  for (let start = 0; start + RUN <= words2.length; start += 1) {
+    if (runs2.has(runAt(words2, start))) missing2.fill(false, start, start + RUN);
   }
-  return { content: content3, missing: missing2, share: missing2.filter(Boolean).length / missing2.length * 100 };
+  return { missing: missing2, share: missing2.filter(Boolean).length / counted * 100 };
 }
 function quoteOf({ text: text6, spans }, missing2) {
   let length = 0;
@@ -60265,20 +60324,20 @@ var markdownParity = {
     const { finalUrl } = page.response;
     const copy = await markdownCopy(page, ctx);
     if (copy === null) return { status: "skip", message: `${finalUrl} has no markdown version` };
-    const [written, apart2] = readingsOf(contentOf(pageHtml(page)));
-    const all2 = wordsIn(written).words.length;
+    const root = pageHtml(page);
+    const isAround = aroundIn(root);
+    const readings = readingsOf(contentOf(root, isAround), isAround).map(contentIn);
+    const all2 = readings[0].counted;
     if (all2 < LEAST) {
-      return { status: "skip", message: `${finalUrl} has fewer than ${LEAST} words of content in its HTML: ${all2}` };
+      return { status: "skip", message: `${finalUrl} has fewer than ${LEAST} words of content outside links in its HTML: ${all2}` };
     }
     const plain2 = plainText(copy.markdown).replace(REFERENCE, " ");
     const runs2 = runsOf(saidBy(copy.markdown, plain2));
-    const one2 = compare2(written, runs2);
-    const other = compare2(apart2, runs2);
-    const { content: content3, missing: missing2, share } = other.share < one2.share ? other : one2;
-    const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${content3.words.length} words of the page's content`;
+    const { content: content3, missing: missing2, share } = readings.map((each) => ({ content: each, ...compare2(each, runs2) })).reduce((one2, other) => other.share < one2.share ? other : one2);
+    const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${content3.counted} words of the page's content`;
     if (share <= PASSES) return { status: "pass", message };
     const found = `${message}${quoteOf(content3, missing2)}`;
-    if (share <= FAILS || lengthOf(plain2) * 2 >= lengthOf(written)) return { status: "warn", message: found };
+    if (share <= STUB || lengthOf(plain2) * SHORTER >= content3.length) return { status: "warn", message: found };
     return nextPart(copy, finalUrl) === null ? { status: "fail", message: found } : { status: "warn", message: `${found}; it links a next part` };
   }
 };
@@ -60897,8 +60956,8 @@ var IDENTITY = /* @__PURE__ */ new Set([
 ]);
 var CONTACT = ["address", "telephone", "contactPoint", "logo"];
 var identifies = ({ types, properties }) => types.some((type) => IDENTITY.has(type)) || "name" in properties && CONTACT.some((key) => key in properties);
-var PART = /Page$|^(?:WebPageElement|SiteNavigationElement|WP(?:Header|Footer|SideBar|AdBlock)|BreadcrumbList|ItemList|ListItem|ImageObject|SearchAction|ReadAction)$/;
-var isPart = (types) => types.length > 0 && types.every((type) => PART.test(type) || ARTICLE_TYPES.has(type));
+var PART2 = /Page$|^(?:WebPageElement|SiteNavigationElement|WP(?:Header|Footer|SideBar|AdBlock)|BreadcrumbList|ItemList|ListItem|ImageObject|SearchAction|ReadAction)$/;
+var isPart = (types) => types.length > 0 && types.every((type) => PART2.test(type) || ARTICLE_TYPES.has(type));
 function isAtHome({ types, id, properties }, home) {
   const isHome = (value) => {
     const url = typeof value === "string" ? URL.parse(value, home) : null;
@@ -61211,7 +61270,7 @@ function panelGroups(root) {
 
 // src/rules/tabbed-content-headings.ts
 var PASSES2 = 0.25;
-var FAILS2 = 0.5;
+var FAILS = 0.5;
 var isHeading = (element) => /^h[1-6]$/.test(tagOf(element)) || roleOf(element) === "heading";
 var headingText3 = (heading) => textOf2(heading, { ends: isHeading });
 var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(headingText3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
@@ -61256,7 +61315,7 @@ var tabbedContentHeadings = {
     const share = generic / all2;
     if (share <= PASSES2) return { status: "pass", message: found };
     const message = `${found}; "${text6}" is in ${panels} panels`;
-    return { status: share > FAILS2 && repeated.size > 1 ? "fail" : "warn", message };
+    return { status: share > FAILS && repeated.size > 1 ? "fail" : "warn", message };
   }
 };
 

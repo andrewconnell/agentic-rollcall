@@ -261,7 +261,7 @@ Some checks give a warning where you might expect a failure, because a failure o
 
 | Check | Why it holds back |
 | --- | --- |
-| `markdown-parity` | It compares two renderings of a page, HTML and markdown, which never match word for word. It fails only when two signs agree. |
+| `markdown-parity` | It compares two renderings of a page, HTML and markdown, which never match word for word. It fails only when the markdown is a stub, with next to nothing of the page's text. |
 | `llms-txt-coverage` | No standard says which pages a site must name. It fails only when most of the pages that are documentation beyond doubt by their address are missing. |
 | `sdk-or-cli` | No list of install commands is complete, and the check reads a limited number of pages. It never fails. |
 | `structured-data-linked`, `html-download-size` | They never fail. |

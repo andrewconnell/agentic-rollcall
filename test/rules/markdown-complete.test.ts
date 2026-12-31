@@ -64,20 +64,53 @@ describe('markdown-complete', () => {
       .resolves.toMatchObject({ status: 'pass' });
   });
 
+  // a link to a page of a list looks the same, so what is no markdown counts only when the text calls it a part
+  it.each([
+    ['an HTML page', { body: '<!doctype html><p>x</p>', type: 'text/html' }], ['status 403', { status: 403 }],
+    ['status 404', { status: 404 }], ['no markdown', { body: '{}', type: 'application/json' }],
+  ])('passes a list whose link to its second page answers %s', async (_, answer) => {
+    for (const text of ['2', 'Next', 'Next page', 'Older posts']) {
+      const address = `${PAGE}/page/2`;
+      await expect(judge(`# Posts\n[${text}](${address})`, { [address]: answer })).resolves.toMatchObject({ status: 'pass' });
+      const link = { link: `<${address}>; rel="next"` };
+      await expect(judge('# Posts', { '/a.md': md('# Posts', link), [address]: answer })).resolves.toMatchObject({ status: 'pass' });
+    }
+  });
+
+  it.each([
+    '[Next part](/a/page/2)', '[Part 2](/a/page/2)', '[Continue reading](/a/page/2)', '[The rest of this page](/a/page/2)',
+    'Page 1 of 3\n[2](/a/page/2)', '[1](/a/page/2) and [Part 3](/a/page/3)',
+  ])('counts the link of %j, whatever it answers', async (text) => {
+    const html: Canned = { body: '<!doctype html><p>x</p>', type: 'text/html' };
+    await expect(judge(`# a\n${text}`, { '/a/page/2': html, '/a/page/3': html })).resolves.toMatchObject({
+      status: 'warn', message: expect.stringContaining('not the next part in markdown'),
+    });
+  });
+
+  it('counts a link to a markdown file that is gone', async () => {
+    await expect(judge(`# a\n[2](${PAGE}/page/2.md)`, {})).resolves.toMatchObject({ status: 'fail' });
+  });
+
+  it('warns when the link answers with the first part again', async () => {
+    const text = `# a\n[n](${NEXT})`;
+    await expect(judge(text, { [NEXT]: md(text) })).resolves.toMatchObject({
+      status: 'warn', message: expect.stringContaining('not the next part in markdown'),
+    });
+  });
+
   it.each([
     ['an HTML page', { body: '<!doctype html><p>x</p>', type: 'text/html' }],
-    ['the first part again', md(`# a\n[n](${NEXT})`)],
     ['status 403', { status: 403 }],
     ['no markdown', { body: '{}', type: 'application/json' }],
   ])('warns when the link answers %s', async (_, answer) => {
-    await expect(judge(`# a\n[n](${NEXT})`, { [NEXT]: answer })).resolves.toMatchObject({
+    await expect(judge(`# a\n[Next part](${NEXT})`, { [NEXT]: answer })).resolves.toMatchObject({
       status: 'warn', message: expect.stringContaining('not the next part in markdown'),
     });
   });
 
   it.each([[{ status: 404 }, 'answers 404'], [{ status: 410 }, 'answers 410'], [{ body: ' \n' }, 'answers with an empty body']])(
     'fails when the link answers %o', async (answer, how) => {
-      await expect(judge(`# a\n[n](${NEXT})`, { [NEXT]: answer })).resolves.toEqual({
+      await expect(judge(`# a\n[Next part](${NEXT})`, { [NEXT]: answer })).resolves.toEqual({
         status: 'fail', message: `${PAGE}.md links its next part at ${NEXT}, which ${how}`,
       });
     },

@@ -29,6 +29,12 @@ describe('visibleText', () => {
     expect(visibleText(parseHtml(html))).toBe(text);
   });
 
+  it('marks where an element starts and ends, without a gap in a word', () => {
+    const around = (element: HTMLElement): [string, string] | undefined =>
+      (element.rawTagName === 'a' ? ['[', ']'] : undefined);
+    expect(visibleText(parseHtml('<p>a <a>b<i>c</i></a>d</p><a>e</a><a><p>f</p></a>g'), { around })).toBe('a [bc]d [e][ f ]g');
+  });
+
   it('gives nothing for a root that is itself unseen', () => {
     expect(visibleText(parseHtml('<script>x</script>').querySelector('script')!)).toBe('');
   });
