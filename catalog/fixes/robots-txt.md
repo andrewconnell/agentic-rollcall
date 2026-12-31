@@ -29,7 +29,7 @@ Sitemap: https://example.com/sitemap.xml
 ## Check it worked
 
 ```sh
-curl -s -D - https://example.com/robots.txt
+curl -sSL -D - https://example.com/robots.txt
 ```
 
 The status is 200, `content-type` starts with `text/plain`, and the body has a `User-agent:` line and no HTML.

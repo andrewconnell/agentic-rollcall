@@ -20,11 +20,12 @@ See https://spec.commonmark.org/.
 ## Check it worked
 
 ```sh
-curl -s https://example.com/docs/setup.md | awk '{
+curl -sSL https://example.com/docs/setup.md | awk '{
+  sub(/\r$/, "")
   s = $0; sub(/^ */, "", s)
   if (!match(s, /^(```+|~~~+)/)) next
   f = substr(s, 1, RLENGTH); rest = substr(s, RLENGTH + 1)
-  if (open == "") { open = f; line = NR }
+  if (open == "") { if (f ~ /^~/ || rest !~ /`/) { open = f; line = NR } }
   else if (index(f, open) == 1 && rest ~ /^[ \t]*$/) open = ""
 } END { print (open == "" ? "closed" : "open fence at line " line) }'
 ```

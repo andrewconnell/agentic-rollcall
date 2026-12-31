@@ -31,7 +31,7 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -s https://example.com/llms.txt | wc -m
+curl -sSL https://example.com/llms.txt | LC_ALL=C.UTF-8 wc -m
 ```
 
 It prints 50000 or less. Each section file that it links answers 200 and is as small.

@@ -26,7 +26,7 @@ Open the page and run this in the browser console:
 [...document.querySelectorAll('[role=tabpanel], details')].reduce((n, p) => n + p.textContent.length, 0)
 ```
 
-It shows 50000 or less. Adapt the selector if the site builds its panels in another way.
+It shows 50000 or less. It counts nested panels twice and a lone `<details>`, so it can only read too high. Adapt the selector if the site builds its panels in another way.
 
 ## What we did here
 

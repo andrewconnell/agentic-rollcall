@@ -22,7 +22,7 @@ Do not cut content off to fit the limit.
 ## Check it worked
 
 ```sh
-curl -s https://example.com/guide/setup.md | wc -m
+curl -sSL https://example.com/guide/setup.md | LC_ALL=C.UTF-8 wc -m
 ```
 
 It prints 50000 or less. Do the same for each new part.

@@ -25,11 +25,11 @@ Do not send a redirect from HTTPS back to HTTP.
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | head -n 1
-curl -sI http://example.com/ | grep -iE '^(HTTP|location)'
+curl -sSI https://example.com/ | head -n 1
+curl -sSI http://example.com/ | grep -iE '^(HTTP|location)'
 ```
 
-The first command ends without a certificate error. The second shows a 301 or 308 to an `https://` address. Repeat both for `www`.
+The first command prints a status line and no certificate error. The second shows a 301 or 308 to an `https://` address. Repeat both for `www`.
 
 ## What we did here
 

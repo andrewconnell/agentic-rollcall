@@ -25,7 +25,7 @@ See https://llmstxt.org/.
 ## Check it worked
 
 ```sh
-curl -s -o /dev/null -w '%{http_code} %{content_type}\n' https://example.com/guide/setup.md
+curl -sSL -o /dev/null -w '%{http_code} %{content_type}\n' https://example.com/guide/setup.md
 ```
 
 It prints `200 text/markdown`, with or without a charset. Try one page of each template, the home page at `/index.md` too.

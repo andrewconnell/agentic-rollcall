@@ -24,7 +24,7 @@ A status of 403 can also come from bot protection. Check that before you change 
 ## Check it worked
 
 ```sh
-curl -sL -o /dev/null -w '%{http_code} %{url_effective}\n' https://example.com/docs/
+curl -sSL -o /dev/null -w '%{http_code} %{url_effective}\n' https://example.com/docs/
 ```
 
 It prints 200 and the address of the page, not of a sign-in page. Open the address in a private window: the content shows without a login.

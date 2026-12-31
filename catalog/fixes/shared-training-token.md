@@ -19,6 +19,7 @@ Disallow: /
 ```
 
 1. The `*` group never applies to this token, so the group needs its own `Allow` or `Disallow` line.
+1. Support is new, so check which operators say they honor the token. Google has said it plans to during 2027.
 1. Keep the groups for named crawlers. Only crawlers that honor the token follow it, and the rest still go by their own names.
 
 See https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/.
@@ -26,7 +27,7 @@ See https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-sig
 ## Check it worked
 
 ```sh
-curl -s https://example.com/robots.txt | grep -i -A2 '__usage_ai-training'
+curl -sSL https://example.com/robots.txt | grep -i -A2 '__usage_ai-training'
 ```
 
 It prints the token with an `Allow` or `Disallow` line that matches the owner's answer.

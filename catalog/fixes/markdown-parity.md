@@ -28,7 +28,7 @@ At most 10 percent of the words of the main content may be missing. A version wi
 Take a sentence from the last tab, a callout and the end of the page, and search for each:
 
 ```sh
-curl -s https://example.com/guide/setup.md | grep -F 'a sentence copied from the page'
+curl -sSL https://example.com/guide/setup.md | grep -F 'a sentence copied from the page'
 ```
 
 Each one is found. Markup inside a sentence can hide a match, so choose plain text.

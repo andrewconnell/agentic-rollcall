@@ -9,9 +9,9 @@ needs: server
 
 ## Fix
 
-1. Find the layer that stops the requests. Look at the headers of the refused response (such as `cf-mitigated` or `x-vercel-mitigated`), and at the firewall and server logs.
+1. Find the layer that stops the requests. Look at the headers of the refused response (such as `cf-mitigated` from Cloudflare), and at the firewall and server logs.
 1. Change that layer:
-   - **CDN or host:** the rate limit rules, the bot protection and any attack mode. Do not challenge `GET` requests for public pages.
+   - **CDN or host:** the rate limit rules, the bot protection and any attack mode. Ask the owner before you relax bot protection or turn an attack mode off: it may be on because of an attack.
    - **Server:** `limit_req` in nginx, or the rate limit middleware of the app.
    - **Plugin:** the crawl limits of a security plugin.
 1. Set the limit high enough that a reader can fetch some ten pages one after another, with no pause. Keep strict limits on sign-in, forms and costly API routes.
@@ -27,7 +27,7 @@ A `Retry-After` header alone is not enough to pass. The ordinary burst must be a
 ## Check it worked
 
 ```sh
-for i in 1 2 3 4 5 6 7 8 9 10; do curl -s -o /dev/null -w '%{http_code} ' https://example.com/; done; echo
+for i in 1 2 3 4 5 6 7 8 9 10; do curl -sSL -o /dev/null -w '%{http_code} ' https://example.com/; done; echo
 ```
 
 It prints 200 ten times. Run it again with addresses of other pages.

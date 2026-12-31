@@ -30,8 +30,8 @@ A `Link` header with `rel="next"` alone gives only a warning.
 ## Check it worked
 
 ```sh
-curl -s https://example.com/api.md | tail -n 20
-curl -s https://example.com/api.md | grep -iE 'page [0-9]+ of|showing|next part'
+curl -sSL https://example.com/api.md | tail -n 20
+curl -sSL https://example.com/api.md | grep -iE 'page [0-9]+ of|showing|next part'
 ```
 
 The first shows the real end of the page. If the second finds a next part, its full address answers 200 with the rest.

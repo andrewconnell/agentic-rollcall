@@ -15,7 +15,7 @@ needs: headers
 1. Set the headers where the site is served:
    - **Netlify or Cloudflare:** the `_headers` file, as below. Rules that match the same path are combined, so do not let two rules set this header.
    - **Vercel:** `headers` in `vercel.json`.
-   - **nginx or Apache:** `add_header` or `Header set` for each kind of file.
+   - **nginx or Apache:** `add_header` or `Header set` for each kind of file. In nginx, an `add_header` in a `location` drops those inherited from the `server` block, such as security headers. Repeat them there, or use `add_header_inherit merge` (1.29.3 and later).
    - **CDN:** its cache rules. An `s-maxage` above 86400 also gives a warning.
    - **GitHub Pages:** it sends `max-age=600`, which already passes.
 
@@ -30,11 +30,11 @@ needs: headers
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | grep -iE '^(cache-control|expires|etag|last-modified):'
-curl -sI https://example.com/llms.txt | grep -iE '^(cache-control|expires|etag|last-modified):'
+curl -sSIL https://example.com/ | grep -iE '^(cache-control|expires|etag|last-modified):'
+curl -sSIL https://example.com/llms.txt | grep -iE '^(cache-control|expires|etag|last-modified):'
 ```
 
-Each shows `max-age` of 3600 or less or `no-cache`, and a validator.
+In the last block of headers, each shows `max-age` of 3600 or less or `no-cache`, and a validator.
 
 ## What we did here
 

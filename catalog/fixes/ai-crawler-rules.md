@@ -11,7 +11,8 @@ needs: decision
 
 1. Ask the owner what each kind of AI crawler may read:
    - search and user agents, such as `OAI-SearchBot`, `Claude-SearchBot`, `Claude-User` and `PerplexityBot`;
-   - training crawlers, such as `GPTBot`, `ClaudeBot`, `CCBot` and `Google-Extended`.
+   - training crawlers, such as `GPTBot`, `ClaudeBot` and `CCBot`.
+1. Tell the owner two things. A rule may have no effect on `ChatGPT-User` or `Perplexity-User`. `Google-Extended` and `Applebot-Extended` are not crawlers but `robots.txt` names that control how crawled content is used. `Google-Extended` covers training and also grounding in Google AI products outside Search.
 1. Find where `/robots.txt` comes from: a static file, a generator, a CMS setting or a CDN.
 1. Add a group for the crawlers the owner decided on. A group may start with several `User-agent` lines. It needs at least one `Allow` or `Disallow` line. Naming a crawler in order to allow it is enough.
 1. A crawler with its own group ignores the `*` group. Repeat in the new group each `Disallow` line that must still apply to it.
@@ -35,7 +36,7 @@ The example is one possible policy, not a recommendation.
 ## Check it worked
 
 ```sh
-curl -s https://example.com/robots.txt
+curl -sSL https://example.com/robots.txt
 ```
 
 A group names each decided crawler and has an `Allow` or `Disallow` line that matches the decision.

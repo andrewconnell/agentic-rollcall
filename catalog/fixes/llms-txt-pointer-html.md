@@ -25,7 +25,7 @@ needs: content
 ## Check it worked
 
 ```sh
-curl -s https://example.com/docs/ | grep -o -m1 'href="[^"]*llms\.txt"'
+curl -sSL https://example.com/docs/ | grep -o -m1 'href="[^"]*llms\.txt"'
 ```
 
 It prints the link. In the page source, it stands near the start of the body, within the first tenth of the text. Try one page of each template.

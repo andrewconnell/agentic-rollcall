@@ -28,12 +28,12 @@ User-Agent: *
 Allow: /
 ```
 
-1. Publish only the one that the owner chose. When the policy changes, change both files.
+1. Publish only the one that the owner chose, and only in `ai.txt`. In `robots.txt`, a `Disallow: /` under `*` would remove the site from search engines. When the policy changes, change both files.
 
 ## Check it worked
 
 ```sh
-curl -s -D - https://example.com/ai.txt
+curl -sSL -D - https://example.com/ai.txt
 ```
 
 The status is 200, the type is not HTML, and the body shows the policy the owner chose.

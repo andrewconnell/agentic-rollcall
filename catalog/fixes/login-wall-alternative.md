@@ -22,7 +22,7 @@ needs: decision
 ## Check it worked
 
 ```sh
-curl -s -o /dev/null -w '%{http_code} %{content_type}\n' https://example.com/guide/setup.md
+curl -sSL -o /dev/null -w '%{http_code} %{content_type}\n' https://example.com/guide/setup.md
 ```
 
 It prints `200 text/markdown`, with or without a charset. Read the file: it holds only what the owner approved.

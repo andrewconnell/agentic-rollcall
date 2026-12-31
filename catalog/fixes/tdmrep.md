@@ -13,7 +13,7 @@ needs: decision
 1. Use `1` to reserve the rights and `0` to say they are not reserved. A policy address is optional. Add one only if a real licensing policy exists there.
 1. Choose one way to publish it:
    - **File:** `/.well-known/tdmrep.json`, a JSON array, with the value as a number and not a string.
-   - **Header:** `tdm-reservation: 1` on responses, set on the host, CDN or server. GitHub Pages cannot set headers.
+   - **Header:** `tdm-reservation: 1` on responses, set on the host, CDN or server. In nginx, an `add_header` in a `location` drops the inherited ones. GitHub Pages cannot set headers.
    - **HTML:** `<meta name="tdm-reservation" content="1">` in the head of the pages, from the layout.
 1. For a file, check that the build copies the `.well-known` folder. Some tools skip names that start with a dot.
 
@@ -28,8 +28,8 @@ See https://www.w3.org/community/reports/tdmrep/CG-FINAL-tdmrep-20240510/. It is
 ## Check it worked
 
 ```sh
-curl -s https://example.com/.well-known/tdmrep.json
-curl -s -D - https://example.com/ | grep -i tdm-reservation
+curl -sSL https://example.com/.well-known/tdmrep.json
+curl -sSL -D - https://example.com/ | grep -i tdm-reservation
 ```
 
 The first prints the array, or the second prints the header or meta element, with the value the owner chose.

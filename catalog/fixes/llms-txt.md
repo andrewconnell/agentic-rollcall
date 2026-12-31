@@ -31,7 +31,7 @@ See https://llmstxt.org/ for the format.
 ## Check it worked
 
 ```sh
-curl -s -D - https://example.com/llms.txt
+curl -sSL -D - https://example.com/llms.txt
 ```
 
 The status is 200, `content-type` is `text/plain` or `text/markdown`, and the body is the markdown file.

@@ -21,13 +21,13 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -s https://example.com/llms.txt | grep -oE '\]\(https?://[^) ]+' | cut -c3- |
+curl -sSL https://example.com/llms.txt | grep -oE '\]\(https?://[^) ]+' | cut -c3- |
   while read -r url; do
-    curl -s -L -o /dev/null -w '%{http_code} %{url_effective}\n' "$url"
+    code=$(curl -sSL -o /dev/null -w '%{http_code}' "$url"); echo "$code $url"
   done
 ```
 
-No line starts with 404 or 410. The command reads only full addresses, so open any relative link by hand.
+Every line starts with 200. `000` means no answer. The command reads only full addresses, so open any relative link by hand.
 
 ## What we did here
 

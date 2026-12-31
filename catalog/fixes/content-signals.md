@@ -30,7 +30,7 @@ The line states a preference. It does not stop a crawler that ignores it. See ht
 ## Check it worked
 
 ```sh
-curl -s https://example.com/robots.txt | grep -iE '^(content-signal|content-usage):'
+curl -sSL https://example.com/robots.txt | grep -iE '^(content-signal|content-usage):'
 ```
 
 It prints the line with the answers the owner gave.

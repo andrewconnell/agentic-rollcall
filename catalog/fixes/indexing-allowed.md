@@ -22,11 +22,11 @@ needs: content
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | grep -i '^x-robots-tag'
-curl -s https://example.com/ | grep -ioE '<meta[^>]*(robots|googlebot|bingbot)[^>]*>'
+curl -sSIL https://example.com/ | grep -i '^x-robots-tag'
+curl -sSL https://example.com/ | tr '\n' ' ' | grep -ioE '<meta[^>]*(robots|googlebot|bingbot)[^>]*>'
 ```
 
-No line holds `noindex`, `none`, `nosnippet` or `max-snippet:0`. No output at all also passes.
+No line holds `noindex`, `none`, `nosnippet` or `max-snippet:0`. No output also passes, if `curl` printed no error.
 
 ## What we did here
 
