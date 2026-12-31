@@ -40,7 +40,7 @@ npm run actions:lock:verify      # verify the lockfile without rewriting it
 
 Repo tooling is TypeScript run directly by Node type stripping: `node scripts/foo.mts`. See `.claude/rules/TYPESCRIPT.md`.
 
-`dist/` is committed: after any change under `src/` (the own scanner in `src/own/` and `src/rules/` included) or to `catalog/rules.json`, run `npm run build` and commit `dist/` with it. The tool reads its version from `package.json` when it runs, so a release does not change `dist/`. The bundles hold every package they import, so a package that `src/` imports goes in `devDependencies`: an npm install of the CLI then adds nothing else.
+`dist/` is committed: after any change under `src/` (the own scanner in `src/own/` and `src/rules/` included), to `catalog/rules.json` or to an entry in `catalog/fixes/`, run `npm run build` and commit `dist/` with it. The build also writes `catalog/fixes.generated.json` from the entries: commit it too, and never edit it by hand. The tool reads its version from `package.json` when it runs, so a release does not change `dist/`. The bundles hold every package they import, so a package that `src/` imports goes in `devDependencies`: an npm install of the CLI then adds nothing else.
 
 The project site has its own commands, run from `site/`: `npm run dev`, `npm run build`, `npm run typecheck`, `npm test` and `npm run test:visual`. `site/test/facts.test.ts` checks the page against `README.md`, `action.yml` and the example workflow, so a change to those can need a change to the page.
 
@@ -52,7 +52,8 @@ src/own/           the own scanner's engine: config file, page selection, fetch 
 src/rules/         the own scanner's checks, one file per rule id, and their registry (index.ts)
 test/              Vitest tests for src/
 dist/              the bundles and their licence notices (committed; CI fails when stale)
-catalog/           rules.json, the rule catalog, and fixes/, how to fix a rule (docs/catalog.md)
+catalog/           rules.json, the rule catalog; fixes/, how to fix each rule; and
+                   fixes.generated.json, built from fixes/ (docs/catalog.md)
 assets/            the font that report.html embeds, and its licence
 examples/          files callers copy; the README tables and these are checked against action.yml
 action.yml         the action's metadata (node24)

@@ -3,3 +3,7 @@
 /site export-ignore
 /docs/images export-ignore
 /catalog/fixes export-ignore
+/catalog/fixes.generated.json export-ignore
+# the build writes the file from the entries, byte for byte, on any machine
+/catalog/fixes/** eol=lf
+/catalog/fixes.generated.json eol=lf

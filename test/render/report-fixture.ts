@@ -7,6 +7,7 @@ import { isagentready } from '../../src/adapters/isagentready.ts';
 import { isitagentready } from '../../src/adapters/isitagentready.ts';
 import { loadCatalog } from '../../src/catalog.ts';
 import { consolidate, type OwnRun } from '../../src/consolidate.ts';
+import type { FixEntries } from '../../src/fixes.ts';
 import type { Adapter, Deps, Detail, Report, ScannerRun, Status } from '../../src/types.ts';
 import { checkResult } from '../stubs.ts';
 
@@ -73,6 +74,18 @@ export async function buildReport(): Promise<{
   });
   return { report, detail };
 }
+
+// Made-up entries, so that a new entry in catalog/fixes/ changes no snapshot.
+export const FIXES: FixEntries = {
+  'image-alt-text': {
+    fix: '1. Give each image an alt attribute.\n\n```html\n<img src="chart.png" alt="Sales by month">\n```',
+    check: '```sh\ncurl https://example.com/\n```\n\nEvery `img` in the answer has an `alt` attribute.',
+  },
+  'link-headers': {
+    fix: 'Send a `Link` header with the home page.',
+    check: 'Ask for the headers of the home page. The answer has the `Link` header.',
+  },
+};
 
 // A local site, so the rules that need the public one are not checked.
 export const OWN_SITE = 'http://localhost:4000/';

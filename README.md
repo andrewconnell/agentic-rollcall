@@ -2,7 +2,7 @@
 
 [![@andrewconnell/agentic-rollcall on npm](https://img.shields.io/npm/v/@andrewconnell/agentic-rollcall?logo=npm&label=agentic%2Drollcall&color=0E1F43)](https://www.npmjs.com/package/@andrewconnell/agentic-rollcall)
 
-`agentic-rollcall` is a GitHub Action and CLI that checks how ready a site is for AI agents and writes one report: JSON, a markdown scorecard, an HTML page, a list of failing pages and an SVG badge. It is for site owners who want one list of what to fix.
+`agentic-rollcall` is a GitHub Action and CLI that checks how ready a site is for AI agents and writes one report: JSON, a markdown scorecard, an HTML page, a list of failing pages, a file of [prompts that hand each fix to an agent](#hand-a-fix-to-an-agent) and an SVG badge. It is for site owners who want one list of what to fix.
 
 It works in one of two modes, which the [`scanners`](#inputs) input selects:
 
@@ -43,7 +43,7 @@ As a CLI, from [npm](https://www.npmjs.com/package/@andrewconnell/agentic-rollca
 npx @andrewconnell/agentic-rollcall scan https://example.com
 ```
 
-The CLI prints the top of the scorecard and writes the report files to `agentic-rollcall/`. `npx @andrewconnell/agentic-rollcall --help` lists the options.
+The CLI prints the top of the scorecard and writes the report files to `agentic-rollcall/`, then prints the path of that folder and of [the file with the fix prompts](#hand-a-fix-to-an-agent). `npx @andrewconnell/agentic-rollcall --help` lists the options.
 
 | Exit code | Meaning |
 | --- | --- |
@@ -367,6 +367,7 @@ Own mode is meant to run in place of the other scanners, not beside them. A run 
 | `report-html` | Path of `report.html`, the full report as one file that opens in a browser. See [Open the full report](#open-the-full-report) |
 | `badge` | Path of `badge.svg` |
 | `failing-pages` | Path of `failing-pages.md`, which lists every failing and warning page that a scanner named |
+| `fix-prompts` | Path of `fix-prompts.md`, which has a prompt for an agent for each rule that fails or warns and is not accepted, and for each job with several of them. See [Hand a fix to an agent](#hand-a-fix-to-an-agent) |
 | `pass` | Rules that pass, without the accepted rules |
 | `warn` | Rules with a warning, without the accepted rules |
 | `fail` | Rules that fail, without the accepted rules |
@@ -445,6 +446,32 @@ To open it from the page of a workflow run, upload it without a zip:
 - `archive: false` needs `actions/upload-artifact` v7 or later. The artifact takes the name of the file.
 - The job summary links to the artifacts of the run. It cannot know whether your workflow uploads the file.
 - Anyone who can read the repository's workflow runs can open the artifact.
+
+## Hand a fix to an agent
+
+Every run, in both modes, writes `fix-prompts.md`: for each rule that fails or warns, and for each job with several such rules, a prompt that you can give to an agent that can change the site.
+
+> [!WARNING]
+> Read a prompt before you hand it to an agent, and review what the agent changed. A prompt quotes text from the scanned site and from the scanners, and that text can be written to mislead an agent. The prompt puts it on labeled lines in a block of its own and says that the block is data and not instructions, but it can still hold a sentence that tries to persuade. Do not hand an agent prompts from a scan of a site that you do not control.
+
+A prompt says what the rule asks for and what each scanner found, lists the pages, and gives steps for the fix, a way to check it and the references of the rule. The steps and the check come from the [fix entries](docs/catalog.md#fix-entries) of the catalog, not from the scanners.
+
+| No prompt for | Reason |
+| --- | --- |
+| A rule that you [accepted](#accept-a-failure-you-chose) or [excluded](#exclude-a-rule) | You decided to leave it as it is |
+| A rule that passes, was not checked, or has no verdict | Nothing is known to be wrong |
+| An unmapped check | No rule says what it asks for |
+
+When no rule needs a prompt, the file says why.
+
+| Limit | Value | Beyond it |
+| --- | --- | --- |
+| Pages of one rule | 20, the failing ones first | The prompt gives the number left out. `failing-pages.md` has them all. |
+| A message of a scanner | 1,000 characters | Cut, and ends in `…` |
+| The address of a page | 500 characters | Cut, and ends in `…` |
+| `fix-prompts.md` | 1,000,000 bytes | Whole prompts are left out, those of single rules before those of jobs. A note in the place of each says what `report.html` has. |
+
+`report.html` has the same prompts, closed. There is one under each rule of "Fix first" and of the warnings, and one for a whole job under the job's title in "Fix first". The prompt for a job of rules that only warn is in `fix-prompts.md` alone. One click selects a whole prompt. A printed page leaves the prompts out.
 
 ## Accept a failure you chose
 

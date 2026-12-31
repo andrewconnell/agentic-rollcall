@@ -19,8 +19,10 @@ Never publish this file for a site that has no authorization server. An agent wo
 
 ## Check it worked
 
+On 404 or a web page, ask `/.well-known/openid-configuration` instead or, for an issuer with a path, the two addresses of the step about it. One that answers is enough.
+
 ```sh
-curl -s https://example.com/.well-known/oauth-authorization-server | jq '.issuer, .token_endpoint'
+curl -sSfL https://example.com/.well-known/oauth-authorization-server | jq '.issuer, .token_endpoint'
 ```
 
 It prints the issuer that is in the address you called, and a token endpoint that answers.

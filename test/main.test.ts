@@ -69,6 +69,7 @@ describe('the action', () => {
       'report-html': join('out', 'report.html'),
       badge: join('out', 'badge.svg'),
       'failing-pages': join('out', 'failing-pages.md'),
+      'fix-prompts': join('out', 'fix-prompts.md'),
       pass: expect.stringMatching(/^[1-9]\d*$/),
       warn: '0',
       fail: '0',
@@ -84,6 +85,16 @@ describe('the action', () => {
     expect(await readFile(join(folder, 'summary'), 'utf8')).toMatch(/^before\n## No rule fails on https:\/\/a\.test\/\n/);
     expect(out).toContain('isagentready: sending the first URL to isagentready.com');
     expect(err).toBe('');
+  });
+
+  it('puts no prompt in the job summary', async () => {
+    const adapters = stubs({ afdocs: stub('afdocs', async () => available('afdocs', 'fail')) });
+
+    await main(io({ runEnv: (log) => stubEnv({ adapters }, log) }));
+
+    const summary = await readFile(join(folder, 'summary'), 'utf8');
+    expect(summary).toMatch(/^## 1 rule fails/);
+    expect(summary).not.toMatch(/agent readiness problem|fix-prompts/);
   });
 
   it('leaves the headline of an unavailable or unselected scanner empty', async () => {

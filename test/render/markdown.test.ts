@@ -47,8 +47,10 @@ describe('shorten', () => {
     expect(shorten(`${full}y`)).toBe(`${full}…`);
   });
 
-  it('takes a shorter cap', () => {
-    expect(shorten('abcd', 3)).toBe('abc…');
+  it('takes a cap of its own', () => {
+    expect(shorten('abcd', 4)).toBe('abcd');
+    expect(shorten('abcde', 4)).toBe('abcd…');
+    expect(shorten('abc🔴', 4)).toBe('abc…');
   });
 
   it('cuts no character in two', () => {

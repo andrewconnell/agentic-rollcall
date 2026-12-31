@@ -2,7 +2,6 @@
 import { parseArgs } from 'node:util';
 import { parseInputs, type Options } from './inputs.ts';
 import { logLine } from './neutralise.ts';
-import { inline } from './render/markdown.ts';
 import { finish, liveEnv, run, TOOL, type RunEnv } from './run.ts';
 
 export { TOOL } from './run.ts';
@@ -107,10 +106,13 @@ export async function cli(argv: string[], io: CliIo): Promise<0 | 1 | 2> {
     return 0;
   }
   try {
-    const { brief, exitCode, failure } = await run(command.options, io.runEnv(log));
-    // Not neutralised: render/markdown.ts escapes the brackets of all
-    // scanner and input text here, so it holds no `##[`.
-    if (!command.quiet) io.stdout(`${brief}\nFiles: ${inline(command.options.outputDir)}\n`);
+    const { brief, files, exitCode, failure } = await run(command.options, io.runEnv(log));
+    // The brief is not neutralised: render/markdown.ts escapes the brackets
+    // of all scanner and input text in it, so it holds no `##[`. A path is no
+    // markdown, and is printed so that it can be copied.
+    if (!command.quiet) {
+      io.stdout(`${brief}\nFiles: ${logLine(command.options.outputDir)}\nFix prompts: ${logLine(files.fixPrompts)}\n`);
+    }
     if (failure !== null) io.stderr(`agentic-rollcall: ${errorLine(failure)}\n`);
     return exitCode;
   } catch (error) {

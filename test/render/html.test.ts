@@ -1,17 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { applyAcceptList } from '../../src/accept.ts';
 import { loadCatalog } from '../../src/catalog.ts';
+import { loadFixes } from '../../src/fixes.ts';
 import { escapeHtml, renderHtml } from '../../src/render/html.ts';
 import { FINDINGS_STYLE } from '../../src/render/html-style.ts';
 import { MESSAGE_CAP } from '../../src/render/markdown.ts';
+import { fixPrompts, type JobPrompts } from '../../src/render/prompts.ts';
 import type {
   CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status, Tally,
 } from '../../src/types.ts';
 import { JOBS, SOURCES } from '../stubs.ts';
-import { addonReport, mixedReport, OWN_SITE, ownReport, recorded } from './report-fixture.ts';
+import { addonReport, FIXES, mixedReport, OWN_SITE, ownReport, recorded } from './report-fixture.ts';
 
 const HOSTILE = `</style><script>alert(1)</script>"'><img src=x onerror=alert(1)>`;
-const OPTIONS = { detail: {}, catalog: loadCatalog(), font: '' };
+const OPTIONS = { detail: {}, catalog: loadCatalog(), font: '', prompts: [] as JobPrompts[] };
 const ZERO: Tally = { pass: 0, warn: 0, fail: 0, skip: 0, applicable: 0 };
 const HOME = 'https://example.com/';
 
@@ -62,9 +64,28 @@ function report(rows: Row[], extra: Partial<Report> = {}): Report {
   };
 }
 
-function render(given: Report, options: { detail?: Detail; rules?: CatalogRule[]; font?: string } = {}): string {
-  const { detail = {}, rules = [], font = '' } = options;
-  return renderHtml(given, { detail, catalog: { jobs: JOBS, rules, sources: SOURCES }, font });
+interface Given { detail?: Detail; rules?: CatalogRule[]; font?: string; prompts?: JobPrompts[] }
+
+function render(given: Report, options: Given = {}): string {
+  const { detail = {}, rules = [], font = '', prompts = [] } = options;
+  return renderHtml(given, { detail, catalog: { jobs: JOBS, rules, sources: SOURCES }, font, prompts });
+}
+
+// the prompts that run.ts would build for a report
+function promptsOf(given: Report, jobs = JOBS): JobPrompts[] {
+  return fixPrompts(given, { catalog: { jobs, rules: [], sources: SOURCES }, fixes: FIXES });
+}
+
+// what a browser shows, and copies, for text that escapeHtml wrote
+function unescapeHtml(value: string): string {
+  const entities: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" };
+  return value.replace(/&(amp|lt|gt|quot|#39);/g, (found) => entities[found]!);
+}
+
+// every block of prompts, in page order
+function blocks(html: string): Array<{ label: string; prompt: string }> {
+  const found = /<details class="prompt"><summary(?: aria-label="[^"]*")?>([^<]*)<\/summary><pre>([^<]*)<\/pre><\/details>/g;
+  return [...html.matchAll(found)].map(([, label, prompt]) => ({ label: label!, prompt: unescapeHtml(prompt!) }));
 }
 
 // the markup of one section, '' when the page has none
@@ -101,6 +122,21 @@ describe('renderHtml: a safe document', () => {
     expect(html).not.toContain('@import');
     expect(html).not.toContain('url(');
     expect(html.endsWith('</html>\n')).toBe(true);
+  });
+
+  // an entry may show markup as text, so what is in a prompt is left out
+  it('loads nothing and runs nothing with the real prompts', () => {
+    const given = recorded<Report>('report.json');
+    const prompts = fixPrompts(given, { catalog: OPTIONS.catalog, fixes: loadFixes() });
+    const html = renderHtml(given, { ...OPTIONS, prompts });
+    expect(blocks(html).length).toBeGreaterThan(5);
+    const markup = html.replace(/<pre>[^<]*<\/pre>/g, '<pre></pre>');
+    expect(markup).toContain(`content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'"`);
+    expect(markup).not.toMatch(/<(script|link|img|iframe)\b/i);
+    expect(markup).not.toMatch(/\son[a-z]+=/i);
+    expect(markup).not.toMatch(/="(javascript|data):/i);
+    expect(markup).not.toContain('@import');
+    expect(markup).not.toContain('url(');
   });
 
   it('keeps hostile text as text wherever it can appear', () => {
@@ -144,7 +180,7 @@ describe('renderHtml: a safe document', () => {
     };
     const job = { id: 'job', title: HOSTILE };
     const rules = [{ ...loadCatalog().rules[0]!, id: 'one', description: HOSTILE }];
-    const html = renderHtml(given, { detail, catalog: { jobs: [job], rules, sources: SOURCES.map((source) => ({ ...source, title: HOSTILE })) }, font: '' });
+    const html = renderHtml(given, { detail, catalog: { jobs: [job], rules, sources: SOURCES.map((source) => ({ ...source, title: HOSTILE })) }, font: '', prompts: [] });
 
     expect(html).not.toMatch(/<(script|img)\b/i);
     expect(html.match(/<\/style>/g)).toHaveLength(1);
@@ -259,7 +295,7 @@ describe('renderHtml: the sections', () => {
         afdocs: found('fail', { link: 'https://a.test/check', pages: [at('a'), at('b', 'warn'), at('c', 'pass')] }),
       }, { job: 'b', severity: 'high', references: ['https://a.test/spec', 'https://a.test/check'] }),
     ]);
-    const html = section(renderHtml(given, { detail: {}, catalog: { jobs, rules, sources: SOURCES }, font: '' }), 'fix-first');
+    const html = section(renderHtml(given, { detail: {}, catalog: { jobs, rules, sources: SOURCES }, font: '', prompts: [] }), 'fix-first');
     const [, first, second] = html.split('<details');
 
     expect(first).toMatch(/^ class="job" open>/);
@@ -425,13 +461,14 @@ describe('renderHtml: the own scanner', () => {
   const { catalog } = OPTIONS;
   const title = (id: string) => catalog.rules.find((rule) => rule.id === id)!.title;
   const html = renderHtml(ownReport, OPTIONS);
+  const snapshot = () => renderHtml(ownReport, { ...OPTIONS, prompts: fixPrompts(ownReport, { catalog, fixes: FIXES }) });
   const mixed = renderHtml(mixedReport, OPTIONS);
   const withOwn = (extra: Partial<NonNullable<Report['own']>>) =>
     renderHtml({ ...ownReport, own: { ...ownReport.own!, ...extra } }, OPTIONS);
   const NOTE = 'This run mixes Rollcall&#39;s own scanner with other scanners. The own scanner is meant to be run in their place, not beside them.';
 
   it('matches its snapshot', async () => {
-    await expect(html).toMatchFileSnapshot('./__snapshots__/report-own.html');
+    await expect(snapshot()).toMatchFileSnapshot('./__snapshots__/report-own.html');
   });
 
   it('has a card with the pages it judged and where', () => {
@@ -683,5 +720,109 @@ describe('renderHtml: add-ons', () => {
       expect(section(html, id).match(/<tr>/g)).toHaveLength(101);
     }
     expect(section(html, 'fix-first')).toContain('<p>Ahrefs: 99990 more findings for this rule are in report.json</p>');
+  });
+});
+
+describe('renderHtml: the prompts', () => {
+  const textsOf = (prompts: JobPrompts[]) => prompts.flatMap(({ rules }) => rules);
+
+  it('gives a failing rule and a warning one closed block each, with the whole prompt', () => {
+    const references = Array.from({ length: 40 }, (_, index) => `https://a.test/spec-${index}?a=1&b='2'`);
+    const given = report([failing('one', { references }), row('two', 'warn', { afdocs: found('warn') })]);
+    const prompts = promptsOf(given);
+    const [one, two] = textsOf(prompts).map(({ text }) => text);
+    expect(one!.length).toBeGreaterThan(MESSAGE_CAP);
+    const html = render(given, { prompts });
+    const alone = { label: 'Prompt to fix this rule', prompt: one };
+    expect(blocks(section(html, 'fix-first')).at(-1)).toEqual(alone);
+    expect(blocks(section(html, 'warnings'))).toEqual([{ label: 'Prompt to fix this rule', prompt: two }]);
+    expect(html).not.toMatch(/<details class="prompt" /);
+    // last in its item
+    expect(section(html, 'warnings')).toMatch(/<\/pre><\/details>\n<\/div><\/div>/);
+  });
+
+  it('names the rule in the accessible name of its block, after the words that it shows', () => {
+    const given = report([failing('one', { title: 'Say "x" & <y>' }), row('two', 'warn', { afdocs: found('warn') })]);
+    const html = render(given, { prompts: promptsOf(given) });
+    expect(section(html, 'fix-first')).toContain(
+      '<summary aria-label="Prompt to fix this rule: Say &quot;x&quot; &amp; &lt;y&gt;">Prompt to fix this rule</summary>',
+    );
+    expect(section(html, 'warnings')).toContain('<summary aria-label="Prompt to fix this rule: two title">');
+  });
+
+  it('gives a job of several rules one block before them, and a job of one rule none', () => {
+    const jobs = [{ id: 'a', title: 'Do a' }, { id: 'b', title: 'Do b' }];
+    const given = report([
+      failing('one', { job: 'a', severity: 'high' }), failing('two', { job: 'a' }), failing('three', { job: 'b' }),
+    ]);
+    const prompts = promptsOf(given, jobs);
+    const html = section(renderHtml(given, { ...OPTIONS, catalog: { jobs, rules: [], sources: SOURCES }, prompts }), 'fix-first');
+    const [, first, second] = html.split('<details class="job"');
+    expect(first).toMatch(/<\/summary>\n<details class="prompt"><summary aria-label="Prompt to fix the whole job \(2 rules\): Do a">Prompt to fix the whole job \(2 rules\)<\/summary>/);
+    expect(blocks(first!)).toHaveLength(3);
+    expect(blocks(first!)[0]!.prompt).toBe(prompts[0]!.text);
+    expect(blocks(second!).map(({ label }) => label)).toEqual(['Prompt to fix this rule']);
+  });
+
+  it('gives no two blocks of the same kind and size the same accessible name', () => {
+    const jobs = [{ id: 'a', title: 'Do "a"' }, { id: 'b', title: 'Do b' }];
+    const given = report(['a', 'b'].flatMap((job) => [failing(`${job}-one`, { job }), failing(`${job}-two`, { job })]));
+    const html = renderHtml(given, { ...OPTIONS, catalog: { jobs, rules: [], sources: SOURCES }, prompts: promptsOf(given, jobs) });
+    const names = [...html.matchAll(/<details class="prompt"><summary aria-label="([^"]*)">/g)].map(([, name]) => name);
+    expect(names).toHaveLength(6);
+    expect(new Set(names).size).toBe(6);
+    expect(names).toContain('Prompt to fix the whole job (2 rules): Do &quot;a&quot;');
+  });
+
+  it('says that a job block includes warnings, which Fix first does not count', () => {
+    const given = report([failing('one'), row('two', 'warn', { afdocs: found('warn') })]);
+    const html = section(render(given, { prompts: promptsOf(given) }), 'fix-first');
+    expect(html).toContain('>Prompt to fix the whole job (2 rules, warnings included)</summary>');
+    expect(html).toContain('<span class="tag">1 rule</span>');
+  });
+
+  it('has no block for a job with warnings only', () => {
+    const given = report([row('one', 'warn', { afdocs: found('warn') }), row('two', 'warn', { afdocs: found('warn') })]);
+    const html = render(given, { prompts: promptsOf(given) });
+    expect(blocks(html).map(({ label }) => label)).toEqual(['Prompt to fix this rule', 'Prompt to fix this rule']);
+  });
+
+  it('has no block for a rule without a prompt, an accepted rule or the other sections', () => {
+    const given = report([
+      failing('one'), failing('two'), failing('three', { accepted: { reason: 'r' } }),
+      row('four', 'pass', {}),
+    ], { unmapped: [row('afdocs:x', 'fail', { afdocs: found('fail') })] });
+    expect(render(given)).not.toContain('class="prompt"');
+    const prompts = promptsOf(given).map((job) => ({ ...job, rules: job.rules.slice(0, 1) }));
+    const html = render(given, { prompts });
+    expect(blocks(section(html, 'fix-first')).map(({ label }) => label))
+      .toEqual(['Prompt to fix the whole job (1 rule)', 'Prompt to fix this rule']);
+    for (const id of ['accepted', 'rules', 'pages', 'unmapped']) expect(section(html, id)).not.toContain('class="prompt"');
+  });
+
+  it('keeps a hostile message and page address as text inside the block', () => {
+    const hostile = `</pre><script>alert(1)</script></details><!-- ]]> <b unclosed &lt;already&gt; &amp; "q" 'a'`;
+    const given = report([failing('one', {}, {
+      message: hostile, pages: [{ url: `${HOME}${hostile}`, status: 'fail' }],
+    })]);
+    const prompts = promptsOf(given);
+    const written = textsOf(prompts)[0]!.text;
+    expect(written).toContain(`afdocs, fail: ${hostile}`);   // not cut, not decoded
+    const html = render(given, { prompts });
+    expect(blocks(section(html, 'fix-first'))).toEqual([{ label: 'Prompt to fix this rule', prompt: written }]);
+    expect(html).not.toMatch(/<script|<!--|\]\]>|<b unclosed/i);
+    expect(html).toContain('&amp;lt;already&amp;gt;');
+    expect(html.match(/<pre>/g)).toHaveLength(1);
+    expect(html.match(/<\/pre>/g)).toHaveLength(1);
+  });
+
+  it('shows a prompt that wraps, selects with one click and is not printed', () => {
+    const html = render(report([]));
+    const style = html.split('<style>')[1]!.split('</style>')[0]!;
+    expect(style).toMatch(/\.prompt pre\{[^}]*white-space:pre-wrap;[^}]*-webkit-user-select:all;user-select:all\}/);
+    expect(style).not.toMatch(/\.prompt pre\{[^}]*(height|overflow:)/);
+    expect(style).toMatch(/\.job>\.rule,\.job>\.prompt\{margin:0 24px 0 72px\}/);
+    expect(style).toMatch(/\.job>\.rule,\.job>\.prompt\{margin:0 16px\}/);
+    expect(style.split('@media print{')[1]).toContain('.prompt{display:none}');
   });
 });

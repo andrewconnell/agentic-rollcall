@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { applyAcceptList, problemMessages } from '../../src/accept.ts';
 import { loadCatalog } from '../../src/catalog.ts';
 import { renderHtml } from '../../src/render/html.ts';
+import { fixPrompts, renderFixPrompts } from '../../src/render/prompts.ts';
 import { renderScorecard } from '../../src/render/scorecard.ts';
-import { buildReport, recorded, recordedRuns } from './report-fixture.ts';
+import { buildReport, FIXES, ownReport, recorded, recordedRuns } from './report-fixture.ts';
 import type { Report } from '../../src/types.ts';
 
 // The recorded afdocs report is trimmed, so scoring it again would lose the
@@ -43,9 +44,21 @@ describe('the recorded report', () => {
 
   it('renders the HTML report', async () => {
     const { detail } = await buildReport();
-    const html = renderHtml(recorded<Report>('report.json'), { detail, catalog: loadCatalog(), font: '' });
+    const report = recorded<Report>('report.json');
+    const prompts = fixPrompts(report, { catalog: loadCatalog(), fixes: FIXES });
+    const html = renderHtml(report, { detail, catalog: loadCatalog(), font: '', prompts });
 
     await expect(html).toMatchFileSnapshot('./__snapshots__/report.html');
+  });
+
+  it.each<[string, () => Report]>([
+    ['fix-prompts.md', () => recorded<Report>('report.json')],
+    ['fix-prompts-own.md', () => ownReport],
+  ])('renders %s', async (name, reportOf) => {
+    const report = reportOf();
+    const file = renderFixPrompts(report, fixPrompts(report, { catalog: loadCatalog(), fixes: FIXES }));
+
+    await expect(file).toMatchFileSnapshot(`./__snapshots__/${name}`);
   });
 
   it('renders the scorecard with an accepted rule', async () => {

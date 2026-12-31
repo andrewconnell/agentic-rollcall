@@ -1,6 +1,7 @@
 // Checks the entries of the fix registry, catalog/fixes/<rule-id>.md.
 // The format is in docs/catalog.md, "Fix entries".
 import { load as yamlLoad } from 'js-yaml';
+import { BLANK, INVISIBLE } from '../src/render/prompts.ts';
 
 /** What a fix takes: pages, a static file, control of the responses, something that runs, or a choice by the owner. */
 export const NEEDS: readonly string[] = ['content', 'files', 'headers', 'server', 'decision'];
@@ -8,6 +9,8 @@ export const NEEDS: readonly string[] = ['content', 'files', 'headers', 'server'
 const FIELDS: readonly string[] = ['rule', 'description', 'applies', 'needs'];
 // "What we did here" is last, so that a tool can cut it off
 const SECTIONS: readonly string[] = ['Fix', 'Check it worked', 'What we did here'];
+/** Characters of Fix and Check it worked together: both go into the bundles and into prompts. */
+export const PARTS_CAP = 3000;
 
 /** The fields, or what is wrong with the YAML. */
 function frontMatter(yaml: string): Record<string, unknown> | string {
@@ -20,34 +23,185 @@ function frontMatter(yaml: string): Record<string, unknown> | string {
   }
 }
 
-/** The headings outside code blocks, each with whether any text follows it. */
-function headings(body: string): Array<{ level: number; title: string; empty: boolean }> {
-  const found: Array<{ level: number; title: string; empty: boolean }> = [];
+interface Heading {
+  level: number;
+  title: string;
+  /** Its line in the body, counted from 0. */
+  line: number;
+  empty: boolean;
+}
+
+interface Walk {
+  lines: string[];
+  /** The # and ## headings outside code blocks. */
+  headings: Heading[];
+  /** The numbers of the lines that are in a code block, its fences included. */
+  code: Set<number>;
+  deeper: boolean;
+  indented: boolean;
+  underlined: boolean;
+  nested: boolean;
+  untitled: boolean;
+  html: boolean;
+  openCode: boolean;
+  listFence: boolean;
+  otherFence: boolean;
+  unclosed: boolean;
+}
+
+// Text that a line of = or - under it would turn into a heading: not a
+// blank line, a heading, a list item, a quote or another line of those
+const isParagraph = (line: string) => line.trim() !== '' && !/^\s*(#|>|[-*+]\s|\d{1,9}[.)]\s|(=+|-+)\s*$)/.test(line);
+
+// The markers of quotes and list items that a line starts with, and the
+// indentation around them
+const MARKERS = /^\s*(?:>\s*|(?:[-*+]|\d{1,9}[.)])\s+)*/;
+
+// Whether a line of = or - makes a heading of the line before it. In a list
+// item or a quote the text can stand after a marker; at the start of a line,
+// a line of dashes under a list item is a rule and ends the list.
+function underlines(line: string, before: string): boolean {
+  const start = /^(\s*(?:>\s*)*)(?:=+|-+)\s*$/.exec(line)?.[1];
+  if (start === undefined) return false;
+  return isParagraph(start === '' ? before : before.replace(MARKERS, ''));
+}
+
+// A line of prose without its inline code and escaped characters. It keeps
+// a run of backticks that no equal run on the line closes.
+function withoutCode(line: string): string {
+  return line.replace(/\\.|(`+)(?!`).*?(?<!`)\1(?!`)|(`+)/g, (_, __, unclosed?: string) => unclosed ?? '');
+}
+
+// A tag, a comment, a declaration or an instruction, but no <scheme:address>
+const HTML = /<(?![a-z][a-z0-9+.-]+:)[a-z/!?]/i;
+
+// The one reading of an entry's markdown. It knows fences of three
+// backticks, and checkEntry turns every other kind away.
+function walk(body: string): Walk {
+  const lines = body.split('\n');
+  const headings: Heading[] = [];
+  const code = new Set<number>();
   let fenced = false;
-  for (const line of body.split('\n')) {
-    if (/^\s*```/.test(line)) fenced = !fenced;
-    const heading = fenced ? null : /^(#{1,2}) (.+)$/.exec(line);
-    if (heading) found.push({ level: heading[1]!.length, title: heading[2]!.trim(), empty: true });
-    else if (line.trim() && found.length > 0) found.at(-1)!.empty = false;
+  let deeper = false;
+  let indented = false;
+  let underlined = false;
+  let nested = false;
+  let untitled = false;
+  let html = false;
+  let openCode = false;
+  let listFence = false;
+  let otherFence = false;
+  for (const [index, line] of lines.entries()) {
+    if (/^\s*````/.test(line) || (!fenced && /^\s*~~~/.test(line))) otherFence = true;
+    // a fence after a list marker opens a block too
+    const inList = fenced ? null : /^\s*(?:[-*+]|\d{1,9}[.)])\s+(```|~~~)/.exec(line);
+    if (inList) listFence = true;
+    // backticks with text after them open a block, but do not close one
+    const fence = inList?.[1] === '```' || (fenced ? /^\s*```+\s*$/ : /^\s*```/).test(line);
+    if (fence || fenced) code.add(index);
+    if (fence) fenced = !fenced;
+    const heading = code.has(index) ? null : /^(#{1,2}) (.+)$/.exec(line);
+    if (!code.has(index)) {
+      if (/^\s*#{3,6}(\s|$)/.test(line)) deeper = true;
+      if (/^\s+#{1,2}(\s|$)/.test(line)) indented = true;
+      if (/^#{1,2}\s*$/.test(line)) untitled = true;
+      if (/^\s*[^\s#]/.test(line) && /^#{1,6}(\s|$)/.test(line.replace(MARKERS, ''))) nested = true;
+      if (!code.has(index - 1) && underlines(line, lines[index - 1] ?? '')) underlined = true;
+      const prose = withoutCode(line);
+      if (HTML.test(prose)) html = true;
+      if (prose.includes('`')) openCode = true;
+    }
+    if (heading) headings.push({ level: heading[1]!.length, title: heading[2]!.trim(), line: index, empty: true });
+    else if (line.trim() && headings.length > 0) headings.at(-1)!.empty = false;
   }
-  return found;
+  return { lines, headings, code, deeper, indented, underlined, nested, untitled, html, openCode, listFence, otherFence, unclosed: fenced };
+}
+
+const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
+// every reader of an entry reads it through this, so CRLF line ends change nothing
+const unixLines = (text: string) => text.replaceAll('\r\n', '\n');
+const frontAndBody = (text: string) => FRONT_MATTER.exec(unixLines(text));
+
+// The first character that a reviewer cannot see, or cannot tell from a
+// space or a line end: what a prompt removes from the text of a site.
+function hiddenCharacter(text: string): string | null {
+  for (const [index, line] of unixLines(text).split('\n').entries()) {
+    const found = [...line.matchAll(BLANK), ...line.matchAll(INVISIBLE)].map(([character]) => character).find((character) => character !== ' ');
+    if (found !== undefined) return `the hidden character U+${found.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')} on line ${index + 1} is not allowed`;
+  }
+  return null;
+}
+
+// Of a body whose ## sections are SECTIONS. The numbers are those of the
+// lines of the two parts, the heading between them left out.
+function partLines({ lines, headings }: Walk): { fix: number[]; check: number[] } {
+  const [fix, check, rest] = headings.filter((heading) => heading.level === 2);
+  const between = (from: Heading, to: Heading) => lines.slice(from.line + 1, to.line).map((_, i) => from.line + 1 + i);
+  return { fix: between(fix!, check!), check: between(check!, rest!) };
+}
+
+const join = ({ lines }: Walk, numbers: number[]) => numbers.map((number) => lines[number]).join('\n').trim();
+
+/** The two parts of a valid entry that are about somebody else's site. */
+export function entryParts(text: string): { fix: string; check: string } {
+  const read = walk(frontAndBody(text)![2]!);
+  const { fix, check } = partLines(read);
+  return { fix: join(read, fix), check: join(read, check) };
+}
+
+/** The targets of the links in one line of markdown, what is inside backticks left out. */
+function linkTargets(line: string): string[] {
+  const prose = withoutCode(line);
+  // [text](target), <scheme:target> and [label]: target
+  const forms = [/\]\(\s*<?([^)\s>]*)/g, /<([a-z][a-z0-9+.-]+:[^>\s]*)>/gi, /^\s*\[[^\]]+\]:\s*<?([^\s>]+)/g];
+  return forms.flatMap((form) => [...prose.matchAll(form)].map((match) => match[1]!));
+}
+
+// Fix and Check it worked are read away from this repository, about
+// somebody else's site
+function partProblems(read: Walk): string[] {
+  const { fix, check } = partLines(read);
+  const problems: string[] = [];
+  const texts = [join(read, fix), join(read, check)];
+  const prose = [...fix, ...check].filter((number) => !read.code.has(number));
+  if (prose.flatMap((number) => linkTargets(read.lines[number]!)).some((target) => !target.startsWith('https://'))) {
+    problems.push('a link in Fix or Check it worked must start with https://');
+  }
+  if (texts.some((text) => /agentic-rollcall/i.test(text))) problems.push('Fix and Check it worked must not say agentic-rollcall');
+  if (texts[0]!.length + texts[1]!.length > PARTS_CAP) {
+    problems.push(`Fix and Check it worked together must be at most ${PARTS_CAP} characters`);
+  }
+  return problems;
 }
 
 /** The problems of one entry, or an empty list. `titles` maps the id of each rule to its title. */
 export function checkEntry(file: string, text: string, titles: ReadonlyMap<string, string>): string[] {
-  const parts = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/.exec(text);
+  const parts = frontAndBody(text);
   if (!parts) return [`${file}: must start with front matter between --- lines`];
   const data = frontMatter(parts[1]!);
   if (typeof data === 'string') return [`${file}: ${data}`];
 
   const problems: string[] = [];
   const say = (problem: string) => problems.push(`${file}: ${problem}`);
+  const hidden = hiddenCharacter(text);
+  if (hidden !== null) say(hidden);
   const missing = new Set(FIELDS.filter((field) => typeof data[field] !== 'string' || !data[field].trim()));
   for (const field of missing) say(`${field} must be a non-empty string`);
   for (const field of Object.keys(data)) if (!FIELDS.includes(field)) say(`unknown field ${field}`);
   if (!missing.has('needs') && !NEEDS.includes(data.needs as string)) say(`needs must be one of ${NEEDS.join(', ')}`);
 
-  const all = headings(parts[2]!);
+  const read = walk(parts[2]!);
+  const all = read.headings;
+  if (read.deeper) say('a heading of level 3 or deeper is not allowed');
+  if (read.indented) say('a heading must not be indented');
+  if (read.underlined) say('a heading must start with #, not be underlined with = or -');
+  if (read.nested) say('a heading must not be in a quote or a list item');
+  if (read.untitled) say('a heading must have text');
+  if (read.html) say('HTML is only allowed in code');
+  if (read.openCode) say('inline code must close on the line where it opens');
+  if (read.listFence) say('a code block must not start on the line of a list marker');
+  if (read.otherFence && !read.listFence) say('a code block must be fenced with three backticks');
+  if (read.unclosed) say('a code block is not closed');
   if (!missing.has('rule')) {
     const rule = data.rule as string;
     const title = titles.get(rule);
@@ -65,6 +219,7 @@ export function checkEntry(file: string, text: string, titles: ReadonlyMap<strin
     say(`the ## sections must be ${SECTIONS.join(', ')}, in that order`);
   } else {
     for (const section of sections) if (section.empty) say(`${section.title} is empty`);
+    for (const problem of partProblems(read)) say(problem);
   }
   return problems;
 }

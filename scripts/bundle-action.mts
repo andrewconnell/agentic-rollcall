@@ -3,10 +3,13 @@
 // committed, because GitHub runs the repository as is and a JavaScript
 // Action cannot run TypeScript. The licence notices of the packages in
 // them go to dist/licenses.txt. `npm run build` runs this; CI fails
-// when a committed file in dist/ differs from a fresh one.
+// when a committed file in dist/ differs from a fresh one. The fix
+// entries go to catalog/fixes.generated.json first, which the bundles
+// import; a guard test fails when that committed file is stale.
 import { build, type BuildOptions } from 'esbuild';
 import { writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { writeFixes } from './fix-entries.mts';
 import { afdocsVersion } from './inline-afdocs-version.mts';
 import { notices } from './third-party-notices.mts';
 
@@ -32,6 +35,7 @@ const shared = {
   plugins: [afdocsVersion],
 } satisfies BuildOptions;
 
+writeFixes();
 const action = await build({
   ...shared,
   entryPoints: ['src/main.ts'],

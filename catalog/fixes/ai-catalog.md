@@ -15,6 +15,7 @@ needs: files
    - `type`: the media type of the resource, such as `application/mcp-server-card+json` or `application/agent-skills+md`.
    - `url`: the absolute address of the resource.
    - `displayName`, `description`, and in `representativeQueries` two to five requests that a person could make and this resource answers.
+1. Serve the file as `application/ai-catalog+json` where you control the headers.
 1. Generate the file in the build, from the same source as the resources, so that it cannot name one that is gone.
 1. Add `<link rel="ai-catalog" href="/.well-known/ai-catalog.json">` to the `<head>` of the home page. Where you control the headers, send the same link in a `Link` header.
 1. Check that the host publishes folders that start with a dot. Some leave them out and say nothing:
@@ -41,8 +42,8 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -sL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url // empty' | xargs -n 1 curl -s -o /dev/null -w '%{http_code} %{url}\n'
-curl -sL https://example.com/ | grep -o '<link rel="ai-catalog"[^>]*>'
+curl -sSfL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url // empty' | xargs -n 1 curl -sSL -o /dev/null -w '%{http_code} %{url}\n'
+curl -sSfL https://example.com/ | tr '\r\n' '  ' | grep -oiE '<link[^>]*ai-catalog[^>]*>'
 ```
 
 The first command prints 200 for every resource. The second prints the link.

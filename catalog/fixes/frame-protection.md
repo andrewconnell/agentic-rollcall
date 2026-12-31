@@ -21,10 +21,10 @@ A `<meta>` tag does not work for this. Browsers ignore `frame-ancestors` there.
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | grep -iE 'frame-ancestors|x-frame-options'
+curl -sSfIL https://example.com/ | grep -iE '^HTTP/|frame-ancestors|^x-frame-options:'
 ```
 
-It prints one or both. Then put the address in an `<iframe>` on another host: the browser must refuse to show it.
+It prints one or both after the last `HTTP` line. Then put the address in an `<iframe>` on another host: the browser must refuse to show it.
 
 ## What we did here
 

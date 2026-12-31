@@ -18,10 +18,10 @@ needs: server
 ## Check it worked
 
 ```sh
-curl -si https://example.com/auth.md | head -n 1
+curl -sSL -o /dev/null -w '%{http_code} %{content_type}\n' https://example.com/auth.md
 ```
 
-It answers 200. Then give the address of the file to an agent, with a test account, and ask it to register. It must finish with a working token.
+It prints 200 and a type other than `text/html`, which would be a web page in place of the file. Then, on a test copy of the site, give the address of the file to an agent, with a test account, and ask it to register. It must finish with a working token.
 
 ## What we did here
 

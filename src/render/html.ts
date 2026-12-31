@@ -1,7 +1,8 @@
 // The full report as one HTML page that needs nothing else: no script, no
 // request, its styles and font inside. Pure functions, no I/O. Every text
 // that comes from a scanner, a URL or a file goes through `text` or
-// `escapeHtml`, and every link through `webUrl`.
+// `escapeHtml`, and every link through `webUrl`. A prompt is such a text: it
+// is only ever the content of its own element.
 import { isProblem, minute, RANK } from '../adapters/shared.ts';
 import { pageKey } from '../consolidate.ts';
 import { bySeverity, jobsOf, type OpenJob } from '../jobs.ts';
@@ -16,9 +17,10 @@ import {
   columnsOf, excludedRules, extentWords, failedChecks, JUDGING, judgingOf, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
   seeAlso, uncheckedWords, unusedExclusionNotes,
 } from './own.ts';
+import type { JobPrompts } from './prompts.ts';
 import {
-  badPages, brokenPins, cellsOf, DOTS, earlierWords, firstUrlMissing, headingWords, legend,
-  linksOf, marked, scopeWords, SEVERITY_WORDS, unusedEntries,
+  badPages, bracketed, brokenPins, cellsOf, DOTS, earlierWords, firstUrlMissing, headingWords, legend,
+  linksOf, marked, pageCounts, scopeWords, SEVERITY_WORDS, unusedEntries,
 } from './scorecard.ts';
 import { count, sourceOf } from './words.ts';
 
@@ -26,6 +28,7 @@ export interface HtmlOptions {
   detail: Detail;
   catalog: Pick<Catalog, 'jobs' | 'rules' | 'sources'>;
   font: string;             // base64 of the woff2 file, '' for none
+  prompts: JobPrompts[];
 }
 
 type Named = Pick<Catalog, 'rules' | 'sources'>;
@@ -174,17 +177,6 @@ function links(row: Row, cells: Array<[ScannerId, Cell]>, sources: Source[]): st
   return found.length === 0 ? [] : [`<p class="links">Links: ${found.join(' ')}</p>`];
 }
 
-// which of the pages a scanner tested are bad, when it tested several
-function pageCounts({ pages, testedPages, failingPages }: Cell): string {
-  if (testedPages <= 1) return '';
-  const warned = pages.filter((page) => page.status === 'warn').length;
-  const counts = [
-    ...(failingPages > 0 ? [`${failingPages} of ${testedPages} pages fail`] : []),
-    ...(warned > 0 ? [`${warned} of ${testedPages} pages warn`] : []),
-  ];
-  return counts.length === 0 ? '' : ` (${counts.join(', ')})`;
-}
-
 // a scanner's name and what it said; `counts` is ours
 function said({ title }: Source, message: string, counts = ''): string {
   const lead = `${text(title)}${counts}`;
@@ -194,6 +186,23 @@ function said({ title }: Source, message: string, counts = ''): string {
 // what the add-ons say about the rule, below what the scanners said
 function notes(report: Report, { ruleId }: Row, sources: Source[]): string[] {
   return addonNotes(report, ruleId, sources, WRITER).map((note) => `<p>${note}</p>`);
+}
+
+// A prompt, closed. Not `text`, which would cut it: its own limits are in
+// prompts.ts. `subject` tells blocks with the same label apart for a screen
+// reader; the name starts with the label, as a person who speaks it expects.
+function promptBlock(label: string, prompt: string, subject: string): string {
+  return `<details class="prompt"><summary aria-label="${label}: ${text(subject)}">${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
+}
+
+/** The prompt of each rule, by rule id. */
+type RuleTexts = ReadonlyMap<string, string>;
+
+function jobBlock(job: JobPrompts | undefined): string[] {
+  if (job === undefined || job.text === null) return [];
+  // Fix first counts failing rules only, so say what else the prompt covers
+  const warned = job.rules.some(({ verdict }) => verdict === 'warn') ? ', warnings included' : '';
+  return [promptBlock(`Prompt to fix the whole job (${count(job.rules.length, 'rule')}${warned})`, job.text, job.title)];
 }
 
 function item(sign: string, row: Row, lines: string[]): string {
@@ -206,8 +215,11 @@ function item(sign: string, row: Row, lines: string[]): string {
 }
 
 // One rule that fails or warns.
-function problem(report: Report, row: Row, verdict: 'fail' | 'warn', catalog: Named): string {
+function problem(
+  report: Report, row: Row, verdict: 'fail' | 'warn', catalog: Named, texts: RuleTexts,
+): string {
   const { rules, sources } = catalog;
+  const prompt = texts.get(row.ruleId);
   const cells = cellsOf(row).filter(([, found]) => found.status === verdict);
   const goal = rules.find(({ id }) => id === row.ruleId)?.description;
   const judging = judgingOf(row, rules);
@@ -215,7 +227,7 @@ function problem(report: Report, row: Row, verdict: 'fail' | 'warn', catalog: Na
   return item(dot(verdict), row, [
     ...(goal === undefined ? [] : [`<p class="goal">${text(goal)}</p>`]),
     ...(judging === null ? [] : [`<p class="goal">${JUDGING}: ${text(judging)}</p>`]),
-    ...cells.map(([id, found]) => `<p>${said(sourceOf(sources, id), found.message, pageCounts(found))}</p>`),
+    ...cells.map(([id, found]) => `<p>${said(sourceOf(sources, id), found.message, bracketed(pageCounts(found)))}</p>`),
     ...notes(report, row, sources),
     ...brokenPins(report, row).map(({ why, pinned, current }) => `<p>${text(why)}</p>\n${list([
       ...pinned.map((message) => `Pinned: ${quoted(message)}`),
@@ -223,15 +235,19 @@ function problem(report: Report, row: Row, verdict: 'fail' | 'warn', catalog: Na
     ])}`),
     ...(also === null ? [] : [`<p>${text(also)}</p>`]),
     ...links(row, cells, sources),
+    ...(prompt === undefined ? [] : [promptBlock('Prompt to fix this rule', prompt, row.title)]),
   ]);
 }
 
-function fixFirst(report: Report, open: OpenJob[], catalog: Named): string[] {
-  const jobs = open.map(({ title, severity: worst, rows }, index) => [
+function fixFirst(
+  report: Report, open: OpenJob[], catalog: Named, prompts: JobPrompts[], texts: RuleTexts,
+): string[] {
+  const jobs = open.map(({ id, title, severity: worst, rows }, index) => [
     `<details class="job"${index === 0 ? ' open' : ''}>`,
     `<summary><span class="number">${index + 1}</span> <span class="name">${text(title)}</span>`,
     `<span class="tag ${worst}">${SEVERITY_WORDS[worst]}</span> <span class="tag">${count(rows.length, 'rule')}</span></summary>`,
-    ...rows.map((row) => problem(report, row, 'fail', catalog)),
+    ...jobBlock(prompts.find((job) => job.id === id)),
+    ...rows.map((row) => problem(report, row, 'fail', catalog, texts)),
     '</details>',
   ].join('\n'));
   return section('fix-first', 'Fix first', jobs.length === 0 ? [] : [
@@ -287,12 +303,12 @@ function pages(report: Report): string[] {
   ]);
 }
 
-function warnings(report: Report, catalog: Named): string[] {
+function warnings(report: Report, catalog: Named, texts: RuleTexts): string[] {
   const rows = bySeverity(
     report.rows.filter((row) => row.verdict === 'warn' && row.accepted === undefined),
   );
   return section('warnings', count(rows.length, 'warning'), rows.length === 0 ? [] : [
-    `<div class="columns">\n${rows.map((row) => problem(report, row, 'warn', catalog)).join('\n')}\n</div>`,
+    `<div class="columns">\n${rows.map((row) => problem(report, row, 'warn', catalog, texts)).join('\n')}\n</div>`,
   ]);
 }
 
@@ -303,7 +319,7 @@ function acceptedItem(report: Report, row: Row, sources: Source[]): string {
     `<p>Reason: ${quoted(row.accepted!.reason)}</p>`,
     ...cells.map(([id, found]) => {
       const messages = row.accepted!.messages?.[id] ?? [found.message];
-      const counts = pageCounts(found);
+      const counts = bracketed(pageCounts(found));
       return messages.length === 1
         ? `<p>${dot(found.status)} ${said(sourceOf(sources, id), messages[0]!, counts)}</p>`
         : `<p>${dot(found.status)} <b>${text(sourceOf(sources, id).title)}${counts}:</b></p>\n${list(messages.map(quoted))}`;
@@ -492,12 +508,13 @@ function fontFace(font: string): string {
     + `src:url(data:font/woff2;base64,${font}) format("woff2")}\n`;
 }
 
-export function renderHtml(report: Report, { detail, catalog, font }: HtmlOptions): string {
+export function renderHtml(report: Report, { detail, catalog, font, prompts }: HtmlOptions): string {
   const { rows, tool, generatedAt } = report;
   const { sources } = catalog;
   const open = jobsOf(report, catalog.jobs);
   const time = minute(generatedAt);
   const lists = findingLists(report, catalog);
+  const texts = new Map(prompts.flatMap((job) => job.rules.map(({ ruleId, text: prompt }) => [ruleId, prompt])));
   return `${[
     '<!doctype html>',
     '<html lang="en">',
@@ -511,9 +528,9 @@ export function renderHtml(report: Report, { detail, catalog, font }: HtmlOption
     '<body>',
     '<main>',
     summary(report, open, sources),
-    ...fixFirst(report, open, catalog),
+    ...fixFirst(report, open, catalog, prompts, texts),
     ...pages(report),
-    ...warnings(report, catalog),
+    ...warnings(report, catalog, texts),
     ...accepted(report, catalog),
     ...disagreements(rows, sources),
     ...notRun(report, catalog.rules),

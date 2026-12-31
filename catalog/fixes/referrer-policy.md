@@ -20,10 +20,10 @@ When you cannot set headers, `<meta name="referrer" content="strict-origin-when-
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | grep -i referrer-policy
+curl -sSfIL https://example.com/ | grep -iE '^(HTTP/|referrer-policy:)'
 ```
 
-It prints the policy that you chose.
+It prints the policy that you chose after the last `HTTP` line.
 
 ## What we did here
 

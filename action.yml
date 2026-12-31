@@ -54,6 +54,8 @@ outputs:
     description: Path of the SVG badge.
   failing-pages:
     description: Path of the file that lists every failing page.
+  fix-prompts:
+    description: Path of the file with a prompt for an agent to fix each rule and each job.
   pass:
     description: Rules that pass, without the accepted rules.
   warn:
