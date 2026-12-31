@@ -25,6 +25,8 @@ import { https } from './https.ts';
 import { imageAltText } from './image-alt-text.ts';
 import { indexingAllowed } from './indexing-allowed.ts';
 import { linkText } from './link-text.ts';
+import { llmsTxtCoverage } from './llms-txt-coverage.ts';
+import { llmsTxtLinksMarkdown } from './llms-txt-links-markdown.ts';
 import { llmsTxtLinksResolve } from './llms-txt-links-resolve.ts';
 import { llmsTxtPointerHtml } from './llms-txt-pointer-html.ts';
 import { llmsTxtPointerMarkdown } from './llms-txt-pointer-markdown.ts';
@@ -64,7 +66,8 @@ import { trustPages } from './trust-pages.ts';
 import { webBotAuth } from './web-bot-auth.ts';
 
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
-  robotsTxt, sitemap, llmsTxt, llmsTxtStructure, llmsTxtLinksResolve, llmsTxtSize, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
+  robotsTxt, sitemap, llmsTxt, llmsTxtStructure, llmsTxtLinksResolve, llmsTxtLinksMarkdown, llmsTxtCoverage,
+  llmsTxtSize, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
   aiCrawlerRules, trainingCrawlerPolicy, sharedTrainingToken, contentSignals, contentUsage,
   tdmrep, aiTxt, webBotAuth, agentSearch, nlwebAsk,
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,

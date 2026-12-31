@@ -33711,6 +33711,7 @@ var rules_default = {
       id: "llms-txt-links-markdown",
       title: "llms.txt leads to markdown, not HTML",
       description: "An agent that opens an entry in llms.txt gets the markdown version of that page.",
+      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either. A link to any other kind of file, or to an error status, is not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33727,6 +33728,7 @@ var rules_default = {
       id: "llms-txt-coverage",
       title: "llms.txt covers the site",
       description: "The pages in the sitemap can also be found through llms.txt.",
+      judging: "Translations and versions of a page count as one, and pages such as blog posts, pricing and legal texts do not count. Files named llms.txt or llms-<name>.txt that the first one links are read as well. 95% passes. Less than 50% fails when at least 10 pages are missing. Pages in a section that llms.txt lists do not count toward a fail, and a site whose llms.txt links an llms-full.txt is not failed.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -55528,10 +55530,11 @@ function webUrl(text6) {
   if (url === null || !["http:", "https:"].includes(url.protocol)) return null;
   return url.username === "" && url.password === "" ? url : null;
 }
-async function locations(root, fetcher) {
+async function sitemapPages(roots, fetcher) {
   const found = [];
-  const seen = /* @__PURE__ */ new Set([root]);
-  const read = async (url, depth) => {
+  const seen = new Set(roots);
+  const named3 = seen.size;
+  const read = async (root, url, depth) => {
     if (/\.gz$/i.test(new URL(url).pathname)) {
       throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
     }
@@ -55547,13 +55550,13 @@ async function locations(root, fetcher) {
     for (const loc of locs) {
       const next = webUrl(loc)?.href;
       if (next === void 0 || seen.has(next)) continue;
-      if (seen.size > CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
+      if (seen.size - named3 >= CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
       seen.add(next);
-      await read(next, depth + 1);
+      await read(root, next, depth + 1);
     }
   };
-  await read(root, 0);
-  if (found.length === 0) throw new Error(`the sitemap ${root} lists no pages`);
+  for (const root of new Set(roots)) await read(root, root, 0);
+  if (found.length === 0) throw new Error(`the sitemap ${roots[0]} lists no pages`);
   return found;
 }
 function unique(urls) {
@@ -55587,7 +55590,7 @@ function spread(urls, size) {
   return picked;
 }
 async function fromSitemap(source, site, fetcher, alone) {
-  const entries = (await locations(source.url, fetcher)).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
+  const entries = (await sitemapPages([source.url], fetcher)).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
   if (alone && kept.length === 0) throw new Error(`no page of the sitemap ${source.url} matches the filters`);
@@ -58422,6 +58425,88 @@ var linkText2 = {
   }
 };
 
+// src/own/access.ts
+var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
+  "login",
+  "log-in",
+  "signin",
+  "sign-in",
+  "sign_in",
+  "sso",
+  "wp-login",
+  "register",
+  "signup",
+  "sign-up",
+  "forgot-password",
+  "reset-password"
+]);
+var SIGN_IN_DOMAINS = [
+  "okta.com",
+  "oktapreview.com",
+  "auth0.com",
+  "onelogin.com",
+  "pingone.com",
+  "login.microsoftonline.com",
+  "b2clogin.com",
+  "accounts.google.com",
+  "login.salesforce.com"
+];
+var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
+var ENOUGH = 200;
+var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
+var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
+var sameHostname = (a, b) => bare(a) === bare(b);
+var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
+var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
+var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
+var UNSHOWN3 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+var unseen = (element) => isHidden(element) || UNSHOWN3.test(element.getAttribute("style") ?? "");
+var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
+function textBesideForms(root) {
+  const wrappers = /* @__PURE__ */ new Set();
+  for (const element of elements(root, unseen).reverse()) {
+    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
+  }
+  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
+}
+function gateOf(asked2, response, root) {
+  const from = new URL(asked2);
+  const to = new URL(response.finalUrl);
+  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
+  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
+  if (response.status === 403) {
+    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
+  }
+  const redirected = response.redirects.length > 0 && !samePage(from, to);
+  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
+  if (redirected && signInHost(to) && to.hostname !== from.hostname) {
+    return { kind: "gated", why: `${sent}, on a sign-in host` };
+  }
+  const password = root !== null && hasPassword(root);
+  if (redirected) {
+    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
+    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
+    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
+  }
+  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
+}
+var CHALLENGE_HEADERS = [
+  ["cf-mitigated", /challenge/i],
+  ["x-vercel-mitigated", /challenge/i],
+  ["x-amzn-waf-action", /challenge|captcha/i]
+];
+var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
+var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
+function challengeOf({ status, headers, body }) {
+  for (const [name, value] of CHALLENGE_HEADERS) {
+    const found = headers.get(name);
+    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
+  }
+  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
+  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
+  return mark === void 0 ? null : `${mark} in the body`;
+}
+
 // src/own/links.ts
 function webAddresses(addresses, base) {
   const found = addresses.flatMap((address) => {
@@ -58817,6 +58902,230 @@ async function markdownAt(ctx, pageUrl) {
   return null;
 }
 
+// src/own/sitemaps.ts
+var NAMED = 50;
+async function namedByRobots(ctx) {
+  const robots = await readFile(ctx, "/robots.txt");
+  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED);
+}
+function listsUrls(body) {
+  const { xml, locs } = sitemapLocations(body);
+  const root = /<(urlset|sitemapindex)[\s>]/.exec(xml)?.[1];
+  return root !== void 0 && xml.includes(`</${root}>`) && locs.some((loc) => loc !== "");
+}
+
+// src/rules/llms-txt-coverage.ts
+var FILES = 20;
+var COMPARED = 5e4;
+var SECTION_DEPTH = 10;
+var LLMS_FILE = /\/llms(-[^/]*)?\.txt$/i;
+var EXTENSION = /(\.html\.md|\.mdx?|\.html?|\.txt)$/;
+var LANGUAGE = /^[a-z]{2}([-_][a-z]{2,4}){0,2}$/;
+var VERSION = /^(v?\d+(\.(\d+|x))*|latest|stable|next|current)$/;
+var NOT_DOCS = /* @__PURE__ */ new Set([
+  "blog",
+  "news",
+  "press",
+  "about",
+  "about-us",
+  "company",
+  "team",
+  "careers",
+  "jobs",
+  "contact",
+  "pricing",
+  "legal",
+  "privacy",
+  "terms",
+  "cookies",
+  "login",
+  "signin",
+  "sign-in",
+  "signup",
+  "sign-up",
+  "register",
+  "account",
+  "cart",
+  "checkout",
+  "search",
+  "tag",
+  "tags",
+  "category",
+  "categories",
+  "author",
+  "authors",
+  "archive",
+  "page",
+  "changelog",
+  "release-notes",
+  "releases",
+  "404",
+  "500"
+]);
+function decoded(path) {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+function segmentsOf({ pathname }) {
+  const segments = decoded(pathname).toLowerCase().split("/").filter((segment) => segment !== "");
+  const last = segments.pop()?.replace(EXTENSION, "");
+  if (last !== void 0 && last !== "" && last !== "index") segments.push(last);
+  return segments;
+}
+var keyOf = (segments) => segments.filter((segment, index2) => !(index2 < 2 && LANGUAGE.test(segment)) && !VERSION.test(segment)).join("/");
+var onSite2 = (ctx, url) => sameHostname(url.hostname, new URL(ctx.site).hostname);
+async function sitePages(ctx) {
+  const named3 = await namedByRobots(ctx);
+  const sitemaps = [];
+  for (const url of named3.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named3) {
+    if (/\.gz$/i.test(new URL(url).pathname)) throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
+    const response = await readFile(ctx, url);
+    if (response.status === 200 && listsUrls(response.body)) sitemaps.push(url);
+  }
+  if (sitemaps.length === 0) return null;
+  const listed = await sitemapPages(sitemaps, ctx.fetcher);
+  const pages2 = /* @__PURE__ */ new Map();
+  for (const location of evenly(listed, COMPARED)) {
+    const url = webUrl(location);
+    if (url === null || !onSite2(ctx, url)) continue;
+    const segments = segmentsOf(url);
+    const key = keyOf(segments);
+    if (key !== "" && !pages2.has(key) && !segments.some((segment) => NOT_DOCS.has(segment))) pages2.set(key, url.href);
+  }
+  return { pages: pages2, listed: listed.length };
+}
+async function readLinked(ctx, url) {
+  try {
+    const response = await ctx.fetcher.get(url);
+    requireAnswer(response);
+    return response.truncated || notTextFile(response) !== null ? null : response;
+  } catch {
+    return null;
+  }
+}
+async function listingOf(ctx, first) {
+  const listing = { keys: /* @__PURE__ */ new Set(), unread: 0, more: false, full: false };
+  const files = [new URL("/llms.txt", ctx.site).href];
+  const known = new Set(files);
+  for (let index2 = 0; index2 < files.length; index2 += 1) {
+    const file = index2 === 0 ? first : await readLinked(ctx, files[index2]);
+    if (file === null) {
+      listing.unread += 1;
+      continue;
+    }
+    const links3 = linksOf2(readMarkdown2(file.body)).map((link3) => link3.address);
+    for (const link3 of webAddresses(links3, file.finalUrl)) {
+      const url = new URL(link3);
+      if (!onSite2(ctx, url)) continue;
+      listing.keys.add(keyOf(segmentsOf(url)));
+      if (!LLMS_FILE.test(url.pathname) || known.has(link3)) continue;
+      listing.full ||= /\/llms-full\.txt$/i.test(url.pathname);
+      known.add(link3);
+      if (files.length === FILES) listing.more = true;
+      else files.push(link3);
+    }
+  }
+  return listing;
+}
+function inSection(key, listed) {
+  const segments = key.split("/", SECTION_DEPTH + 1);
+  return segments.slice(0, -1).some((_, index2) => listed.has(segments.slice(0, index2 + 1).join("/")));
+}
+var llmsTxtCoverage = {
+  rule: "llms-txt-coverage",
+  judges: "site",
+  async run(ctx) {
+    const llms = await readLlmsTxt(ctx);
+    if (llms.why !== null) return { status: "skip", message: `no llms.txt to read: ${llms.url} ${llms.why}` };
+    const found = await sitePages(ctx);
+    if (found === null) return { status: "skip", message: "no sitemap to compare llms.txt with" };
+    const { pages: pages2, listed } = found;
+    if (pages2.size === 0) return { status: "skip", message: "no page of the sitemap is one that llms.txt should list" };
+    const { keys, unread, more, full } = await listingOf(ctx, llms);
+    if (keys.size === 0) {
+      return { status: "warn", message: `${llms.url} has no link on the site, so it lists none of the ${pages2.size} pages of the sitemap` };
+    }
+    const missing2 = [...pages2].filter(([key]) => !keys.has(key));
+    const covered = pages2.size - missing2.length;
+    const sectioned = missing2.filter(([key]) => inSection(key, keys)).length;
+    let message = `${llms.url}: ${covered} of ${pages2.size} pages of the sitemap are listed`;
+    if (sectioned > 0) message += `, and ${sectioned} are in sections that it lists`;
+    if (missing2.length > 0) message += `; missing: ${missing2.slice(0, 5).map(([, page]) => cut(page)).join(", ")}`;
+    if (listed > COMPARED) message += `; compared ${COMPARED} of ${listed} sitemap addresses`;
+    if (unread > 0) message += `; ${unread} linked llms ${unread === 1 ? "file" : "files"} could not be read`;
+    if (more) message += `; only ${FILES} llms files are read`;
+    if (full) message += "; llms-full.txt may hold the text of the others";
+    if (covered * 100 >= pages2.size * 95) return { status: "pass", message };
+    const absent = missing2.length - sectioned;
+    const fails = absent * 2 > pages2.size && absent >= 10 && unread === 0 && !more && !full;
+    return { status: fails ? "fail" : "warn", message };
+  }
+};
+
+// src/rules/llms-txt-links-markdown.ts
+var TESTED = 50;
+var PAGES_TRIED = 10;
+var FILE = /\.(md|mdx|txt)$/i;
+async function givenBy(ctx, link3) {
+  const plain2 = FILE.test(new URL(link3).pathname);
+  if (plain2) {
+    const head = await ctx.fetcher.get(link3, { body: false });
+    requireAnswer(head);
+    if (head.status !== 200) return null;
+    if (/^text\/(x-)?markdown$/.test(typeOf(head))) return { kind: "markdown" };
+  }
+  const response = plain2 ? (await markdownFrom(ctx, link3)).response : (await negotiated(ctx, link3)).response;
+  if (markdownKind(response) !== null) return { kind: "markdown" };
+  return response.status === 200 && isHtml(response) ? { kind: "html", url: response.finalUrl } : null;
+}
+async function versionOf(ctx, pages2) {
+  let failed;
+  for (const page of pages2) {
+    try {
+      const version2 = await markdownAt(ctx, page);
+      if (version2 !== null) return { page, url: version2.url };
+    } catch (error) {
+      failed ??= { error };
+    }
+  }
+  if (failed !== void 0) throw failed.error;
+  return null;
+}
+var llmsTxtLinksMarkdown = {
+  rule: "llms-txt-links-markdown",
+  judges: "site",
+  async run(ctx) {
+    const { url, finalUrl, body, why } = await readLlmsTxt(ctx);
+    if (why !== null) return { status: "skip", message: `no llms.txt to read: ${url} ${why}` };
+    const { origin } = new URL(ctx.site);
+    const links3 = webAddresses(markdownLinks(body), finalUrl).filter((link3) => new URL(link3).origin === origin);
+    if (links3.length === 0) return { status: "skip", message: `${url} has no link on the site` };
+    const tested = evenly(links3, TESTED);
+    const answers = await Promise.allSettled(tested.map((link3) => givenBy(ctx, link3)));
+    const given2 = answers.flatMap((answer2) => answer2.status === "fulfilled" && answer2.value !== null ? [answer2.value] : []);
+    const unread = answers.flatMap((answer2) => answer2.status === "rejected" ? [reasonOf(answer2.reason)] : []);
+    if (given2.length === 0) {
+      if (unread.length > 0) throw new Error(unread[0]);
+      return { status: "skip", message: `${url} has no link on the site that leads to markdown or HTML` };
+    }
+    const markdown = given2.filter((each) => each.kind === "markdown").length;
+    let message = `${url}: ${markdown} of ${given2.length} links on the site give markdown`;
+    if (tested.length < links3.length) message += `; tested ${tested.length} of ${links3.length}`;
+    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    if (markdown * 10 >= given2.length * 9) return { status: "pass", message };
+    if (markdown * 2 >= given2.length) return { status: "warn", message };
+    const pages2 = given2.flatMap((each) => each.kind === "html" ? [each.url] : []);
+    const version2 = await versionOf(ctx, evenly(pages2, PAGES_TRIED));
+    if (version2 !== null) {
+      return { status: "warn", message: `${message}, but ${cut(version2.url)} is the markdown version of ${cut(version2.page)}` };
+    }
+    return { status: "fail", message: `${message}, and no markdown version was found for the HTML pages, such as ${cut(pages2[0])}` };
+  }
+};
+
 // src/rules/llms-txt-links-resolve.ts
 var ON_SITE = 50;
 var ELSEWHERE = 20;
@@ -59088,90 +59397,8 @@ var llmsTxtStructure = {
   }
 };
 
-// src/own/access.ts
-var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
-  "login",
-  "log-in",
-  "signin",
-  "sign-in",
-  "sign_in",
-  "sso",
-  "wp-login",
-  "register",
-  "signup",
-  "sign-up",
-  "forgot-password",
-  "reset-password"
-]);
-var SIGN_IN_DOMAINS = [
-  "okta.com",
-  "oktapreview.com",
-  "auth0.com",
-  "onelogin.com",
-  "pingone.com",
-  "login.microsoftonline.com",
-  "b2clogin.com",
-  "accounts.google.com",
-  "login.salesforce.com"
-];
-var SIGN_IN_LABELS = /* @__PURE__ */ new Set(["login", "signin", "sso", "idp", "auth"]);
-var ENOUGH = 200;
-var PAGE_PARTS = /* @__PURE__ */ new Set(["main", "nav", "article", "header", "footer", "h1"]);
-var bare = (hostname) => hostname.toLowerCase().replace(/^www\./, "");
-var sameHostname = (a, b) => bare(a) === bare(b);
-var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
-var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
-var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
-var UNSHOWN3 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
-var unseen = (element) => isHidden(element) || UNSHOWN3.test(element.getAttribute("style") ?? "");
-var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
-function textBesideForms(root) {
-  const wrappers = /* @__PURE__ */ new Set();
-  for (const element of elements(root, unseen).reverse()) {
-    if (PAGE_PARTS.has(tagOf(element)) || wrappers.has(element)) wrappers.add(element.parentNode);
-  }
-  return lengthOf(pageText(root, (element) => unseen(element) || tagOf(element) === "form" && !wrappers.has(element)));
-}
-function gateOf(asked2, response, root) {
-  const from = new URL(asked2);
-  const to = new URL(response.finalUrl);
-  if (signInPath(from) || signInHost(from)) return { kind: "sign-in-page", why: `${asked2} is a sign-in page` };
-  if (response.status === 401) return { kind: "gated", why: `${asked2} answered 401` };
-  if (response.status === 403) {
-    return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
-  }
-  const redirected = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
-  if (redirected && signInHost(to) && to.hostname !== from.hostname) {
-    return { kind: "gated", why: `${sent}, on a sign-in host` };
-  }
-  const password = root !== null && hasPassword(root);
-  if (redirected) {
-    if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
-    if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
-    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
-  }
-  return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
-}
-var CHALLENGE_HEADERS = [
-  ["cf-mitigated", /challenge/i],
-  ["x-vercel-mitigated", /challenge/i],
-  ["x-amzn-waf-action", /challenge|captcha/i]
-];
-var WAIT_TITLE = /<title[^<>]*>\s*Just a moment\.\.\.\s*<\/title>/i;
-var CHALLENGE_MARKS = ["captcha-delivery.com", "px-captcha", "_Incapsula_Resource"];
-function challengeOf({ status, headers, body }) {
-  for (const [name, value] of CHALLENGE_HEADERS) {
-    const found = headers.get(name);
-    if (found !== null && value.test(found)) return `the header ${name}: ${found}`;
-  }
-  if (WAIT_TITLE.test(body)) return 'the title "Just a moment..."';
-  const mark = status >= 400 ? CHALLENGE_MARKS.find((each) => body.includes(each)) : void 0;
-  return mark === void 0 ? null : `${mark} in the body`;
-}
-
 // src/rules/login-wall-alternative.ts
-var TESTED = 10;
+var TESTED2 = 10;
 async function gatedPages(ctx) {
   const gated = [];
   const unread = [];
@@ -59195,7 +59422,7 @@ var loginWallAlternative = {
   async run(ctx) {
     const gated = await gatedPages(ctx);
     if (gated.length === 0) return { status: "skip", message: `none of ${ctx.pages.length} pages is behind a login` };
-    const tested = gated.slice(0, TESTED);
+    const tested = gated.slice(0, TESTED2);
     let found = 0;
     const unread = [];
     for (const url of tested) {
@@ -59313,7 +59540,7 @@ var markdownComplete = copyCheck("markdown-complete", (copy, ctx, pageUrl) => {
 });
 
 // src/rules/markdown-links-portable.ts
-var TESTED2 = 5;
+var TESTED3 = 5;
 var MARKDOWN_PATH = /\.mdx?$/i;
 function formOf(address) {
   if (address === "" || address.startsWith("#") || /[{}$<>]/.test(address)) return null;
@@ -59343,7 +59570,7 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
   if (judged3.length === 0) return { status: "pass", message: `${url} has no link to judge` };
   const { origin } = new URL(ctx.site);
   const candidates2 = webAddresses(judged3.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
-  const answers = await Promise.allSettled(evenly(candidates2, TESTED2).map((link3) => test2(ctx, link3)));
+  const answers = await Promise.allSettled(evenly(candidates2, TESTED3).map((link3) => test2(ctx, link3)));
   const read = answers.flatMap((answer2) => answer2.status === "fulfilled" ? [answer2.value] : []);
   const broken = read.filter(({ state }) => state === "broken");
   const pages2 = read.filter(({ state }) => state === "page");
@@ -59553,14 +59780,14 @@ function interference(url, response) {
   if (response.status === 429) return { kind: "rate limited (429)", what: `${url} answered 429` };
   return null;
 }
-var onSite2 = ({ finalUrl, redirects }, site) => [finalUrl, ...redirects.map(({ to }) => to)].every((url) => new URL(url).origin === new URL(site).origin);
+var onSite3 = ({ finalUrl, redirects }, site) => [finalUrl, ...redirects.map(({ to }) => to)].every((url) => new URL(url).origin === new URL(site).origin);
 async function readable(ctx, seen) {
   const pages2 = [];
   for (const url of ctx.pages.slice(0, REQUESTS)) {
     if (seen.length === ENOUGH2) break;
     try {
       const response = await ctx.fetcher.get(url);
-      if (!onSite2(response, ctx.site)) continue;
+      if (!onSite3(response, ctx.site)) continue;
       const sign = challengeOf(response);
       if (sign !== null) seen.push({ kind: "challenged", what: `${url} was answered with ${sign}` });
       if (sign !== null || response.status < 400) pages2.push(url);
@@ -59875,16 +60102,6 @@ var siteIdentity = {
 };
 
 // src/rules/sitemap.ts
-var NAMED = 50;
-async function namedByRobots(ctx) {
-  const robots = await readFile(ctx, "/robots.txt");
-  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED);
-}
-function listsUrls(body) {
-  const { xml, locs } = sitemapLocations(body);
-  const root = /<(urlset|sitemapindex)[\s>]/.exec(xml)?.[1];
-  return root !== void 0 && xml.includes(`</${root}>`) && locs.some((loc) => loc !== "");
-}
 var sitemap = {
   rule: "sitemap",
   judges: "site",
@@ -60326,14 +60543,14 @@ var TRIED = 4;
 var LITTLE = 200;
 var EMPTY2 = 20;
 var textOfPage = (root) => oneLine(pageText(root, (element) => APART2.has(tagOf(element)) || isHidden(element)));
-function decoded(text6) {
+function decoded2(text6) {
   try {
     return decodeURIComponent(text6);
   } catch {
     return text6;
   }
 }
-var lastSegment = ({ pathname }) => decoded(pathname.split("/").filter(Boolean).at(-1) ?? "");
+var lastSegment = ({ pathname }) => decoded2(pathname.split("/").filter(Boolean).at(-1) ?? "");
 var plain = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
 function matchOf({ words: words2, generic = [] }, text6) {
   let best = null;
@@ -60368,7 +60585,7 @@ function linksOf3(root, base) {
     if (here && hash === "") continue;
     const text6 = plain(textOf3(element, { ends: (inner) => tagOf(inner) === "a" }));
     if (here) {
-      sections.push({ text: text6, name: asWords(decoded(hash.replace(/^#[!/]*/, ""))), hash });
+      sections.push({ text: text6, name: asWords(decoded2(hash.replace(/^#[!/]*/, ""))), hash });
       continue;
     }
     const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
@@ -60525,6 +60742,8 @@ var CHECKS = new Map([
   llmsTxt,
   llmsTxtStructure,
   llmsTxtLinksResolve,
+  llmsTxtLinksMarkdown,
+  llmsTxtCoverage,
   llmsTxtSize,
   aiCrawlersAllowed,
   botHttpAccess,

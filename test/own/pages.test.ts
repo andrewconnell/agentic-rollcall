@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnOptions, SitemapSource } from '../../src/own/config.ts';
-import { selectPages } from '../../src/own/pages.ts';
+import { selectPages, sitemapPages } from '../../src/own/pages.ts';
 
 const SITE = 'https://a.test/';
 const MAP = 'https://a.test/sitemap.xml';
@@ -226,5 +226,34 @@ describe('selectPages', () => {
     ])('%s', async (_name, url, bodies, message) => {
       await expect(selectPages(options(on('/a'), { url }), stub(bodies))).rejects.toThrow(new Error(message));
     });
+  });
+});
+
+describe('sitemapPages', () => {
+  const two = 'https://a.test/two.xml';
+  const child = 'https://a.test/child.xml';
+
+  it('reads each of several sitemaps, and a child that two of them name once', async () => {
+    const fetcher = stub({ [MAP]: index(child), [two]: index(child, MAP), [child]: urlset(...on('/c')) });
+    await expect(sitemapPages([MAP, two, MAP], fetcher)).resolves.toEqual(on('/c'));
+    expect(fetcher.asked).toEqual([MAP, child, two]);
+  });
+
+  it('does not read a root again that an earlier one names', async () => {
+    const fetcher = stub({ [MAP]: index(two), [two]: urlset(...on('/c')) });
+    await expect(sitemapPages([MAP, two], fetcher)).resolves.toEqual(on('/c'));
+    expect(fetcher.asked).toEqual([MAP, two]);
+  });
+
+  it('follows 50 child sitemaps for all roots together', async () => {
+    const children = (from: number, count: number) =>
+      Array.from({ length: count }, (_, i) => `https://a.test/${from + i}.xml`);
+    const bodies = (rest: number) => ({
+      [MAP]: index(...children(0, 25)), [two]: index(...children(25, rest)),
+      ...Object.fromEntries(children(0, 51).map((url) => [url, urlset(...on('/c'))])),
+    });
+    await expect(sitemapPages([MAP, two], stub(bodies(25)))).resolves.toHaveLength(50);
+    await expect(sitemapPages([MAP, two], stub(bodies(26))))
+      .rejects.toThrow(`the sitemap ${two} names more than 50 sitemaps`);
   });
 });

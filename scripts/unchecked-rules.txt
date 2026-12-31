@@ -17,8 +17,6 @@ docs-pages-structured
 form-autocomplete
 form-labels
 link-headers
-llms-txt-coverage
-llms-txt-links-markdown
 mcp-server-card
 mcp-server-card-complete
 mcp-server-responds

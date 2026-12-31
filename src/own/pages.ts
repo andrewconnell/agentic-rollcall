@@ -43,11 +43,12 @@ export function webUrl(text: string): URL | null {
   return url.username === '' && url.password === '' ? url : null;
 }
 
-// Every page location of a sitemap and of the sitemaps an index names.
-async function locations(root: string, fetcher: Getter): Promise<string[]> {
+/** Every page location of the sitemaps, and of those that an index among them names. */
+export async function sitemapPages(roots: string[], fetcher: Getter): Promise<string[]> {
   const found: string[] = [];
-  const seen = new Set([root]);
-  const read = async (url: string, depth: number): Promise<void> => {
+  const seen = new Set(roots);
+  const named = seen.size;
+  const read = async (root: string, url: string, depth: number): Promise<void> => {
     if (/\.gz$/i.test(new URL(url).pathname)) {
       throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
     }
@@ -63,14 +64,14 @@ async function locations(root: string, fetcher: Getter): Promise<string[]> {
     for (const loc of locs) {
       const next = webUrl(loc)?.href;
       if (next === undefined || seen.has(next)) continue;
-      // `seen` holds the root too
-      if (seen.size > CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
+      // `seen` holds the roots too
+      if (seen.size - named >= CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
       seen.add(next);
-      await read(next, depth + 1);
+      await read(root, next, depth + 1);
     }
   };
-  await read(root, 0);
-  if (found.length === 0) throw new Error(`the sitemap ${root} lists no pages`);
+  for (const root of new Set(roots)) await read(root, root, 0);
+  if (found.length === 0) throw new Error(`the sitemap ${roots[0]!} lists no pages`);
   return found;
 }
 
@@ -117,7 +118,7 @@ function spread(urls: string[], size: number): string[] {
 async function fromSitemap(
   source: SitemapSource, site: string, fetcher: Getter, alone: boolean,
 ): Promise<string[]> {
-  const entries = (await locations(source.url, fetcher))
+  const entries = (await sitemapPages([source.url], fetcher))
     .map(webUrl)
     .filter((url): url is URL => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));

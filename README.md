@@ -290,6 +290,8 @@ A run of 200 pages can therefore make up to 1,200 requests for its pages with th
 | --- | --- |
 | `bot-http-access` | The home page as `GPTBot`, to see whether the site turns AI crawlers away. The request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. |
 | `llms-txt-links-resolve` | The links in `llms.txt`, also those to other hosts, up to the numbers in the rule's `judging` field. It reads only the status, not the body. A link is broken only when it answers `404` or `410`, so a host that refuses an automated client or limits its requests does not break a link. |
+| `llms-txt-links-markdown` | Links in `llms.txt` that are on the site, up to the number in the rule's `judging` field, and the markdown version of a few of the pages behind them |
+| `llms-txt-coverage` | The sitemaps that `robots.txt` names, or `/sitemap.xml`, and their child sitemaps, and the files named like `llms.txt` that `llms.txt` links on the site. It does not request the pages that they list. |
 | `markdown-negotiation`, `markdown-urls`, `login-wall-alternative` | The markdown version of a page, by an `Accept: text/markdown` header, at an address derived from the address of the page, or at an address that the page links to on the site |
 | `trust-pages` | A few pages of the site that the home page links to, or usual addresses such as `/about`. It can also ask one address that does not exist, to tell a real page from a catch-all answer. |
 | The checks that read the markdown version of a page, such as `markdown-size` | One address that does not exist, ending in `.md`, once for the run, to tell a markdown version from a "not found" text |

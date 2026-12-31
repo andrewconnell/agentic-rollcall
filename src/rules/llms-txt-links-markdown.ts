@@ -1,0 +1,79 @@
+import { cut, isHtml, reasonOf, requireAnswer, typeOf, type Check, type SiteContext } from '../own/check.ts';
+import { evenly, webAddresses } from '../own/links.ts';
+import { markdownAt, markdownFrom, markdownKind, markdownLinks, negotiated } from '../own/markdown.ts';
+import { readLlmsTxt } from './llms-txt.ts';
+
+const TESTED = 50;
+const PAGES_TRIED = 10;
+
+// some servers answer such an address with 404 when it is asked for markdown
+const FILE = /\.(md|mdx|txt)$/i;
+
+// what an entry gives; null for what has no markdown version, or what another rule judges
+type Gives = { kind: 'markdown' } | { kind: 'html'; url: string } | null;
+
+async function givenBy(ctx: SiteContext, link: string): Promise<Gives> {
+  const plain = FILE.test(new URL(link).pathname);
+  if (plain) {
+    // the request that llms-txt-links-resolve makes too, which is enough for a file that says it is markdown
+    const head = await ctx.fetcher.get(link, { body: false });
+    requireAnswer(head);
+    if (head.status !== 200) return null;
+    if (/^text\/(x-)?markdown$/.test(typeOf(head))) return { kind: 'markdown' };
+  }
+  const response = plain ? (await markdownFrom(ctx, link)).response : (await negotiated(ctx, link)).response;
+  if (markdownKind(response) !== null) return { kind: 'markdown' };
+  return response.status === 200 && isHtml(response) ? { kind: 'html', url: response.finalUrl } : null;
+}
+
+// the first of the pages that has a markdown version, tried one after another
+async function versionOf(ctx: SiteContext, pages: string[]): Promise<{ page: string; url: string } | null> {
+  let failed: { error: unknown } | undefined;
+  for (const page of pages) {
+    try {
+      const version = await markdownAt(ctx, page);
+      if (version !== null) return { page, url: version.url };
+    } catch (error) {
+      failed ??= { error };
+    }
+  }
+  if (failed !== undefined) throw failed.error;
+  return null;
+}
+
+export const llmsTxtLinksMarkdown: Check = {
+  rule: 'llms-txt-links-markdown',
+  judges: 'site',
+  async run(ctx) {
+    const { url, finalUrl, body, why } = await readLlmsTxt(ctx);
+    if (why !== null) return { status: 'skip', message: `no llms.txt to read: ${url} ${why}` };
+    const { origin } = new URL(ctx.site);
+    const links = webAddresses(markdownLinks(body), finalUrl).filter((link) => new URL(link).origin === origin);
+    if (links.length === 0) return { status: 'skip', message: `${url} has no link on the site` };
+
+    const tested = evenly(links, TESTED);
+    // in the order of the links, whatever order the answers come in
+    const answers = await Promise.allSettled(tested.map((link) => givenBy(ctx, link)));
+    const given = answers.flatMap((answer) => (answer.status === 'fulfilled' && answer.value !== null ? [answer.value] : []));
+    const unread = answers.flatMap((answer) => (answer.status === 'rejected' ? [reasonOf(answer.reason)] : []));
+    if (given.length === 0) {
+      if (unread.length > 0) throw new Error(unread[0]);
+      return { status: 'skip', message: `${url} has no link on the site that leads to markdown or HTML` };
+    }
+
+    const markdown = given.filter((each) => each.kind === 'markdown').length;
+    let message = `${url}: ${markdown} of ${given.length} links on the site give markdown`;
+    if (tested.length < links.length) message += `; tested ${tested.length} of ${links.length}`;
+    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    // 90% or more, and 50% or more, in whole numbers
+    if (markdown * 10 >= given.length * 9) return { status: 'pass', message };
+    if (markdown * 2 >= given.length) return { status: 'warn', message };
+
+    const pages = given.flatMap((each) => (each.kind === 'html' ? [each.url] : []));
+    const version = await versionOf(ctx, evenly(pages, PAGES_TRIED));
+    if (version !== null) {
+      return { status: 'warn', message: `${message}, but ${cut(version.url)} is the markdown version of ${cut(version.page)}` };
+    }
+    return { status: 'fail', message: `${message}, and no markdown version was found for the HTML pages, such as ${cut(pages[0]!)}` };
+  },
+};

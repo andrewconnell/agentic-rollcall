@@ -1,26 +1,5 @@
-import { notTextFile, readFile, type Check, type SiteContext } from '../own/check.ts';
-import { sitemapLocations, webUrl } from '../own/pages.ts';
-import { parseRobots } from '../own/robots.ts';
-
-// how many of the sitemaps robots.txt names are asked for
-const NAMED = 50;
-
-// those robots.txt names
-async function namedByRobots(ctx: SiteContext): Promise<string[]> {
-  const robots = await readFile(ctx, '/robots.txt');
-  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : [])
-    .map((value) => webUrl(URL.parse(value, ctx.site)?.href ?? ''))
-    .filter((url): url is URL => url !== null)
-    .map((url) => url.href)
-    .slice(0, NAMED);
-}
-
-// a root element that is closed, and at least one location with text
-function listsUrls(body: string): boolean {
-  const { xml, locs } = sitemapLocations(body);
-  const root = /<(urlset|sitemapindex)[\s>]/.exec(xml)?.[1];
-  return root !== undefined && xml.includes(`</${root}>`) && locs.some((loc) => loc !== '');
-}
+import { readFile, type Check } from '../own/check.ts';
+import { listsUrls, namedByRobots } from '../own/sitemaps.ts';
 
 export const sitemap: Check = {
   rule: 'sitemap',
