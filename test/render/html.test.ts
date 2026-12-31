@@ -765,6 +765,9 @@ describe('renderHtml: prompts beside add-ons', () => {
       ...[...part.matchAll(/aria-label="([^"]*)"/g)].map(([, name]) => name!),
       ...[...part.matchAll(/<(h2|summary)>([^]*?)<\/\1>/g)].map(([, , name]) => words(name!)),
     ];
+    const regions = [...html.matchAll(/role="region" aria-label="([^"]*)"/g)].map(([, name]) => name);
+    expect(regions).toEqual(expect.arrayContaining(['Findings by rule', 'Findings without a rule']));
+    expect(new Set(regions).size).toBe(regions.length);
     const ofPrompts = names(promptBlocks(html).join(''));
     const ofAddons = names(section(html, 'addon-ahrefs') + section(html, 'addon-ahrefs-unmapped'));
     expect(new Set(ofPrompts).size).toBe(ofPrompts.length);

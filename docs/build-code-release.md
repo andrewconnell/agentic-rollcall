@@ -143,7 +143,7 @@ No test calls Ahrefs, so some facts about its API are known only from a run with
    | The number of `issues`, and a `link` header or a field about pages | The whole list in one answer, issues with 0 URLs included | The list is cut or paged. A header that says so is not noticed today. |
    | `ahrefs:` lines in the log | One that says `calling api.ahrefs.com`, none that says `unavailable`, and no `note:` | See the note or the reason in the [README](../README.md#when-an-add-on-is-unavailable) |
    | "Unmapped findings of Ahrefs" | Only names in `UNMAPPED` of `test/addons/ahrefs-mapping.test.ts` | [Map the new name](catalog.md#map-an-add-ons-finding) |
-   | The key is used | The reason is not `is shorter than 20 characters or holds common words` | Real keys share 8 characters in a row with the catalog. Change the rule in `readKey`. |
+   | The key is used | The reason is not `is shorter than 20 characters or holds common words` | Real keys share 8 characters in a row with the catalog. Change the rule in `readKey`. Look also whether your key begins with a fixed word, such as the name of the service, and say so in the issue without the rest of the key. |
    | The API units, on the usage page of your Ahrefs account | Note how many one run spends | |
 
 1. Run the scan again without the `addons` key, into `$OUT/without`. The two tallies are equal, unless the site changed between the runs:

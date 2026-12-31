@@ -21,7 +21,8 @@ const NETWORK_CODES: readonly unknown[] = [
   'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'ERR_TLS_CERT_ALTNAME_INVALID',
 ];
 
-export type JsonAnswer = { data: unknown } | { reason: string };
+// `status` is there when the service refused
+export type JsonAnswer = { data: unknown } | { reason: string; status?: number };
 
 const MIN_KEY = 20;
 
@@ -96,6 +97,16 @@ export const NOTES = {
   heldKey: 'some text held the key and is left out',
 } as const;
 
+const REFUSALS: Readonly<Record<number, string>> = {
+  401: 'the key was refused',
+  403: 'the key, its plan or the project does not allow this',
+  404: 'what was asked for was not found',
+  429: 'too many requests, or nothing left of the quota',
+};
+
+/** What to say of a refusal when the service's own word, or the whole reason, holds a piece of the key. */
+export const refusedWords = (status: number): string => `${REFUSALS[status] ?? 'the service refused the request'} (${status})`;
+
 const inBrackets = (code: unknown): string => (typeof code === 'string' ? ` (${code})` : '');
 
 function networkCode(error: unknown): unknown {
@@ -135,13 +146,14 @@ function parsed(text: string): JsonAnswer {
   }
 }
 
-// The service's own word for an error, when it is one word and no part of the key.
-function serviceCode(text: string, key: string): string | undefined {
+// The service's own word for an error, when it is one word; null when that is a part of the key.
+function serviceCode(text: string, key: string): string | null | undefined {
   const answer = parsed(text);
   if (!('data' in answer) || !isObject(answer.data)) return undefined;
   const { code, error } = answer.data;
   const word = typeof code === 'string' ? code : error;
-  return typeof word === 'string' && /^[A-Za-z][A-Za-z0-9_]{2,39}$/.test(word) && !tells(word, key) ? word : undefined;
+  if (typeof word !== 'string' || !/^[A-Za-z][A-Za-z0-9_]{2,39}$/.test(word)) return undefined;
+  return tells(word, key) ? null : word;
 }
 
 /**
@@ -156,7 +168,7 @@ export async function askJson(
   const { host } = new URL(url);
   const unreached = (error: unknown): JsonAnswer => ({ reason: `${host} could not be reached${inBrackets(networkCode(error))}` });
 
-  let late = `no answer from ${host} within ${LIMIT_SECONDS} seconds`;
+  let late: { reason: string; status?: number } = { reason: `no answer from ${host} within ${LIMIT_SECONDS} seconds` };
 
   // turns each failure into a reason, so that it never rejects
   const ask = async (signal: AbortSignal): Promise<JsonAnswer> => {
@@ -171,9 +183,12 @@ export async function askJson(
     const hint = hints[status] === undefined ? '' : `: ${hints[status]}`;
     const refused = (code?: string): string => `${host} answered ${status}${inBrackets(code)}${hint}`;
     // says more than the time does, when only the body of a refusal stalls
-    if (status !== 200) late = refused();
+    if (status !== 200) late = { reason: refused(), status };
     const read = await readText(response);
-    if (status !== 200) return { reason: refused('text' in read ? serviceCode(read.text, key) : undefined) };
+    if (status !== 200) {
+      const code = 'text' in read ? serviceCode(read.text, key) : undefined;
+      return { reason: code === null ? refusedWords(status) : refused(code), status };
+    }
     if ('error' in read) return unreached(read.error);
     if ('tooLarge' in read) return { reason: `the answer of ${host} is larger than ${MAX_MB} MB` };
     const answer = parsed(read.text);
@@ -181,8 +196,8 @@ export async function askJson(
   };
 
   try {
-    return await withinSeconds(LIMIT_SECONDS, late, deps.startTimer, ask);
+    return await withinSeconds(LIMIT_SECONDS, late.reason, deps.startTimer, ask);
   } catch {
-    return { reason: late };        // `ask` never rejects
+    return late;        // `ask` never rejects
   }
 }

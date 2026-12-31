@@ -79,12 +79,12 @@ describe('ahrefs: the options', () => {
 
 describe('ahrefs: a refusal', () => {
   it.each([
-    [400, ''], [401, ': check AHREFS_API_KEY'], [403, ': the key, its plan or the project does not allow this'],
+    [400, ''], [401, ': check the key'], [403, ': the key, its plan or the project does not allow this'],
     [404, ': check the project id in the config file; if it is right, the API may have changed'], [429, ': too many requests, or no API units left'], [503, ''],
     [302, ''],
   ])('says what to do about a %i', async (status, hint) => {
     const { result, asked } = run(() => new Response(null, { status, headers: { location: 'https://evil.test/' } }));
-    expect(await result).toEqual(unavailable(`${HOST} answered ${status}${hint}`));
+    expect(await result).toEqual({ ...unavailable(`${HOST} answered ${status}${hint}`), status });
     expect(asked).toHaveLength(1);
   });
 

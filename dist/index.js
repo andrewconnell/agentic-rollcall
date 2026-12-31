@@ -35921,7 +35921,7 @@ function tallyOf(rows, { countAccepted = false } = {}) {
   return countAccepted ? { ...tally2, accepted: accepted2 } : tally2;
 }
 function ownPart(own3, runs2) {
-  const { run: run6, profiles, leftOut, pages: pages2, dropped, unjudged: unjudged3, excluded, notChecked, unusedExclusions } = own3;
+  const { run: run6, profiles, leftOut, pages: pages2, dropped, unjudged: unjudged4, excluded, notChecked, unusedExclusions } = own3;
   const mixed = runs2.some(({ scanner }) => scanner !== "rollcall");
   return {
     block: {
@@ -35930,7 +35930,7 @@ function ownPart(own3, runs2) {
       leftOut,
       pages: pages2,
       ...dropped !== void 0 && { dropped },
-      ...unjudged3 !== void 0 && { unjudged: unjudged3 },
+      ...unjudged4 !== void 0 && { unjudged: unjudged4 },
       excluded,
       notChecked,
       unusedExclusions
@@ -37289,6 +37289,13 @@ var NOTES = {
   // with how many
   heldKey: "some text held the key and is left out"
 };
+var REFUSALS = {
+  401: "the key was refused",
+  403: "the key, its plan or the project does not allow this",
+  404: "what was asked for was not found",
+  429: "too many requests, or nothing left of the quota"
+};
+var refusedWords = (status) => `${REFUSALS[status] ?? "the service refused the request"} (${status})`;
 var inBrackets = (code) => typeof code === "string" ? ` (${code})` : "";
 function networkCode(error) {
   const code = isObject(error) && isObject(error.cause) ? error.cause.code : void 0;
@@ -37324,13 +37331,14 @@ function serviceCode(text6, key) {
   if (!("data" in answer2) || !isObject(answer2.data)) return void 0;
   const { code, error } = answer2.data;
   const word = typeof code === "string" ? code : error;
-  return typeof word === "string" && /^[A-Za-z][A-Za-z0-9_]{2,39}$/.test(word) && !tells(word, key) ? word : void 0;
+  if (typeof word !== "string" || !/^[A-Za-z][A-Za-z0-9_]{2,39}$/.test(word)) return void 0;
+  return tells(word, key) ? null : word;
 }
 async function askJson(url, key, deps, hints) {
   if (!KEY.test(key)) return { reason: "the key is empty or holds a character that a key cannot have" };
   const { host } = new URL(url);
   const unreached = (error) => ({ reason: `${host} could not be reached${inBrackets(networkCode(error))}` });
-  let late = `no answer from ${host} within ${LIMIT_SECONDS2} seconds`;
+  let late = { reason: `no answer from ${host} within ${LIMIT_SECONDS2} seconds` };
   const ask3 = async (signal) => {
     let response;
     try {
@@ -37342,18 +37350,21 @@ async function askJson(url, key, deps, hints) {
     const { status } = response;
     const hint = hints[status] === void 0 ? "" : `: ${hints[status]}`;
     const refused = (code) => `${host} answered ${status}${inBrackets(code)}${hint}`;
-    if (status !== 200) late = refused();
+    if (status !== 200) late = { reason: refused(), status };
     const read = await readText2(response);
-    if (status !== 200) return { reason: refused("text" in read ? serviceCode(read.text, key) : void 0) };
+    if (status !== 200) {
+      const code = "text" in read ? serviceCode(read.text, key) : void 0;
+      return { reason: code === null ? refusedWords(status) : refused(code), status };
+    }
     if ("error" in read) return unreached(read.error);
     if ("tooLarge" in read) return { reason: `the answer of ${host} is larger than ${MAX_MB} MB` };
     const answer2 = parsed(read.text);
     return "data" in answer2 ? answer2 : { reason: `the answer of ${host} is not JSON` };
   };
   try {
-    return await withinSeconds(LIMIT_SECONDS2, late, deps.startTimer, ask3);
+    return await withinSeconds(LIMIT_SECONDS2, late.reason, deps.startTimer, ask3);
   } catch {
-    return { reason: late };
+    return late;
   }
 }
 
@@ -37364,7 +37375,8 @@ var CATEGORY_ID = addonCheckId("AI Discoverability");
 var LEVELS = ["Error", "Warning", "Notice"];
 var PAGING = /next|page|paging|pagination|cursor|offset|limit|total|(?<!ac)count|more|truncated/i;
 var HINTS = {
-  401: `check ${SECRET}`,
+  401: "check the key",
+  // not its variable, whose name a key can begin with
   403: "the key, its plan or the project does not allow this",
   404: "check the project id in the config file; if it is right, the API may have changed",
   429: "too many requests, or no API units left"
@@ -37416,7 +37428,7 @@ var ahrefs = {
     if ("reason" in secret) return { available: false, reason: secret.reason };
     const url = `https://${HOST}/v3/site-audit/issues?project_id=${project}&output=json`;
     const answer2 = await askJson(url, secret.key, deps, HINTS);
-    if ("reason" in answer2) return { available: false, reason: answer2.reason };
+    if ("reason" in answer2) return { available: false, ...answer2 };
     const unexpected = (what) => ({ available: false, reason: `unexpected answer of ${HOST}: ${what}` });
     const { data } = answer2;
     if (!isObject(data) || !Array.isArray(data.issues)) return unexpected("no list of issues");
@@ -37445,11 +37457,17 @@ function checked(run6, holdsKey) {
     dropped = true;
     return null;
   };
-  if (!run6.available) return unavailable(kept(run6.reason) ?? "the reason held the key and is left out");
+  if (!run6.available) {
+    const { reason, status } = run6;
+    const known = Number.isInteger(status) && status >= 100 && status <= 599;
+    return unavailable(kept(reason) ?? (known ? refusedWords(status) : "the reason held the key and is left out"));
+  }
   const findings4 = run6.findings.flatMap((finding) => {
     const [id, message, countField] = [kept(finding.id), kept(finding.message), kept(finding.countField)];
     if (id === null || message === null || countField === null) return [];
-    return [{ id, message, level: finding.level === null ? null : kept(finding.level), count: finding.count, countField }];
+    const level = finding.level === null ? null : kept(finding.level);
+    if (kept([id, message, level, countField].filter((text6) => text6 !== null).join(" ")) === null) return [];
+    return [{ id, message, level, count: finding.count, countField }];
   });
   const asOf = kept(run6.asOf) ?? "as of a time that is not known";
   const said2 = run6.note === void 0 ? null : kept(run6.note);
@@ -37721,15 +37739,16 @@ function compilePattern(pattern) {
 // src/own/config.ts
 var PROFILE_NAMES = [...PROFILE_IDS, "all"];
 function pickProfiles(names2, refuse) {
-  const unknown = names2.find((name) => !PROFILE_NAMES.includes(name));
-  if (unknown !== void 0) throw refuse(unknown);
+  const at = names2.findIndex((name) => !PROFILE_NAMES.includes(name));
+  if (at !== -1) throw refuse(names2[at], at);
   return names2.includes("all") ? "all" : PROFILE_IDS.filter((id) => names2.includes(id));
 }
-var unknownProfile = (shown) => `unknown profile${shown}, use ${PROFILE_NAMES.join(", ")}`;
+var unknownProfile = (shown2) => `unknown profile${shown2}, use ${PROFILE_NAMES.join(", ")}`;
 function isTextList2(value) {
   return Array.isArray(value) && value.every(isText2);
 }
 var looksSecret = (value) => typeof value === "string" && /^[\w+/=.~-]{16,}$/.test(value) && (/\d/.test(value) || !/[_.-]/.test(value));
+var shown = (value) => looksSecret(value) ? "" : quoted(value);
 var byPlace = (where, at, known) => new Error(`${where}: member ${at + 1} is not known; the known ones are: ${known.join(", ")}`);
 function checkNested(map, known, where) {
   const names2 = Object.keys(map);
@@ -37814,7 +37833,7 @@ function parsePages(value, site, file) {
 function parseProfiles(value, file) {
   if (value === void 0) return null;
   if (!isTextList2(value) || value.length === 0) throw new Error(`${file}: 'profiles' must be a list of profiles`);
-  const picked = pickProfiles(value, (name) => new Error(`${file}: ${unknownProfile(quoted(name))}`));
+  const picked = pickProfiles(value, (name, at) => new Error(`${file}: ${looksSecret(name) ? `'profiles' entry ${at + 1}: ` : ""}${unknownProfile(shown(name))}`));
   return picked === "all" ? null : picked;
 }
 var MAX_HOST = 230;
@@ -37840,7 +37859,7 @@ function parseExclusions(value, catalog2, file) {
     checkNested(entry, ["rule", "reason"], at);
     const { rule, reason } = entry;
     if (!isText2(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
-    if (!catalog2.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule${quoted(rule)}`);
+    if (!catalog2.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule${shown(rule)}`);
     if (seen.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
     seen.add(rule);
     if (!isText2(reason)) throw new Error(`${at} (${rule}): 'reason' must be text that is not empty`);
@@ -50889,9 +50908,9 @@ function detectPagination(content3, options) {
       pattern.lastIndex = 0;
       let match;
       while ((match = pattern.exec(block2.text)) !== null) {
-        const shown = parseCount(match[match.length - 2]);
+        const shown2 = parseCount(match[match.length - 2]);
         const total = parseCount(match[match.length - 1]);
-        if (!Number.isFinite(shown) || !Number.isFinite(total) || shown >= total)
+        if (!Number.isFinite(shown2) || !Number.isFinite(total) || shown2 >= total)
           continue;
         const start = block2.offset + match.index;
         const end = start + match[0].length;
@@ -55353,9 +55372,9 @@ var DIAGNOSTIC_DEFINITIONS = [
     triggers: (results) => collectFlatteningFindings(results).length > 0,
     message: (results) => {
       const findings4 = collectFlatteningFindings(results);
-      const shown = findings4.slice(0, 3);
-      const pages2 = shown.map((f) => `${f.url}: ${f.symptoms.map((s) => `${s.direction} (${s.evidence})`).join("; ")}`).join(". ");
-      const more = findings4.length > shown.length ? ` And ${findings4.length - shown.length} more.` : "";
+      const shown2 = findings4.slice(0, 3);
+      const pages2 = shown2.map((f) => `${f.url}: ${f.symptoms.map((s) => `${s.direction} (${s.evidence})`).join("; ")}`).join(". ");
+      const more = findings4.length > shown2.length ? ` And ${findings4.length - shown2.length} more.` : "";
       const noun = findings4.length === 1 ? "page shows" : "pages show";
       return `${findings4.length} generated ${noun} several symptoms of the same flattening problem. ${pages2}.${more} Each check flags one symptom, but the cause is shared: the markdown variant is a second rendering pipeline, and it needs the same QA the HTML pipeline gets.`;
     },
@@ -57439,7 +57458,7 @@ async function run4(checks, catalog2, version2, input2, deps) {
     pageChecks.length === 0 ? [] : judgePages(pageChecks, context)
   ]);
   const [first] = judged10;
-  const unjudged3 = first !== void 0 && judged10.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
+  const unjudged4 = first !== void 0 && judged10.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
   const results = new Map(
     [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged10))].map((each) => [each.checkId, each])
   );
@@ -57454,7 +57473,7 @@ async function run4(checks, catalog2, version2, input2, deps) {
     raw: {
       pages: pages2,
       dropped,
-      ...unjudged3 !== null && { unjudged: unjudged3 },
+      ...unjudged4 !== null && { unjudged: unjudged4 },
       selection: { ...selection, run: selection.run.map((rule) => rule.id) }
     }
   };
@@ -58102,16 +58121,16 @@ function droppedWords({ pages: pages2, dropped = 0 }) {
   const [are, were] = dropped === 1 ? ["is", "was"] : ["are", "were"];
   return `${count(dropped, "page")} ${are} past max-pages (${pages2}) and ${were} not scanned`;
 }
-function unjudgedWords({ unjudged: unjudged3 }, by = "") {
-  return unjudged3 === void 0 ? null : `No page was judged${by}. ${unjudged3.url}: ${unjudged3.reason}`;
+function unjudgedWords({ unjudged: unjudged4 }, by = "") {
+  return unjudged4 === void 0 ? null : `No page was judged${by}. ${unjudged4.url}: ${unjudged4.reason}`;
 }
 function extentWords(own3) {
   const dropped = droppedWords(own3);
-  const unjudged3 = unjudgedWords(own3, own3.mixed ? BY_OWN : "");
+  const unjudged4 = unjudgedWords(own3, own3.mixed ? BY_OWN : "");
   return [
     profileWords(own3),
     ...dropped === null ? [] : [`${dropped}${own3.mixed ? BY_OWN : ""}.`],
-    ...unjudged3 === null ? [] : [unjudged3]
+    ...unjudged4 === null ? [] : [unjudged4]
   ];
 }
 function excludedRules({ excluded }, rules) {
@@ -58177,19 +58196,22 @@ function addonNotes({ addons = [] }, ruleId, sources, { ours, theirs }) {
     ];
   });
 }
-function unjudgedWords2(row, ruleId, { own: own3, scanners }) {
-  if (own3.excluded.some(({ rule }) => rule === ruleId)) return "excluded";
+function unjudged2(row, ruleId, { own: own3, scanners }) {
+  const ours = (why2) => ({ result: `not judged: ${why2}`, said: null });
+  if (own3.excluded.some(({ rule }) => rule === ruleId)) return ours("excluded");
   const why = own3.notChecked.find(({ rule }) => rule === ruleId)?.why;
-  if (why !== void 0) return NOT_CHECKED_WORDS[why];
+  if (why !== void 0) return ours(NOT_CHECKED_WORDS[why]);
   const cell2 = row?.cells.rollcall ?? Object.values(row?.cells ?? {})[0];
-  if (cell2 !== void 0) return `${cell2.status === "error" ? "could not be checked" : "skipped"}: ${plain(cell2.message)}`;
-  return scanners.some(({ scanner, available }) => scanner === "rollcall" && !available) ? "Rollcall's own scanner was unavailable" : "left out by the profiles";
+  if (cell2 !== void 0) {
+    return { ...ours(cell2.status === "error" ? "could not be checked" : "skipped"), said: plain(cell2.message) };
+  }
+  return ours(scanners.some(({ scanner, available }) => scanner === "rollcall" && !available) ? "Rollcall's own scanner was unavailable" : "left out by the profiles");
 }
-function resultWords(report, ruleId) {
+function resultOf(report, ruleId) {
   const row = report.rows.find((found2) => found2.ruleId === ruleId);
-  if (row?.accepted !== void 0) return "accepted";
-  if (row !== void 0 && row.verdict !== "skip") return VERDICT_WORDS[row.verdict];
-  return `not judged: ${unjudgedWords2(row, ruleId, report)}`;
+  if (row?.accepted !== void 0) return { result: "accepted", said: null };
+  if (row !== void 0 && row.verdict !== "skip") return { result: VERDICT_WORDS[row.verdict], said: null };
+  return unjudged2(row, ruleId, report);
 }
 function findingLists(report, { rules, sources }) {
   return (report.addons ?? []).flatMap(({ addon, asOf, findings: findings4 }) => {
@@ -58202,7 +58224,7 @@ function findingLists(report, { rules, sources }) {
         message,
         level: level === null ? null : label(level),
         count: String(total),
-        result: rule === null ? "" : resultWords(report, rule)
+        ...rule === null ? { result: "", said: null } : resultOf(report, rule)
       };
     };
     return [{
@@ -58610,16 +58632,16 @@ function notRun(report, rules) {
 function findings(lists, kind) {
   return lists.flatMap((list4) => {
     const mapped = kind === "mapped";
-    const { shown, rest } = capped(list4[kind]);
+    const { shown: shown2, rest } = capped(list4[kind]);
     const heads = [...mapped ? ["Rule"] : [], "Finding", "Level", codeCell(list4.countField), ...mapped ? ["This scan"] : []];
-    const lines = shown.map(({ rule, message, level, count: total, result: result2 }) => [
+    const lines = shown2.map(({ rule, message, level, count: total, result: result2, said: said2 }) => [
       ...mapped ? [cell(rule)] : [],
       codeCell(message),
       level === null ? "" : codeCell(level),
       total,
-      ...mapped ? [cell(shorten(result2))] : []
+      ...mapped ? [`${cell(result2)}${said2 === null ? "" : `: ${codeCell(said2)}`}`] : []
     ]);
-    return collapsed2(`${mapped ? "Findings" : "Unmapped findings"} of ${inline(list4.title)}`, list4[kind].length, shown.length === 0 ? [] : [
+    return collapsed2(`${mapped ? "Findings" : "Unmapped findings"} of ${inline(list4.title)}`, list4[kind].length, shown2.length === 0 ? [] : [
       findingsIntro(list4, kind, WRITER),
       ...rest === null ? [] : ["", rest],
       "",
@@ -58748,14 +58770,13 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
   return `${lines.join("\n").trimEnd()}
 `;
 }
-function renderScorecard(report, options) {
+function belowBrief(report, options) {
   const { rows, unmapped: unmapped2 } = report;
   const { detail: detail4, failingPagesCap, catalog: catalog2 } = options;
   const bad = [...rows, ...unmapped2].flatMap(badPages);
   const lists = findingLists(report, catalog2);
   const pages2 = new Set(bad.map(({ url }) => pageKey(url)));
-  const lines = [
-    renderBrief(report, options),
+  return [
     ...failures(report, jobsOf(report, catalog2.jobs), catalog2),
     ...warnings(report, catalog2),
     ...collapsed2(
@@ -58771,18 +58792,30 @@ function renderScorecard(report, options) {
     ...findings(lists, "unmapped"),
     ...collapsed2(pagesTitle(bad), pages2.size, pageLists(report, "####", failingPagesCap)),
     ...details(report, detail4)
-  ];
-  return `${lines.join("\n").trimEnd()}
+  ].join("\n").trimEnd();
+}
+function renderScorecard(report, options) {
+  return `${`${renderBrief(report, options)}
+${belowBrief(report, options)}`.trimEnd()}
 `;
 }
 function renderSummary(report, options) {
   const scorecard = renderScorecard(report, options);
   if (Buffer.byteLength(scorecard) <= SUMMARY_CAP_BYTES) return scorecard;
+  const place = `The full scorecard is in the output file ${inline(options.path)}.
+`;
+  if (report.addons?.some(({ findings: found2 }) => found2.length > 0)) {
+    const { addons: _addons, ...without2 } = report;
+    const rest = `${renderBrief(report, options)}
+${belowBrief(without2, options)}
+
+The findings of the add-ons are left out, because this scorecard is too long for a job summary with them. ${place}`;
+    if (Buffer.byteLength(rest) <= SUMMARY_CAP_BYTES) return rest;
+  }
   return [
     renderBrief(report, options),
     ...block("### Accepted", acceptedLines(report, options.catalog, { short: true })),
-    `This scorecard is shortened, because the full one is too long for a job summary. The full scorecard is in the output file ${inline(options.path)}.
-`
+    "This scorecard is shortened, because the full one is too long for a job summary. " + place
   ].join("\n");
 }
 function renderFailingPages(report) {
@@ -59162,15 +59195,15 @@ ${list3(unused)}`]
 function findings2(lists, kind) {
   return lists.flatMap((list4) => {
     const mapped = kind === "mapped";
-    const { shown, rest } = capped(list4[kind]);
-    if (shown.length === 0) return [];
+    const { shown: shown2, rest } = capped(list4[kind]);
+    if (shown2.length === 0) return [];
     const columns = [...mapped ? ["Rule"] : [], "Finding", "Level", list4.countField, ...mapped ? ["This scan"] : []];
-    const rows = shown.map(({ rule, message, level, count: total, result: result2 }) => [
+    const rows = shown2.map(({ rule, message, level, count: total, result: result2, said: quote }) => [
       ...mapped ? [text5(rule)] : [],
       WRITER2.theirs(message),
       level === null ? "" : WRITER2.theirs(level),
       total,
-      ...mapped ? [text5(result2)] : []
+      ...mapped ? [`${text5(result2)}${quote === null ? "" : `: ${text5(quote)}`}`] : []
     ]);
     return section(
       `addon-${list4.id}${mapped ? "" : "-unmapped"}`,
@@ -59178,8 +59211,8 @@ function findings2(lists, kind) {
       [
         `<p class="intro">${findingsIntro(list4, kind, WRITER2)}${rest === null ? "" : ` ${rest}`}</p>`,
         ...folded(
-          "Findings",
-          mapped ? "Beside what this scan says of the rule" : "Of no rule",
+          mapped ? "Findings by rule" : "Findings without a rule",
+          mapped ? "Beside what this scan says of the rule" : "Not in the catalog yet",
           list4[kind].length,
           columns,
           rows,
@@ -59475,7 +59508,7 @@ ${whyNone(report)} A check that no rule covers gets no prompt.
       );
     }
   }
-  const file = (shown) => `${parts.map((part) => typeof part === "string" ? part : shown(part)).join("\n\n")}
+  const file = (shown2) => `${parts.map((part) => typeof part === "string" ? part : shown2(part)).join("\n\n")}
 `;
   const whole = file(({ block: block2 }) => block2);
   if (Buffer.byteLength(whole) <= PROMPTS_CAP_BYTES) return whole;
@@ -60019,9 +60052,9 @@ function seenLines({ lines }) {
   const text6 = lines.filter((line) => line.kind === "text");
   const markup2 = text6.map((line) => blanked(line.text, codeSpans(line.text))).join("\n");
   const hidden = comments(markup2);
-  const shown = blanked(text6.map((line) => line.text).join("\n"), hidden).split("\n");
+  const shown2 = blanked(text6.map((line) => line.text).join("\n"), hidden).split("\n");
   const left = blanked(markup2, hidden).split("\n");
-  return text6.map((line, index2) => ({ line, shown: shown[index2], markup: left[index2] }));
+  return text6.map((line, index2) => ({ line, shown: shown2[index2], markup: left[index2] }));
 }
 var ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
 var TITLE = /\s*(?:(?:"[^"]*"|'[^']*'|\([^()]*\))\s*)?\)/y;
@@ -60108,7 +60141,7 @@ var markdownLinks = (text6) => [...new Set(
 )];
 var TAG = /<\/?([a-z][\w.-]*)(?=[\s/>])[^<>]*>/gi;
 var LABELS = /\s(?:title|label|name|alt|description)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-function plainLine(shown, markup2) {
+function plainLine(shown2, markup2) {
   if (DEFINITION.test(markup2)) return "";
   const cuts = [];
   for (const { open, close, end, image } of inlineOf(markup2)) {
@@ -60119,24 +60152,24 @@ function plainLine(shown, markup2) {
     const name = tag[1];
     const to = tag.index + tag[0].length;
     cuts.push({ from: tag.index, to, instead: BLOCKS.has(name.toLowerCase()) || /^[A-Z]/.test(name) ? " " : "" });
-    for (const label2 of shown.slice(tag.index, to).matchAll(LABELS)) labels.push(label2[1] ?? label2[2]);
+    for (const label2 of shown2.slice(tag.index, to).matchAll(LABELS)) labels.push(label2[1] ?? label2[2]);
   }
   let text6 = "";
   let at = 0;
   for (const { from, to, instead } of cuts.sort((one2, other) => one2.from - other.from)) {
     if (from < at) continue;
-    text6 += shown.slice(at, from) + instead;
+    text6 += shown2.slice(at, from) + instead;
     at = to;
   }
-  return [text6 + shown.slice(at), ...labels].join(" ");
+  return [text6 + shown2.slice(at), ...labels].join(" ");
 }
 function plainText(markdown) {
-  const plain5 = new Map(seenLines(markdown).map(({ line, shown: shown2, markup: markup2 }) => [line, plainLine(shown2, markup2)]));
+  const plain5 = new Map(seenLines(markdown).map(({ line, shown: shown3, markup: markup2 }) => [line, plainLine(shown3, markup2)]));
   const raw = markdown.lines.filter((line) => line.kind === "raw");
   let html = raw.map((line) => line.text).join("\n");
   for (const hidden of [comments, scripts]) html = blanked(html, hidden(html));
-  const shown = html.split("\n");
-  for (const [index2, line] of raw.entries()) plain5.set(line, plainLine(shown[index2], shown[index2]));
+  const shown2 = html.split("\n");
+  for (const [index2, line] of raw.entries()) plain5.set(line, plainLine(shown2[index2], shown2[index2]));
   return markdown.lines.map((line) => {
     if (line.kind === "code") return line.text;
     return new import_node_html_parser7.TextNode(plain5.get(line) ?? "").text;
@@ -60750,9 +60783,9 @@ var heldBy = (held3, element) => {
   return found2;
 };
 function cardsOf(root, page) {
-  const shown = elements(root, isUnshown);
-  const main2 = shown.find((element) => tagOf(element) === "main" || roleOf(element) === "main");
-  const scope = main2 ?? shown.find((element) => tagOf(element) === "body") ?? root;
+  const shown2 = elements(root, isUnshown);
+  const main2 = shown2.find((element) => tagOf(element) === "main" || roleOf(element) === "main");
+  const scope = main2 ?? shown2.find((element) => tagOf(element) === "body") ?? root;
   const content3 = elements(scope, (element) => isUnshown(element) || isBeside(element) || main2 === void 0 && FRAME.has(tagOf(element)) && tagOf(element.parentNode) !== "article");
   const held3 = /* @__PURE__ */ new Map();
   const sets = /* @__PURE__ */ new Map();
@@ -61277,7 +61310,7 @@ async function workOut(ctx) {
   };
 }
 var charges = /* @__PURE__ */ new WeakMap();
-var unjudged2 = (leftOut) => `no paid operation could be judged (${leftOut})`;
+var unjudged3 = (leftOut) => `no paid operation could be judged (${leftOut})`;
 function readCharges(ctx) {
   let read = charges.get(ctx);
   if (read === void 0) {
@@ -61318,7 +61351,7 @@ async function wayToPay(ctx) {
   if (paid !== void 0) return found(`${document3.url} states payment terms for ${paid.name}`);
   if (failure !== null) throw failure.error;
   if (unread !== null) throw new Error(unread);
-  return leftOut === null ? null : { status: "skip", message: unjudged2(leftOut) };
+  return leftOut === null ? null : { status: "skip", message: unjudged3(leftOut) };
 }
 var agentCheckout = {
   rule: "agent-checkout",
@@ -61714,7 +61747,7 @@ function namesDocs(text6) {
 }
 var linkText2 = (element) => textOf2(element, { ends: (inner) => tagOf(inner) === "a" });
 function docsLinks(root, base) {
-  const shown = new Set(elements(root, isHidden));
+  const shown2 = new Set(elements(root, isHidden));
   const here = new URL(base);
   here.hash = "";
   return elements(root).flatMap((element) => {
@@ -61724,7 +61757,7 @@ function docsLinks(root, base) {
     url.hash = "";
     if (url.href === here.href) return [];
     const text6 = linkText2(element);
-    return docsAddress(url) || namesDocs(text6) ? [{ url, text: text6, hidden: !shown.has(element) }] : [];
+    return docsAddress(url) || namesDocs(text6) ? [{ url, text: text6, hidden: !shown2.has(element) }] : [];
   });
 }
 var LANGUAGE_CLASS = /^(language-|lang-|highlight-|brush:)/i;
@@ -64692,8 +64725,8 @@ var developerDocsLinked = {
     const links3 = docsLinks(root, base);
     const visible = await working(ctx, links3.filter((link3) => !link3.hidden));
     if (visible !== null) return { status: "pass", message: `${url} links to ${visible}` };
-    const shown = visibleLinks(root, base);
-    const through = await redirected(ctx, shown, base);
+    const shown2 = visibleLinks(root, base);
+    const through = await redirected(ctx, shown2, base);
     if (through !== null) return { status: "pass", message: `${url} links to ${through}` };
     const hidden = await working(ctx, links3.filter((link3) => link3.hidden));
     if (hidden !== null) return { status: "warn", message: `only a hidden link of ${url} leads to ${hidden}` };
@@ -64702,10 +64735,10 @@ var developerDocsLinked = {
       const none = links3.length === 0 ? "links to none" : "has no link to documentation that works";
       return { status: "skip", message: `no developer documentation was found, and ${url} ${none}` };
     }
-    if (shown.some((link3) => plainAddress(link3) === plainAddress(found2))) {
+    if (shown2.some((link3) => plainAddress(link3) === plainAddress(found2))) {
       return { status: "pass", message: `${url} links to ${cut(found2)}, which is developer documentation` };
     }
-    const { docs, unread } = await throughPages(ctx, shown, base, home.body);
+    const { docs, unread } = await throughPages(ctx, shown2, base, home.body);
     if (docs !== null) return { status: "pass", message: `${url} links to ${cut(docs)}, which is documentation` };
     if (unread !== null) {
       return {
@@ -64826,15 +64859,15 @@ var faqStructuredData = {
     const found2 = markup(root, data);
     if (found2 === "question") return { status: "pass", message: "the FAQ markup holds a question" };
     if (found2 === "empty") return { status: "warn", message: "the FAQ markup has no Question" };
-    const shown = shownFaq(root);
-    if (shown === null) return { status: "skip", message: "no visible FAQ and no FAQ markup" };
-    if (!shown.titled) {
+    const shown2 = shownFaq(root);
+    if (shown2 === null) return { status: "skip", message: "no visible FAQ and no FAQ markup" };
+    if (!shown2.titled) {
       return {
         status: "warn",
-        message: `the page lists ${shown.listed} questions (first: ${cut(shown.first)}) without FAQ markup`
+        message: `the page lists ${shown2.listed} questions (first: ${cut(shown2.first)}) without FAQ markup`
       };
     }
-    const is = `the page shows an FAQ (first question: ${cut(shown.first)})`;
+    const is = `the page shows an FAQ (first question: ${cut(shown2.first)})`;
     return data.broken.length > 0 ? { status: "warn", message: `${is} and no FAQ markup was read; fix structured-data-valid first, as a block is broken` } : { status: "fail", message: `${is} and has no FAQPage or QAPage markup` };
   }
 };
@@ -65994,11 +66027,11 @@ var llmsTxtPointerMarkdown = {
 
 // src/rules/llms-txt-pointer-html.ts
 var linksToIndex = (element) => pointsToIndex(element.getAttribute("href") ?? "");
-function pointerIn2(page, shown) {
+function pointerIn2(page, shown2) {
   const root = pageHtml(page);
   const found2 = [];
-  const written = PATH.exec(shown);
-  if (written !== null) found2.push(lengthOf(shown.slice(0, written.index)));
+  const written = PATH.exec(shown2);
+  if (written !== null) found2.push(lengthOf(shown2.slice(0, written.index)));
   const link3 = elements(root, isHidden).find((element) => tagOf(element) === "a" && linksToIndex(element));
   if (link3 !== void 0) found2.push(lengthOf(pageText(root, isHidden, (element) => element === link3)));
   return found2.length === 0 ? null : Math.min(...found2);
@@ -66011,12 +66044,12 @@ var llmsTxtPointerHtml = {
     const none = await nothingToPointTo(ctx);
     if (none !== null) return none;
     const url = page.response.finalUrl;
-    const shown = oneLine(pageText(pageHtml(page), isHidden));
-    const before = pointerIn2(page, shown);
+    const shown2 = oneLine(pageText(pageHtml(page), isHidden));
+    const before = pointerIn2(page, shown2);
     if (before !== null) {
-      return isEarly(before, lengthOf(shown)) ? { status: "pass", message: `${url} points to llms.txt near the start of its text` } : { status: "warn", message: `${url} points to llms.txt only after ${before} characters of text` };
+      return isEarly(before, lengthOf(shown2)) ? { status: "pass", message: `${url} points to llms.txt near the start of its text` } : { status: "warn", message: `${url} points to llms.txt only after ${before} characters of text` };
     }
-    if (NAME9.test(shown)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
+    if (NAME9.test(shown2)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
     return inSource(page) ? { status: "warn", message: `${url} has llms.txt only where a reader of the page does not see it` } : { status: "fail", message: `${url} does not mention llms.txt` };
   }
 };
@@ -66202,8 +66235,8 @@ function signOf({ lines }) {
   for (const [index2, { kind, text: text6 }] of lines.entries()) {
     const found2 = kind === "text" ? SIGN.exec(text6) : null;
     if (found2 === null) continue;
-    const [, page, pages2, shown, all2] = found2;
-    if (count5(page ?? shown) < count5(pages2 ?? all2)) return { line: index2 + 1, text: text6.trim() };
+    const [, page, pages2, shown2, all2] = found2;
+    if (count5(page ?? shown2) < count5(pages2 ?? all2)) return { line: index2 + 1, text: text6.trim() };
   }
   return null;
 }
@@ -66345,10 +66378,10 @@ function aroundIn(root) {
   };
 }
 function contentOf(root, isAround) {
-  const shown = elements(root, isUnshown);
+  const shown2 = elements(root, isUnshown);
   const only = (found2) => found2.length === 1 ? found2[0] : void 0;
-  const main2 = only(shown.filter(isMain));
-  return only(elements(main2 ?? root, isAround).filter((element) => tagOf(element) === "article")) ?? main2 ?? shown.find((element) => tagOf(element) === "body") ?? root;
+  const main2 = only(shown2.filter(isMain));
+  return only(elements(main2 ?? root, isAround).filter((element) => tagOf(element) === "article")) ?? main2 ?? shown2.find((element) => tagOf(element) === "body") ?? root;
 }
 var OPEN = "\uFDD0";
 var CLOSE = "\uFDD1";
@@ -66628,7 +66661,7 @@ var mpp = {
       return { status: "warn", message: `${document3.url}: ${offered.name}: ${offered.fault}` };
     }
     if (unread !== null) throw new Error(unread);
-    if (asks2 === void 0 && leftOut !== null) return { status: "skip", message: unjudged2(leftOut) };
+    if (asks2 === void 0 && leftOut !== null) return { status: "skip", message: unjudged3(leftOut) };
     const charges2 = paywalls.some((paywall) => paywall.x402 === "terms" || paywall.mpp) || operations.some(({ priced }) => priced);
     if (!charges2) return { status: "skip", message: "no sign that the site charges for requests" };
     if (document3.unsure) {
@@ -67487,9 +67520,9 @@ var sitemap = {
   judges: "site",
   async run(ctx) {
     const failed = [];
-    let unjudged3;
+    let unjudged4;
     const named4 = await namedByRobots(ctx).catch((error) => {
-      unjudged3 = error;
+      unjudged4 = error;
       return [];
     });
     for (const url of named4.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named4) {
@@ -67504,10 +67537,10 @@ var sitemap = {
         const without2 = response.status === 200 ? " without a sitemap that lists a URL" : "";
         failed.push(`${url} answered ${response.status}${without2}`);
       } catch (error) {
-        unjudged3 ??= error;
+        unjudged4 ??= error;
       }
     }
-    if (unjudged3 !== void 0) throw unjudged3;
+    if (unjudged4 !== void 0) throw unjudged4;
     return { status: "fail", message: `no sitemap: ${failed.join("; ")}` };
   }
 };
@@ -68222,7 +68255,7 @@ var x402 = {
     if (named4.length > 0) {
       const asked2 = named4.find(({ answer: answer2 }) => answer2 !== null);
       const other = named4.find((operation) => operation.leftOut === null);
-      if (other === void 0) return { status: "skip", message: unjudged2(`${named4[0].name} ${named4[0].leftOut}`) };
+      if (other === void 0) return { status: "skip", message: unjudged3(`${named4[0].name} ${named4[0].leftOut}`) };
       if (asked2 === void 0) {
         return {
           status: "pass",
@@ -68235,7 +68268,7 @@ var x402 = {
         message: `${document3.url} names x402, but ${asked2.name} answered ${status} without x402 terms`
       };
     }
-    if (leftOut !== null) return { status: "skip", message: unjudged2(leftOut) };
+    if (leftOut !== null) return { status: "skip", message: unjudged3(leftOut) };
     const byMpp = (why) => ({ status: "skip", message: `the site charges by MPP, not x402: ${why}` });
     const mpp2 = paywalls.find((paywall) => paywall.mpp);
     if (mpp2 !== void 0) return byMpp(`${mpp2.url} asks for payment by MPP`);
@@ -68431,13 +68464,13 @@ async function scan(adapter, input2, env) {
 function ownRun(own3, runs2, catalog2) {
   const found2 = runs2.find(({ scanner }) => scanner === "rollcall");
   if (found2?.available) {
-    const { pages: pages2, dropped, unjudged: unjudged3, selection: selection2 } = found2.raw;
+    const { pages: pages2, dropped, unjudged: unjudged4, selection: selection2 } = found2.raw;
     return {
       ...selection2,
       profiles: own3.profiles,
       pages: pages2.length,
       ...dropped > 0 && { dropped },
-      ...unjudged3 !== void 0 && { unjudged: unjudged3 }
+      ...unjudged4 !== void 0 && { unjudged: unjudged4 }
     };
   }
   const selection = selectRules(catalog2, own3, (id) => CHECKS.has(id));

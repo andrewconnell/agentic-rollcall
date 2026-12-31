@@ -16,8 +16,10 @@ const withBlock = (over: Partial<AddonReport>, report: Report = addonReport): Re
 const finding = (over: Partial<AddonReport['findings'][number]> = {}) =>
   ({ id: 'a', message: 'A', level: 'Error', count: 2, countField: 'crawled', rule: 'image-alt-text', ...over });
 const wordsOf = (over: Partial<AddonReport>) => addonLines(withBlock(over), SOURCES, writer)[0]!.words;
-const resultOf = (report: Report, rule: string) =>
-  findingLists(withBlock({ findings: [finding({ rule })] }, report), catalog)[0]!.mapped[0]!.result;
+const resultOf = (report: Report, rule: string) => {
+  const { result, said } = findingLists(withBlock({ findings: [finding({ rule })] }, report), catalog)[0]!.mapped[0]!;
+  return said === null ? result : `${result}: ${said}`;
+};
 
 describe('addonLines', () => {
   it.each<[string, Partial<AddonReport>, string]>([
@@ -67,7 +69,7 @@ describe('findingLists', () => {
       [titleOf('api-catalog'), 'API is not described', 'Notice', '2', 'not judged: left out by the profiles'],
     ]);
     expect(list!.unmapped).toEqual([
-      { rule: '', message: '<img src=x> | [a](javascript:x) ##[error]', level: 'Error', count: '5', result: '' },
+      { rule: '', message: '<img src=x> | [a](javascript:x) ##[error]', level: 'Error', count: '5', result: '', said: null },
     ]);
   });
 

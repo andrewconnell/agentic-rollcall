@@ -412,6 +412,8 @@ The run log, `report.json`, the scorecard and `report.html` say `unavailable` wi
 | `AHREFS_API_KEY holds a character that a key cannot have` | A character such as white space inside the key, or one outside ASCII |
 | `AHREFS_API_KEY is shorter than 20 characters or holds common words, so it is not used` | Rollcall removes text that holds a piece of the key. With such a key, it would remove ordinary findings. |
 | `api.ahrefs.com answered 401`, or another status | Ahrefs refused the request. For some statuses, the reason says what to check. |
+| `the key was refused (401)`<br>`the key, its plan or the project does not allow this (403)`<br>`what was asked for was not found (404)`<br>`too many requests, or nothing left of the quota (429)`<br>`the service refused the request`, with another status | The same, when the answer of Ahrefs named the error with a word that holds a piece of your key. That word is left out. |
+| `the reason held the key and is left out` | The reason itself held a piece of your key |
 | `api.ahrefs.com could not be reached`, `no answer from api.ahrefs.com within 30 seconds`, `no result within the 60 second limit` | A network error or a time limit |
 | `unexpected answer of api.ahrefs.com: …`, `the answer of api.ahrefs.com is not JSON`, `the answer of api.ahrefs.com is larger than 2 MB` | The API gave something that the add-on does not read |
 | `unexpected error` | The add-on failed in another way |
@@ -433,7 +435,7 @@ An add-on that is available can still have a **note**. It says why the findings 
 - **Findings of Ahrefs.** A table of every finding that belongs to a rule, with what this scan says of that rule, such as `passes` or `not judged: needs a hosted service`.
 - **Unmapped findings of Ahrefs.** The findings that no rule of the [catalog](docs/catalog.md#map-an-add-ons-finding) covers.
 
-Each table shows at most 100 findings. The report says how many more there are in `report.json`, which has them all. The column `crawled` has the number that Ahrefs gives under that name.
+A job summary that would be too long with the findings leaves them out, and says so. Each table shows at most 100 findings. The report says how many more there are in `report.json`, which has them all. The column `crawled` has the number that Ahrefs gives under that name.
 
 #### What report.json holds of an add-on
 
@@ -451,7 +453,7 @@ Each table shows at most 100 findings. The report says how many more there are i
 > [!WARNING]
 > `report.json`, the scorecard and `report.html` hold text that Ahrefs wrote about your site. It is as public as the place you put them. Each text is cut at 1,000 characters. The scorecard shows it as code, and `report.html` as plain text.
 
-A text of the source that holds your key, or 8 characters in a row of it, is left out. This is a precaution and not a guarantee: a service could repeat a key in a form that Rollcall does not recognize. If you find a key in a report, revoke it.
+A text of the source that holds your key, or 8 characters in a row of it, is left out. So is a finding whose texts hold such a piece side by side. This is a precaution and not a guarantee: a service could repeat a key in a form that Rollcall does not recognize. If you find a key in a report, revoke it.
 
 ### Own mode beside other scanners
 
@@ -507,7 +509,7 @@ The sections below the jobs are collapsed, and most titles have a count. Select 
 | **Pages to fix** | The failing and warning pages of each rule, also when the rule passes, and the pages that `rollcall` could not check |
 | Detail of each scanner | What the scanner says beyond its checks, and the URLs that did not answer |
 
-A section with nothing to show is left out. A very long scanner message is cut and ends in `…`; `report.json` has all of it. A scorecard that is too long for a job summary is shortened there to its top and the accepted rules.
+A section with nothing to show is left out. A very long scanner message is cut and ends in `…`; `report.json` has all of it. A scorecard that is too long for a job summary leaves out the findings of [add-ons](#where-the-findings-are) there, or is shortened to its top and the accepted rules.
 
 A rule's title states what is true when the site passes. An entry under **Failing rules** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Failing rules** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only. Where Rollcall's own scanner judged the rule, a `How Rollcall judges it:` line under the goal can say by what thresholds. In own mode, a `See also:` line names the checks of the other scanners and the issues of Ahrefs that the catalog maps to the rule, also in a run without the add-on. Ahrefs is left out of that line when a finding of it stands under the rule.
 

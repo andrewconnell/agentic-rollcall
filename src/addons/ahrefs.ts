@@ -16,7 +16,7 @@ const LEVELS = ['Error', 'Warning', 'Notice'];
 // a field beside the list that says there is more of it
 const PAGING = /next|page|paging|pagination|cursor|offset|limit|total|(?<!ac)count|more|truncated/i;
 const HINTS = {
-  401: `check ${SECRET}`,
+  401: 'check the key',        // not its variable, whose name a key can begin with
   403: 'the key, its plan or the project does not allow this',
   404: 'check the project id in the config file; if it is right, the API may have changed',
   429: 'too many requests, or no API units left',
@@ -87,7 +87,7 @@ export const ahrefs: Addon<'ahrefs'> = {
     // without a date, which means the latest crawl
     const url = `https://${HOST}/v3/site-audit/issues?project_id=${project}&output=json`;
     const answer = await askJson(url, secret.key, deps, HINTS);
-    if ('reason' in answer) return { available: false, reason: answer.reason };
+    if ('reason' in answer) return { available: false, ...answer };
 
     const unexpected = (what: string) => ({ available: false as const, reason: `unexpected answer of ${HOST}: ${what}` });
     const { data } = answer;

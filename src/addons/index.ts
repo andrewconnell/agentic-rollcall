@@ -7,7 +7,7 @@ import { shorten } from '../render/markdown.ts';
 import { ADDON_IDS, type AddonFinding, type AddonId, type Deps } from '../types.ts';
 import type { Addon, AddonOptions, AddonRun, ReadEnv } from './addon.ts';
 import { ahrefs } from './ahrefs.ts';
-import { keyFinder, NOTES, readKey } from './request.ts';
+import { keyFinder, NOTES, readKey, refusedWords } from './request.ts';
 
 export type Addons = { [K in AddonId]: Addon<K> };
 export const ADDONS: Addons = { ahrefs };
@@ -30,11 +30,19 @@ function checked(run: AddonRun, holdsKey: (text: string) => boolean): AddonRun {
     dropped = true;
     return null;
   };
-  if (!run.available) return unavailable(kept(run.reason) ?? 'the reason held the key and is left out');
+  if (!run.available) {
+    // the status is a number of three digits, so it tells nothing of a key
+    const { reason, status } = run;
+    const known = Number.isInteger(status) && status! >= 100 && status! <= 599;
+    return unavailable(kept(reason) ?? (known ? refusedWords(status!) : 'the reason held the key and is left out'));
+  }
   const findings = run.findings.flatMap((finding): AddonFinding[] => {
     const [id, message, countField] = [kept(finding.id), kept(finding.message), kept(finding.countField)];
     if (id === null || message === null || countField === null) return [];
-    return [{ id, message, level: finding.level === null ? null : kept(finding.level), count: finding.count, countField }];
+    const level = finding.level === null ? null : kept(finding.level);
+    // pieces too short to be found alone can stand side by side in one row
+    if (kept([id, message, level, countField].filter((text) => text !== null).join(' ')) === null) return [];
+    return [{ id, message, level, count: finding.count, countField }];
   });
   const asOf = kept(run.asOf) ?? 'as of a time that is not known';
   const said = run.note === undefined ? null : kept(run.note);

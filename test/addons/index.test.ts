@@ -202,6 +202,32 @@ describe('runAddons: the key in what an add-on gives', () => {
     }
   });
 
+  it.each<[string, number | undefined, string]>([
+    ['the status of a refusal', 401, 'the key was refused (401)'],
+    ['the status of another refusal', 503, 'the service refused the request (503)'],
+    ['no status', undefined, 'the reason held the key and is left out'],
+    ...[Number(`1${'2'.repeat(20)}`), 99, 600, 401.5, NaN].map((status): [string, number, string] =>
+      [`what is no status, ${status}`, status, 'the reason held the key and is left out']),
+  ])('says in place of a reason that holds it %s', async (_name, status, reason) => {
+    const run: AddonRun = { available: false, reason: `check ${SECRET}`, ...(status !== undefined && { status }) };
+    expect((await giving(run)).result).toEqual(unavailable(reason)[0]);
+    expect((await giving({ ...run, reason: 'x' })).result).toEqual(unavailable('x')[0]);
+  });
+
+  it('finds pieces of it that stand side by side in the texts of one finding', async () => {
+    // 7 characters each, which no text alone is refused for
+    const pieces = { message: SECRET.slice(0, 7), level: SECRET.slice(7, 14), countField: SECRET.slice(14, 21) };
+    const given = (over: Partial<typeof ONE>) => giving({ ...FOUND, findings: [{ ...ONE, ...over }, ONE] });
+    for (const over of [
+      pieces, { message: pieces.message, level: pieces.level }, { id: pieces.message, message: pieces.level },
+      { message: pieces.message, countField: pieces.level },
+    ]) {
+      expect((await given(over)).result).toEqual({ addon: 'ahrefs', ...FOUND, note: HELD });
+    }
+    const one = { message: pieces.message };
+    expect((await given(one)).result).toEqual({ addon: 'ahrefs', ...FOUND, findings: [{ ...ONE, ...one }, ONE] });
+  });
+
   it('knows each secret of an add-on with several', async () => {
     const second = 'Yb5Kd8Mf3Hj6Pn2Qs9Tw';
     const { result } = await giving({ ...FOUND, asOf: second }, { THE_KEY: SECRET, SECOND: second });

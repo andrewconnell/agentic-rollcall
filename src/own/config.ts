@@ -1,8 +1,8 @@
 // The config file of the own scanner: what to scan, for which kinds of
 // site, and which rules to leave out. parseOwnConfig narrows the YAML by
 // hand. Its errors name the key or the entry, and quote nothing of the
-// file beyond a key, a rule id or a profile name that is short and plain. A
-// key that looks like a secret, and all that is under `addons`, is not quoted.
+// file beyond a key, a rule id or a profile name that is short and plain. One
+// of them that looks like a secret, and all that is under `addons`, is not quoted.
 import { isIP } from 'node:net';
 import { checkKeys, isText, quoted } from '../accept.ts';
 import { isObject } from '../adapters/shared.ts';
@@ -38,10 +38,10 @@ export interface RawOwnConfig {
 
 const PROFILE_NAMES: readonly string[] = [...PROFILE_IDS, 'all'];
 
-/** The named profiles in their fixed order, or 'all'. `refuse` words the error for a name that is none. */
-export function pickProfiles(names: string[], refuse: (name: string) => Error): Profile[] | 'all' {
-  const unknown = names.find((name) => !PROFILE_NAMES.includes(name));
-  if (unknown !== undefined) throw refuse(unknown);
+/** The named profiles in their fixed order, or 'all'. `refuse` words the error for a name that is none, and is at `at`. */
+export function pickProfiles(names: string[], refuse: (name: string, at: number) => Error): Profile[] | 'all' {
+  const at = names.findIndex((name) => !PROFILE_NAMES.includes(name));
+  if (at !== -1) throw refuse(names[at]!, at);
   return names.includes('all') ? 'all' : PROFILE_IDS.filter((id) => names.includes(id));
 }
 
@@ -56,6 +56,9 @@ function isTextList(value: unknown): value is string[] {
 // One long word with a digit, or without anything that parts it into words.
 const looksSecret = (value: unknown): boolean => typeof value === 'string'
   && /^[\w+/=.~-]{16,}$/.test(value) && (/\d/.test(value) || !/[_.-]/.test(value));
+
+// As `quoted`, but '' for what may be a secret, which an error names by its place.
+const shown = (value: string): string => (looksSecret(value) ? '' : quoted(value));
 
 const byPlace = (where: string, at: number, known: string[]): Error =>
   new Error(`${where}: member ${at + 1} is not known; the known ones are: ${known.join(', ')}`);
@@ -157,7 +160,8 @@ function parsePages(value: unknown, site: string | null, file: string): RawOwnCo
 function parseProfiles(value: unknown, file: string): Profile[] | null {
   if (value === undefined) return null;
   if (!isTextList(value) || value.length === 0) throw new Error(`${file}: 'profiles' must be a list of profiles`);
-  const picked = pickProfiles(value, (name) => new Error(`${file}: ${unknownProfile(quoted(name))}`));
+  const picked = pickProfiles(value, (name, at) =>
+    new Error(`${file}: ${looksSecret(name) ? `'profiles' entry ${at + 1}: ` : ''}${unknownProfile(shown(name))}`));
   return picked === 'all' ? null : picked;
 }
 
@@ -190,7 +194,7 @@ function parseExclusions(value: unknown, catalog: Catalog, file: string): Exclus
     checkNested(entry, ['rule', 'reason'], at);
     const { rule, reason } = entry;
     if (!isText(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
-    if (!catalog.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule${quoted(rule)}`);
+    if (!catalog.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule${shown(rule)}`);
     if (seen.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
     seen.add(rule);
     if (!isText(reason)) throw new Error(`${at} (${rule}): 'reason' must be text that is not empty`);

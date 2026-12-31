@@ -107,6 +107,8 @@ addons:
     ['has an empty list of profiles', 'profiles: []', ": 'profiles' must be a list of profiles"],
     ['has a profile that is not text', 'profiles: [1]', ": 'profiles' must be a list of profiles"],
     ['has an unknown profile', 'profiles: [shop]', ": unknown profile 'shop', use content, docs, ecommerce, app, all"],
+    ['has a profile that looks like a secret', 'profiles: [docs, sk-live-abcdef123456]', ": 'profiles' entry 2: unknown profile, use content, docs, ecommerce, app, all"],
+    ['excludes a rule that looks like a secret', `exclude: [{ rule: ${first}, reason: x }, { rule: Zq7Lw2Vb9Rt4Xc6Np8Ys, reason: x }]`, ": 'exclude' entry 2: unknown rule"],
     ['has an unknown profile that is not plain', 'profiles: ["a b"]', ': unknown profile, use content, docs, ecommerce, app, all'],
     ['has dns that is not a list', 'dns: a.test', ": 'dns' must be a list of host names"],
     ['has an empty dns list', 'dns: []', ": 'dns' must be a list of host names"],

@@ -1299,10 +1299,33 @@ describe('add-ons', () => {
     expect(lines(withBlock({ findings: block!.findings.slice(1) }))).toEqual(lines(ownReport));
   });
 
-  it('writes the reason of a skipped check as text, in its cell', () => {
+  it('writes the reason of a skipped check as code, in its cell', () => {
     const rows = addonReport.rows.map((row) => (row.ruleId === 'document-title'
-      ? { ...row, verdict: 'skip' as const, cells: { rollcall: found('skip', { message: 'a | <b> [x](y)' }) } } : row));
-    expect(markdown({ ...addonReport, rows })).toContain('| 3 | not judged: skipped: a \\| &lt;b&gt; \\[x\\](y) |');
+      ? { ...row, verdict: 'skip' as const, cells: { rollcall: found('skip', { message: 'a | <b> @someone https://a.test/' }) } } : row));
+    expect(markdown({ ...addonReport, rows })).toContain('| 3 | not judged: skipped: `a \\| <b> @someone https://a.test/` |');
+  });
+
+  it('leaves the findings out of a job summary that is too long with them, and nothing else', () => {
+    const options = { ...using, path: 'out/scorecard.md' };
+    const wide = '界'.repeat(MESSAGE_CAP);
+    const given = withBlock({ findings: Array.from({ length: 100 }, () => ({ ...block!.findings.at(-1)!, message: wide })) });
+    const table = (length: number): Detail => ({
+      rollcall: [{ kind: 'table', heading: 'T', columns: ['Text'], rows: Array.from({ length }, () => ['x'.repeat(MESSAGE_CAP)]) }],
+    });
+
+    expect(renderSummary(given, { ...options, detail: {} })).toBe(markdown(given));
+    const detail = table(800);
+    const summary = renderSummary(given, { ...options, detail });
+    expect(Buffer.byteLength(summary)).toBeLessThanOrEqual(SUMMARY_CAP_BYTES);
+    expect(summary).toContain('findings, `as of');
+    expect(summary).not.toContain('Findings of Ahrefs');
+    const NOTE_OUT = 'The findings of the add-ons are left out, because this scorecard is too long for a job summary with them. '
+      + 'The full scorecard is in the output file out/scorecard.md.\n';
+    expect(summary.endsWith(`\n\n${NOTE_OUT}`)).toBe(true);
+    expect(stripped(summary.replace(NOTE_OUT, ''))).toBe(stripped(renderScorecard(without(given), { ...using, detail })));
+
+    // too long also without them
+    expect(renderSummary(given, { ...options, detail: table(1100) })).toContain('This scorecard is shortened');
   });
 
   it('shows the first findings of very many, and how many there are', () => {

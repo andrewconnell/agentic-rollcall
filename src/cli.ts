@@ -107,8 +107,9 @@ export async function cli(argv: string[], io: CliIo): Promise<0 | 1 | 2> {
   }
   try {
     const { brief, files, exitCode, failure } = await run(command.options, io.runEnv(log));
-    // The brief is not neutralised: render/markdown.ts escapes the brackets
-    // of all scanner and input text in it, so it holds no `##[`. A path is no
+    // The brief is not neutralised here: render/markdown.ts escapes the
+    // brackets of scanner and input text in it, and breaks the token in the
+    // code spans of an add-on's text, so it holds no `##[`. A path is no
     // markdown, and is printed so that it can be copied.
     if (!command.quiet) {
       io.stdout(`${brief}\nFiles: ${logLine(command.options.outputDir)}\nFix prompts: ${logLine(files.fixPrompts)}\n`);

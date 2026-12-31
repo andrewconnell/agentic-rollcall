@@ -540,7 +540,7 @@ describe('run: add-ons', () => {
 
     it.each<[string, string | null, { api?: () => Response | Promise<Response>; key?: string; late?: boolean }]>([
       ['an answer', null, {}],
-      ['a refusal that repeats it', 'api.ahrefs.com answered 401: check AHREFS_API_KEY', { api: () => Response.json({ error: KEY, message: told }, { status: 401 }) }],
+      ['a refusal that repeats it', 'api.ahrefs.com answered 401: check the key', { api: () => Response.json({ error: KEY, message: told }, { status: 401 }) }],
       ['a rejection that quotes it', 'api.ahrefs.com could not be reached', { api: () => Promise.reject(new TypeError(told, { cause: Object.assign(new Error(told), { code: KEY }) })) }],
       ['a timeout', 'no answer from api.ahrefs.com within 30 seconds', { api: () => new Promise<Response>(() => {}), late: true }],
       ['a key with a line break', UNFIT, { key: 'test-key-0000\ntest-key-0000' }],

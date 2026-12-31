@@ -358,8 +358,8 @@ function findings(lists: FindingList[], kind: 'mapped' | 'unmapped'): string[] {
     const mapped = kind === 'mapped';
     const { shown, rest } = capped(list[kind]);
     const heads = [...(mapped ? ['Rule'] : []), 'Finding', 'Level', codeCell(list.countField), ...(mapped ? ['This scan'] : [])];
-    const lines = shown.map(({ rule, message, level, count: total, result }) => [
-      ...(mapped ? [cell(rule)] : []), codeCell(message), level === null ? '' : codeCell(level), total, ...(mapped ? [cell(shorten(result))] : []),
+    const lines = shown.map(({ rule, message, level, count: total, result, said }) => [
+      ...(mapped ? [cell(rule)] : []), codeCell(message), level === null ? '' : codeCell(level), total, ...(mapped ? [`${cell(result)}${said === null ? '' : `: ${codeCell(said)}`}`] : []),
     ]);
     return collapsed(`${mapped ? 'Findings' : 'Unmapped findings'} of ${inline(list.title)}`, list[kind].length, shown.length === 0 ? [] : [
       findingsIntro(list, kind, WRITER), ...(rest === null ? [] : ['', rest]), '',
@@ -519,14 +519,14 @@ export function renderBrief(report: Report, { catalog, fullReport }: BriefOption
   return `${lines.join('\n').trimEnd()}\n`;
 }
 
-export function renderScorecard(report: Report, options: ScorecardOptions): string {
+// The sections below the brief. It ends in no line break.
+function belowBrief(report: Report, options: ScorecardOptions): string {
   const { rows, unmapped } = report;
   const { detail, failingPagesCap, catalog } = options;
   const bad = [...rows, ...unmapped].flatMap(badPages);
   const lists = findingLists(report, catalog);
   const pages = new Set(bad.map(({ url }) => pageKey(url)));
-  const lines = [
-    renderBrief(report, options),
+  return [
     ...failures(report, jobsOf(report, catalog.jobs), catalog),
     ...warnings(report, catalog),
     ...collapsed(
@@ -541,12 +541,16 @@ export function renderScorecard(report: Report, options: ScorecardOptions): stri
     ...findings(lists, 'unmapped'),
     ...collapsed(pagesTitle(bad), pages.size, pageLists(report, '####', failingPagesCap)),
     ...details(report, detail),
-  ];
-  return `${lines.join('\n').trimEnd()}\n`;
+  ].join('\n').trimEnd();
+}
+
+export function renderScorecard(report: Report, options: ScorecardOptions): string {
+  return `${`${renderBrief(report, options)}\n${belowBrief(report, options)}`.trimEnd()}\n`;
 }
 
 /**
- * The scorecard for a job summary: whole when it fits, else its top, the
+ * The scorecard for a job summary: whole when it fits, else without the
+ * findings of add-ons, which push nothing else out, else its top, the
  * accepted rules in short and where the whole one is, `path`.
  */
 export function renderSummary(
@@ -554,11 +558,18 @@ export function renderSummary(
 ): string {
   const scorecard = renderScorecard(report, options);
   if (Buffer.byteLength(scorecard) <= SUMMARY_CAP_BYTES) return scorecard;
+  const place = `The full scorecard is in the output file ${inline(options.path)}.\n`;
+  if (report.addons?.some(({ findings: found }) => found.length > 0)) {
+    const { addons: _addons, ...without } = report;
+    const rest = `${renderBrief(report, options)}\n${belowBrief(without, options)}\n\n`
+      + `The findings of the add-ons are left out, because this scorecard is too long for a job summary with them. ${place}`;
+    if (Buffer.byteLength(rest) <= SUMMARY_CAP_BYTES) return rest;
+  }
   return [
     renderBrief(report, options),
     ...block('### Accepted', acceptedLines(report, options.catalog, { short: true })),
     'This scorecard is shortened, because the full one is too long for a job summary. '
-      + `The full scorecard is in the output file ${inline(options.path)}.\n`,
+      + place,
   ].join('\n');
 }
 

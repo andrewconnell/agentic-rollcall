@@ -455,9 +455,9 @@ function findings(lists: FindingList[], kind: 'mapped' | 'unmapped'): string[] {
     const { shown, rest } = capped(list[kind]);
     if (shown.length === 0) return [];
     const columns = [...(mapped ? ['Rule'] : []), 'Finding', 'Level', list.countField, ...(mapped ? ['This scan'] : [])];
-    const rows = shown.map(({ rule, message, level, count: total, result }) => [
+    const rows = shown.map(({ rule, message, level, count: total, result, said: quote }) => [
       ...(mapped ? [text(rule)] : []), WRITER.theirs(message), level === null ? '' : WRITER.theirs(level), total,
-      ...(mapped ? [text(result)] : []),
+      ...(mapped ? [`${text(result)}${quote === null ? '' : `: ${text(quote)}`}`] : []),
     ]);
     return section(
       `addon-${list.id}${mapped ? '' : '-unmapped'}`,
@@ -465,7 +465,7 @@ function findings(lists: FindingList[], kind: 'mapped' | 'unmapped'): string[] {
       [
         `<p class="intro">${findingsIntro(list, kind, WRITER)}${rest === null ? '' : ` ${rest}`}</p>`,
         ...folded(
-          'Findings', mapped ? 'Beside what this scan says of the rule' : 'Of no rule', list[kind].length, columns, rows, 'finding',
+          mapped ? 'Findings by rule' : 'Findings without a rule', mapped ? 'Beside what this scan says of the rule' : 'Not in the catalog yet', list[kind].length, columns, rows, 'finding',
         ),
       ],
     );

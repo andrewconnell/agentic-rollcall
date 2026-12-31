@@ -11,7 +11,8 @@ export type AddonRun =
   // `asOf`: what the data is the state of. `note`: why no or few findings may not mean a clean site, as
   // one or more of NOTES in `request.ts`, joined by '; '
   | { available: true; asOf: string; findings: AddonFinding[]; note?: string }
-  | { available: false; reason: string };                         // never the text of a caught error
+  // `reason`: never the text of a caught error. `status`: of the service's refusal, said when the reason must not be
+  | { available: false; reason: string; status?: number };
 export interface Addon<K extends AddonId> {
   id: K;
   title: string;

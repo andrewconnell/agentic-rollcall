@@ -32,7 +32,7 @@ describe('askJson: the request', () => {
 
   it.each([301, 302, 307, 308])('does not follow a %i, and does not say where it leads', async (status) => {
     const { answer, asked } = await ask(() => new Response(null, { status, headers: { location: 'https://evil.test/' } }));
-    expect(answer).toEqual({ reason: `${HOST} answered ${status}` });
+    expect(answer).toEqual({ reason: `${HOST} answered ${status}`, status });
     expect(asked).toHaveLength(1);
   });
 
@@ -69,7 +69,8 @@ describe('askJson: what went wrong', () => {
     ['a body over the limit', () => new Response(' '.repeat(2 * MB + 1)), `the answer of ${HOST} is larger than 2 MB`],
   ])('says so of %s', async (_name, answer, reason) => {
     const { answer: given, timers } = await ask(answer);
-    expect(given).toEqual({ reason });
+    const status = /answered (\d+)/.exec(reason)?.[1];
+    expect(given).toEqual({ reason, ...(status && { status: Number(status) }) });
     expect(timers[0]!.cancelled).toBe(true);
   });
 
@@ -91,6 +92,8 @@ describe('askJson: what went wrong', () => {
 });
 
 describe("askJson: the service's own code", () => {
+  // our own text, when the service's word is a part of the key
+  const HELD = { reason: 'the key, its plan or the project does not allow this (403)', status: 403 };
   const refused = async (body: string, key = KEY) => (await ask(() => new Response(body, { status: 403 }), key)).answer;
 
   it.each([
@@ -98,7 +101,7 @@ describe("askJson: the service's own code", () => {
     ['code before error', '{"code":"NoUnits","error":"invalid_token"}', 'NoUnits'],
     ['error when code is none', '{"code":17,"error":"invalid_token"}', 'invalid_token'],
   ])('is %s of the body', async (_name, body, code) => {
-    expect(await refused(body)).toEqual({ reason: `${HOST} answered 403 (${code})` });
+    expect(await refused(body)).toEqual({ reason: `${HOST} answered 403 (${code})`, status: 403 });
   });
 
   it.each([
@@ -109,7 +112,7 @@ describe("askJson: the service's own code", () => {
     ['a body over the limit', `{"error":"invalid_token"}${' '.repeat(2 * MB)}`],
     ['the key alone', KEY],
   ])('is not taken from %s', async (_name, body) => {
-    expect(await refused(body)).toEqual({ reason: `${HOST} answered 403` });
+    expect(await refused(body)).toEqual({ reason: `${HOST} answered 403`, status: 403 });
   });
 
   it.each([
@@ -117,20 +120,31 @@ describe("askJson: the service's own code", () => {
     ['the start of the key', 'abcdefgh'], ['a masked key', 'abcd_xxxx'], ['a short piece of it', 'fgh'],
     ['the key in capitals', 'ABCDEFGH12345678'],
   ])('is not given when it is %s', async (_name, code) => {
-    expect(await refused(JSON.stringify({ error: code }), 'abcdefgh12345678')).toEqual({ reason: `${HOST} answered 403` });
+    expect(await refused(JSON.stringify({ error: code }), 'abcdefgh12345678')).toEqual(HELD);
   });
 
   const LONG = 'ahkZq7Lw2Vb9Rt4Xc6Np8Ys';
   // a word with a percent sign is no word
   it.each(formsOf(LONG).filter(([, form]) => !form.includes('%')))('is not given when it is the key %s', async (_name, form) => {
     for (const code of [form, `x${form}`.slice(0, 39)]) {
-      const answer = await refused(JSON.stringify({ code: code.replace(/[^A-Za-z0-9]/g, '') }), LONG);
-      expect(answer).toEqual({ reason: `${HOST} answered 403` });
+      const word = code.replace(/[^A-Za-z0-9]/g, '');
+      // what is too long for a word, or starts with a digit, is not looked at
+      const isWord = /^[A-Za-z].{2,39}$/.test(word);
+      expect(await refused(JSON.stringify({ code: word }), LONG))
+        .toEqual(isWord ? HELD : { reason: `${HOST} answered 403`, status: 403 });
     }
   });
 
+  it.each([
+    [401, 'the key was refused (401)'], [404, 'what was asked for was not found (404)'],
+    [429, 'too many requests, or nothing left of the quota (429)'], [500, 'the service refused the request (500)'],
+  ])('leaves the status when it is a part of the key: %i', async (status, reason) => {
+    const { answer } = await ask(() => Response.json({ error: 'api_key_invalid' }, { status }), 'api_key_Zq7Lw2Vb9Rt4Xc6Np8Ys');
+    expect(answer).toEqual({ reason, status });
+  });
+
   it('is not given when it holds a very short key', async () => {
-    expect(await refused('{"error":"bad_xyz_key"}', 'xyz')).toEqual({ reason: `${HOST} answered 403` });
+    expect(await refused('{"error":"bad_xyz_key"}', 'xyz')).toEqual(HELD);
   });
 });
 
@@ -193,7 +207,7 @@ describe('askJson: the time limit', () => {
     const given = askJson(URL_A, KEY, deps, HINTS);
     await settle();
     timers[0]!.expire();
-    expect(await given).toEqual({ reason: `${HOST} answered 401: check THE_KEY` });
+    expect(await given).toEqual({ reason: `${HOST} answered 401: check THE_KEY`, status: 401 });
     expect(asked[0]!.init.signal!.aborted).toBe(true);
   });
 

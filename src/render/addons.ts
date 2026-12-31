@@ -10,8 +10,11 @@ import { count, sourceOf } from './words.ts';
 export interface Writer { ours: (text: string) => string; theirs: (text: string) => string }
 // `words` is markup
 export interface AddonLine { title: string; link: string; words: string }
-// `rule` and `result` are '' for a finding that no rule maps. `result` can quote a scanner.
-export interface FindingRow { rule: string; message: string; level: string | null; count: string; result: string }
+// `rule` and `result` are '' for a finding that no rule maps. `result` is ours, and `said` what the scanner said to explain it.
+export interface FindingRow {
+  rule: string; message: string; level: string | null; count: string; result: string; said: string | null;
+}
+type Result = Pick<FindingRow, 'result' | 'said'>;
 export interface FindingList {
   id: AddonId; title: string; asOf: string;
   countField: string;      // heads the column of `count`; an add-on has one name for all its findings
@@ -61,23 +64,26 @@ export function addonNotes({ addons = [] }: Report, ruleId: string, sources: Sou
 
 // Why this scan has no verdict on a rule. In a mixed run a rule has a row
 // even when nothing judged it.
-function unjudgedWords(row: Row | undefined, ruleId: string, { own, scanners }: Report): string {
-  if (own!.excluded.some(({ rule }) => rule === ruleId)) return 'excluded';
+function unjudged(row: Row | undefined, ruleId: string, { own, scanners }: Report): Result {
+  const ours = (why: string): Result => ({ result: `not judged: ${why}`, said: null });
+  if (own!.excluded.some(({ rule }) => rule === ruleId)) return ours('excluded');
   const why = own!.notChecked.find(({ rule }) => rule === ruleId)?.why;
-  if (why !== undefined) return NOT_CHECKED_WORDS[why];
+  if (why !== undefined) return ours(NOT_CHECKED_WORDS[why]);
   const cell = row?.cells.rollcall ?? Object.values(row?.cells ?? {})[0];
-  if (cell !== undefined) return `${cell.status === 'error' ? 'could not be checked' : 'skipped'}: ${plain(cell.message)}`;
-  return scanners.some(({ scanner, available }) => scanner === 'rollcall' && !available)
-    ? "Rollcall's own scanner was unavailable" : 'left out by the profiles';
+  if (cell !== undefined) {
+    return { ...ours(cell.status === 'error' ? 'could not be checked' : 'skipped'), said: plain(cell.message) };
+  }
+  return ours(scanners.some(({ scanner, available }) => scanner === 'rollcall' && !available)
+    ? "Rollcall's own scanner was unavailable" : 'left out by the profiles');
 }
 
 // What this scan says of a rule, in words, as a dot would read as a verdict
 // on the finding.
-function resultWords(report: Report, ruleId: string): string {
+function resultOf(report: Report, ruleId: string): Result {
   const row = report.rows.find((found) => found.ruleId === ruleId);
-  if (row?.accepted !== undefined) return 'accepted';
-  if (row !== undefined && row.verdict !== 'skip') return VERDICT_WORDS[row.verdict];
-  return `not judged: ${unjudgedWords(row, ruleId, report)}`;
+  if (row?.accepted !== undefined) return { result: 'accepted', said: null };
+  if (row !== undefined && row.verdict !== 'skip') return { result: VERDICT_WORDS[row.verdict], said: null };
+  return unjudged(row, ruleId, report);
 }
 
 /** Every finding of each add-on that has any: those of a rule, and those that no rule maps. */
@@ -92,7 +98,7 @@ export function findingLists(report: Report, { rules, sources }: Pick<Catalog, '
         message,
         level: level === null ? null : label(level),
         count: String(total),
-        result: rule === null ? '' : resultWords(report, rule),
+        ...(rule === null ? { result: '', said: null } : resultOf(report, rule)),
       };
     };
     return [{
