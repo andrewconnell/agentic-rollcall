@@ -30,7 +30,7 @@
 | --- | --- |
 | `id` | Lowercase words joined by hyphens. It names the requirement, never a scanner. Reports and callers' accept files use it as a stable key: see [Change a published rule](#change-a-published-rule). |
 | `title` | A short statement that is true when the site passes. |
-| `description` | One or two plain sentences that say what the rule requires of a site. |
+| `description` | Plain sentences that say what the rule requires of a site. A rule with a threshold in the check of Rollcall's own scanner states it here. |
 | `category` | One of the names in `categories`; see below. |
 | `job` | The id of one entry in `jobs`; see [Jobs](#jobs). |
 | `severity` | `high` when agents cannot reach or read content without it, `low` for an emerging protocol, file or convention that few agents or sites support yet, otherwise `medium`. |
@@ -96,6 +96,31 @@ Test a merge by reading the scorecard. A row under "Scanners disagree" must be a
 1. Run `npx vitest run -u` twice. The first run writes `test/fixtures/report.json`, and the second renders the scorecard and the badge from it.
 1. Read the changes to the scorecard snapshot in [`test/render/__snapshots__/`](../test/render/__snapshots__/) before you commit them.
 1. Run `npm run build` and commit `dist/`, because the bundles contain the catalog.
+
+## Add a check of the own scanner
+
+The check of a rule is `src/rules/<rule-id>.ts`. Its type is `Check` in [`src/own/check.ts`](../src/own/check.ts).
+
+1. Read the `description` and the `references` of the rule. The description decides what passes.
+1. Write the check and its test in [`test/rules/`](../test/rules/). Make all requests with `ctx.fetcher`.
+1. Register the check in [`src/rules/index.ts`](../src/rules/index.ts), and remove the rule id from [`scripts/unchecked-rules.txt`](../scripts/unchecked-rules.txt).
+1. Add a check that judges pages to the list in [`test/rules/page-checks.test.ts`](../test/rules/page-checks.test.ts).
+1. State each threshold in the `description` of the rule.
+1. Run `npm run build` and commit `dist/`.
+
+| Need | Use |
+| --- | --- |
+| Judge a response that is no readable page, such as a `401` or a redirect to another origin | The `judgeUnread` member of a page check |
+| The status of an address, without its body | `ctx.fetcher.get(url, { body: false })` |
+| Send a request again on purpose | `ctx.fetcher.get(url, { again: n })` |
+| A file of the site, or the home page | `readFile` and `homePage` in [`check.ts`](../src/own/check.ts) |
+| The elements and the text of a page, without hidden content | `parseHtml`, `elements`, `visibleText` and `pageText` in [`check.ts`](../src/own/check.ts) |
+| Lines and policies of `robots.txt` | [`robots.ts`](../src/own/robots.ts) |
+| Markdown links, and the markdown version of a page | [`markdown.ts`](../src/own/markdown.ts) |
+| JSON-LD and microdata | [`json-ld.ts`](../src/own/json-ld.ts) |
+| Whether a page is an article or a product page | [`page-kind.ts`](../src/own/page-kind.ts) |
+| A byline, and what belongs to an article and not to its comments | [`article.ts`](../src/own/article.ts) |
+| Login walls and challenge pages | [`access.ts`](../src/own/access.ts) |
 
 ## Change a published rule
 

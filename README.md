@@ -123,9 +123,9 @@ Tags are optional. With them, the scorecard also shows afdocs' score for each ta
 ## Own mode (preview)
 
 > [!IMPORTANT]
-> Own mode is a preview. It does not check every rule of the catalog yet. The report lists each rule that has no check under **Not checked**. A report without failures therefore does not mean that the site passes every rule.
+> Own mode is a preview. It does not check every rule of the catalog yet. Each rule of the [`content` profile](#profiles) has a check, and rules of the other profiles do not all have one. The report lists each rule that has no check under **Not checked**. A report without failures therefore does not mean that the site passes every rule.
 
-With `scanners: rollcall`, Rollcall judges the site itself and needs no hosted scanner. Each verdict comes from one check for one rule. The rules are in [`catalog/rules.json`](catalog/rules.json), and the checks are in [`src/rules/`](src/rules/), each in a file with the id of its rule. Those two places are the source of truth for what a check requires.
+With `scanners: rollcall`, Rollcall judges the site itself and needs no hosted scanner. Each verdict comes from one check for one rule. The rules are in [`catalog/rules.json`](catalog/rules.json), and the checks are in [`src/rules/`](src/rules/), each in a file with the id of its rule. Those two places are the source of truth for what a check requires. This README lists no thresholds of checks. For those, read the `description` of the rule and its check.
 
 Own mode replaces the other three scanners in a run:
 
@@ -246,7 +246,15 @@ These pages are not judged:
 | Is larger than 5 MB | `error` |
 | Cannot be fetched | `error` |
 
-Some checks judge the answer of such a page all the same: `no-login-wall` a 401, a 403 and a redirect to another origin, and `redirects-are-simple` a redirect to another origin.
+A few checks judge the answer of such a page all the same, because it is what their rule is about. None of them judges an answer with status `429` or with a status of `500` or above.
+
+| Check | Also judges |
+| --- | --- |
+| `no-login-wall` | A `401`, a `403` and a redirect to another origin |
+| `redirects-are-simple` | A redirect to another origin |
+| `html-download-size` | A page of the site that is larger than 5 MB |
+
+The rules about dates and authors judge only an editorial page, which is a page that is clearly one article. Its structured data has one article as the main entity, or its metadata marks an article and its one `<article>` element has a date or a byline. The home page and a list of articles are not editorial pages. [`catalog/rules.json`](catalog/rules.json) states the exact rule.
 
 Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
 
@@ -263,9 +271,19 @@ When no page could be judged, the run log and the reports say so, with the reaso
 | Size of one response | 5 MB. The rest is not read. |
 | Time for the whole scan | 30 minutes, then the scanner is unavailable |
 
-Each URL is fetched once for each way of asking, and all checks share the response. Where a check needs only the status of an address, such as for a link in `llms.txt`, the body is not downloaded. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. That request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. The check `no-bot-interference` asks pages of the run for up to 10 more requests, one after another, and stops when the site turns them away. The check `nlweb-ask` asks `/ask` one question, which can cost money on a site that answers it with a language model. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
+Each URL is fetched once for each way of asking, and all checks share the response. The one exception is `no-bot-interference`, which repeats requests on purpose. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
 
-The check `llms-txt-links-resolve` asks the links in `llms.txt`, also those to other hosts, up to the number in the rule's description. A link is broken only when it answers `404` or `410`. A host that refuses an automated client or limits its requests does not break a link.
+A check can ask for more than the pages of the run, such as a well-known file or the markdown version of a page. These requests need your attention:
+
+| Check | What it requests |
+| --- | --- |
+| `bot-http-access` | The home page as `GPTBot`, to see whether the site turns AI crawlers away. The request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. |
+| `llms-txt-links-resolve` | The links in `llms.txt`, also those to other hosts, up to the number in the rule's description. It reads only the status, not the body. A link is broken only when it answers `404` or `410`, so a host that refuses an automated client or limits its requests does not break a link. |
+| `markdown-negotiation`, `markdown-urls`, `login-wall-alternative` | The markdown version of a page, by an `Accept: text/markdown` header, at an address derived from the address of the page, or at an address that the page links to on the site |
+| `trust-pages` | A few pages of the site that the home page links to, or usual addresses such as `/about`. It can also ask one address that does not exist, to tell a real page from a catch-all answer. |
+| `agent-search` | One search on `/.well-known/search`, for a word from the title of the home page |
+| `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |
+| `no-bot-interference` | Pages of the run again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |
 
 ### Own mode beside other scanners
 

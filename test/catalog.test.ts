@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog, parseCatalog, ruleFor } from '../src/catalog.ts';
+import { CHECKS } from '../src/rules/index.ts';
 
 function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -205,6 +206,14 @@ describe('ruleFor the own scanner', () => {
 });
 
 describe('the bundled catalog', () => {
+  it('has a check for every rule of the content profile that can run without a browser or a service', () => {
+    const missing = loadCatalog().rules
+      .filter((entry) => (entry.profiles.includes('content') || entry.profiles.includes('base'))
+        && ['local', 'public'].includes(entry.reach))
+      .filter((entry) => !CHECKS.has(entry.id));
+    expect(missing.map((entry) => entry.id)).toEqual([]);
+  });
+
   // the licence rule of docs/catalog.md: a phrase afdocs uses
   it('does not share a run of words with a scanner in its keyboard rule', () => {
     const found = loadCatalog().rules.find((entry) => entry.id === 'keyboard-access');
