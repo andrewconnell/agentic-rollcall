@@ -40,7 +40,7 @@ function deps(site: Record<string, Answer | Error>) {
     if (type !== null) response.headers.set('content-type', type);
     return response;
   }) as typeof globalThis.fetch;
-  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {} };
+  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [], resolve: async () => ['93.184.216.34'] };
   return { asked, agents, deps: stubbed };
 }
 
@@ -90,6 +90,39 @@ describe('rollcallAdapter', () => {
   it('is the local scanner with no detail', () => {
     const adapter = rollcallAdapter(new Map(), CATALOG, '1.2.3');
     expect([adapter.id, adapter.sendsUrlsTo, adapter.detail({}, SITE)]).toEqual(['rollcall', null, []]);
+  });
+
+  it('gives a check the rules of the run, without those that are excluded', async () => {
+    const site = vi.fn(async (_ctx: SiteContext): Promise<Finding> => ({ status: 'pass', message: '' }));
+    const rules = async (exclude: OwnOptions['exclude']) => {
+      await rollcallAdapter(checks(titled, site), CATALOG, '1.2.3').run(input([SITE], { exclude }), deps({ [SITE]: titledPage }).deps);
+      return [...site.mock.lastCall![0].rules];
+    };
+    await expect(rules([])).resolves.toEqual(['page-title', 'site-file']);
+    await expect(rules([{ rule: 'page-title', reason: 'x' }])).resolves.toEqual(['site-file']);
+  });
+
+  it('gives a check the hosts of the options, the DNS lookup and the version of the tool', async () => {
+    const given = deps({ [SITE]: titledPage }).deps;
+    const site = vi.fn(async (_ctx: SiteContext): Promise<Finding> => ({ status: 'pass', message: '' }));
+    await rollcallAdapter(checks(titled, site), CATALOG, '1.2.3').run(input([SITE], { dns: ['b.test'] }), given);
+    expect(site.mock.calls[0]![0]).toMatchObject({ dns: ['b.test'], lookup: given.lookup, version: '1.2.3' });
+  });
+
+  it('gives an error for a page that redirects to a private address', async () => {
+    const judgeUnread = vi.fn(async (): Promise<Finding> => ({ status: 'fail', message: 'a login' }));
+    const map = new Map<string, Check>([['page-title', { rule: 'page-title', judges: 'page', run: titled, judgeUnread }]]);
+    const run = await scan({ [at('/a')]: { to: 'http://10.0.0.1/' }, 'http://10.0.0.1/': titledPage }, [at('/a')], map);
+    expect(run.checks).toMatchObject([{ status: 'error', message: 'a private or local address is not asked' }]);
+    expect(judgeUnread).not.toHaveBeenCalled();
+  });
+
+  it('reads a sitemap on a local host that the caller names, for a public site', async () => {
+    const map = 'http://localhost:3000/sitemap.xml';
+    const { asked, deps: given } = deps({ [map]: { body: `<urlset><loc>${at('/a')}</loc></urlset>` }, [at('/a')]: titledPage });
+    const pages = { list: [], sitemap: { url: map, include: [], exclude: [], sample: null } };
+    await rollcallAdapter(checks(), CATALOG, '1.2.3').run(input([], { pages }), given);
+    expect(asked).toEqual(expect.arrayContaining([map, at('/a')]));
   });
 
   it('gives one result for each check, a page check the worst of its pages', async () => {

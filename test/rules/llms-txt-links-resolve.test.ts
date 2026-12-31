@@ -27,6 +27,16 @@ describe('llms-txt-links-resolve', () => {
     });
   });
 
+  it('counts a link to a private address as unread, and does not ask it', async () => {
+    const metadata = 'http://169.254.169.254/latest/meta-data';
+    const { ctx, asked } = context({ '/llms.txt': { body: list(['/p', metadata]) }, '/p': {}, [metadata]: { status: 404 } });
+    const check = CHECKS.get('llms-txt-links-resolve')!;
+    expect(await (check.judges === 'site' && check.run(ctx))).toEqual({
+      status: 'pass', message: `${URL_OF}: 0 of 1 links on the site are broken (404 or 410), and 0 of 0 to other sites; 1 not judged: http://169.254.169.254/latest/meta-data was not asked: it is not a public http(s) address`,
+    });
+    expect(asked).not.toContain(metadata);
+  });
+
   it('asks each address once, without its fragment', async () => {
     const { ctx, asked } = context({ '/llms.txt': { body: list(['/p#a', '/p#b']) }, '/p': {} });
     const check = CHECKS.get('llms-txt-links-resolve')!;
@@ -34,12 +44,32 @@ describe('llms-txt-links-resolve', () => {
     expect(asked).toEqual([URL_OF, `${SITE}p`]);
   });
 
+  it('leaves out a link to a sign-in or an act, counts it with the reason, and never fails for it', async () => {
+    const held = ['/delete-account', '/oauth2/v2/auth?client_id=1&response_type=code', 'https://idp.test/start?client_id=1'];
+    const { ctx, asked } = context({ '/llms.txt': { body: list([...held, '/p']) }, '/p': {} });
+    const check = CHECKS.get('llms-txt-links-resolve')!;
+    await expect(check.judges === 'site' && check.run(ctx)).resolves.toEqual({
+      status: 'pass', message: `${URL_OF}: 0 of 1 links on the site are broken (404 or 410), and 0 of 0 to other sites; `
+        + `3 not judged: ${SITE}delete-account was not asked: its address holds "delete", and asking it could change something`,
+    });
+    expect(asked).toEqual([URL_OF, `${SITE}p`]);
+    await expect(judge('llms-txt-links-resolve', { '/llms.txt': { body: list(held) } })).resolves.toHaveProperty('status', 'skip');
+  });
+
+  it('asks a page that only tells of a sign-in or an act', async () => {
+    const paths = ['/docs/authorization', '/docs/delete-a-record', '/blog/how-to-verify-email', '/docs/auth', '/login'];
+    const { ctx, asked } = context({ '/llms.txt': { body: list([...paths, '/logout', '/verify-email', '/account/delete']) } });
+    const check = CHECKS.get('llms-txt-links-resolve')!;
+    await (check.judges === 'site' && check.run(ctx));
+    expect(asked).toEqual([URL_OF, ...paths.map((path) => new URL(path, SITE).href)]);
+  });
+
   it('asks for the status of a link and not for its body', async () => {
     const { ctx } = context({ '/llms.txt': { body: list(['/p']) }, '/p': { body: 'a page' } });
     const get = vi.spyOn(ctx.fetcher, 'get');
     const check = CHECKS.get('llms-txt-links-resolve')!;
     await (check.judges === 'site' && check.run(ctx));
-    expect(get).toHaveBeenCalledWith(`${SITE}p`, { body: false });
+    expect(get).toHaveBeenCalledWith(`${SITE}p`, { body: false, redirects: false });
   });
 
   it('resolves links against the address that llms.txt is served from', async () => {

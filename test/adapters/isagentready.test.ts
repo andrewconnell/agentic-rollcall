@@ -57,7 +57,7 @@ function stub(...answers: unknown[]) {
     if (answer instanceof Response) return answer;
     return new Response(JSON.stringify(answer));
   });
-  return { fetch, sleep: vi.fn(async (_ms: number) => {}), log: vi.fn(), startTimer: vi.fn(() => () => {}) } satisfies Deps;
+  return { fetch, sleep: vi.fn(async (_ms: number) => {}), log: vi.fn(), startTimer: vi.fn(() => () => {}), lookup: async () => [], resolve: async () => [] } satisfies Deps;
 }
 
 function scan(deps: Deps, ...urls: string[]): Promise<ScannerRun> {

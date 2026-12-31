@@ -10,14 +10,14 @@ const DIGEST = `sha256:${'a1'.repeat(32)}`;
 const SCHEMA = 'https://schemas.agentskills.io/discovery/0.2.0/schema.json';
 
 const skill = (over: object = {}) => ({
-  name: 'read-docs', type: 'skill-md', description: 'Reads the docs', url: 'read-docs/SKILL.md', digest: DIGEST, ...over,
+  name: 'find-pages', type: 'skill-md', description: 'Reads the docs', url: 'find-pages/SKILL.md', digest: DIGEST, ...over,
 });
-const old = { name: 'read-docs', description: 'Reads the docs', files: ['SKILL.md'] };
+const old = { name: 'find-pages', description: 'Reads the docs', files: ['SKILL.md'] };
 const json = (value: unknown) => ({ body: JSON.stringify(value), type: 'application/json' });
 const index = (skills: unknown[], over: object = {}) => json({ $schema: SCHEMA, skills, ...over });
 const file = { body: '# Skill' };
 const run = (files: Record<string, Canned>) => judge('agent-skills-index', files);
-const found = (answer: Canned) => run({ [AT]: answer, '/.well-known/agent-skills/read-docs/SKILL.md': file });
+const found = (answer: Canned) => run({ [AT]: answer, '/.well-known/agent-skills/find-pages/SKILL.md': file });
 
 describe('agent-skills-index', () => {
   it('passes a list of version 0.2.0 whose skills are there', async () => {
@@ -72,15 +72,15 @@ describe('agent-skills-index', () => {
   });
 
   it.each([404, 410])('warns about a skill that answers %i', async (status) => {
-    await expect(run({ [AT]: index([skill()]), '/.well-known/agent-skills/read-docs/SKILL.md': { status } }))
+    await expect(run({ [AT]: index([skill()]), '/.well-known/agent-skills/find-pages/SKILL.md': { status } }))
       .resolves.toEqual(warning(
-        `https://a.test/.well-known/agent-skills/read-docs/SKILL.md answered ${status}`,
+        `https://a.test/.well-known/agent-skills/find-pages/SKILL.md answered ${status}`,
       ));
   });
 
   it.each([new Error('reset'), { status: 429 }, { status: 503 }, { status: 403 }])(
     'passes over a skill that answers %o', async (answer) => {
-      await expect(run({ [AT]: index([skill()]), '/.well-known/agent-skills/read-docs/SKILL.md': answer }))
+      await expect(run({ [AT]: index([skill()]), '/.well-known/agent-skills/find-pages/SKILL.md': answer }))
         .resolves.toMatchObject({ status: 'pass' });
     },
   );
@@ -104,9 +104,9 @@ describe('agent-skills-index', () => {
 
   it('resolves a skill against the final address of the index', async () => {
     await expect(run({
-      [AT]: { to: 'https://cdn.test/s/index.json' }, 'https://cdn.test/s/index.json': index([skill()]),
-      'https://cdn.test/s/read-docs/SKILL.md': { status: 404 },
-    })).resolves.toMatchObject({ status: 'warn', message: expect.stringContaining('https://cdn.test/s/read-docs') });
+      [AT]: { to: 'https://cdn.a.test/s/index.json' }, 'https://cdn.a.test/s/index.json': index([skill()]),
+      'https://cdn.a.test/s/find-pages/SKILL.md': { status: 404 },
+    })).resolves.toMatchObject({ status: 'warn', message: expect.stringContaining('https://cdn.a.test/s/find-pages') });
   });
 
   it('warns when only the older address has the list', async () => {

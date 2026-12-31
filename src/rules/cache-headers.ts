@@ -56,8 +56,8 @@ const shared = (found: Map<string, string>): 'pass' | 'warn' =>
 // the finding on llms.txt, or null when there is none to read
 async function onLlmsTxt(ctx: SiteContext): Promise<Finding | null> {
   try {
-    const { why } = await readLlmsTxt(ctx);
-    return why === null ? judged(await ctx.fetcher.get(new URL('/llms.txt', ctx.site).href)) : null;
+    const file = await readLlmsTxt(ctx);
+    return file.why === null ? judged(file) : null;
   } catch {
     return null;   // the llms-txt checks report a file that cannot be read
   }

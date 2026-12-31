@@ -93,6 +93,10 @@ When release-please creates a release, `move-major-tag` in `release-please.yml` 
 
 **Fix catalog drift.** `catalog-canary.yml` runs every Monday at 13:00 UTC, and on demand with an optional `url` input that overrides `CANARY_URL`. It opens the issue `Catalog drift: scanner checks changed`, or comments on the open one, when a scanner returns a check that `catalog/rules.json` does not map, or no longer returns a mapped one. Edit the catalog, then close the issue. A scanner that was unavailable is listed as not checked. With no `url` input and `CANARY_URL` unset, the run ends with a notice and scans nothing.
 
+The canary also runs the own scanner (`rollcall`). The job summary lists each rule where its verdict differs from another scanner's, and the issue lists them too when there is drift. A difference opens no issue and needs no fix.
+
+[`.github/agentic-rollcall-canary.yml`](../.github/agentic-rollcall-canary.yml) excludes `mcp-server-responds`, `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy`, `x402`, `mpp`, `agent-checkout`, `nlweb-ask` and `agent-search` from that run. The canary compares verdicts on what a site publishes, so it sends no `POST` to an MCP server, no `GET` to an operation of the site's API, no question that can cost money and no search. A new rule whose check sends one of these belongs in that file.
+
 ### Repository settings (one-time bootstrap)
 
 ```bash
@@ -201,7 +205,7 @@ REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 
 1. Set up GitHub Pages for the project site. Verify the parent domain at the account level first (**Settings** → **Pages** → **Verified domains**), so that no other account can claim the name. Then, in the repository's Pages settings, choose **GitHub Actions** as the source and set the custom domain `agentic-rollcall.andrewconnell.com`. Add a CNAME from that name to `andrewconnell.github.io`, DNS only, and turn on **Enforce HTTPS** once GitHub has issued the certificate.
 1. Set the variables in [`site.md`](site.md#analytics) to the site's analytics ids. Each is optional, and an unset one leaves its system off.
-1. Set the variable `CANARY_URL` to the site the weekly catalog canary scans. Its URL is sent to the hosted scanners.
+1. Set the variable `CANARY_URL` to the site the weekly catalog canary scans. Its URL is sent to the hosted scanners, and the runner itself requests it for `afdocs` and `rollcall`.
 
    ```bash
    gh variable set CANARY_URL --body https://example.com/

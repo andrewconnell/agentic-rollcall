@@ -3,13 +3,15 @@
 // payment, which costs nothing: a server that charges answers 402. The site's
 // document chooses the operations, so one is asked only on the scanned origin and
 // without following a redirect; `refusal.ts` holds back those that sound like a change. The reader
-// of the OpenAPI document is small on purpose, and may be merged with #48's.
+// of the OpenAPI document is small on purpose. `openapi.ts` has the other one, for the rules of the
+// API: it reads fewer operations, and wants every server of one on the site.
 import { isObject } from '../adapters/shared.ts';
 import { cut, readJson, reasonOf, requireAnswer, type SiteContext } from './check.ts';
 import { sameHostname } from './access.ts';
 import { apiAddresses, onSite, publishedJson, type Published } from './commerce.ts';
 import type { Fetched } from './fetcher.ts';
-import { plainPath, refusalOf, wordOfChange } from './refusal.ts';
+import { NotReadError } from './files.ts';
+import { plainPath, refusalByName, refusalOf } from './refusal.ts';
 
 export interface Paywall { url: string; x402: 'terms' | 'incomplete' | null; mpp: boolean }   // one answer 402
 export interface PaidOperation {
@@ -155,9 +157,9 @@ function paidOperations(document: Record<string, unknown>): { found: Found[]; mo
   return { found, more: false };
 }
 
-// whether a parameter must be given, or may have to
-const required = (parameters: unknown): boolean => Array.isArray(parameters)
-  && parameters.some((each) => isObject(each) && ('$ref' in each || each['required'] === true));
+// whether a parameter must be given, or may have to: what cannot be read may say so
+const required = (parameters: unknown): boolean => parameters !== undefined && (!Array.isArray(parameters)
+  || parameters.some((each) => !isObject(each) || '$ref' in each || each['required'] === true || each['in'] === 'path'));
 
 const firstServers = (...levels: Array<Record<string, unknown>>): unknown[] | undefined => levels
   .map((level) => level['servers'])
@@ -196,16 +198,6 @@ function addressOf(server: unknown, path: string, from: string, origin: string):
   return url.origin === origin ? { url } : { refused: `its address is not on ${origin}` };
 }
 
-// `operationId` and `summary` can tell of a change that the address does not
-function refusedByName(body: Record<string, unknown>): string | null {
-  for (const key of ['operationId', 'summary']) {
-    const text = body[key];
-    const word = typeof text === 'string' ? wordOfChange(text) : null;
-    if (word !== null) return `its ${key} holds "${word}", and asking it could change something`;
-  }
-  return null;
-}
-
 // The paths of the ACP and UCP files' API addresses at the scanned address, or null as for `apiAddresses`. Like
 // those they are held against, as `refusalOf` reads a path: no way of writing one hides that it is under another.
 async function apiPaths(ctx: SiteContext): Promise<string[] | null> {
@@ -234,8 +226,8 @@ async function toAsk(found: Found[], document: Record<string, unknown>, from: st
   const ordered = [...found.filter(({ operation }) => operation.priced), ...found.filter(({ operation }) => !operation.priced)];
   for (const each of ordered) {
     const { operation, method, path, item, body } = each;
-    // never what needs a value to be asked
-    if (method !== 'get' || path.includes('{') || required(item['parameters']) || required(body['parameters'])) continue;
+    // never what needs a value to be asked, or may, by an item that is not read
+    if (method !== 'get' || '$ref' in item || path.includes('{') || required(item['parameters']) || required(body['parameters'])) continue;
     if (asked.length === MOST_ASKED) {
       operation.leftOut = PAST_LIMIT;
       continue;
@@ -245,7 +237,7 @@ async function toAsk(found: Found[], document: Record<string, unknown>, from: st
       operation.leftOut = `was not asked: ${address.refused}`;
       continue;
     }
-    const refused = refusedByName(body) ?? await refusalAt(address.url);
+    const refused = refusalByName(body) ?? await refusalAt(address.url);
     if (refused === null) asked.push({ operation, url: address.url.href });
     else operation.leftOut = `was not asked: ${refused}`;
   }
@@ -297,8 +289,10 @@ async function workOut(ctx: SiteContext): Promise<Charges> {
   try {
     published = await publishedJson(ctx, '/openapi.json', isOpenApi);
   } catch (error) {
-    documentFailure = reasonOf(error);
-    published = { url, none: documentFailure, unsure: true, broken: false };
+    const none = reasonOf(error);
+    // a file that was not asked may be there, and no other try would read it
+    if (!(error instanceof NotReadError)) documentFailure = none;
+    published = { url, none, unsure: true, broken: false };
   }
   const document = 'json' in published
     ? { url, none: null, unsure: false } : { url, none: published.none, unsure: published.unsure };

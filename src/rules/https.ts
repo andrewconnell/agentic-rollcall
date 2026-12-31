@@ -1,4 +1,5 @@
 import { reasonOf, type Check } from '../own/check.ts';
+import type { Fetched } from '../own/fetcher.ts';
 
 // Node's codes for a certificate that it does not accept
 const CERTIFICATE = new Set([
@@ -14,6 +15,9 @@ function certificateCode(error: unknown): string | null {
   return typeof cause.code === 'string' && CERTIFICATE.has(cause.code) ? cause.code : null;
 }
 
+// where an answer leads, also when that was not asked
+const endOf = ({ finalUrl, unfollowed }: Fetched): string => unfollowed?.to ?? finalUrl;
+
 export const https: Check = {
   rule: 'https',
   judges: 'site',
@@ -24,7 +28,7 @@ export const https: Check = {
     }
     let finalUrl;
     try {
-      ({ finalUrl } = await fetcher.get(site));
+      finalUrl = endOf(await fetcher.get(site));
     } catch (error) {
       const code = certificateCode(error);
       if (code === null) throw error;
@@ -41,13 +45,13 @@ export const https: Check = {
     } catch (error) {
       return { status: 'warn', message: `${plain.href} did not answer: ${reasonOf(error)}` };
     }
-    const end = new URL(answer.finalUrl);
+    const end = new URL(endOf(answer));
     if (end.protocol === 'https:') {
       return { status: 'pass', message: `${plain.href} redirected to ${end.href}` };
     }
     return {
       status: 'warn',
-      message: answer.finalUrl === plain.href
+      message: end.href === plain.href
         ? `${plain.href} answered ${answer.status} without redirecting to https:`
         : `${plain.href} redirected to ${end.href}, not to https:`,
     };

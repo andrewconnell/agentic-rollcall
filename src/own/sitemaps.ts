@@ -1,5 +1,6 @@
 // Which sitemaps a site has.
-import { notTextFile, readFile, type SiteContext } from './check.ts';
+import { notTextFile, type SiteContext } from './check.ts';
+import { readFile } from './files.ts';
 import { sitemapLocations, webUrl } from './pages.ts';
 import { parseRobots } from './robots.ts';
 

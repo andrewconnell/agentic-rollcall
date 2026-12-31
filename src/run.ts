@@ -1,5 +1,6 @@
 // One scan from checked options to the report files, shared by the action
 // and the CLI. Every side effect comes in through RunEnv.
+import { lookup as resolveHost } from 'node:dns/promises';
 import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -14,6 +15,7 @@ import { consolidate, type OwnRun } from './consolidate.ts';
 import { loadFixes, type FixEntries } from './fixes.ts';
 import type { Options } from './inputs.ts';
 import type { OwnOptions } from './own/config.ts';
+import { createLookup, liveTransport } from './own/dns.ts';
 import { selectRules } from './own/select.ts';
 import { renderBadge } from './render/badge.ts';
 import { renderHtml } from './render/html.ts';
@@ -82,6 +84,10 @@ export interface RunResult {
 
 export function liveEnv(log: (line: string) => void): RunEnv {
   const catalog = loadCatalog();
+  const startTimer: Deps['startTimer'] = (ms, expire) => {
+    const timer = setTimeout(expire, ms);
+    return () => clearTimeout(timer);
+  };
   return {
     adapters: {
       isitagentready, isagentready, afdocs, rollcall: rollcallAdapter(CHECKS, catalog, version),
@@ -90,10 +96,9 @@ export function liveEnv(log: (line: string) => void): RunEnv {
       fetch: globalThis.fetch,
       sleep: (ms) => sleep(ms),
       log,
-      startTimer: (ms, expire) => {
-        const timer = setTimeout(expire, ms);
-        return () => clearTimeout(timer);
-      },
+      startTimer,
+      lookup: createLookup(liveTransport, startTimer),
+      resolve: async (host) => (await resolveHost(host, { all: true })).map(({ address }) => address),
     },
     catalog,
     fixes: loadFixes(),

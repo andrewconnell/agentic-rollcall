@@ -10,6 +10,7 @@ import {
   docsAddress, docsLinks, docsPage, docsSign, linkText, ownSite, postAddress, type DocsLink,
 } from '../own/developer.ts';
 import { textOf } from '../own/labels.ts';
+import { NotReadError, readAddress } from '../own/files.ts';
 import { plainAddress } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 
@@ -70,7 +71,7 @@ const UNREAD = new Set(['script', 'style', 'template', 'noscript']);
 // The text with the tags taken out and nothing in their place, as highlighters
 // split a command into elements. A block still ends its line. Text that a tab
 // or a collapsed section hides counts too: a reader can open it.
-function codeText(root: HTMLElement): string {
+export function codeText(root: HTMLElement): string {
   let text = '';
   const left: Array<Node | null> = [root];       // null ends a block
   for (let node = left.pop(); node !== undefined; node = left.pop()) {
@@ -89,16 +90,23 @@ function codeText(root: HTMLElement): string {
   return text;
 }
 
-const lineAt = (text: string, at: number): string => cut(text.slice(at, at + NEAR + 1).split('\n')[0]!.trim());
+export const lineAt = (text: string, at: number): string => cut(text.slice(at, at + NEAR + 1).split('\n')[0]!.trim());
+
+/** The first download that is piped to a shell, as its line has it, or null. */
+export function pipedDownload(text: string): string | null {
+  for (const { index } of text.matchAll(DOWNLOADS)) {
+    const near = text.slice(index, index + NEAR).split('\n')[0]!;
+    if (PIPE.test(near) && ADDRESS.test(near)) return lineAt(text, index);
+  }
+  return null;
+}
 
 /** The first install command of a text, as its line has it, or null. */
 function commandOf(text: string): string | null {
   const found = INSTALL.exec(text) ?? ENTRY.exec(text);
   if (found !== null) return lineAt(text, found.index);
-  for (const { index } of text.matchAll(DOWNLOADS)) {
-    const near = text.slice(index, index + NEAR).split('\n')[0]!;
-    if (PIPE.test(near) && ADDRESS.test(near)) return lineAt(text, index);
-  }
+  const piped = pipedDownload(text);
+  if (piped !== null) return piped;
   for (const { index } of text.matchAll(/(?<![\w-])git[ \t]+clone[ \t]/g)) {
     if (/(?<![\w-])make[ \t]+install(?![\w-])/.test(text.slice(index, index + BUILT))) return lineAt(text, index);
   }
@@ -250,12 +258,9 @@ export const sdkOrCli: Check = {
     const linked = linkedPages(first, base, docsOfHome);
     const listed = ctx.pages.filter((page) => docsAddress(new URL(page)));
     // the home page first, then llms.txt and the pages, each once, to the first find
-    const rest = new Set([
-      new URL('/llms.txt', site).href,
-      ...linked.slice(0, LINKED),
-      ...listed.slice(0, LISTED),
-      ...['/docs', '/developers'].map((path) => new URL(path, site).href),
-    ]);
+    const llms = new URL('/llms.txt', site).href;
+    const usual = ['/docs', '/developers'].map((path) => new URL(path, site).href);
+    const rest = new Set([llms, ...linked.slice(0, LINKED), ...listed.slice(0, LISTED), ...usual]);
     rest.delete(url);
     coverage.limit([...linked.slice(LINKED), ...listed.slice(LISTED)].find((address) => !rest.has(address)));
 
@@ -265,7 +270,10 @@ export const sdkOrCli: Check = {
       if (found !== null) break;
       const isDocs = documentation.has(address) || docsAddress(new URL(address));
       try {
-        const response = await ctx.fetcher.get(address);
+        const markdown = address === llms;
+        const guessed = markdown || (usual.includes(address) && !linked.includes(address)) ? true : undefined;
+        const response = ctx.pages.includes(address) ? await ctx.fetcher.get(address)
+          : await readAddress(ctx, address, { guessed, ...(!markdown && { page: true }) });
         requireAnswer(response);
         const { status, truncated, finalUrl, body } = response;
         const away = !sameHostname(new URL(finalUrl).hostname, site.hostname);
@@ -274,7 +282,6 @@ export const sdkOrCli: Check = {
           else if (isDocs && status !== 404 && status !== 410) coverage.miss(address);
           continue;
         }
-        const markdown = new URL(address).pathname === '/llms.txt';
         const html = isHtml(response);
         if (markdown && !html) {
           found = look(address, fromMarkdown(finalUrl, body), true);
@@ -288,7 +295,8 @@ export const sdkOrCli: Check = {
           coverage.miss(address);
         }
       } catch (error) {
-        unread ??= { reason: error };
+        if (!(error instanceof NotReadError)) unread ??= { reason: error };
+        else if (isDocs) coverage.miss(address);
       }
     }
     if (found !== null) return { status: 'pass', message: found };

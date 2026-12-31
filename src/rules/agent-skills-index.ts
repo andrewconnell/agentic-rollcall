@@ -1,8 +1,10 @@
 import { isObject } from '../adapters/shared.ts';
-import { cut, readFile, readJson, reasonOf, requireAnswer, type Check, type SiteContext } from '../own/check.ts';
+import { cut, readJson, reasonOf, requireAnswer, type Check, type SiteContext } from '../own/check.ts';
+import { readAddress, readFile } from '../own/files.ts';
 
 const CURRENT = '/.well-known/agent-skills/index.json';
 const OLDER = '/.well-known/skills/index.json';          // the address of the first draft
+const SKILL = /^skill\.md$/i;
 const TESTED = 3;          // skills asked for at their address
 
 const NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
@@ -55,7 +57,7 @@ async function brokenOf(ctx: SiteContext, { finalUrl, skills }: Index): Promise<
   }
   const broken = await Promise.all(addresses.map(async (address) => {
     try {
-      const response = await ctx.fetcher.get(address, { body: false });
+      const response = await readAddress(ctx, address, { known: SKILL, body: false });
       requireAnswer(response);
       const { status } = response;
       return status === 404 || status === 410 ? `${cut(address)} answered ${status}` : null;

@@ -4,7 +4,8 @@
 // llms.txt is often a choice of pages, so only what is documentation beyond
 // doubt can fail a site.
 import { sameHostname } from '../own/access.ts';
-import { cut, notTextFile, readFile, requireAnswer, type Check, type SiteContext } from '../own/check.ts';
+import { cut, notTextFile, requireAnswer, type Check, type SiteContext } from '../own/check.ts';
+import { readAddress, readFile, readSitemap } from '../own/files.ts';
 import { docsStrength, isLanguage, wordStrength } from '../own/docs-address.ts';
 import { evenly, webAddresses } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
@@ -17,6 +18,7 @@ const COMPARED = 50_000;
 const SECTION_DEPTH = 10;
 const ENOUGH_DOCS = 10;      // documentation pages that are judged alone, and missing pages that can fail a site
 
+const LLMS_NAME = /^llms(-[^/]*)?\.txt$/i;
 const LLMS_FILE = /\/llms(-[^/]*)?\.txt$/i;
 const EXTENSION = /(\.html\.md|\.mdx?|\.html?|\.txt)$/;
 const VERSION = /^(v?\d+(\.(\d+|x))*|latest|stable|next|current)$/;
@@ -73,11 +75,11 @@ async function sitePages(ctx: SiteContext): Promise<SitePages | null> {
   const sitemaps: string[] = [];
   for (const url of named.length === 0 ? [new URL('/sitemap.xml', ctx.site).href] : named) {
     if (/\.gz$/i.test(new URL(url).pathname)) throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
-    const response = await readFile(ctx, url);
+    const response = await (named.length === 0 ? readFile : readSitemap)(ctx, url);
     if (response.status === 200 && listsUrls(response.body)) sitemaps.push(url);
   }
   if (sitemaps.length === 0) return null;
-  const listed = await sitemapPages(sitemaps, ctx.fetcher);
+  const listed = await sitemapPages(sitemaps, { get: (url) => readSitemap(ctx, url) });
   const pages = new Map<string, string>();
   const docs = new Set<string>();
   const sure = new Set<string>();
@@ -104,7 +106,7 @@ interface Listing {
 
 async function readLinked(ctx: SiteContext, url: string): Promise<{ finalUrl: string; body: string } | null> {
   try {
-    const response = await ctx.fetcher.get(url);
+    const response = await readAddress(ctx, url, { known: LLMS_NAME });
     requireAnswer(response);
     return response.truncated || notTextFile(response) !== null ? null : response;
   } catch {

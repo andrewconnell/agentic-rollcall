@@ -1,12 +1,21 @@
 // What a check of the own scanner is given and what it answers, and the
 // helpers that checks share for reading HTML.
 import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
-import type { Status } from '../types.ts';
+import { isObject } from '../adapters/shared.ts';
+import type { Deps, Status } from '../types.ts';
 import type { Fetched, Fetcher } from './fetcher.ts';
 
 export interface Finding { status: Status; message: string }
 export interface Page { url: string; response: Fetched; html: HTMLElement | null }   // null when not HTML
-export interface SiteContext { site: string; fetcher: Fetcher; pages: string[] }
+export interface SiteContext {
+  site: string;
+  fetcher: Fetcher;
+  pages: string[];
+  dns: string[];                   // the hosts whose DNS records are checked
+  lookup: Deps['lookup'];
+  version: string;                 // of this tool
+  rules: ReadonlySet<string>;      // the ids of the rules that the run checks
+}
 export type Check =
   | { rule: string; judges: 'site'; run(ctx: SiteContext): Promise<Finding> }
   | {
@@ -20,6 +29,9 @@ export type Check =
     judgeUnread?(response: Fetched, ctx: SiteContext): Promise<Finding | null>;
   };
 
+/** A file or page that was not read, because its address or that of a redirect was not asked. It may be there. */
+export class NotReadError extends Error {}
+
 /** An address that no site has. */
 export const MISSING_PATH = '/rollcall-missing-page-check-7f3a9c';
 
@@ -29,7 +41,9 @@ export const isEarly = (before: number, all: number): boolean => before <= 5_000
 /** What went wrong. `fetch failed` alone says nothing; its cause does. */
 export function reasonOf(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
-  return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
+  // an error made with another's reason has its cause's words already
+  return error.cause instanceof Error && !error.message.includes(error.cause.message)
+    ? `${error.message}: ${error.cause.message}` : error.message;
 }
 
 /** Throws when the server was too busy or failed: that says nothing about what the site serves. */
@@ -43,7 +57,7 @@ export const typeOf = ({ headers }: Pick<Fetched, 'headers'>): string =>
   headers.get('content-type')?.split(';')[0]!.trim().toLowerCase() ?? '';
 
 /** The body's JSON value, or null when the body is not JSON. A byte order mark is allowed. */
-export function readJson({ body }: Fetched): { value: unknown } | null {
+export function readJson({ body }: Pick<Fetched, 'body'>): { value: unknown } | null {
   try {
     return { value: JSON.parse(body.replace(/^\uFEFF/, '')) as unknown };
   } catch {
@@ -62,23 +76,73 @@ export function isHtml(response: Pick<Fetched, 'headers' | 'body'>): boolean {
     .test(response.body.trimStart());
 }
 
-/** A file of the site. Throws when the server gave no answer to judge, or too large a file to read whole. */
-export async function readFile(ctx: SiteContext, path: string): Promise<Fetched> {
-  const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
-  requireAnswer(response);
-  if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
-  return response;
-}
-
 /** Why the response is not a text file of the site, or null when it is one. */
 export function notTextFile(response: Fetched): string | null {
   if (response.status !== 200) return `answered ${response.status}`;
   return isHtml(response) ? 'is HTML, not a text file' : null;
 }
 
+export type JsonFile = { url: string; response: Fetched; value: Record<string, unknown> } | { none: string };
+
+/** The JSON object that a response holds, whatever its media type, or why there is none. */
+export function jsonObjectOf(response: Fetched): JsonFile {
+  if (response.status !== 200) return { none: `answered ${response.status}` };
+  if (isHtml(response)) return { none: 'is HTML, not JSON' };
+  const json = readJson(response);
+  if (json === null) return { none: 'is not JSON' };
+  return isObject(json.value) ? { url: response.url, response, value: json.value } : { none: 'is not a JSON object' };
+}
+
+/** The first address that a survey of the site could not read, null for none. */
+export type Failed = { error: unknown } | null;
+
+/** Makes `work` run once for each run and key, so that several checks share what it finds, a rejection too. */
+export function perRun<T>(
+  work: (ctx: SiteContext, key: string) => Promise<T>,
+): (ctx: SiteContext, key?: string) => Promise<T> {
+  const runs = new WeakMap<SiteContext, Map<string, Promise<T>>>();
+  return (ctx, key = '') => {
+    const kept = runs.get(ctx) ?? new Map<string, Promise<T>>();
+    runs.set(ctx, kept);
+    const result = kept.get(key) ?? work(ctx, key);
+    kept.set(key, result);
+    return result;
+  };
+}
+
+// the worst first; what could not be read comes after a fail
+const WORST = ['fail', 'error', 'warn', 'pass', 'skip'] as const;
+
+/**
+ * The worst of the verdicts on several things of one kind, the first of its status, or undefined
+ * when there are none. Throws the reason when the worst is that one could not be judged.
+ */
+export async function worstOf(verdicts: Array<Promise<Finding>>): Promise<Finding | undefined> {
+  const settled = await Promise.all(verdicts.map((verdict): Promise<Finding | { status: 'error'; error: unknown }> =>
+    verdict.catch((error: unknown) => ({ status: 'error', error }))));
+  const worst = WORST.flatMap((status) => settled.filter((verdict) => verdict.status === status))[0];
+  if (worst !== undefined && 'error' in worst) throw worst.error;
+  return worst;
+}
+
+/** Why a page was not read that redirects to a sign-in or to another address that is not asked, or null. */
+export function unfollowedOf({ url, unfollowed }: Fetched): string | null {
+  if (unfollowed === undefined) return null;
+  const { to, signIn, why } = unfollowed;
+  return signIn ? `${url} redirects to a sign-in, ${cut(to)}, which was not followed`
+    : `${url} redirects to ${cut(to)}, which was not followed: ${why}`;
+}
+
+function requireFollowed(response: Fetched): void {
+  const why = unfollowedOf(response);
+  if (why !== null) throw new NotReadError(why);
+}
+
 /** The home page's headers after redirects, and where they came from. Throws when it answers with an error. */
 export async function homeHeaders(ctx: SiteContext): Promise<{ url: string; headers: Headers }> {
-  const { status, headers, finalUrl } = await ctx.fetcher.get(ctx.site);
+  const response = await ctx.fetcher.get(ctx.site);
+  requireFollowed(response);
+  const { status, headers, finalUrl } = response;
   // an error page's headers say little about the site
   if (status >= 400) throw new Error(`the home page answered ${status}`);
   return { url: finalUrl, headers };
@@ -91,6 +155,7 @@ const homes = new WeakMap<Fetched, HTMLElement>();
 /** The home page after redirects, parsed once for the run: do not change its tree. Throws when there is no page to judge. */
 export async function homePage(ctx: SiteContext): Promise<{ url: string; response: Fetched; root: HTMLElement }> {
   const response = await ctx.fetcher.get(ctx.site);
+  requireFollowed(response);
   requireAnswer(response);
   if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
   if (response.truncated) throw new Error('the home page is larger than 5 MB');
@@ -99,6 +164,19 @@ export async function homePage(ctx: SiteContext): Promise<{ url: string; respons
   homes.set(response, root);
   return { url: response.finalUrl, response, root };
 }
+
+/**
+ * As `homePage`, or null where there is no page to read: the site answers with data, such as an API's own host, or
+ * redirects to a sign-in. `noHome` says which.
+ */
+export async function homeIfPage(ctx: SiteContext): Promise<Awaited<ReturnType<typeof homePage>> | null> {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireAnswer(response);
+  return response.status < 400 && !response.truncated && !isHtml(response) ? null : homePage(ctx);
+}
+
+export const noHome = async (ctx: SiteContext): Promise<string> =>
+  unfollowedOf(await ctx.fetcher.get(ctx.site)) ?? `${ctx.site} is not a web page`;
 
 /** A header as a message names it, a long value cut short. */
 export function headerAsFound(name: string, value: string): string {
@@ -186,9 +264,9 @@ export const tagOf = (element: HTMLElement): string => element.rawTagName?.toLow
 
 export const isBlock = (element: HTMLElement): boolean => BLOCKS.has(tagOf(element));
 
-/** True for an element that is hidden from every reader, with all under it. */
-export const isHidden = (element: HTMLElement): boolean =>
-  element.hasAttribute('hidden') || element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
+/** True for an element that no reader can use, with all under it: a hidden or an inert one. */
+export const isHidden = (element: HTMLElement): boolean => element.hasAttribute('hidden')
+  || element.hasAttribute('inert') || element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
 
 const UNSHOWN = /(?:^|;)\s*display\s*:\s*none/i;
 
@@ -263,6 +341,11 @@ export interface Reading {
   standsFor?: (element: HTMLElement) => string | undefined;  // text in place of its content
   around?: (element: HTMLElement) => [start: string, end: string] | undefined;   // text put before and after its content
   apart?: boolean;                                           // every element sets its text apart, not only a block
+  /**
+   * Stops the walk once it has `characters` of text, or `left` is spent. `left` is what
+   * several walks may still cost together: one for each node, and one for each character.
+   */
+  bound?: { characters: number; left: number };
 }
 
 /** The text under `root` in document order, entities decoded, blocks set apart by a space. */
@@ -270,6 +353,8 @@ export function visibleText(root: HTMLElement, reading: Reading = {}): string {
   const {
     skips = () => false, ends = () => false, standsFor = () => undefined, around = () => undefined, apart: allApart = false,
   } = reading;
+  const { bound } = reading;
+  let characters = 0;           // of `text`, without the white space around each part
   let text = '';
   let apart = false;            // a block began or ended since the last text
   let spaced = true;            // `text` is empty or ends in white space
@@ -277,16 +362,22 @@ export function visibleText(root: HTMLElement, reading: Reading = {}): string {
   // null marks the end of a block
   const left: Array<Node | string | null> = [root];
   for (let node = left.pop(); node !== undefined; node = left.pop()) {
+    if (bound !== undefined && (characters >= bound.characters || bound.left <= 0)) break;
     if (node === null) {
       apart = true;
     } else if (typeof node === 'string' || node instanceof TextNode) {
       const next = typeof node === 'string' ? node : node.text.replaceAll(SET_APART, '/>');
       if (apart && !spaced && !/^\s/.test(next)) text += ' ';
       text += next;
+      if (bound !== undefined) {
+        characters += next.trim().length;
+        bound.left -= next.length;
+      }
       spaced = /\s$/.test(next);
       apart = false;
     } else {
       const element = node as HTMLElement;
+      if (bound !== undefined) bound.left -= 1 + element.childNodes.length;
       if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
       if (element !== root && ends(element)) break;
       if (allApart || isBlock(element)) {

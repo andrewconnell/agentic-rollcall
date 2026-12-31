@@ -629,6 +629,9 @@ describe('liveEnv', () => {
     expect(Buffer.from(env.font, 'base64').subarray(0, 4).toString()).toBe('wOF2');
     expect(env.runUrl).toBeNull();
     expect(env.deps.fetch).toBe(globalThis.fetch);
+    expect(env.deps.lookup).toBeTypeOf('function');
+    // an address is its own, without a question to a resolver
+    await expect(env.deps.resolve('127.0.0.1')).resolves.toEqual(['127.0.0.1']);
     await env.deps.sleep(0);
     env.deps.log('line');
     let fired = 0;

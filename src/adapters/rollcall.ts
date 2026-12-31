@@ -1,8 +1,10 @@
 // The own scanner: chooses the pages and the rules, then runs the check of
 // each rule. Its check ids are the rule ids.
 import { setImmediate as nextTurn } from 'node:timers/promises';
-import { parseHtml, reasonOf, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
+import { parseHtml, reasonOf, unfollowedOf, type Check, type Finding, type Page, type SiteContext } from '../own/check.ts';
 import { createFetcher, type Fetched, type Fetcher } from '../own/fetcher.ts';
+import { findingFrom } from '../own/files.ts';
+import { allowedFor } from '../own/local.ts';
 import { selectPages } from '../own/pages.ts';
 import { selectRules, type Selection } from '../own/select.ts';
 import type {
@@ -32,7 +34,7 @@ interface Judged { url: string; findings: Map<string, Finding>; unread: string |
 
 async function attempt(work: () => Promise<Finding>): Promise<Finding> {
   try {
-    return await work();
+    return await findingFrom(work);
   } catch (error) {
     return { status: 'error', message: reasonOf(error) };
   }
@@ -40,6 +42,8 @@ async function attempt(work: () => Promise<Finding>): Promise<Finding> {
 
 // why a response is not a page to judge, or null when it is one
 function unjudged(response: Fetched, site: string): Finding | null {
+  const unfollowed = unfollowedOf(response);
+  if (unfollowed !== null) return { status: 'skip', message: unfollowed };
   const { origin } = new URL(response.finalUrl);
   if (origin !== new URL(site).origin) return { status: 'skip', message: `redirects to ${origin}` };
   // an error page is not the page that was asked for
@@ -125,13 +129,16 @@ async function run(
 ): Promise<ScannerRun> {
   const { own } = input;
   if (own === null) throw new Error('the own scanner was run without its options');
-  const fetcher = createFetcher(deps, version);
+  const fetcher = createFetcher(deps, version, allowedFor(own));
   const { pages, dropped } = await selectPages(own, fetcher).catch((error: unknown) => {
     throw new Error(reasonOf(error), { cause: error });
   });
   const selection = selectRules(catalog, own, (id) => checks.has(id));
   const chosen = selection.run.map((rule) => checks.get(rule.id)!);
-  const context: SiteContext = { site: own.site, fetcher, pages };
+  const context: SiteContext = {
+    site: own.site, fetcher, pages, dns: own.dns, lookup: deps.lookup, version,
+    rules: new Set(chosen.map((check) => check.rule)),
+  };
   const pageChecks = chosen.filter((check) => check.judges === 'page');
   const [siteResults, judged] = await Promise.all([
     Promise.all(chosen.filter((check) => check.judges === 'site').map((check) => siteResult(check, context))),

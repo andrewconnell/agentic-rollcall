@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainPath, refusalOf, wordOfChange } from '../../src/own/refusal.ts';
+import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfHop, refusalOfLink, wordOfChange } from '../../src/own/refusal.ts';
 
 const refusal = (address: string) => refusalOf(new URL(`https://a.test${address}`));
 
@@ -56,9 +56,44 @@ const TRIED = [
   '/kundvagn', '/kurv', '/kassa', '/ostoskori', '/sepet', '/корзина', '/カート', '/注文', '/购物车', '/장바구니', '/سلة',
 ];
 
+// what the checks of the API behind an OpenAPI document must not ask
+const OF_AN_API = [
+  // the words themselves
+  '/cart', '/basket', '/checkout', '/orders', '/buy', '/purchase', '/pay', '/charge', '/subscription', '/donate',
+  '/book', '/reservations', '/refund', '/transfer', '/topup', '/withdraw', '/invoice', '/billing', '/renew',
+  '/cancel', '/delete', '/remove', '/create', '/update', '/add', '/submit', '/send', '/register', '/signup',
+  '/login', '/logout', '/auth', '/bag', '/new', '/bag/1', '/items/new',
+  // other effects
+  '/signin', '/signout', '/password/reset', '/revoke', '/confirm', '/verify', '/callback', '/trigger', '/run',
+  '/jobs/run-now', '/jobs/runNow', '/start', '/stop', '/sync', '/export', '/download', '/cache/purge', '/approve',
+  // mixed case, joined by signs, in camel case, run together, with a verb after a colon
+  '/ChEcKoUt', '/check-out', '/sign_up', '/log.out', '/top-up', '/v1/addToCart', '/quickcheckoutnow', '/items:delete',
+  '/items;do=delete', '/api/v2/log~out/now', '/log\tout', '/a\\logout',
+  // encoded, up to three times
+  '/%63art', '/%6C%6F%67%6F%75%74', '/c%61rt%2Fitems', '/a%252Flogout', '/%252563art', '/items%2Fnew', '/%ef%bd%83art',
+  '/log%00out', '/items/%2561dd',
+  // other languages
+  '/warenkorb', '/kasse', '/bestellen', '/l%C3%B6schen', '/panier', '/achat', '/commande', '/s-abonner', '/carrito',
+  '/comprar', '/pedido', '/pagar', '/c%C3%A1rrito', '/carrello', '/acquista', '/carrinho', '/winkelwagen', '/betalen', '/koszyk',
+  // a query, a template, and what cannot be read
+  '/a?b=1', '/a?', '/a#b', '/a%3Fb=1', '/a%2523b', '/a/{id}', '/a/%7Bid%7D', '/a/:id', '/a/<id>', '/a/[id]', '/%25252563art',
+  '/100%', '/%E0%A4%A', '/%D0%BA%D0%BE%D1%80%D0%B7%D0%B8%D0%BD%D0%B0', '/c%D0%B0rt', '/\u0345tems',
+];
+
+// words of a change, each on its own and within an address
+const CHANGES = [
+  'clear', 'disable', 'enable', 'lock', 'unlock', 'reboot', 'kill', 'wipe', 'drop', 'deploy',
+  'rollback', 'restore', 'archive', 'redeem', 'toggle', 'vote', 'apply', 'accept', 'reject', 'invite',
+  'notify', 'save', 'edit', 'set', 'import', 'upload', 'rotate', 'refresh', 'reindex', 'process',
+  'generate', 'empty', 'close', 'leave', 'ajouter', 'anadir', 'hinzufuegen', 'entfernen', 'rimuovi', 'toevoegen',
+  'koop',
+];
+
 const ASKED = [
   '/', '/report', '/reports/2026', '/v1/data', '/weather/today', '/api/quote', '/news', '/newest', '/baggage', '/search',
   '/current/weather', '/datasets', '/multiple', '/premium-article', '/%72eport', '/v1.2/market_data', '/trends', '/legend', '/planets', '/likelihood',
+  '', '/items', '/v1/products', '/api/v2/status.json', '/bags', '/health', '/truncated', '/coordinates', '/logs/index',
+  '/catalog/info', '/settings', '/account/setting', '/likes', '/processes', '/blocks', '/skills', '/clocks', '/logout/../items', '/a%20b', '/rollcall-missing-page-check-7f3a9c',
   // a guard and no guarantee: what is disguised passes
   '/check0ut', '/c4rt', '/c/art', '/Y2hlY2tvdXQ=',
 ];
@@ -73,11 +108,22 @@ describe('refusalOf', () => {
 
   it.each(TRIED)('refuses %s, which a review tried', (address) => expect(refusal(address)).not.toBeNull());
 
+  it.each(OF_AN_API)('refuses %s, for the checks of an API', (address) => expect(refusal(address)).not.toBeNull());
+
+  it.each(CHANGES)('refuses the word %s, alone and beside others', (word) => {
+    const capital = `${word[0]!.toUpperCase()}${word.slice(1)}`;
+    for (const address of [`/${word}`, `/items/${word}-all`, `/v1/my_${word}`, `/item${capital}`, `/items:${word}`]) {
+      expect(refusal(address), address).not.toBeNull();
+    }
+    expect(wordOfChange(`item${capital}`)).not.toBeNull();
+  });
+
   it.each(ASKED)('allows %s', (address) => expect(refusal(address)).toBeNull());
 
   it.each([
     ['/r?x=1', 'its address holds a query or a fragment'],
     ['/r%', 'its address cannot be decoded'],
+    ['/r/{id}', 'its address holds a path template'],
     ['/check-out', 'its address holds "checkout", and asking it could change something'],
     ['/caf%C3%A9', 'its address holds a character outside ASCII'],
     ['/check/out', 'its address holds "checkout", and asking it could change something'],
@@ -107,6 +153,95 @@ describe('wordOfChange', () => {
     ['Returns the current time', null], ['Get service status', null], ['Browse the site statistics', null],
     ['List datasets', null], ['listDatasets', null],
   ])('reads %s', (text, word) => expect(wordOfChange(text)).toBe(word));
+});
+
+describe('refusalByName', () => {
+  it.each([
+    [{ operationId: 'deleteItem' }, 'its operationId holds "delete", and asking it could change something'],
+    [{ operationId: 'items.cancel', summary: 'x' }, 'its operationId holds "cancel", and asking it could change something'],
+    [{ operationId: 'job_run' }, 'its operationId holds "run", and asking it could change something'],
+    [{ operationId: 'list', summary: 'Starts a session' }, 'its summary holds "start", and asking it could change something'],
+    [{ summary: 'Deletes an item' }, 'its summary holds "delete", and asking it could change something'],
+    [{ summary: '**Rejects** an item' }, 'its summary holds "reject", and asking it could change something'],
+    [{ summary: 'Closes the door' }, 'its summary holds "close", and asking it could change something'],
+    [{ summary: 'Processes the queue' }, 'its summary holds "process", and asking it could change something'],
+    [{ summary: 'Applies a filter' }, 'its summary holds "apply", and asking it could change something'],
+    [{ summary: 'Lists closes and drops' }, null], [{ summary: '...' }, null], [{ summary: 'News of the day' }, null],
+    [{ operationId: '\u03b9tems' }, 'its operationId holds letters that are not Latin'],
+    [{ operationId: 'ка' }, 'its operationId holds letters that are not Latin'],
+    [{ operationId: 'x'.repeat(2_001) }, 'its operationId is longer than 2000 characters'],
+    [{ operationId: 'a', summary: 'x'.repeat(2_001) }, 'its summary is longer than 2000 characters'],
+    [{ operationId: 'listItems', summary: 'Возвращает список' }, null], [{ operationId: 'getStatus' }, null],
+    [{ operationId: 'truncate', summary: 1 }, null], [{}, null],
+  ])('reads %o', (value, why) => expect(refusalByName(value)).toBe(why));
+});
+
+describe('refusalOfFile', () => {
+  const file = (address: string) => refusalOfFile(new URL(address, 'https://b.test'));
+
+  it.each(['/api/spec', '/spec?format=json&v=3', '/spec#/cart', '/spec?', '/spec?a=ca&b=rt', '//docs/spec'])('allows %s', (address) => {
+    expect(file(address)).toBeNull();
+  });
+
+  it.each([
+    ['/cart', 'its address holds "cart", and asking it could change something'],
+    ['/spec?action=add-to-cart', 'its query holds "add", and asking it could change something'],
+    ['/spec?do=de%256Cete', 'its query holds "delete", and asking it could change something'],
+    ['/spec?do=check-out', 'its query holds "checkout", and asking it could change something'],
+    ['/spec?a=%zz', 'its query cannot be decoded'],
+    [`/spec?${'a'.repeat(2_000)}`, 'its address is longer than 2000 characters'],
+  ])('refuses %s', (address, why) => expect(file(address)).toBe(why));
+});
+
+describe('refusalOfFile, for the names of known files', () => {
+  const file = (address: string) => refusalOfFile(new URL(address, 'https://b.test'), (name) => name.endsWith('openapi.json'));
+
+  it.each(['/docs/openapi.json', '/v1/openapi.json?v=3', '/docs/cancel-openapi.json'])('allows %s', (address) => expect(file(address)).toBeNull());
+
+  it.each(['/openapi.json?action=logout', '/openapi.json/logout', '/logout%2fopenapi.json', '/cart/spec.json', '/cart/add/openapi.json', '/cart/add;v=openapi.json/x'])('refuses %s', (address) => {
+    expect(file(address)).toContain('and asking it could change something');
+  });
+});
+
+describe('refusalOfHop', () => {
+  const hop = (address: string) => refusalOfHop(new URL(address, 'https://b.test'));
+
+  it.each(['/sign-in', '/en/log_in', '/auth/start', '/saml2/sso', '/openid-connect/x', '/x?SAMLRequest=1', '/x?nonce=1', '/users/sign_up'])(
+    'refuses a sign-in: %s', (address) => expect(hop(address)).toEqual({ why: 'it is a sign-in', signIn: true }));
+
+  it.each(['/delete-account', '/activate', '/verify;x=1', '/payment.do', '/cart', '/log-out', '/x?action=logout', '/%zz'])(
+    'refuses an act: %s', (address) => expect(hop(address)).toMatchObject({ signIn: false }));
+
+  it.each([
+    ['/account/log-out', 'logout'], ['/transfer?amount=5', 'transfer'], ['/?action=delete', 'delete'], ['/shoes?add-to-cart=5', 'addtocart'],
+    ['/l%256Fgout', 'logout'], ['/x?a=%2Funsubscribe', 'unsubscribe'],
+  ])('says which act: %s', (address, word) => {
+    expect(hop(address)!.why).toBe(`its address holds "${word}", and asking it could change something`);
+  });
+
+  it('refuses what it cannot read', () => {
+    for (const address of ['/%zz', '/a?b=%zz']) expect(hop(address)!.why).toBe('its address cannot be decoded');
+    expect(hop(`/${'a'.repeat(2_000)}`)!.why).toBe('its address is longer than 2000 characters');
+  });
+
+  it.each(['/', '/docs/getting-started', '/en/', '/authors/ann', '/x?page=2', '/plans', '/docs/orders', '/pricing?ref=newsletter', '/über'])('allows %s', (address) => expect(hop(address)).toBeNull());
+});
+
+describe('refusalOfLink', () => {
+  const link = (address: string) => refusalOfLink(new URL(address, 'https://b.test'));
+
+  it.each([
+    ['/logout', 'logout'], ['/delete-account', 'delete'], ['/verify-email', 'verify'], ['/account/delete', 'delete'], ['/log-out/', 'logout'], ['/logout.action', 'logout'],
+    ['/sign_out', 'signout'], ['/deleteaccount', 'deleteaccount'], ['/logout;x=1', 'logout'], ['/remove.user', 'remove'], ['/confirm-email-now', 'confirm'],
+    ['/%6Cogout', 'logout'],
+  ])('refuses %s', (address, word) => expect(link(address)).toBe(`its address holds "${word}", and asking it could change something`));
+
+  it('refuses the parameters of a sign-in', () => {
+    for (const query of ['client_id=1', 'SAMLRequest=x', 'token=1']) expect(link(`/x?${query}`)).toBe('it is a sign-in');
+  });
+
+  it.each(['/', '/docs/authorization', '/docs/delete-a-record', '/blog/how-to-verify-email', '/docs/auth', '/login', '/delete/x', '/verify-emails', '/removed',
+    '/x?page=2', '/%zz', '/activate-windows'])('allows %s', (address) => expect(link(address)).toBeNull());
 });
 
 describe('plainPath', () => {

@@ -27,6 +27,12 @@ describe('https', () => {
     });
   });
 
+  it('takes a redirect of the http: form to a private address as no answer', async () => {
+    await expect(run({ [SITE]: {}, [PLAIN]: { to: 'http://192.168.0.1/' } })).resolves.toEqual({
+      status: 'warn', message: `${PLAIN} did not answer: a private or local address is not asked`,
+    });
+  });
+
   it('fails an http: site without a request', async () => {
     const { ctx, asked } = context({});
     const check = CHECKS.get('https')!;
@@ -35,6 +41,13 @@ describe('https', () => {
       status: 'fail', message: `the site is ${PLAIN}, which is not encrypted`,
     });
     expect(asked).toEqual([]);
+  });
+
+  it('goes by where a redirect to a sign-in leads, without asking there', async () => {
+    await expect(run({ [SITE]: {}, [PLAIN]: { to: `${SITE}login` } })).resolves.toEqual({
+      status: 'pass', message: `${PLAIN} redirected to ${SITE}login`,
+    });
+    await expect(run({ [SITE]: { to: `${PLAIN}login` } })).resolves.toMatchObject({ status: 'fail', message: expect.stringContaining('not encrypted') });
   });
 
   it('fails a home page that redirects to http:', async () => {

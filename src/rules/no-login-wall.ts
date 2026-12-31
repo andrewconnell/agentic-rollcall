@@ -19,7 +19,7 @@ export const noLoginWall: Check = {
   },
   async judgeUnread(response, ctx) {
     const elsewhere = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
-    if (!elsewhere && response.status !== 401 && response.status !== 403) return null;
+    if (response.unfollowed === undefined && !elsewhere && response.status !== 401 && response.status !== 403) return null;
     return judged(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
   },
 };

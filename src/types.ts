@@ -55,12 +55,20 @@ export interface ScanInput {
   afdocsConfig: Partial<AgentDocsConfig> | null;   // read and checked, see src/inputs.ts
   own: OwnOptions | null;         // null unless the own scanner runs
 }
+export type DnsType = 'SVCB' | 'HTTPS' | 'TXT';
+export type DnsRecord =
+  | { type: 'SVCB' | 'HTTPS'; priority: number; target: string }   // lower case, no final dot; '' for the root name
+  | { type: 'TXT'; text: string };                                 // its strings joined
 export interface Deps {
   fetch: typeof fetch;
   sleep: (ms: number) => Promise<void>;
   log: (line: string) => void;
   // calls `expire` after `ms`; the result cancels it
   startTimer: (ms: number, expire: () => void) => () => void;
+  // [] when the name or the type does not exist; rejects when there was no answer
+  lookup: (name: string, type: DnsType) => Promise<DnsRecord[]>;
+  // the IP addresses that a connection to the host would use; rejects when it has none
+  resolve: (host: string) => Promise<string[]>;
 }
 export interface Adapter {
   id: ScannerId;

@@ -187,6 +187,7 @@ describe('docsSign', () => {
     ['JSON', { '/docs': { body: '{"docs":1}', type: 'application/json' } }],
     ['markdown', { '/docs': { body: '# Not found', type: 'text/markdown' } }],
     ['another host', { '/docs': { to: 'https://other.test/docs' }, 'https://other.test/docs': html(CODE) }],
+    ['a subdomain', { '/docs': { to: 'https://b.a.test/docs' }, 'https://b.a.test/docs': html(CODE) }],
     ['no documentation', { '/docs': html('<p>Downloads</p>') }],
     ['a 201', { '/docs': { status: 201, body: CODE, type: 'text/html' } }],
   ] as Array<[string, Record<string, Canned>]>)('does not count %s', async (_, files) => {

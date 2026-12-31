@@ -61,6 +61,12 @@ max-pages: 500
     });
   });
 
+  it('keeps the host names of dns in ASCII and lower case', () => {
+    const longest = `${'a.'.repeat(114)}aa`;
+    expect(read(`dns: [münchen.example, WWW.a.test, ${longest}]`).dns)
+      .toEqual(['xn--mnchen-3ya.example', 'www.a.test', longest]);
+  });
+
   it('reads all among the profiles as no choice', () => {
     expect(read('profiles: [docs, all]').profiles).toBeNull();
   });
@@ -84,6 +90,11 @@ max-pages: 500
     ['has an unknown profile that is not plain', 'profiles: ["a b"]', ': unknown profile, use content, docs, ecommerce, app, all'],
     ['has dns that is not a list', 'dns: a.test', ": 'dns' must be a list of host names"],
     ['has an empty dns list', 'dns: []', ": 'dns' must be a list of host names"],
+    ...['https://a.test', '//a.test', 'a.test/x', 'a.test:53', 'a.test?', 'me@a.test', '127.0.0.1', '"2130706433"', '"[::1]"',
+      'a b', 'a..b', '.a.test', '"*.a.test"', 'a!b.test', `${'a'.repeat(64)}.test`, `${'a.'.repeat(115)}a`].map((entry): [string, string, string] => [
+      `has the dns entry ${entry}`, `dns: [a.test, ${entry}]`,
+      ": 'dns' entry 2 must be a host name, such as example.com",
+    ]),
     ['has a dns entry that is not text', 'dns: [1]', ": 'dns' must be a list of host names"],
     ['has pages that are not a mapping', `${SITE}pages: [/]`, ": 'pages' must be a mapping"],
     ['has an unknown key under pages', `${SITE}pages: { lists: [] }`, ": 'pages': unknown key 'lists'"],

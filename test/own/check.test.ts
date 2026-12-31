@@ -1,7 +1,10 @@
 import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
-import { elements, homePage, isEarly, lengthOf, parseHtml, readJson, scriptText, typeOf, visibleText } from '../../src/own/check.ts';
-import { context, HUGE, SITE } from '../rules/context.ts';
+import {
+  elements, homePage, isEarly, isHidden, jsonObjectOf, lengthOf, parseHtml, perRun, readJson, reasonOf, scriptText, typeOf,
+  visibleText,
+} from '../../src/own/check.ts';
+import { context, HUGE, SITE, type Answer } from '../rules/context.ts';
 
 describe('isEarly', () => {
   it.each([[5_000, 10_000, true], [5_001, 10_000, false], [10_000, 100_000, true], [10_001, 100_000, false]])(
@@ -264,5 +267,65 @@ describe('the parser after a parse', () => {
     } finally {
       Reflect.deleteProperty(TextNode.prototype, 'remove');
     }
+  });
+});
+
+describe('jsonObjectOf', () => {
+  const read = async (answer: Answer) => jsonObjectOf(await context({ '/a.json': answer }).ctx.fetcher.get(`${SITE}a.json`));
+
+  it('gives the object, whatever its type', async () => {
+    expect(await read({ body: '{"a":1}' })).toMatchObject({ url: `${SITE}a.json`, response: { status: 200 }, value: { a: 1 } });
+  });
+
+  it.each([
+    [{ status: 404, body: '{}' }, 'answered 404'],
+    [{ body: '<!doctype html><p>Home' }, 'is HTML, not JSON'],
+    [{ body: 'hello' }, 'is not JSON'],
+    [{ body: '[1]' }, 'is not a JSON object'],
+  ])('says why %j is none', async (answer, none) => {
+    expect(await read(answer)).toEqual({ none });
+  });
+});
+
+describe('perRun', () => {
+  it('works once for each run and key', async () => {
+    const seen: string[] = [];
+    const survey = perRun(async (ctx, key) => { seen.push(`${ctx.site} ${key}`); return { key }; });
+    const [one, two] = [context({}).ctx, context({}).ctx];
+    expect(await survey(one)).toBe(await survey(one));
+    expect(await survey(one, 'b')).toEqual({ key: 'b' });
+    expect(seen).toEqual([`${SITE} `, `${SITE} b`]);
+    await survey(two);
+    expect(seen).toHaveLength(3);
+  });
+
+  it('keeps a rejection', async () => {
+    let times = 0;
+    const survey = perRun(async () => { times += 1; throw new Error('no'); });
+    const { ctx } = context({});
+    await expect(survey(ctx)).rejects.toThrow('no');
+    await expect(survey(ctx)).rejects.toThrow('no');
+    expect(times).toBe(1);
+  });
+});
+
+describe('isHidden', () => {
+  it.each(['<p hidden>', '<p aria-hidden="TRUE">', '<p inert>'])('is true for %s', (html) => {
+    expect(isHidden(elements(parseHtml(html))[0]!)).toBe(true);
+  });
+
+  it('is false for an element in plain view', () => {
+    expect(isHidden(elements(parseHtml('<p aria-hidden="false">'))[0]!)).toBe(false);
+  });
+});
+
+describe('reasonOf', () => {
+  it('adds the cause, unless the message has said it', () => {
+    const cause = new Error('refused');
+    expect(reasonOf(new Error('fetch failed', { cause }))).toBe('fetch failed: refused');
+    expect(reasonOf(new Error('refused', { cause }))).toBe('refused');
+    const inner = new Error('fetch failed', { cause });
+    expect(reasonOf(new Error(reasonOf(inner), { cause: inner }))).toBe('fetch failed: refused');
+    expect(reasonOf('text')).toBe('text');
   });
 });

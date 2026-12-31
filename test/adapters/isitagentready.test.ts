@@ -34,7 +34,7 @@ function stub(...answers: Array<unknown>) {
   });
   const cancel = vi.fn();
   const startTimer = vi.fn((_ms: number, _expire: () => void) => cancel);
-  const deps = { fetch, sleep: vi.fn(async () => {}), log: vi.fn(), startTimer, cancel } satisfies Deps & { cancel: unknown };
+  const deps = { fetch, sleep: vi.fn(async () => {}), log: vi.fn(), startTimer, lookup: async () => [], resolve: async () => ['93.184.216.34'], cancel } satisfies Deps & { cancel: unknown };
   return deps;
 }
 

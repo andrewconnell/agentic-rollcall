@@ -3,8 +3,10 @@
 import type { HTMLElement } from 'node-html-parser';
 import { cut, elements, isHidden, lengthOf, pageText, tagOf } from './check.ts';
 import type { Fetched } from './fetcher.ts';
+import { startsSignIn } from './refusal.ts';
 
-export type Gate = { kind: 'gated' | 'maybe' | 'sign-in-page'; why: string };
+// `sent`: only likely, as the page leads to an address that is surely a sign-in but was not asked
+export type Gate = { kind: 'gated' | 'maybe' | 'sign-in-page'; why: string; sent?: true };
 
 const SIGN_IN_PATHS = new Set([
   'login', 'log-in', 'signin', 'sign-in', 'sign_in', 'sso', 'wp-login', 'register', 'signup', 'sign-up',
@@ -33,7 +35,7 @@ const signInHost = ({ hostname }: URL): boolean =>
   || SIGN_IN_LABELS.has(hostname.split('.')[0]!);
 
 // the same page under another scheme, port, `www.` or closing slash
-const samePage = (a: URL, b: URL): boolean => sameHostname(a.hostname, b.hostname)
+export const samePage = (a: URL, b: URL): boolean => sameHostname(a.hostname, b.hostname)
   && a.pathname.replace(/\/$/, '') === b.pathname.replace(/\/$/, '') && a.search === b.search;
 
 // an inline style that shows nothing of the element, such as that of a closed dialog
@@ -68,6 +70,13 @@ export function gateOf(asked: string, response: Fetched, root: HTMLElement | nul
   if (response.status === 401) return { kind: 'gated', why: `${asked} answered 401` };
   if (response.status === 403) {
     return { kind: 'maybe', why: `${asked} answered 403, as for a login or for bot protection` };
+  }
+  const { unfollowed } = response;
+  if (unfollowed !== undefined) {
+    const next = new URL(unfollowed.to);
+    if (!unfollowed.signIn) return null;
+    const surely = signInPath(next) || signInHost(next) || startsSignIn(next);
+    return { kind: 'maybe', why: `${asked} redirects to ${cut(unfollowed.to)}, a sign-in address`, ...(surely && { sent: true }) };
   }
   const redirected = response.redirects.length > 0 && !samePage(from, to);
   const sent = `${asked} redirects to ${cut(response.finalUrl)}`;

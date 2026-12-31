@@ -2,9 +2,11 @@
 // sitemap adds after its filters and sample, each page once.
 import { pageKey } from '../consolidate.ts';
 import type { OwnOptions, SitemapSource } from './config.ts';
+import type { Fetched, Fetcher } from './fetcher.ts';
+import { readSitemap } from './files.ts';
 import { compilePattern } from './patterns.ts';
 
-// what selectPages needs of the fetch layer
+// how sitemapPages asks for a sitemap
 interface Getter { get(url: string): Promise<{ status: number; body: string; truncated?: boolean }> }
 
 // how many levels of sitemaps are followed below the one the caller names
@@ -119,9 +121,12 @@ function spread(urls: string[], size: number): string[] {
 // `alone` is true when there is no list, so that a sitemap which selects
 // nothing would leave nothing to scan
 async function fromSitemap(
-  source: SitemapSource, site: string, fetcher: Getter, alone: boolean,
+  source: SitemapSource, site: string, fetcher: Pick<Fetcher, 'get'>, alone: boolean,
 ): Promise<string[]> {
-  const entries = (await sitemapPages([source.url], fetcher))
+  const { host } = new URL(source.url);
+  // the caller chose the first address, and the sitemap those that it names
+  const get = (url: string): Promise<Fetched> => (url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host));
+  const entries = (await sitemapPages([source.url], { get }))
     .map(webUrl)
     .filter((url): url is URL => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
@@ -134,7 +139,7 @@ async function fromSitemap(
 export interface PageChoice { pages: string[]; dropped: number }
 
 /** Throws Error with a plain reason when a sitemap cannot be used. */
-export async function selectPages(own: OwnOptions, fetcher: Getter): Promise<PageChoice> {
+export async function selectPages(own: OwnOptions, fetcher: Pick<Fetcher, 'get'>): Promise<PageChoice> {
   const { list, sitemap } = own.pages;
   if (list.length === 0 && sitemap === null) return { pages: [own.site], dropped: 0 };
   const matches = sitemap === null ? [] : await fromSitemap(sitemap, own.site, fetcher, list.length === 0);

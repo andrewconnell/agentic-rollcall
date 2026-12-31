@@ -2,10 +2,12 @@
 // site, and which rules to leave out. parseOwnConfig narrows the YAML by
 // hand. Its errors name the key or the entry, and quote nothing of the
 // file beyond a key, a rule id or a profile name that is short and plain.
+import { isIP } from 'node:net';
 import { checkKeys, isText, quoted } from '../accept.ts';
 import { isObject } from '../adapters/shared.ts';
 import { parseYaml } from '../files.ts';
 import { PROFILE_IDS, type Catalog, type Profile } from '../types.ts';
+import { isDnsName } from './dns.ts';
 import { compilePattern } from './patterns.ts';
 
 export interface Exclusion { rule: string; reason: string }
@@ -139,10 +141,23 @@ function parseProfiles(value: unknown, file: string): Profile[] | null {
   return picked === 'all' ? null : picked;
 }
 
+// room for the labels that a check puts before it, in the 253 of a DNS name
+const MAX_HOST = 230;
+
+// An entry of `dns` as its host name, in ASCII.
+function hostName(entry: string, where: string): string {
+  // a URL parser drops some of these, and would let the entry pass
+  const url = /[\s/\\?#@:]/.test(entry) ? null : URL.parse(`http://${entry}`);
+  if (url === null || isIP(url.hostname) !== 0 || url.hostname.length > MAX_HOST || !isDnsName(url.hostname)) {
+    throw new Error(`${where} must be a host name, such as example.com`);
+  }
+  return url.hostname;
+}
+
 function parseDns(value: unknown, file: string): string[] | null {
   if (value === undefined) return null;
   if (!isTextList(value) || value.length === 0) throw new Error(`${file}: 'dns' must be a list of host names`);
-  return value;
+  return value.map((entry, index) => hostName(entry, `${file}: 'dns' entry ${index + 1}`));
 }
 
 function parseExclusions(value: unknown, catalog: Catalog, file: string): Exclusion[] {

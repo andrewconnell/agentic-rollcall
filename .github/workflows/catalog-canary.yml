@@ -5,6 +5,13 @@ name: Catalog canary
 # rule maps, or a mapped id a scanner that answered did not return. The
 # site is the CANARY_URL repository variable; without it, or the url
 # input, nothing is scanned.
+#
+# The own scanner runs beside the three. Where its verdicts differ from
+# theirs goes to the job summary, and into the issue only when there is
+# drift. The comparison is of what the site publishes, so
+# .github/agentic-rollcall-canary.yml leaves out the rules whose checks
+# send a POST to an MCP server, GETs to operations of the site's API, a
+# question or a search.
 
 defaults:
   run:
@@ -67,7 +74,8 @@ jobs:
         uses: ./
         with:
           urls: ${{ inputs.url || vars.CANARY_URL }}
-          scanners: isitagentready,isagentready,afdocs
+          scanners: isitagentready,isagentready,afdocs,rollcall
+          config: .github/agentic-rollcall-canary.yml
 
       - name: 🔎  Compare the report with the catalog
         id: compare
@@ -79,6 +87,14 @@ jobs:
           set -euo pipefail
           node scripts/canary-report.mts "$REPORT" "$RUN_URL" > "$RUNNER_TEMP/body.md"
           echo "body=$(base64 -w0 "$RUNNER_TEMP/body.md")" >> "$GITHUB_OUTPUT"
+
+      # information only, so it never fails the job
+      - name: 📊  List where the own scanner differs
+        if: steps.target.outputs.set == 'true'
+        continue-on-error: true
+        env:
+          REPORT: ${{ steps.rollcall.outputs.report-json }}
+        run: node scripts/canary-report.mts --differences "$REPORT" >> "$GITHUB_STEP_SUMMARY"
 
   # A job of its own, so the scan never runs beside a token that can
   # write.
