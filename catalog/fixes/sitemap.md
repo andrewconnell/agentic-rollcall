@@ -37,7 +37,8 @@ ns,_,name=r.tag.rpartition("}")
 if name not in ("urlset","sitemapindex"): sys.exit("not a sitemap: "+name)
 u=[e.text.strip() for e in r.iter(ns+"}loc") if e.text]
 if not u: sys.exit("lists no address")
-print("\n".join(u[:20]))' | xargs -n 1 curl -sS -o /dev/null -w '%{http_code} %{url_effective}\n'
+print("\n".join(u[:20]))' | while IFS= read -r a; do
+  curl -gsS -o /dev/null -w '%{http_code} %{url_effective}\n' "$a"; done
 ```
 
 The first command prints the address of the sitemap. Use that address in the second one. It asks for the first 20 addresses in the file, and each line starts with 200. In an index these are the sitemaps: repeat the command for each. An XML error means that the file is broken or is a web page.

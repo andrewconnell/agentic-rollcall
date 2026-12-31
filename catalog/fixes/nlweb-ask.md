@@ -9,7 +9,7 @@ needs: decision
 
 ## Fix
 
-Ask the owner first. NLWeb is a service that runs all the time, needs a search index, and calls a language model for each question, which usually costs money. Most sites do not need it, and an ordinary search page or `llms.txt` can be enough. If the owner does not want it, change nothing and accept or exclude the rule.
+Ask the owner first. NLWeb is a service that runs all the time, needs a search index, and calls a language model many times for each question, which usually costs money. Most sites do not need it, and an ordinary search page or `llms.txt` can be enough. If the owner does not want it, change nothing and accept or exclude the rule.
 
 1. Ask for the monthly budget, the model provider, and which content may be used. A static host cannot run it: it needs a server or a function beside the site.
 1. Read the current documentation at https://github.com/nlweb-ai/NLWeb. The project still changes, so take names and settings from there.
@@ -22,7 +22,7 @@ Ask the owner first. NLWeb is a service that runs all the time, needs a search i
 
 ## Check it worked
 
-This asks one question, and can cost one model call:
+This asks one question. The reference server can make dozens of calls to the model for it, more than 50 by its own documentation. Ask the owner first, and run it once:
 
 ```sh
 curl -sSfL -G https://example.com/ask --data-urlencode 'query=What is this site about?' -d mode=list -d streaming=false | jq '{query_id, results: (.results | length), first: .results[0].url}'

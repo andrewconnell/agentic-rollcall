@@ -29,7 +29,8 @@ Ask the owner whether to follow a draft here. DNS-AID is an individual Internet-
    _mcp._agents.example.com. 3600 IN SVCB 0 mcp.example.com.
    ```
 
-1. `proto`, `path` and `well-known` have no registered number for SVCB yet, so a DNS host can refuse them there. The draft puts them in a TXT record at the same name, as above. A host that has no SVCB at all can use the TXT record alone, for a service on that same name.
+   If that name is a CNAME, it can hold no other record. Do not replace the CNAME. Ask the owner whether to wait or to use another name.
+1. `proto`, `path` and `well-known` have no registered number for SVCB yet, so a DNS host can refuse them there. The draft puts them in a TXT record at the same name, as above. A host that has no SVCB at all can use the TXT record alone, for a service on that same name. The scan does not see such a record, because it looks only under `_agents`. Then accept the rule.
 1. Give the records to the owner as text. The owner adds them at the DNS host. Do not change or remove another record, and do not turn on DNSSEC for this: a mistake there can take the whole domain offline. The draft recommends DNSSEC, and the owner decides.
 1. Remove the records when the service goes away.
 

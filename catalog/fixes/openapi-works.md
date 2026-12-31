@@ -30,7 +30,7 @@ curl -sSfL https://example.com/openapi.json | jq -c '.servers, (.paths["/orders"
 curl -sS -o /dev/null -w '%{http_code} %{content_type}\n' -H 'Accept: application/json' https://example.com/api/orders
 ```
 
-The status of the second is a key in the first, and its media type is in the list for that key. A parameter such as `charset` after the media type makes no difference. A redirect counts as another answer, so correct the address in the document.
+The status of the second is a key in the first, and its media type is in the list for that key. A key `2XX` or `default` covers it too. An empty list can mean that the response is a reference: look it up. A parameter such as `charset` after the media type makes no difference. A redirect counts as another answer, so correct the address in the document.
 
 ## What we did here
 

@@ -583,7 +583,7 @@ Commit subject: `feat: add fix entries for articles, forms and controls`. Follow
 | `dns-aid` | `decision` | A draft, and a change to DNS that the owner makes. Records only for services that answer. |
 | `nlweb-ask` | `decision` | Running cost, limits on calls, and answers from public content only. |
 | `agent-task-access` | `decision` | The main tasks of the site first. Start with those that only read. |
-| `mcp-server-responds` | `server` | Run the opening exchange and the list of tools with a public MCP client. An address that is announced but gone must be removed. |
+| `mcp-server-responds` | `server` | Run the opening exchange and the list of tools with curl and the fixed discovery messages. An address that is announced but gone must be removed. |
 | `mcp-server-card-complete` | `files` | Fields from the proposal, which is a draft. The card and the server must say the same. |
 | `mcp-apps` | `server` | Only for a tool that has a view. Without one there is nothing to publish. |
 

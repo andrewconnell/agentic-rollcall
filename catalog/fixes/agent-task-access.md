@@ -27,7 +27,7 @@ Ask the owner whether agents should do tasks on this site, and which. An MCP ser
 Run the lines for the form you chose:
 
 ```sh
-curl -sSfL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[] | select(.type | test("mcp-server-card")) | .url // .identifier'
+curl -sSfL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[] | select((.type // "") | test("mcp-server-card")) | .url // .identifier'
 curl -sSfL https://example.com/llms.txt | grep -iE '(npx|bunx|uvx|pipx run|(brew|cargo|winget|pipx) install|npm (i|install) (-g|--global)) |command.line|\bCLI\b'
 ```
 

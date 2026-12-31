@@ -26,8 +26,10 @@ needs: headers
 Use an operation that changes nothing. Ask once from an unknown origin:
 
 ```sh
-curl -sS -o /dev/null -D - -H 'Origin: https://other.example' https://example.com/api/orders | grep -iE '^(HTTP/|access-control-|vary:)'
+curl -sS -o /dev/null -D - -H 'Origin: https://other.example' https://example.com/api/orders | grep -iE '^(HTTP/|content-type:|access-control-|vary:)'
 ```
+
+The first line is 200 and the media type is that of the API. Otherwise the answer says nothing about CORS.
 
 - **Everybody:** `access-control-allow-origin: *`, and no line with `credentials`.
 - **Nobody, or a few sites:** no `access-control-allow-origin` line. For a list, run it again with an origin from the list: it prints that origin and `vary: Origin`.

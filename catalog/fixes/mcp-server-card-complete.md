@@ -10,7 +10,7 @@ needs: files
 ## Fix
 
 1. Check that the server in the card exists and answers. If it does not, remove the card and its entry in the AI catalog instead of completing it.
-1. Read the current schema at https://github.com/modelcontextprotocol/experimental-ext-server-card. The proposal is accepted, but its repository is still marked experimental, so names can change.
+1. Read the current schema at https://github.com/modelcontextprotocol/experimental-ext-server-card. The proposal is accepted, but its repository is still marked experimental, so names can change. Keep the `$schema` value below, even though that address answered 404 in December 2026: the schema requires it.
 1. Fill the fields from the server's own code and settings:
 
    ```json
@@ -30,7 +30,8 @@ needs: files
 1. Do not list the tools or capabilities. This version of the card leaves them out, and a client asks the server for them.
 1. Say how to sign in when the server needs it. For OAuth, the server's 401 answer names its metadata in `WWW-Authenticate` with `resource_metadata`. For a key in a header, describe the header in `headers` of the remote, with its `name`, a `description`, `isRequired` and `isSecret`. Never put a real key, token or internal address in the card: it is public.
 1. Take `name`, `version` and `description` from one source in the build, so that the card and the server cannot differ. When they do, clients trust the server.
-1. Serve the card as `application/mcp-server-card+json` without a sign-in, at the endpoint's address plus `/server-card`, and list it in `/.well-known/ai-catalog.json`.
+1. Serve the card as `application/mcp-server-card+json` without a sign-in, at the endpoint's address plus `/server-card`, and list it in `/.well-known/ai-catalog.json`. If the endpoint asks for sign-in, exempt this one exact path, for GET only. Everything else under the endpoint keeps its check.
+1. Send `Access-Control-Allow-Origin: *` for the card only, because it is public. Do not add it to the endpoint.
 
 ## Check it worked
 

@@ -48,7 +48,7 @@ for p,i in d["paths"].items():
         print(m.upper(),p,"lacks "+", ".join(w) if w else "ok")'
 ```
 
-Each line ends with `ok`. It reads JSON: for a YAML document, run it on a JSON copy from the build.
+Each line ends with `ok`. It is for OpenAPI 3 in JSON, not for Swagger 2.0. For a YAML document, run it on a JSON copy from the build.
 
 ## What we did here
 
