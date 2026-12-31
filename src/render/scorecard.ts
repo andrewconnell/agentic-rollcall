@@ -10,7 +10,7 @@ import type {
 import { detailMarkdown } from './detail.ts';
 import { cell, inline, link, shorten, webUrl } from './markdown.ts';
 import {
-  columnsOf, excludedRules, extentWords, failedChecks, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
+  columnsOf, excludedRules, extentWords, failedChecks, JUDGING, judgingOf, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
   seeAlso, titleOf, uncheckedWords, unusedExclusionNotes,
 } from './own.ts';
 import { count, SCANNERS } from './words.ts';
@@ -222,10 +222,12 @@ function problemItem(report: Report, row: Row, verdict: 'fail' | 'warn', rules: 
   const { word, pages } = PROBLEMS[verdict];
   const cells = cellsOf(row).filter(([, found]) => found.status === verdict);
   const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
+  const judging = judgingOf(row, rules);
   const also = seeAlso(report, row, rules);
   return [
     `- ${DOTS[verdict]} **${word}: ${inline(row.title)}**${severityWords(row)}`,
     ...(goal === undefined ? [] : [`  - Goal: ${inline(goal)}`]),
+    ...(judging === null ? [] : [`  - ${JUDGING}: ${inline(judging)}`]),
     ...cells.map(([id, found]) => messageLine(`${id}${pages(found)}`, found)),
     ...(also === null ? [] : [`  - ${inline(also)}`]),
     ...pinLines(report, row),

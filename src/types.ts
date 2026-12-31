@@ -87,7 +87,9 @@ export type Detail = Partial<Record<ScannerId, DetailBlock[]>>;
 // rules green
 export interface CatalogJob { id: string; title: string }
 export interface CatalogRule {
-  id: string; title: string; description: string;
+  id: string; title: string;
+  description: string;                 // what the rule requires of a site, whoever judges it
+  judging?: string;                    // how the own check judges it, such as its thresholds
   category: string; job: string;       // the id of a CatalogJob
   severity: 'high' | 'medium' | 'low';
   scope: Scope; references: string[];

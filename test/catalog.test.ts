@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadCatalog, parseCatalog, ruleFor } from '../src/catalog.ts';
+import { MESSAGE_CAP } from '../src/render/markdown.ts';
 import { CHECKS } from '../src/rules/index.ts';
 
 function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> {
@@ -44,9 +45,16 @@ describe('parseCatalog', () => {
     expect(parseCatalog(data)).toEqual(data);
   });
 
+  it('takes how the own check judges a rule, which is optional', () => {
+    const data = catalog(rule({ judging: 'More than 10 fail.' }));
+    expect(parseCatalog(data)).toEqual(data);
+  });
+
   it.each([
     ['a missing title', { title: undefined }, 'title'],
     ['an empty description', { description: '' }, 'description'],
+    ['an empty judging', { judging: '' }, 'judging'],
+    ['a judging that is not a string', { judging: ['a'] }, 'judging'],
     ['an unknown scope', { scope: 'global' }, 'scope'],
     ['an unknown severity', { severity: 'urgent' }, 'severity'],
     ['an unlisted category', { category: 'other' }, 'category'],
@@ -218,5 +226,14 @@ describe('the bundled catalog', () => {
   it('does not share a run of words with a scanner in its keyboard rule', () => {
     const found = loadCatalog().rules.find((entry) => entry.id === 'keyboard-access');
     expect(found?.description).not.toContain('in the order the');
+  });
+
+  it('says how the own check judges only where there is one, and short enough to be shown whole', () => {
+    for (const { id, judging, description } of loadCatalog().rules) {
+      expect(description, id).not.toMatch(/Rollcall/);
+      if (judging === undefined) continue;
+      expect(CHECKS.has(id), id).toBe(true);
+      expect(judging.length, id).toBeLessThanOrEqual(MESSAGE_CAP);
+    }
   });
 });

@@ -30,7 +30,8 @@
 | --- | --- |
 | `id` | Lowercase words joined by hyphens. It names the requirement, never a scanner. Reports and callers' accept files use it as a stable key: see [Change a published rule](#change-a-published-rule). |
 | `title` | A short statement that is true when the site passes. |
-| `description` | Plain sentences that say what the rule requires of a site. A rule with a threshold in the check of Rollcall's own scanner states it here. |
+| `description` | Plain sentences that say what the rule requires of a site, in words that hold for any scanner. The reports of both modes print it as the goal of the rule, so it never says how one scanner judges. |
+| `judging` | Optional. How the check of Rollcall's own scanner judges the rule: its thresholds, how it recognizes the kind of a page, what warns and what fails. The reports print it under the goal, as "How Rollcall judges it", only for a rule that the own scanner judged. |
 | `category` | One of the names in `categories`; see below. |
 | `job` | The id of one entry in `jobs`; see [Jobs](#jobs). |
 | `severity` | `high` when agents cannot reach or read content without it, `low` for an emerging protocol, file or convention that few agents or sites support yet, otherwise `medium`. |
@@ -105,7 +106,7 @@ The check of a rule is `src/rules/<rule-id>.ts`. Its type is `Check` in [`src/ow
 1. Write the check and its test in [`test/rules/`](../test/rules/). Make all requests with `ctx.fetcher`.
 1. Register the check in [`src/rules/index.ts`](../src/rules/index.ts), and remove the rule id from [`scripts/unchecked-rules.txt`](../scripts/unchecked-rules.txt).
 1. Add a check that judges pages to the list in [`test/rules/page-checks.test.ts`](../test/rules/page-checks.test.ts).
-1. State each threshold in the `description` of the rule.
+1. State in the `judging` of the rule each threshold, how the check recognizes the kind of a page, what warns and what fails. Leave the `description` as it is.
 1. Run `npm run build` and commit `dist/`.
 
 | Need | Use |

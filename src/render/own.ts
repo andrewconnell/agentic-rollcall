@@ -11,6 +11,7 @@ type Rules = Catalog['rules'];
 export const MIXED_NOTE = "This run mixes Rollcall's own scanner with other scanners. "
   + 'The own scanner is meant to be run in their place, not beside them.';
 export const OWN_NAME = "Rollcall's own checks";
+export const JUDGING = 'How Rollcall judges it';
 export const OWN_PLACE = 'local, no URL is sent to a scanning service';
 
 // in a run with other scanners, which did judge the rule or the page
@@ -86,6 +87,13 @@ export function notCheckedRules({ notChecked }: OwnReport, rules: Rules): Array<
     const titles = notChecked.filter(({ why }) => why === reason).map(({ rule }) => titleOf(rules, rule));
     return titles.length === 0 ? [] : [{ why: NOT_CHECKED_WORDS[reason], titles }];
   });
+}
+
+// How the own check judges a rule, for a row that the own scanner answered; null
+// for any other, as another scanner judges by rules of its own.
+export function judgingOf({ ruleId, cells }: Row, rules: Rules): string | null {
+  if (cells.rollcall === undefined) return null;
+  return rules.find(({ id }) => id === ruleId)?.judging ?? null;
 }
 
 // In a run of the own scanner alone, which checks of the others match the

@@ -87,6 +87,9 @@ function ruleProblems(
   const problems: string[] = [];
   if (!isText(rule.title)) problems.push('title must be a non-empty string');
   if (!isText(rule.description)) problems.push('description must be a non-empty string');
+  if (rule.judging !== undefined && !isText(rule.judging)) {
+    problems.push('judging must be a non-empty string when it is given');
+  }
   if (!categories.includes(rule.category as string)) {
     problems.push('category must be one of categories');
   }

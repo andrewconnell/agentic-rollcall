@@ -12,7 +12,7 @@ import type {
 import { STYLE } from './html-style.ts';
 import { shorten, webUrl } from './markdown.ts';
 import {
-  columnsOf, excludedRules, extentWords, failedChecks, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
+  columnsOf, excludedRules, extentWords, failedChecks, JUDGING, judgingOf, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
   seeAlso, uncheckedWords, unusedExclusionNotes,
 } from './own.ts';
 import {
@@ -190,9 +190,11 @@ function item(sign: string, row: Row, lines: string[]): string {
 function problem(report: Report, row: Row, verdict: 'fail' | 'warn', rules: Catalog['rules']): string {
   const cells = cellsOf(row).filter(([, found]) => found.status === verdict);
   const goal = rules.find(({ id }) => id === row.ruleId)?.description;
+  const judging = judgingOf(row, rules);
   const also = seeAlso(report, row, rules);
   return item(dot(verdict), row, [
     ...(goal === undefined ? [] : [`<p class="goal">${text(goal)}</p>`]),
+    ...(judging === null ? [] : [`<p class="goal">${JUDGING}: ${text(judging)}</p>`]),
     ...cells.map(([id, found]) => `<p>${said(id, found.message, pageCounts(found))}</p>`),
     ...brokenPins(report, row).map(({ why, pinned, current }) => `<p>${text(why)}</p>\n${list([
       ...pinned.map((message) => `Pinned: ${quoted(message)}`),

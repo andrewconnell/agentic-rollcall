@@ -1062,6 +1062,22 @@ describe('the own scanner', () => {
     expect(renderScorecard(ownReport, { ...using, catalog: { ...catalog, rules } })).not.toContain('See also');
   });
 
+  it('says under the goal how its check judges the rule, and only where it judged', () => {
+    const rules = catalog.rules.map((rule) => ({ ...rule, judging: `More than <10> [${rule.id}] fail.` }));
+    const told = (report: Report) => renderScorecard(report, { ...using, catalog: { ...catalog, rules } })
+      .split('\n').flatMap((line, index, lines) => (line.startsWith('  - How Rollcall judges it: ')
+        ? [[lines[index - 1]!.slice(0, 10), line]] : []));
+    const lines = ['image-alt-text', 'llms-txt-structure'].map((id) => [
+      '  - Goal: ', `  - How Rollcall judges it: More than &lt;10&gt; \\[${id}\\] fail.`]);
+    expect(told(ownReport)).toEqual(lines);
+    expect(told(mixedReport)).toEqual(lines);
+    const cells = { afdocs: ownReport.rows.find(({ ruleId }) => ruleId === 'image-alt-text')!.cells.rollcall! };
+    const { own: _own, ...others } = ownReport;
+    const aggregate = { ...others, rows: [{ ...ownReport.rows.find(({ verdict }) => verdict === 'fail')!, cells }] };
+    expect(told(aggregate)).toEqual([]);
+    expect(scorecard()).not.toContain('How Rollcall judges it');   // neither rule states it
+  });
+
   it('has one column, and says beside a dot which pages could not be checked', () => {
     const lines = section(scorecard(), 'All rules');
     expect(lines[1]).toBe('| Category | Rule | Result |');

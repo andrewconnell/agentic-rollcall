@@ -93,6 +93,7 @@ Everything below is Claude's call unless it repeats one of these.
 | `profiles` | The profiles the rule belongs to: `base`, or one or more of `content`, `docs`, `ecommerce` and `app`. A `base` rule is in every profile. |
 | `reach` | Where the check can run: `local` (any address the runner can fetch), `public` (only the deployed site), `browser` (only with a rendered page) or `hosted` (only a service with stored data or a verified identity). |
 | `judges` | What the own check judges: `site` (one answer for the site) or `page` (one answer per page). |
+| `judging` | Optional. How the own check judges the rule: thresholds, how it recognizes the kind of a page, what warns and what fails. The reports show it only where the own scanner judged. |
 | `checks` | As today, and it also takes an add-on's id, such as `ahrefs`, with that source's ids for the matching findings. |
 
 - The name is `reach` because fix entries already use `needs` for something else.
@@ -100,7 +101,7 @@ Everything below is Claude's call unless it repeats one of these.
 - A new rule that only the own scanner has maps no other scanner. Its `checks` is empty.
 - The catalog lists the known sources (the scanners and the add-ons) with a title and a link each, so a report can name them.
 - Aggregate mode ignores `profiles` and `reach`.
-- [`docs/catalog.md`](../catalog.md) gains the three fields, how to choose their values, and a section that sends the reader to the `hosted` rules as the list of what a hosted service would check.
+- [`docs/catalog.md`](../catalog.md) gains these fields, how to choose their values, and a section that sends the reader to the `hosted` rules as the list of what a hosted service would check.
 
 ### Checks
 
@@ -227,7 +228,7 @@ The catalog canary also runs the own scanner on its URL and lists, as informatio
 - The catalog schema in detail, and the `profiles`, `reach` and `judges` of each rule.
 - The interface of a check and of the fetch layer.
 - Request limits, time limits, the default maximum of pages and the cap on pages in a prompt.
-- The threshold of each check that needs one, stated in the rule's description.
+- The threshold of each check that needs one, stated in the rule's `judging`.
 - The wording of every message, prompt and notice.
 - The names of new inputs, flags and outputs, within those given here.
 - How a check asks as a named crawler, and which crawlers.

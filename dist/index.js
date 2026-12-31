@@ -33676,7 +33676,8 @@ var rules_default = {
     {
       id: "llms-txt-links-resolve",
       title: "Links in llms.txt work",
-      description: "Every link in llms.txt leads to a page that exists. Rollcall's own check tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does.",
+      description: "Every link in llms.txt leads to a page that exists.",
+      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33692,7 +33693,8 @@ var rules_default = {
     {
       id: "llms-txt-size",
       title: "llms.txt is short enough to read whole",
-      description: "The llms.txt file is small enough that an agent gets all of it in a single read. Up to 50,000 characters pass, and more than 100,000 fail.",
+      description: "The llms.txt file is small enough that an agent gets all of it in a single read.",
+      judging: "Up to 50,000 characters pass, and more than 100,000 fail. A size between the two gives a warning.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33946,7 +33948,8 @@ var rules_default = {
     {
       id: "no-login-wall",
       title: "Pages open without signing in",
-      description: "Public content can be read without an account or a login step. Rollcall's own check fails a page that answers 401 or that redirects to a sign-in page, and warns when a login is only likely. It does not judge the sign-in pages themselves. A page that asks for a password and has fewer than 200 characters of text outside its forms counts as little but a sign-in form.",
+      description: "Public content can be read without an account or a login step.",
+      judging: "A page that answers 401 or that redirects to a sign-in page fails. A login that is only likely gives a warning. The sign-in pages themselves are not judged. A page that asks for a password and has fewer than 200 characters of text outside its forms counts as little but a sign-in form.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -33962,7 +33965,8 @@ var rules_default = {
     {
       id: "login-wall-alternative",
       title: "Gated content has another way in",
-      description: "When pages need a login, agents have a public route to the same content, such as markdown files. Rollcall's own check looks for a markdown version of up to 10 such pages, and warns when only some have one or when there is only an llms.txt.",
+      description: "When pages need a login, agents have a public route to the same content, such as markdown files.",
+      judging: "Looks for a markdown version of up to 10 pages that need a login. It warns when only some have one or when there is only an llms.txt, and fails when there is neither.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -33978,7 +33982,8 @@ var rules_default = {
     {
       id: "no-bot-interference",
       title: "Repeated requests are not blocked",
-      description: "An agent that reads many pages in a row is not challenged, stalled or cut off by bot protection. Rollcall's own check sends up to 10 requests, one after another. Three that are refused or challenged fail; fewer, or only status 429, give a warning.",
+      description: "An agent that reads many pages in a row is not challenged, stalled or cut off by bot protection.",
+      judging: "Sends up to 10 requests, one after another. Three that are refused or challenged fail; fewer, or only status 429, give a warning. Two repeated requests that get no answer also give a warning.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -34027,7 +34032,8 @@ var rules_default = {
     {
       id: "redirects-are-simple",
       title: "A moved page answers with a simple redirect",
-      description: "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run. A redirect to another hostname, except between a name and its www form, gives a warning. A page that only sends its reader on with a script or a meta refresh fails. Such a page has fewer than 200 characters of text, and a meta refresh counts with a delay of up to 5 seconds. On a page with more text, that refresh gives a warning.",
+      description: "When an address changes, the server says so itself with a 3xx status and a new location under the same hostname, so no script has to run.",
+      judging: "A redirect to another hostname, except between a name and its www form, gives a warning. A page that only sends its reader on with a script or a meta refresh fails. Such a page has fewer than 200 characters of text, and a meta refresh counts with a delay of up to 5 seconds. On a page with more text, that refresh gives a warning.",
       category: "access",
       job: "server-responses",
       severity: "medium",
@@ -34043,7 +34049,8 @@ var rules_default = {
     {
       id: "cache-headers",
       title: "Cache headers let updates through",
-      description: "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published. A lifetime of up to one hour passes, and more than 24 hours without an ETag or Last-Modified header fails. An s-maxage above 24 hours gives a warning, unless the response is private, no-cache or no-store.",
+      description: "Pages and llms.txt send caching headers that let a changed file reach agents soon after it is published.",
+      judging: "A lifetime of up to one hour passes, and more than 24 hours without an ETag or Last-Modified header fails. A lifetime between the two, or a longer one with such a header, gives a warning. An s-maxage above 24 hours gives a warning, unless the response is private, no-cache or no-store.",
       category: "access",
       job: "server-responses",
       severity: "medium",
@@ -34059,7 +34066,8 @@ var rules_default = {
     {
       id: "ai-crawler-rules",
       title: "robots.txt names AI crawlers",
-      description: "The robots.txt file has rules written for specific AI crawlers, so the policy for them is explicit. A group counts when it names a known AI crawler and has an Allow or Disallow line.",
+      description: "The robots.txt file has rules written for specific AI crawlers, so the policy for them is explicit.",
+      judging: "A group counts when it names a known AI crawler and has an Allow or Disallow line.",
       category: "access",
       job: "crawler-policy",
       severity: "medium",
@@ -34075,7 +34083,8 @@ var rules_default = {
     {
       id: "server-rendered-content",
       title: "Content does not depend on scripts",
-      description: "The main text of a page is already in the HTML the server sends, so a client that runs no JavaScript can read it. On a page that has a script to run, Rollcall's own check fails fewer than 20 characters of text and warns about fewer than 200.",
+      description: "The main text of a page is already in the HTML the server sends, so a client that runs no JavaScript can read it.",
+      judging: "On a page that has a script to run, fewer than 20 characters of text fail and fewer than 200 give a warning. A short page without a script passes.",
       category: "content",
       job: "page-weight",
       severity: "high",
@@ -34110,7 +34119,8 @@ var rules_default = {
     {
       id: "markdown-urls",
       title: "Pages have a markdown address",
-      description: "Each page has a markdown version at an address of its own that an agent can derive from the page address. Rollcall's own check tries the page address with .md added or in place of its extension, and an index.md or index.html.md file under it. It warns when the page only links to its markdown version at another address.",
+      description: "Each page has a markdown version at an address of its own that an agent can derive from the page address.",
+      judging: "Tries the page address with .md added or in place of its extension, and an index.md or index.html.md file under it. It warns when the page only links to its markdown version at another address.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34174,7 +34184,8 @@ var rules_default = {
     {
       id: "html-text-size",
       title: "HTML pages hold a readable amount of text",
-      description: "The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off. Up to 50,000 characters pass, and more than 100,000 fail.",
+      description: "The words left on a page after its HTML markup is removed are few enough that an agent does not cut them off.",
+      judging: "Up to 50,000 characters pass, and more than 100,000 fail. A size between the two gives a warning.",
       category: "content",
       job: "page-weight",
       severity: "medium",
@@ -34190,7 +34201,8 @@ var rules_default = {
     {
       id: "html-download-size",
       title: "HTML pages are small to download",
-      description: "The HTML document itself, before any conversion, stays within a modest number of bytes. More than 1,000,000 bytes give a warning. Rollcall's own check never fails this rule, because it reads no more than 5 MB of a page.",
+      description: "The HTML document itself, before any conversion, stays within a modest number of bytes.",
+      judging: "More than 1,000,000 bytes give a warning. This check never fails, because it reads no more than 5 MB of a page.",
       category: "content",
       job: "page-weight",
       severity: "medium",
@@ -34206,7 +34218,8 @@ var rules_default = {
     {
       id: "content-starts-early",
       title: "Content starts near the top",
-      description: "The real content of a page comes early in the response, ahead of long menus, styles and scripts. Up to 2,000 characters of text, or 10% of all text, may come before the content. More than 10,000 characters that are also more than half of the text fail. Content that starts after the first 100,000 characters of the HTML gives a warning. The content begins at the first <main>, <article> or <h1>, or at the first paragraph of 80 or more characters (East Asian wide characters count twice) outside navigation, header, footer and sidebar; a start that only such a paragraph marks can warn but not fail.",
+      description: "The real content of a page comes early in the response, ahead of long menus, styles and scripts.",
+      judging: "Up to 2,000 characters of text, or 10% of all text, may come before the content. More than 10,000 characters that are also more than half of the text fail. What lies between gives a warning, and so does content that starts after the first 100,000 characters of the HTML. The content begins at the first <main>, <article> or <h1>, or at the first paragraph of 80 or more characters (East Asian wide characters count twice) outside navigation, header, footer and sidebar; a start that only such a paragraph marks can warn but not fail.",
       category: "content",
       job: "page-weight",
       severity: "medium",
@@ -34401,7 +34414,8 @@ var rules_default = {
     {
       id: "aria-hidden-use",
       title: "aria-hidden does not hide live controls",
-      description: "The aria-hidden attribute is not set on the body or around elements that can take focus. Rollcall's own check fails the body, and warns about controls, because a stylesheet can take a hidden control out of reach.",
+      description: "The aria-hidden attribute is not set on the body or around elements that can take focus.",
+      judging: "The attribute on the body fails. A control under it gives a warning, because a stylesheet can take a hidden control out of reach.",
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -34417,7 +34431,8 @@ var rules_default = {
     {
       id: "structured-data-valid",
       title: "Structured data is valid",
-      description: "Each JSON-LD block parses and has the properties its type needs. Rollcall's own check fails a block that is not JSON, and warns about one without @context or @type, and about an entity without a basic property such as its name.",
+      description: "Each JSON-LD block parses and has the properties its type needs.",
+      judging: "A block that is not JSON fails. One without @context or @type gives a warning, and so does an entity without a basic property such as its name.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34433,7 +34448,8 @@ var rules_default = {
     {
       id: "structured-data-page-type",
       title: "Structured data describes the main content",
-      description: "A page about an article, product or service describes it with the schema.org type that fits. Rollcall's own check judges a page whose markup shows that it is an article or a product page, and does not guess at the others.",
+      description: "A page about an article, product or service describes it with the schema.org type that fits.",
+      judging: "Judges a page whose markup shows that it is an article or a product page, and does not guess at the others.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34449,7 +34465,8 @@ var rules_default = {
     {
       id: "structured-data-linked",
       title: "Structured data entities refer to each other",
-      description: "Entities in JSON-LD have an @id, and other entities use it to point to them. Rollcall's own check warns, and never fails, when no entity of the page points to another. A page with fewer than two entities of its own is not judged.",
+      description: "Entities in JSON-LD have an @id, and other entities use it to point to them.",
+      judging: "Warns, and never fails, when no entity of the page points to another. A page with fewer than two entities of its own is not judged.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34465,7 +34482,8 @@ var rules_default = {
     {
       id: "faq-structured-data",
       title: "Visible FAQs have FAQPage markup",
-      description: "A page that shows questions and answers also describes them as a schema.org FAQPage. A page counts as an FAQ when at least 2 questions follow an FAQ heading. Three questions in a list of questions without such a heading only give a warning.",
+      description: "A page that shows questions and answers also describes them as a schema.org FAQPage.",
+      judging: "A page counts as an FAQ when at least 2 questions follow an FAQ heading. Three questions in a list of questions without such a heading only give a warning.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -34481,7 +34499,8 @@ var rules_default = {
     {
       id: "content-dates",
       title: "Editorial pages state their dates",
-      description: "An editorial page gives its publication or modification date in a form a machine can read. Rollcall's own check judges a page as an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline.",
+      description: "An editorial page gives its publication or modification date in a form a machine can read.",
+      judging: "A page is an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline.",
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -34878,7 +34897,8 @@ var rules_default = {
     {
       id: "nlweb-ask",
       title: "An NLWeb ask endpoint is offered",
-      description: "The site answers plain-language questions at /ask and through an MCP tool of the same name. Rollcall's own check asks /ask one question and does not look for the MCP tool.",
+      description: "The site answers plain-language questions at /ask and through an MCP tool of the same name.",
+      judging: "Asks /ask one question and does not look for the MCP tool.",
       category: "interfaces",
       job: "discovery-files",
       severity: "low",
@@ -35093,6 +35113,7 @@ var rules_default = {
       id: "hsts",
       title: "HSTS is enabled",
       description: "Responses carry a Strict-Transport-Security header that keeps clients on HTTPS for a long period.",
+      judging: "A max-age of 31536000 seconds (one year) or more passes. A shorter one gives a warning, and a header without a max-age fails. A site that is not served over https: is not judged.",
       category: "trust",
       job: "server-responses",
       severity: "medium",
@@ -35204,7 +35225,8 @@ var rules_default = {
     {
       id: "trust-pages",
       title: "The site says who is behind it",
-      description: "Pages about the owner, about how to make contact and about privacy exist and have real content. Rollcall's own check looks for them among the links of the home page and at /about, /contact and /privacy. The first and the last need at least 200 characters of text. It fails when it finds none of the three, and warns when some are missing.",
+      description: "Pages about the owner, about how to make contact and about privacy exist and have real content.",
+      judging: "Looks for the pages among the links of the home page and at /about, /contact and /privacy. The first and the last need at least 200 characters of text. It fails when it finds none of the three, and warns when some are missing.",
       category: "trust",
       job: "site-pages",
       severity: "medium",
@@ -35220,7 +35242,8 @@ var rules_default = {
     {
       id: "author-attribution",
       title: "Editorial pages name their author",
-      description: "The structured data of an editorial page says who wrote it. Rollcall's own check judges a page as an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline. A visible byline that names the author also passes. It warns when only a meta element or a link element names the author.",
+      description: "The structured data of an editorial page says who wrote it.",
+      judging: "A page is an article when the main entity of its structured data is one, or when its metadata marks it as one and its single article element has a date or a byline. A visible byline that names the author also passes. It warns when only a meta element or a link element names the author.",
       category: "trust",
       job: "page-templates",
       severity: "medium",
@@ -35236,7 +35259,8 @@ var rules_default = {
     {
       id: "training-crawler-policy",
       title: "robots.txt states a policy for training crawlers",
-      description: "A reader of robots.txt can tell which crawlers that collect model training data are blocked. Rollcall's own check accepts a group for a training crawler, a group for the shared training token, or a rule that shuts every crawler out, and warns when only a usage preference speaks about training.",
+      description: "A reader of robots.txt can tell which crawlers that collect model training data are blocked.",
+      judging: "Accepts a group for a training crawler, a group for the shared training token, or a rule that shuts every crawler out. A group counts only when it has an Allow or Disallow line. It warns when only a usage preference speaks about training.",
       category: "trust",
       job: "crawler-policy",
       severity: "medium",
@@ -35271,7 +35295,8 @@ var rules_default = {
     {
       id: "content-usage",
       title: "Content-Usage preferences are stated",
-      description: "The site states its AI usage preferences with the Content-Usage rule from the IETF AI Preferences work. The Content-Usage header of the home page counts as well.",
+      description: "The site states its AI usage preferences with the Content-Usage rule from the IETF AI Preferences work.",
+      judging: "The Content-Usage header of the home page counts as well.",
       category: "trust",
       job: "crawler-policy",
       severity: "low",
@@ -35287,7 +35312,8 @@ var rules_default = {
     {
       id: "shared-training-token",
       title: "robots.txt uses the shared training token",
-      description: "One robots.txt group for __usage_ai-training, the token that AI training crawlers share, sets a single rule for every crawler that honors it.",
+      description: "One robots.txt group for the token that AI training crawlers share sets a single rule for every crawler that honors it.",
+      judging: "The token is __usage_ai-training, and only its own group counts.",
       category: "trust",
       job: "crawler-policy",
       severity: "low",
@@ -35303,7 +35329,8 @@ var rules_default = {
     {
       id: "tdmrep",
       title: "A TDMRep declaration is published",
-      description: "A TDMRep file tells machines whether the site reserves the right to mine its content. The tdm-reservation header or meta element of the home page counts as well.",
+      description: "A TDMRep file tells machines whether the site reserves the right to mine its content.",
+      judging: "The tdm-reservation header or meta element of the home page counts as well.",
       category: "trust",
       job: "crawler-policy",
       severity: "low",
@@ -35319,7 +35346,8 @@ var rules_default = {
     {
       id: "ai-txt",
       title: "An ai.txt policy is published",
-      description: "An ai.txt file says what AI systems may do with the pages. Rollcall's own check looks at /ai.txt and then at /.well-known/ai.txt.",
+      description: "An ai.txt file says what AI systems may do with the pages.",
+      judging: "Looks at /ai.txt and then at /.well-known/ai.txt.",
       category: "trust",
       job: "crawler-policy",
       severity: "low",
@@ -35335,7 +35363,8 @@ var rules_default = {
     {
       id: "web-bot-auth",
       title: "Bots the site runs can be verified",
-      description: "A site that sends bots publishes the keys that let other sites check the signatures on their requests. A site without a key directory is not judged, because nobody can see from outside whether it sends bots.",
+      description: "A site that sends bots publishes the keys that let other sites check the signatures on their requests.",
+      judging: "A site without a key directory is not judged, because nobody can see from outside whether it sends bots.",
       category: "trust",
       job: "crawler-policy",
       severity: "low",
@@ -35423,6 +35452,9 @@ function ruleProblems(rule, categories, jobs) {
   const problems = [];
   if (!isText(rule.title)) problems.push("title must be a non-empty string");
   if (!isText(rule.description)) problems.push("description must be a non-empty string");
+  if (rule.judging !== void 0 && !isText(rule.judging)) {
+    problems.push("judging must be a non-empty string when it is given");
+  }
   if (!categories.includes(rule.category)) {
     problems.push("category must be one of categories");
   }
@@ -55906,6 +55938,7 @@ function count(total, noun) {
 // src/render/own.ts
 var MIXED_NOTE = "This run mixes Rollcall's own scanner with other scanners. The own scanner is meant to be run in their place, not beside them.";
 var OWN_NAME = "Rollcall's own checks";
+var JUDGING = "How Rollcall judges it";
 var OWN_PLACE = "local, no URL is sent to a scanning service";
 var BY_OWN = " by Rollcall's own scanner";
 var NOT_CHECKED_WORDS = {
@@ -55959,6 +55992,10 @@ function notCheckedRules({ notChecked }, rules) {
     const titles = notChecked.filter(({ why }) => why === reason).map(({ rule }) => titleOf(rules, rule));
     return titles.length === 0 ? [] : [{ why: NOT_CHECKED_WORDS[reason], titles }];
   });
+}
+function judgingOf({ ruleId, cells }, rules) {
+  if (cells.rollcall === void 0) return null;
+  return rules.find(({ id }) => id === ruleId)?.judging ?? null;
 }
 function seeAlso(report, { ruleId }, rules) {
   if (!ownMode(report)) return null;
@@ -56148,10 +56185,12 @@ function problemItem(report, row, verdict2, rules) {
   const { word, pages: pages2 } = PROBLEMS[verdict2];
   const cells = cellsOf(row).filter(([, found]) => found.status === verdict2);
   const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
+  const judging = judgingOf(row, rules);
   const also = seeAlso(report, row, rules);
   return [
     `- ${DOTS[verdict2]} **${word}: ${inline(row.title)}**${severityWords(row)}`,
     ...goal === void 0 ? [] : [`  - Goal: ${inline(goal)}`],
+    ...judging === null ? [] : [`  - ${JUDGING}: ${inline(judging)}`],
     ...cells.map(([id, found]) => messageLine(`${id}${pages2(found)}`, found)),
     ...also === null ? [] : [`  - ${inline(also)}`],
     ...pinLines(report, row),
@@ -56544,9 +56583,11 @@ function item(sign, row, lines) {
 function problem(report, row, verdict2, rules) {
   const cells = cellsOf(row).filter(([, found]) => found.status === verdict2);
   const goal = rules.find(({ id }) => id === row.ruleId)?.description;
+  const judging = judgingOf(row, rules);
   const also = seeAlso(report, row, rules);
   return item(dot(verdict2), row, [
     ...goal === void 0 ? [] : [`<p class="goal">${text5(goal)}</p>`],
+    ...judging === null ? [] : [`<p class="goal">${JUDGING}: ${text5(judging)}</p>`],
     ...cells.map(([id, found]) => `<p>${said(id, found.message, pageCounts(found))}</p>`),
     ...brokenPins2(report, row).map(({ why, pinned, current }) => `<p>${text5(why)}</p>
 ${list3([

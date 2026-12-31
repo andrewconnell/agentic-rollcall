@@ -505,6 +505,16 @@ describe('renderHtml: the own scanner', () => {
     expect(renderHtml(ownReport, { ...OPTIONS, catalog: { ...catalog, rules } })).not.toContain('See also');
   });
 
+  it('says under the goal how its check judges the rule, and only where it judged', () => {
+    const rules = catalog.rules.map((rule) => ({ ...rule, judging: 'More than <10> fail.' }));
+    const told = (report: Report) => renderHtml(report, { ...OPTIONS, catalog: { ...catalog, rules } })
+      .match(/<p class="goal">.*<\/p>\n<p class="goal">How Rollcall judges it: More than &lt;10&gt; fail\.<\/p>/g) ?? [];
+    expect(told(ownReport)).toHaveLength(2);
+    expect(told(mixedReport)).toHaveLength(2);
+    expect(told(recorded<Report>('report.json'))).toEqual([]);
+    expect(html).not.toContain('How Rollcall judges it');          // neither rule states it
+  });
+
   it('has one column, and says beside a dot which pages could not be checked', () => {
     const rules = section(html, 'rules');
     expect(rules).toContain('<th scope="col">Rule</th><th scope="col">Result</th></tr>');
