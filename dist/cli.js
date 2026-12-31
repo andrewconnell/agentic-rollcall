@@ -57334,8 +57334,8 @@ function markOf(element, apart3) {
 }
 var BY = "^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ";
 var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
-var NAME2 = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
-var LINE = new RegExp(`${BY}${NAME2}(?: ${NAME2}){0,3}$`, "u");
+var NAME = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
+var LINE = new RegExp(`${BY}${NAME}(?: ${NAME}){0,3}$`, "u");
 var NEAR = 10;
 function places(found2) {
   const menu = /* @__PURE__ */ new Set();
@@ -59859,114 +59859,6 @@ function judged2(finalUrl, headers) {
   }
   const found2 = headerAsFound("link", value);
   return links3.length > 0 && links3.every(loadsOrOrders) ? { status: "fail", message: `${finalUrl} has only links that load or order pages: ${found2}` } : { status: "warn", message: `${finalUrl} has no link for agents that can be told: ${found2}` };
-}
-var linkHeaders = {
-  rule: "link-headers",
-  judges: "page",
-  async run({ url, response }, ctx) {
-    const own3 = judged2(response.finalUrl, response.headers);
-    if (own3.status !== "fail" || url === ctx.site) return own3;
-    const home = await homeHeaders(ctx);
-    return judged2(home.url, home.headers).status === "pass" ? { status: "warn", message: `${own3.message}, but the home page ${home.url} has one` } : own3;
-  }
-};
-
-// src/own/link-header.ts
-function readLinkHeader(value) {
-  const links3 = [];
-  let at = 0;
-  const take = (pattern) => {
-    pattern.lastIndex = at;
-    const taken = pattern.exec(value)[0];
-    at += taken.length;
-    return taken;
-  };
-  while (at < value.length) {
-    take(/[\s,;]*/y);
-    let target2 = null;
-    if (value[at] === "<") {
-      const end = value.indexOf(">", at);
-      if (end === -1) break;
-      target2 = value.slice(at + 1, end).trim();
-      at = end + 1;
-    }
-    const parameters = /* @__PURE__ */ new Map();
-    while (at < value.length && value[at] !== ",") {
-      const name = take(/[^=;,"]*/y).trim().toLowerCase();
-      let given2 = "";
-      if (value[at] === "=") {
-        at += 1;
-        take(/\s*/y);
-      }
-      if (value[at] === '"') {
-        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
-        take(/[^;,]*/y);
-      } else {
-        given2 = take(/[^;,]*/y).trim();
-      }
-      if (!parameters.has(name)) parameters.set(name, given2);
-      if (value[at] === ";") at += 1;
-    }
-    if (target2 === null) continue;
-    links3.push({
-      target: target2,
-      rels: (parameters.get("rel") ?? "").toLowerCase().split(/\s+/).filter((rel) => rel !== ""),
-      type: (parameters.get("type") ?? "").toLowerCase()
-    });
-  }
-  return links3;
-}
-
-// src/rules/link-headers.ts
-var FOR_AGENTS = /* @__PURE__ */ new Set([
-  "api-catalog",
-  "service-desc",
-  "service-doc",
-  "service-meta",
-  "status",
-  "describedby",
-  "llms-txt",
-  "sitemap",
-  "search",
-  "https://api.w.org/"
-]);
-var LOADS = /* @__PURE__ */ new Set([
-  "preload",
-  "modulepreload",
-  "prefetch",
-  "prerender",
-  "preconnect",
-  "dns-prefetch",
-  "stylesheet",
-  "manifest",
-  "icon",
-  "shortcut",
-  "apple-touch-icon",
-  "apple-touch-icon-precomposed",
-  "mask-icon"
-]);
-var ORDERS = /* @__PURE__ */ new Set(["canonical", "shortlink", "next", "prev", "first", "last", "alternate", "amphtml"]);
-var PROGRAM_TYPE = /json|xml|yaml|markdown|linkset|^text\/plain$/;
-var PROGRAM_PATH = /\.(json|yaml|yml|xml|md|txt)$|^\/\.well-known\//i;
-function isForAgents({ target: target2, rels, type }, base) {
-  if (rels.some((rel) => FOR_AGENTS.has(rel))) return true;
-  if (rels.some((rel) => LOADS.has(rel))) return false;
-  if (PROGRAM_TYPE.test(type.split(";")[0].trim())) return true;
-  const path = URL.parse(target2, base)?.pathname;
-  return path !== void 0 && PROGRAM_PATH.test(path);
-}
-var loadsOrOrders = ({ rels }) => rels.length > 0 && rels.every((rel) => LOADS.has(rel) || ORDERS.has(rel));
-function judged2(finalUrl, headers) {
-  const value = headers.get("link");
-  if (value === null) return { status: "fail", message: `${finalUrl} sends no Link header` };
-  const links3 = readLinkHeader(value);
-  const link3 = links3.find((each) => isForAgents(each, finalUrl));
-  if (link3 !== void 0) {
-    const rel = link3.rels.length === 0 ? "no rel" : `rel="${cut(link3.rels.join(" "))}"`;
-    return { status: "pass", message: `${finalUrl} sends a Link header with ${rel} to ${cut(link3.target)}` };
-  }
-  const found = headerAsFound("link", value);
-  return links3.length > 0 && links3.every(loadsOrOrders) ? { status: "fail", message: `${finalUrl} has only links that load or order pages: ${found}` } : { status: "warn", message: `${finalUrl} has no link for agents that can be told: ${found}` };
 }
 var linkHeaders = {
   rule: "link-headers",
