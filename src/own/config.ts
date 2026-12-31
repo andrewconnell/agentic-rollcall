@@ -195,12 +195,39 @@ function parseAddons(value: unknown, file: string): AddonChoices {
     .map((id) => [id, ADDONS[id].parseOptions(value[id], `${file}: 'addons.${id}'`)]));
 }
 
+const KEYS = ['site', 'profiles', 'dns', 'pages', 'exclude', 'max-pages', 'addons'];
+// what someone writes for an add-on, and by a wrong indent writes here
+const MISPLACED = new Map([['ahrefs', 'addons'], ['project', 'addons.ahrefs']]);
+const SECRETS = ['key', 'token', 'api_key', 'apikey', 'secret', 'password'];
+
+// One long word with a digit, or without anything that parts it into words.
+const looksSecret = (value: unknown): boolean => typeof value === 'string'
+  && /^[\w+/=.~-]{16,}$/.test(value) && (/\d/.test(value) || !/[_.-]/.test(value));
+
+// As checkKeys, for the keys of the file itself. A member that may be a
+// secret is named by its place, and no value is quoted.
+function checkMembers(data: Record<string, unknown>, file: string): void {
+  const members = Object.entries(data);
+  const at = members.findIndex(([name]) => !KEYS.includes(name));
+  if (at === -1) return;
+  const [name, value] = members[at]!;
+  const place = MISPLACED.get(name);
+  if (place !== undefined) throw new Error(`${file}: '${name}' belongs under '${place}'`);
+  if (SECRETS.includes(name.toLowerCase().replaceAll('-', '_'))) {
+    throw new Error(`${file}: '${name}' is not a key of this file; a secret goes in the environment`);
+  }
+  if (looksSecret(name) || looksSecret(value)) {
+    throw new Error(`${file}: member ${at + 1} is not known; the known ones are: ${KEYS.join(', ')}`);
+  }
+  throw new Error(`${file}: unknown key${quoted(name)}`);
+}
+
 /** Throws Error naming `path` and the key. Never echoes file content. */
 export function parseOwnConfig(path: string, content: string, catalog: Catalog): RawOwnConfig {
   const file = `config: ${path}`;
   const data = parseYaml('config', path, content);
   if (!isObject(data)) throw new Error(`${file} is not a mapping`);
-  checkKeys(data, ['site', 'profiles', 'dns', 'pages', 'exclude', 'max-pages', 'addons'], file);
+  checkMembers(data, file);
   const site = parseSite(data.site, file);
   return {
     site,

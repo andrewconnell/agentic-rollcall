@@ -3,6 +3,7 @@
 // not valid quotes the header, key included, so every reason here is in our
 // own words and no caught error is passed on.
 import { isObject } from '../adapters/shared.ts';
+import { loadCatalog } from '../catalog.ts';
 import { readBody, withinSeconds } from '../own/fetcher.ts';
 import type { Deps } from '../types.ts';
 import type { ReadEnv } from './addon.ts';
@@ -22,11 +23,24 @@ const NETWORK_CODES: readonly unknown[] = [
 
 export type JsonAnswer = { data: unknown } | { reason: string };
 
+const MIN_KEY = 20;
+
+// What a finding can well say: our own words, and the names of issues that the
+// catalog maps. A key with a piece of them would take ordinary findings away.
+const ordinaryText = (): string => [
+  'AI discoverability', ...Object.values(NOTES),
+  ...loadCatalog().rules.flatMap(({ title, description, judging, checks }) => [title, description, judging, ...Object.values(checks).flat()]),
+].join('\n');
+
 /** The key in the environment variable `name`, without the white space around it. */
 export function readKey(name: string, env: ReadEnv): { key: string } | { reason: string } {
   const key = (env(name) ?? '').trim();
   if (key === '') return { reason: `${name} is not set` };
-  return KEY.test(key) ? { key } : { reason: `${name} holds a character that a key cannot have` };
+  if (!KEY.test(key)) return { reason: `${name} holds a character that a key cannot have` };
+  if (key.length < MIN_KEY || keyFinder(key)(ordinaryText())) {
+    return { reason: 'the key is too short to be an API key of this service' };
+  }
+  return { key };
 }
 
 const PIECE = 8;
@@ -38,10 +52,16 @@ const base64Of = (key: string): string[] => [0, 1, 2].map((before) => {
   return bytes.toString('base64').slice(Math.ceil((before * 8) / 6), Math.floor((bytes.length * 8) / 6));
 });
 
+// A key has no white space, control character or character that is not shown,
+// so one inside it only splits it.
+const joined = (text: string): string => text.replace(/[\s\p{C}\p{Default_Ignorable_Code_Point}]/gu, '').toLowerCase();
+const percentDecoded = (text: string): string =>
+  text.replace(/(?:%[0-9a-f]{2})+/g, (bytes) => Buffer.from(bytes.replaceAll('%', ''), 'hex').toString());
+
 /**
  * Says whether a text holds the key, or any 8 characters in a row of it: as it is, reversed, in base64,
- * base64url or hex, in any letter case. Every text of an answer that is kept goes through this, and one
- * that holds the key is not kept at all.
+ * base64url or hex, or percent-encoded, in any letter case, also with characters between that are not
+ * shown. It is a precaution against an API that repeats the key, and no proof that a text holds none.
  */
 export function keyFinder(key: string): (text: string) => boolean {
   const encoded = base64Of(key);
@@ -53,23 +73,27 @@ export function keyFinder(key: string): (text: string) => boolean {
     Array.from({ length: Math.max(0, form.length - PIECE + 1) }, (_, at) => form.slice(at, at + PIECE))));
   // a form too short for a piece counts only whole
   const short = forms.filter((form) => form !== '' && form.length < PIECE);
-  return (text) => {
-    // a key has no white space or control character, so one inside it only splits it
-    const said = text.replace(/[\s\p{C}]/gu, '').toLowerCase();
+  const isIn = (said: string): boolean => {
     if (short.some((form) => said.includes(form))) return true;
     for (let at = 0; at + PIECE <= said.length; at += 1) {
       if (pieces.has(said.slice(at, at + PIECE))) return true;
     }
     return false;
   };
+  return (text) => {
+    const said = joined(text);
+    return isIn(said) || (said.includes('%') && isIn(joined(percentDecoded(said))));
+  };
 }
 
-/** The closed list of what an add-on says of an answer that may not hold everything. */
+/** The closed list of what a report says of an answer that may not hold everything. */
 export const NOTES = {
   noIssue: 'the answer held no issue at all',
   noCategory: 'the answer had no issue of the category this add-on reads',
   unknownFields: 'the answer had fields this add-on does not know',
   cutShort: 'the list may be cut short',
+  unreadable: 'some entries of the answer could not be read',      // with how many
+  heldKey: 'some text held the key and is left out',
 } as const;
 
 const inBrackets = (code: unknown): string => (typeof code === 'string' ? ` (${code})` : '');

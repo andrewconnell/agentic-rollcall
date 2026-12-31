@@ -2,7 +2,7 @@
 // started, so that a test can expire one, and `logged` every line of the log.
 import type { Deps } from '../../src/types.ts';
 
-export const KEY = 'test-key-0000';
+export const KEY = 'test-key-0000-0000-0000';
 
 type Answer = (init: RequestInit) => Response | Promise<Response>;
 
@@ -45,6 +45,10 @@ export const formsOf = (key: string): Array<[string, string]> => [
   ['in base64 after two more bytes', Buffer.from(`x:${key}?`).toString('base64')],
   ['in base64url', Buffer.from(key).toString('base64url')],
   ['in hex', Buffer.from(key).toString('hex')],
+  ['percent-encoded', encodeURIComponent(`${key}/`)],
+  ['percent-encoded in every character', [...Buffer.from(key)].map((byte) => `%${byte.toString(16)}`).join('')],
+  ['with an invisible character in each gap', [...key].join('\ufe0f')],
+  ['percent-encoded with an encoded invisible character in each gap', [...key].join('%E2%80%8B')],
   ['in capital hex', Buffer.from(key).toString('hex').toUpperCase()],
 ];
 

@@ -3,7 +3,6 @@
 import { RANK } from './adapters/shared.ts';
 import type { AddonResult } from './addons/index.ts';
 import { ruleFor } from './catalog.ts';
-import { shorten } from './render/markdown.ts';
 import { DEFAULT_SCANNERS } from './types.ts';
 import type {
   AddonReport, Catalog, CatalogRule, Cell, CheckResult, Flag, OwnReport, PageStatus, Report, Row, ScannerId,
@@ -204,10 +203,7 @@ function addonReport(catalog: Catalog, result: AddonResult): AddonReport {
       if (a.rule || b.rule) return a.rule ? -1 : 1;
       return compare(a.finding.id, b.finding.id);
     })
-    .map(({ finding: { id, message, level, count, countField }, rule }) => ({
-      id: shorten(id), message: shorten(message), level: level === null ? null : shorten(level), count, countField,
-      rule: rule?.id ?? null,
-    }));
+    .map(({ finding, rule }) => ({ ...finding, rule: rule?.id ?? null }));
   return { addon, available: true, reason: null, asOf: result.asOf, note: result.note ?? null, findings };
 }
 

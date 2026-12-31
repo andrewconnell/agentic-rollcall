@@ -121,7 +121,8 @@ describe("askJson: the service's own code", () => {
   });
 
   const LONG = 'ahkZq7Lw2Vb9Rt4Xc6Np8Ys';
-  it.each(formsOf(LONG))('is not given when it is the key %s', async (_name, form) => {
+  // a word with a percent sign is no word
+  it.each(formsOf(LONG).filter(([, form]) => !form.includes('%')))('is not given when it is the key %s', async (_name, form) => {
     for (const code of [form, `x${form}`.slice(0, 39)]) {
       const answer = await refused(JSON.stringify({ code: code.replace(/[^A-Za-z0-9]/g, '') }), LONG);
       expect(answer).toEqual({ reason: `${HOST} answered 403` });
@@ -253,7 +254,7 @@ describe('keyFinder', () => {
     expect(holds(key.slice(0, 7))).toBe(false);
   });
 
-  it.each([[' '], ['\n'], ['\0'], ['\u200b'], ['\u202e']])('finds a key that %j splits', (mark) => {
+  it.each([[' '], ['\n'], ['\0'], ['\u200b'], ['\u202e'], ['\ufe0f'], ['\u034f'], ['\u3164'], ['\u{e0100}']])('finds a key that %j splits', (mark) => {
     expect(keyFinder(KEY)([...KEY].join(mark))).toBe(true);
   });
 
@@ -261,6 +262,12 @@ describe('keyFinder', () => {
     expect(keyFinder('ab!2')('has aB!2 in it')).toBe(true);
     expect(keyFinder('ab!2')('has ab! in it')).toBe(false);
     expect(keyFinder('a')('b')).toBe(false);
+  });
+
+  it('finds a key that itself looks percent-encoded, and is not misled by a stray percent sign', () => {
+    expect(keyFinder('ab%41%42cd%43%44efgh')('ab%41%42cd%43%44efgh')).toBe(true);
+    expect(keyFinder(KEY)(`100% of %zz ${KEY}`)).toBe(true);
+    expect(keyFinder(KEY)('100% of %zz %ff')).toBe(false);
   });
 
   it('leaves ordinary text alone', () => {
@@ -285,6 +292,21 @@ describe('readKey', () => {
   it.each([[undefined], [''], [' \n ']])('says that it is not set: %j', (value) => {
     expect(read(value)).toEqual({ reason: 'THE_KEY is not set' });
   });
+
+  const TOO_SHORT = { reason: 'the key is too short to be an API key of this service' };
+  it.each([['ai'], ['response'], ['test-key-0000'], ['Zq7Lw2Vb9Rt4Xc6Np8Y']])('refuses a key under 20 characters: %s', (value) => {
+    expect(read(value)).toEqual(TOO_SHORT);
+  });
+  it('takes a key of 20 characters', () => {
+    expect(read('Zq7Lw2Vb9Rt4Xc6Np8Ys')).toEqual({ key: 'Zq7Lw2Vb9Rt4Xc6Np8Ys' });
+  });
+
+  // with such a key, the names of ordinary issues would hold a piece of it
+  it.each([['discoverability-key-0001'], ['my-response-key-12345678'], ['STRUCTURED-DATA-00000001'], ['Zq7Lw2Vb9R-organization']])(
+    'refuses a key made of ordinary words: %s', (value) => {
+      expect(read(value)).toEqual(TOO_SHORT);
+    },
+  );
 
   it.each([['ab\ncd'], ['ab“cd'], ['ab\0cd'], ['ab cd'], ['ab\x7fcd']])('refuses %j without a part of it', (value) => {
     expect(read(value)).toEqual({ reason: 'THE_KEY holds a character that a key cannot have' });

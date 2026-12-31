@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { AddonResult } from '../src/addons/index.ts';
 import { parseCatalog } from '../src/catalog.ts';
 import { catalogDrift, consolidate, reportDrift, sameUrl, type OwnRun } from '../src/consolidate.ts';
-import { MESSAGE_CAP } from '../src/render/markdown.ts';
 import type { AddonReport, CheckResult, PageStatus, Report, ScannerRun, Status } from '../src/types.ts';
 import { availableRun as available, catalogRule as rule, checkResult as check, JOBS, SOURCES } from './stubs.ts';
 
@@ -609,19 +608,6 @@ describe('consolidate: add-ons', () => {
   it('carries the note of an add-on', () => {
     const [block] = consolidated([{ addon: 'ahrefs', available: true, asOf: 'as of then', findings: [], note: 'a note' }]).addons!;
     expect(block).toMatchObject({ available: true, note: 'a note', findings: [] });
-  });
-
-  it('cuts the text of an add-on, after it is joined to its rule', () => {
-    const long = 'x'.repeat(MESSAGE_CAP + 1);
-    const cut = `${'x'.repeat(MESSAGE_CAP)}…`;
-    const [{ findings }] = consolidated([{
-      addon: 'ahrefs', available: true, asOf: 'as of then',
-      findings: [{ id: long, message: long, level: long, count: 1, countField: 'n' }, { id: 'no markdown', message: long, level: null, count: 1, countField: 'n' }],
-    }]).addons as [AddonReport];
-    expect(findings).toEqual([
-      { id: 'no markdown', message: cut, level: null, count: 1, countField: 'n', rule: 'markdown' },
-      { id: cut, message: cut, level: cut, count: 1, countField: 'n', rule: null },
-    ]);
   });
 
   it('writes no block when the config file names none', () => {

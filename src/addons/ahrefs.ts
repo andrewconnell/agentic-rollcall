@@ -23,9 +23,10 @@ const HINTS = {
 };
 
 // A name on one line, at a length a person reads, without the characters
-// that control a terminal, turn the direction of a text or are half of one.
+// that control a terminal, turn the direction of a text, are half of one or
+// are not shown.
 const oneLine = (name: string): string =>
-  shorten(name.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, ' ').replace(/\s+/g, ' ').trim());
+  shorten(name.replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu, ' ').replace(/\s+/g, ' ').trim());
 
 type Entry = AddonFinding | 'unreadable' | 'other category';
 
@@ -51,8 +52,10 @@ function readEntry(entry: unknown, holdsKey: (text: string) => boolean): Entry {
 // What the answer may leave unsaid. It names no field, as a name is text of the answer.
 function notesOf(answer: Record<string, unknown>, entries: Entry[], issues: AddonFinding[]): string[] {
   const others = Object.keys(answer).filter((name) => name !== 'issues');
+  const unreadable = entries.filter((entry) => entry === 'unreadable').length;
   return [
     ...(entries.length === 0 ? [NOTES.noIssue] : issues.length === 0 ? [NOTES.noCategory] : []),
+    ...(unreadable > 0 ? [`${NOTES.unreadable} (${unreadable} of ${entries.length})`] : []),
     ...(others.some((name) => !PAGING.test(name)) ? [NOTES.unknownFields] : []),
     ...(others.some((name) => PAGING.test(name)) ? [NOTES.cutShort] : []),
   ];
@@ -92,11 +95,8 @@ export const ahrefs: Addon<'ahrefs'> = {
     const holdsKey = keyFinder(secret.key);
     const entries = (data.issues as unknown[]).map((entry) => readEntry(entry, holdsKey));
     const issues = entries.filter((entry) => typeof entry === 'object');
-    const unreadable = entries.filter((entry) => entry === 'unreadable').length;
     // an entry that cannot be read may be of the category, so this is not "nothing found"
-    if (unreadable > 0 && issues.length === 0) return unexpected('no readable issue');
-    // quotes nothing of the answer
-    if (unreadable > 0) deps.log(`ahrefs: ${unreadable} of ${entries.length} issues could not be read and are left out`);
+    if (issues.length === 0 && entries.includes('unreadable')) return unexpected('no readable issue');
     const notes = notesOf(data, entries, issues);
     return {
       available: true, asOf: "as of Ahrefs' last crawl", findings: issues.filter(({ count }) => count > 0),

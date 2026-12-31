@@ -83,6 +83,18 @@ addons:
     ['is not a mapping', '- a', ' is not a mapping'],
     ['is empty', '', ' is not a mapping'],
     ['has an unknown key', 'sites: x', ": unknown key 'sites'"],
+    ...['key', 'token', 'api_key', 'apikey', 'secret', 'password', 'api-key', 'apiKey', 'API_KEY'].map((name): [string, string, string] => [
+      `has the secret ${name} at the top`, `${SITE}${name}: Zq7Lw2Vb9Rt4Xc6Np8Ys`,
+      `: '${name}' is not a key of this file; a secret goes in the environment`,
+    ]),
+    ['has an add-on at the top', 'ahrefs: { project: 1234567 }', ": 'ahrefs' belongs under 'addons'"],
+    ["has an add-on's option at the top", 'addons:\nproject: 1234567', ": 'project' belongs under 'addons.ahrefs'"],
+    ...['sk-live-abcdef123456: 1', 'thing: sk-live-abcdef123456', 'thing: ahkZqLwVbRtXcNpYsMdKfGhJ'].map((line): [string, string, string] => [
+      `has at the top the line ${line}`, `${SITE}dns: [a.test]\n${line}`,
+      ': member 3 is not known; the known ones are: site, profiles, dns, pages, exclude, max-pages, addons',
+    ]),
+    ['has an unknown key with an ordinary value', 'site-url: https://example.com/2026/a-page', ": unknown key 'site-url'"],
+    ['has an unknown key of several words', 'maximum-pages-of-a-run: 5', ": unknown key 'maximum-pages-of-a-run'"],
     ['has a site that is not text', 'site: 1', ": 'site' must be an http or https origin, such as https://example.com"],
     ['has a site that is no URL', 'site: a.test', ": 'site' must be an http or https origin, such as https://example.com"],
     ['has a site of another scheme', 'site: ftp://a.test', ": 'site' must be an http or https origin, such as https://example.com"],

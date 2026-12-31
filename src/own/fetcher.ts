@@ -4,7 +4,7 @@ import { isIP } from 'node:net';
 import type { Deps } from '../types.ts';
 import { isHtml } from './check.ts';
 import { sameHostname, samePage } from './access.ts';
-import { isPrivateHost, type Allowed } from './local.ts';
+import { isPrivateHost, leadsTo, type Allowed } from './local.ts';
 import { refusalOfHop, type Unfollowed } from './refusal.ts';
 
 const AT_ONCE = 4;
@@ -203,16 +203,9 @@ export function createFetcher(deps: Deps, version: string, { local, trusted, sit
   // A public name can lead to a private address. A name without an address is not asked, as nothing is
   // known of it; that of the site itself is, so that the report has the reason of a failed request.
   const resolve = async (hostname: string): Promise<string | null> => {
-    let addresses: string[] = [];
-    try {
-      addresses = await deps.resolve(hostname);
-    } catch {
-      // as for a name without an address
-    }
-    if (addresses.length === 0) return sameHostname(hostname, site) ? null : `the name ${hostname} could not be resolved, so it is not asked`;
-    // an IPv6 address can end in the name of a network card
-    return addresses.some((address) => isPrivateHost(address.replace(/%.*$/, '')))
-      ? `${hostname} resolves to a private or local address, which is not asked` : null;
+    const leads = await leadsTo(hostname, deps.resolve);
+    if (leads === 'private') return `${hostname} resolves to a private or local address, which is not asked`;
+    return leads === 'public' || sameHostname(hostname, site) ? null : `the name ${hostname} could not be resolved, so it is not asked`;
   };
 
   // a site, or a file of it, may name any address

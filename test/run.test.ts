@@ -332,7 +332,7 @@ describe('run: the own scanner', () => {
 // The real own scanner and the real Ahrefs add-on, against a public site and an API that are both stubs.
 describe('run: add-ons', () => {
   const SITE = 'https://a.test/';
-  const KEY = 'test-key-0000';
+  const KEY = 'test-key-0000-0000-0000';
   const API = 'https://api.ahrefs.com/';
   const NAMED = { ahrefs: { project: 1234567 } };
   // one rule of the catalog for each state that a finding's rule can have
@@ -358,9 +358,9 @@ describe('run: add-ons', () => {
 
   afterEach(() => vi.restoreAllMocks());
 
-  async function scanning({ api = everyState, key = KEY, over = {}, env = {}, site }: {
+  async function scanning({ api = everyState, key = KEY, over = {}, env = {}, site, resolve }: {
     api?: () => Response | Promise<Response>; key?: string; over?: Partial<Options>;
-    env?: Parameters<typeof stubEnv>[0]; site?: () => Response;
+    env?: Parameters<typeof stubEnv>[0]; site?: () => Response; resolve?: () => Promise<string[]>;
   } = {}) {
     const lines: string[] = [];
     const asked: string[] = [];
@@ -369,6 +369,7 @@ describe('run: add-ons', () => {
       catalog, writeFile: async (path, data) => { written.set(path, data); },
       readEnv: (name) => (name === 'AHREFS_API_KEY' ? key : undefined), ...env,
     }, (line) => lines.push(line));
+    if (resolve !== undefined) stubbed.deps.resolve = resolve;
     stubbed.deps.fetch = (async (url: string) => {
       asked.push(url);
       if (url.startsWith(API)) return api();
@@ -457,6 +458,13 @@ describe('run: add-ons', () => {
     expect(exitCode).toBe(0);
   });
 
+  it('asks nothing of the API for a public name that leads to a private address', async () => {
+    const { report, toApi, exitCode } = await scanning({ resolve: async () => ['10.0.0.5'] });
+    expect(toApi).toEqual([]);
+    expect(report.addons).toMatchObject([{ available: false, reason: 'needs the public site' }]);
+    expect(exitCode).toBe(0);
+  });
+
   it('starts beside the scanners, and not after them', async () => {
     let answer!: () => void;
     const adapters = stubs({ rollcall: stub('rollcall', () => new Promise<ScannerRun>((resolve) => {
@@ -531,7 +539,7 @@ describe('run: add-ons', () => {
       const scan = await scanning({ api: issues(KEY, `Bearer ${KEY}`, 'other') });
       const [{ findings }] = scan.report.addons as [NonNullable<typeof scan.report.addons>[0]];
       expect(findings.map(({ id }) => id)).toEqual(['other']);
-      expect(scan.lines).toContain('ahrefs: 2 of 3 issues could not be read and are left out');
+      expect(scan.lines).toContain('ahrefs: note: some entries of the answer could not be read (2 of 3)');
       expect(everything(scan)).not.toContain('test-key');
       expect(everything(scan)).not.toContain('Bearer');
     });

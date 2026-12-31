@@ -35796,41 +35796,6 @@ function ruleFor(catalog2, source, checkId) {
   return catalog2.rules.find((rule) => source === "rollcall" ? rule.id === checkId : rule.checks[source]?.includes(checkId));
 }
 
-// src/render/markdown.ts
-var ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
-var MESSAGE_CAP = 1e3;
-function shorten(text6) {
-  if (text6.length <= MESSAGE_CAP) return text6;
-  return `${text6.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
-}
-function inline(text6) {
-  return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES[found2]);
-}
-function cell(text6) {
-  return inline(text6).replaceAll("|", "\\|");
-}
-function webUrl(url) {
-  const parsed3 = URL.parse(url);
-  if (parsed3?.protocol !== "https:" && parsed3?.protocol !== "http:") return null;
-  return parsed3.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found2) => `%${found2.charCodeAt(0).toString(16).toUpperCase()}`);
-}
-function link(text6, url) {
-  const href = webUrl(url);
-  if (href === null) return inline(text6);
-  return `[${cell(text6)}](${href})`;
-}
-var UNSEEN = /[\s\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]+/gu;
-function seen(text6) {
-  return text6.replace(UNSEEN, (run6) => /\s/.test(run6) ? " " : "").trim();
-}
-function plain(text6) {
-  return seen(shorten(text6));
-}
-var APART = "\u200B";
-function inert(text6) {
-  return seen(text6).replace(/[@#]|:(?=[:/])|www(?=\.)|\bgh(?=-\d)/gi, `$&${APART}`).replace(/[\\`*_[\]~|$]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES[found2]);
-}
-
 // src/consolidate.ts
 function comparable(value) {
   const url = URL.parse(value);
@@ -35980,14 +35945,7 @@ function addonReport(catalog2, result2) {
     if (a2.rule && b.rule) return catalog2.rules.indexOf(a2.rule) - catalog2.rules.indexOf(b.rule);
     if (a2.rule || b.rule) return a2.rule ? -1 : 1;
     return compare(a2.finding.id, b.finding.id);
-  }).map(({ finding: { id, message, level, count: count6, countField }, rule }) => ({
-    id: shorten(id),
-    message: shorten(message),
-    level: level === null ? null : shorten(level),
-    count: count6,
-    countField,
-    rule: rule?.id ?? null
-  }));
+  }).map(({ finding, rule }) => ({ ...finding, rule: rule?.id ?? null }));
   return { addon, available: true, reason: null, asOf: result2.asOf, note: result2.note ?? null, findings: findings3 };
 }
 function consolidate({ catalog: catalog2, runs: runs2, urls, tool, now, own: own3, addons = [] }) {
@@ -36265,7 +36223,7 @@ var noHome = async (ctx) => unfollowedOf(await ctx.fetcher.get(ctx.site)) ?? `${
 function headerAsFound(name, value) {
   return `${name}: ${cut(value)}`;
 }
-var UNSEEN2 = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
+var UNSEEN = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
 var BLOCKS = /* @__PURE__ */ new Set([
   "address",
   "article",
@@ -36411,7 +36369,7 @@ function visibleText(root, reading = {}) {
     } else {
       const element = node2;
       if (bound !== void 0) bound.left -= 1 + element.childNodes.length;
-      if (UNSEEN2.has(tagOf(element)) || skips(element)) continue;
+      if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
       if (element !== root && ends(element)) break;
       if (allApart || isBlock(element)) {
         apart3 = true;
@@ -36984,6 +36942,16 @@ function isPrivateHost(hostname) {
   if (family === 0) return !host.includes(".") || PRIVATE_NAME.test(host);
   return PRIVATE.check(host, family === 4 ? "ipv4" : "ipv6");
 }
+async function leadsTo(hostname, resolve) {
+  let addresses;
+  try {
+    addresses = await resolve(hostname);
+  } catch {
+    return "unknown";
+  }
+  if (addresses.length === 0) return "unknown";
+  return addresses.some((address) => isPrivateHost(address.replace(/%.*$/, ""))) ? "private" : "public";
+}
 function allowedFor({ site, local, pages: pages2 }) {
   const named4 = [site, ...pages2.list, ...pages2.sitemap === null ? [] : [pages2.sitemap.url]];
   return {
@@ -37101,13 +37069,9 @@ function createFetcher(deps, version2, { local, trusted, site }) {
   const waiting = [];
   let active = 0;
   const resolve = async (hostname) => {
-    let addresses = [];
-    try {
-      addresses = await deps.resolve(hostname);
-    } catch {
-    }
-    if (addresses.length === 0) return sameHostname(hostname, site) ? null : `the name ${hostname} could not be resolved, so it is not asked`;
-    return addresses.some((address) => isPrivateHost(address.replace(/%.*$/, ""))) ? `${hostname} resolves to a private or local address, which is not asked` : null;
+    const leads = await leadsTo(hostname, deps.resolve);
+    if (leads === "private") return `${hostname} resolves to a private or local address, which is not asked`;
+    return leads === "public" || sameHostname(hostname, site) ? null : `the name ${hostname} could not be resolved, so it is not asked`;
   };
   const guard = async (url) => {
     const { host, hostname } = new URL(url);
@@ -37202,6 +37166,41 @@ function createFetcher(deps, version2, { local, trusted, site }) {
   };
 }
 
+// src/render/markdown.ts
+var ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
+var MESSAGE_CAP = 1e3;
+function shorten(text6) {
+  if (text6.length <= MESSAGE_CAP) return text6;
+  return `${text6.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
+}
+function inline(text6) {
+  return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES[found2]);
+}
+function cell(text6) {
+  return inline(text6).replaceAll("|", "\\|");
+}
+function webUrl(url) {
+  const parsed3 = URL.parse(url);
+  if (parsed3?.protocol !== "https:" && parsed3?.protocol !== "http:") return null;
+  return parsed3.href.replaceAll("##[", "##%5B").replace(/[|()]/g, (found2) => `%${found2.charCodeAt(0).toString(16).toUpperCase()}`);
+}
+function link(text6, url) {
+  const href = webUrl(url);
+  if (href === null) return inline(text6);
+  return `[${cell(text6)}](${href})`;
+}
+var UNSEEN2 = /[\s\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]+/gu;
+function seen(text6) {
+  return text6.replace(UNSEEN2, (run6) => /\s/.test(run6) ? " " : "").trim();
+}
+function plain(text6) {
+  return seen(shorten(text6));
+}
+var APART = "\u200B";
+function inert(text6) {
+  return seen(text6).replace(/[@#]|:(?=[:/])|www(?=\.)|\bgh(?=-\d)/gi, `$&${APART}`).replace(/[\\`*_[\]~|$]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES[found2]);
+}
+
 // src/addons/request.ts
 var LIMIT_SECONDS2 = 30;
 var MAX_MB = 2;
@@ -37227,16 +37226,28 @@ var NETWORK_CODES = [
   "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
   "ERR_TLS_CERT_ALTNAME_INVALID"
 ];
+var MIN_KEY = 20;
+var ordinaryText = () => [
+  "AI discoverability",
+  ...Object.values(NOTES),
+  ...loadCatalog().rules.flatMap(({ title, description, judging, checks }) => [title, description, judging, ...Object.values(checks).flat()])
+].join("\n");
 function readKey(name, env) {
   const key = (env(name) ?? "").trim();
   if (key === "") return { reason: `${name} is not set` };
-  return KEY.test(key) ? { key } : { reason: `${name} holds a character that a key cannot have` };
+  if (!KEY.test(key)) return { reason: `${name} holds a character that a key cannot have` };
+  if (key.length < MIN_KEY || keyFinder(key)(ordinaryText())) {
+    return { reason: "the key is too short to be an API key of this service" };
+  }
+  return { key };
 }
 var PIECE = 8;
 var base64Of = (key) => [0, 1, 2].map((before) => {
   const bytes = Buffer.concat([Buffer.alloc(before), Buffer.from(key)]);
   return bytes.toString("base64").slice(Math.ceil(before * 8 / 6), Math.floor(bytes.length * 8 / 6));
 });
+var joined = (text6) => text6.replace(/[\s\p{C}\p{Default_Ignorable_Code_Point}]/gu, "").toLowerCase();
+var percentDecoded = (text6) => text6.replace(/(?:%[0-9a-f]{2})+/g, (bytes) => Buffer.from(bytes.replaceAll("%", ""), "hex").toString());
 function keyFinder(key) {
   const encoded = base64Of(key);
   const forms = [
@@ -37248,20 +37259,26 @@ function keyFinder(key) {
   ].map((form) => form.toLowerCase());
   const pieces = new Set(forms.flatMap((form) => Array.from({ length: Math.max(0, form.length - PIECE + 1) }, (_, at) => form.slice(at, at + PIECE))));
   const short2 = forms.filter((form) => form !== "" && form.length < PIECE);
-  return (text6) => {
-    const said2 = text6.replace(/[\s\p{C}]/gu, "").toLowerCase();
+  const isIn = (said2) => {
     if (short2.some((form) => said2.includes(form))) return true;
     for (let at = 0; at + PIECE <= said2.length; at += 1) {
       if (pieces.has(said2.slice(at, at + PIECE))) return true;
     }
     return false;
   };
+  return (text6) => {
+    const said2 = joined(text6);
+    return isIn(said2) || said2.includes("%") && isIn(joined(percentDecoded(said2)));
+  };
 }
 var NOTES = {
   noIssue: "the answer held no issue at all",
   noCategory: "the answer had no issue of the category this add-on reads",
   unknownFields: "the answer had fields this add-on does not know",
-  cutShort: "the list may be cut short"
+  cutShort: "the list may be cut short",
+  unreadable: "some entries of the answer could not be read",
+  // with how many
+  heldKey: "some text held the key and is left out"
 };
 var inBrackets = (code) => typeof code === "string" ? ` (${code})` : "";
 function networkCode(error) {
@@ -37343,7 +37360,7 @@ var HINTS = {
   404: "check the project id in the config file; if it is right, the API may have changed",
   429: "too many requests, or no API units left"
 };
-var oneLine2 = (name) => shorten(name.replace(/[\p{Cc}\p{Cf}\p{Cs}]/gu, " ").replace(/\s+/g, " ").trim());
+var oneLine2 = (name) => shorten(name.replace(/[\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]/gu, " ").replace(/\s+/g, " ").trim());
 var levelOf = (importance) => typeof importance === "string" ? LEVELS.find((level) => level.toLowerCase() === importance.toLowerCase()) ?? null : null;
 function readEntry(entry, holdsKey) {
   if (!isObject(entry) || !isText2(entry.category) || holdsKey(entry.category)) return "unreadable";
@@ -37361,8 +37378,10 @@ function readEntry(entry, holdsKey) {
 }
 function notesOf(answer2, entries, issues) {
   const others = Object.keys(answer2).filter((name) => name !== "issues");
+  const unreadable = entries.filter((entry) => entry === "unreadable").length;
   return [
     ...entries.length === 0 ? [NOTES.noIssue] : issues.length === 0 ? [NOTES.noCategory] : [],
+    ...unreadable > 0 ? [`${NOTES.unreadable} (${unreadable} of ${entries.length})`] : [],
     ...others.some((name) => !PAGING.test(name)) ? [NOTES.unknownFields] : [],
     ...others.some((name) => PAGING.test(name)) ? [NOTES.cutShort] : []
   ];
@@ -37395,9 +37414,7 @@ var ahrefs = {
     const holdsKey = keyFinder(secret.key);
     const entries = data.issues.map((entry) => readEntry(entry, holdsKey));
     const issues = entries.filter((entry) => typeof entry === "object");
-    const unreadable = entries.filter((entry) => entry === "unreadable").length;
-    if (unreadable > 0 && issues.length === 0) return unexpected("no readable issue");
-    if (unreadable > 0) deps.log(`ahrefs: ${unreadable} of ${entries.length} issues could not be read and are left out`);
+    if (issues.length === 0 && entries.includes("unreadable")) return unexpected("no readable issue");
     const notes2 = notesOf(data, entries, issues);
     return {
       available: true,
@@ -37412,25 +37429,52 @@ var ahrefs = {
 var ADDONS2 = { ahrefs };
 var LIMIT_SECONDS3 = 60;
 var unavailable = (reason) => ({ available: false, reason });
+function checked(run6, holdsKey) {
+  let dropped = false;
+  const kept = (text6) => {
+    if (!holdsKey(text6)) return shorten(text6);
+    dropped = true;
+    return null;
+  };
+  if (!run6.available) return unavailable(kept(run6.reason) ?? "the reason held the key and is left out");
+  const findings3 = run6.findings.flatMap((finding) => {
+    const [id, message, countField] = [kept(finding.id), kept(finding.message), kept(finding.countField)];
+    if (id === null || message === null || countField === null) return [];
+    return [{ id, message, level: finding.level === null ? null : kept(finding.level), count: finding.count, countField }];
+  });
+  const asOf = kept(run6.asOf) ?? "as of a time that is not known";
+  const said2 = run6.note === void 0 ? null : kept(run6.note);
+  const notes2 = [...said2 === null ? [] : [said2], ...dropped ? [NOTES.heldKey] : []];
+  return { available: true, asOf, findings: findings3, ...notes2.length > 0 && { note: notes2.join("; ") } };
+}
 async function runAddon(addon, options, { site, local }, deps, readEnv) {
-  if (local || isPrivateHost(new URL(site).hostname)) return unavailable("needs the public site");
-  const secrets = /* @__PURE__ */ new Map();
-  for (const name of addon.secrets) {
-    const secret = readKey(name, readEnv);
-    if ("reason" in secret) return unavailable(secret.reason);
-    secrets.set(name, secret.key);
-  }
-  deps.log(`${addon.id}: calling ${addon.hosts.join(", ")} for ${addon.title}'s own data; no URL of the site is sent`);
-  const work = async () => {
-    try {
-      return await addon.run({ site }, options, deps, (name) => secrets.get(name));
-    } catch {
-      return unavailable("unexpected error");
+  const work = async (signal) => {
+    const { hostname } = new URL(site);
+    if (local || isPrivateHost(hostname) || await leadsTo(hostname, deps.resolve) === "private") {
+      return unavailable("needs the public site");
     }
+    signal.throwIfAborted();
+    const secrets = /* @__PURE__ */ new Map();
+    for (const name of addon.secrets) {
+      const secret = readKey(name, readEnv);
+      if ("reason" in secret) return unavailable(secret.reason);
+      secrets.set(name, secret.key);
+    }
+    const finders = [...secrets.values()].map(keyFinder);
+    const holdsKey = (text6) => finders.some((holds3) => holds3(text6));
+    const log = (line) => deps.log(holdsKey(line) ? `${addon.id}: a line that held the key is left out` : line);
+    deps.log(`${addon.id}: calling ${addon.hosts.join(", ")} for ${addon.title}'s own data; no URL of the site is sent`);
+    return checked(await addon.run({ site }, options, { ...deps, log }, (name) => secrets.get(name)), holdsKey);
   };
   const late = `no result within the ${LIMIT_SECONDS3} second limit`;
   try {
-    return await withinSeconds(LIMIT_SECONDS3, late, deps.startTimer, work);
+    return await withinSeconds(LIMIT_SECONDS3, late, deps.startTimer, async (signal) => {
+      try {
+        return await work(signal);
+      } catch {
+        return unavailable("unexpected error");
+      }
+    });
   } catch {
     return unavailable(late);
   }
@@ -37439,7 +37483,7 @@ function runAddons(own3, deps, readEnv, addons = ADDONS2) {
   return Promise.all(ADDON_IDS.flatMap((id) => {
     const options = own3.addons[id];
     if (options === void 0) return [];
-    return [runAddon(addons[id], options, own3, deps, readEnv).catch(() => unavailable("unexpected error")).then((result2) => {
+    return [runAddon(addons[id], options, own3, deps, readEnv).then((result2) => {
       try {
         if (!result2.available) deps.log(`${id}: unavailable: ${result2.reason}`);
         else if (result2.note !== void 0) deps.log(`${id}: note: ${result2.note}`);
@@ -37794,11 +37838,30 @@ function parseAddons(value, file) {
   }
   return Object.fromEntries(ADDON_IDS.filter((id) => Object.hasOwn(value, id)).map((id) => [id, ADDONS2[id].parseOptions(value[id], `${file}: 'addons.${id}'`)]));
 }
+var KEYS = ["site", "profiles", "dns", "pages", "exclude", "max-pages", "addons"];
+var MISPLACED = /* @__PURE__ */ new Map([["ahrefs", "addons"], ["project", "addons.ahrefs"]]);
+var SECRETS = ["key", "token", "api_key", "apikey", "secret", "password"];
+var looksSecret = (value) => typeof value === "string" && /^[\w+/=.~-]{16,}$/.test(value) && (/\d/.test(value) || !/[_.-]/.test(value));
+function checkMembers(data, file) {
+  const members = Object.entries(data);
+  const at = members.findIndex(([name2]) => !KEYS.includes(name2));
+  if (at === -1) return;
+  const [name, value] = members[at];
+  const place = MISPLACED.get(name);
+  if (place !== void 0) throw new Error(`${file}: '${name}' belongs under '${place}'`);
+  if (SECRETS.includes(name.toLowerCase().replaceAll("-", "_"))) {
+    throw new Error(`${file}: '${name}' is not a key of this file; a secret goes in the environment`);
+  }
+  if (looksSecret(name) || looksSecret(value)) {
+    throw new Error(`${file}: member ${at + 1} is not known; the known ones are: ${KEYS.join(", ")}`);
+  }
+  throw new Error(`${file}: unknown key${quoted(name)}`);
+}
 function parseOwnConfig(path, content3, catalog2) {
   const file = `config: ${path}`;
   const data = parseYaml("config", path, content3);
   if (!isObject(data)) throw new Error(`${file} is not a mapping`);
-  checkKeys(data, ["site", "profiles", "dns", "pages", "exclude", "max-pages", "addons"], file);
+  checkMembers(data, file);
   const site = parseSite(data.site, file);
   return {
     site,
@@ -39255,10 +39318,10 @@ async function checkLlmsTxtExists(ctx) {
   if (discovered.length === 0 && !explicitUrl) {
     const checkedSet = new Set(checkedUrls.map((u) => u.url));
     const seenOrigins = /* @__PURE__ */ new Set();
-    for (const checked2 of checkedUrls) {
-      if (checked2.finalUrl && isCrossHostRedirect(checked2.url, checked2.finalUrl)) {
+    for (const checked3 of checkedUrls) {
+      if (checked3.finalUrl && isCrossHostRedirect(checked3.url, checked3.finalUrl)) {
         try {
-          const redirectedOrigin = new URL(checked2.finalUrl).origin;
+          const redirectedOrigin = new URL(checked3.finalUrl).origin;
           const fallbackUrl = `${redirectedOrigin}/llms.txt`;
           if (!checkedSet.has(fallbackUrl) && !seenOrigins.has(redirectedOrigin)) {
             seenOrigins.add(redirectedOrigin);
@@ -56670,7 +56733,7 @@ var catalog = (value) => record(value) && Array.isArray(value.checkpoints) && va
 var changelog = (value) => record(value) && Array.isArray(value.changelog) && value.changelog.every((entry) => record(entry) && typeof entry.version === "string");
 var scoring = (value) => record(value) && typeof value.version === "string";
 var rankings = (value) => record(value) && Array.isArray(value.entries) && value.entries.every(isScanResult) && typeof value.total === "number";
-var checked = (value, validator, label) => {
+var checked2 = (value, validator, label) => {
   if (typeof value !== "string")
     throw new ValidationError(`${label} must be a string`);
   return validator(value);
@@ -56679,11 +56742,11 @@ var filters = (input2 = {}) => {
   if (!record(input2))
     throw new ValidationError("Checkpoint filters must be an object");
   return {
-    ...input2.stage !== void 0 ? { stage: checked(input2.stage, validateStage, "stage") } : {},
-    ...input2.strength !== void 0 ? { strength: checked(input2.strength, validateStrength, "strength") } : {},
-    ...input2.category !== void 0 ? { category: checked(input2.category, validateCategory, "category") } : {},
-    ...input2.ar !== void 0 ? { ar: checked(input2.ar, validateArPractice, "ar") } : {},
-    ...input2.version !== void 0 ? { version: checked(input2.version, validateMethodologyVersion, "version") } : {}
+    ...input2.stage !== void 0 ? { stage: checked2(input2.stage, validateStage, "stage") } : {},
+    ...input2.strength !== void 0 ? { strength: checked2(input2.strength, validateStrength, "strength") } : {},
+    ...input2.category !== void 0 ? { category: checked2(input2.category, validateCategory, "category") } : {},
+    ...input2.ar !== void 0 ? { ar: checked2(input2.ar, validateArPractice, "ar") } : {},
+    ...input2.version !== void 0 ? { version: checked2(input2.version, validateMethodologyVersion, "version") } : {}
   };
 };
 var sdkError = (error) => ({
@@ -56714,16 +56777,16 @@ var createClient = (options = {}) => {
     }
   };
   return {
-    getMethodology: (version2) => execute((api) => api.getMethodology(version2 === void 0 ? void 0 : checked(version2, validateMethodologyVersion, "version")), methodology),
-    getCheckpoint: (id) => execute((api) => api.getCheckpoint(checked(id, validateCheckpointId, "id")), checkpoint),
+    getMethodology: (version2) => execute((api) => api.getMethodology(version2 === void 0 ? void 0 : checked2(version2, validateMethodologyVersion, "version")), methodology),
+    getCheckpoint: (id) => execute((api) => api.getCheckpoint(checked2(id, validateCheckpointId, "id")), checkpoint),
     listCheckpoints: (input2) => execute((api) => api.listCheckpoints(filters(input2)), catalog),
     getMethodologyChangelog: () => execute((api) => api.getMethodologyChangelog(), changelog),
-    getMethodologyScoring: (version2) => execute((api) => api.getMethodologyScoring(checked(version2, validateMethodologyVersion, "version")), scoring),
+    getMethodologyScoring: (version2) => execute((api) => api.getMethodologyScoring(checked2(version2, validateMethodologyVersion, "version")), scoring),
     getRankings: (options2) => execute((api) => api.getRankings(options2), rankings),
-    getScanResults: (domain, options2) => execute((api) => api.getScanResults(checked(domain, validateDomain, "domain"), options2), isScanResult),
-    getScanReport: (domain) => execute((api) => api.getScanReport(checked(domain, validateDomain, "domain")), isScanReport),
-    startScan: (url) => execute((api) => api.startScan(checked(url, validateUrl2, "url")), isScanResult),
-    pollUntilComplete: (domain, onProgress, options2) => execute((api) => api.pollUntilComplete(checked(domain, validateDomain, "domain"), onProgress, options2), isScanResult)
+    getScanResults: (domain, options2) => execute((api) => api.getScanResults(checked2(domain, validateDomain, "domain"), options2), isScanResult),
+    getScanReport: (domain) => execute((api) => api.getScanReport(checked2(domain, validateDomain, "domain")), isScanReport),
+    startScan: (url) => execute((api) => api.startScan(checked2(url, validateUrl2, "url")), isScanResult),
+    pollUntilComplete: (domain, onProgress, options2) => execute((api) => api.pollUntilComplete(checked2(domain, validateDomain, "domain"), onProgress, options2), isScanResult)
   };
 };
 
@@ -57234,10 +57297,10 @@ async function selectPages(own3, fetcher) {
 function inProfiles(rule, profiles) {
   return profiles === "all" || rule.profiles.some((name) => name === "base" || profiles.includes(name));
 }
-function whyNot(rule, local, checked2) {
+function whyNot(rule, local, checked3) {
   if (rule.reach === "browser" || rule.reach === "hosted") return rule.reach;
   if (rule.reach === "public" && local) return "public";
-  return checked2 ? null : "no-check";
+  return checked3 ? null : "no-check";
 }
 function selectRules(catalog2, own3, hasCheck) {
   const applying = catalog2.rules.filter((rule) => inProfiles(rule, own3.profiles));
@@ -59661,7 +59724,7 @@ function ownElements(root, skips = () => false) {
 var MOST_NODES2 = 100;
 var MOST_RAW = 4e3;
 var MOST_TEXT = 600;
-function joined(element, read) {
+function joined2(element, read) {
   const tag = tagOf(element);
   const line = { text: "", nodes: 1 };
   if (tag === "script" || tag === "style") return line;
@@ -59699,7 +59762,7 @@ function lineReader2() {
       }
       if (left.length > before) continue;
       left.pop();
-      if (!read.has(element)) read.set(element, joined(element, read));
+      if (!read.has(element)) read.set(element, joined2(element, read));
     }
     const text6 = read.get(asked2)?.text.trim() ?? null;
     return text6 === null || text6.length > most ? null : text6;
@@ -61772,7 +61835,7 @@ function sameAddress(a2, b) {
   const address = plain4(a2);
   return address !== null && address === plain4(b);
 }
-function leadsTo(within2, address) {
+function leadsTo2(within2, address) {
   const [outer, inner] = [plain4(within2), plain4(address)];
   return outer !== null && inner !== null && (outer === inner || inner.startsWith(`${outer}/`));
 }
@@ -63070,7 +63133,7 @@ var TOO_MANY = 1e5;
 var ROWS = 50;
 var EVEN = 0.8;
 var BLOCK = 2e3;
-var KEYS = 10;
+var KEYS2 = 10;
 var KEY_SPACE = 150;
 var CODE_CLASS = /highlight|code|hljs/i;
 var UNREAD2 = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
@@ -63121,7 +63184,7 @@ function isJson(text6) {
   if (!/^\s*[{[]/.test(text6)) return false;
   if (readJson({ body: text6 }) !== null) return true;
   const keys = text6.match(/"[^"\\\n]*"[ \t]*:/g)?.length ?? 0;
-  return keys >= KEYS && keys * KEY_SPACE >= text6.length;
+  return keys >= KEYS2 && keys * KEY_SPACE >= text6.length;
 }
 function blocks(root) {
   const data = [];
@@ -64218,12 +64281,12 @@ function isPersonal({ element, type, label }) {
     return words2.some((word) => PASSWORD_WORDS.has(word)) || PASSWORD_LABELS.has(text6);
   }
   if (words2.some((word) => ABOUT.has(word))) return false;
-  const joined2 = ` ${words2.join(" ")} `;
+  const joined3 = ` ${words2.join(" ")} `;
   const forms = [text6, text6.replace(BEFORE_LABEL, "")];
   const listed2 = type === "select" || type === "textarea";
   const wanted = listed2 ? ADDRESS_WORDS : [...ADDRESS_WORDS, ...OTHER_WORDS];
   const labels = listed2 ? ADDRESS_LABELS : [...ADDRESS_LABELS, ...OTHER_LABELS];
-  return wanted.some((each) => joined2.includes(` ${each} `)) || forms.some((each) => labels.includes(each));
+  return wanted.some((each) => joined3.includes(` ${each} `)) || forms.some((each) => labels.includes(each));
 }
 var isValid = (value) => {
   const words2 = value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -65988,10 +66051,10 @@ function judged8(document3, addresses) {
     const near = named4.protocol === called.protocol && named4.port === called.port && sameHostname(named4.hostname, called.hostname);
     return near ? { status: "warn", message: `${at} names ${cut(resource)}, which is not the address that agents call` } : { status: "fail", message: `${at} names ${cut(resource)}, which is on another origin` };
   }
-  const right = [asked2, here].some((address) => sameAddress(resource, address)) || isAtRoot(document3) && addresses.some((address) => leadsTo(resource, address));
+  const right = [asked2, here].some((address) => sameAddress(resource, address)) || isAtRoot(document3) && addresses.some((address) => leadsTo2(resource, address));
   return right ? { status: "pass", message: `${at} names the resource ${cut(resource)}` } : { status: "warn", message: `${at} names ${cut(resource)}, which is not the address that agents call` };
 }
-var without = ({ url, asked: asked2, value: { resource } }) => leadsTo(String(resource), asked2) ? [] : [`${cut(asked2)} has no document of its own: ${cut(url)} names ${cut(String(resource))}`];
+var without = ({ url, asked: asked2, value: { resource } }) => leadsTo2(String(resource), asked2) ? [] : [`${cut(asked2)} has no document of its own: ${cut(url)} names ${cut(String(resource))}`];
 var oauthProtectedResource = {
   rule: "oauth-protected-resource",
   judges: "site",

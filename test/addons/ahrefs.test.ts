@@ -30,6 +30,7 @@ const NO_ISSUE = 'the answer held no issue at all';
 const NO_CATEGORY = 'the answer had no issue of the category this add-on reads';
 const UNKNOWN_FIELDS = 'the answer had fields this add-on does not know';
 const CUT_SHORT = 'the list may be cut short';
+const unread = (count: number, of: number) => `some entries of the answer could not be read (${count} of ${of})`;
 const unavailable = (reason: string) => ({ available: false, reason });
 
 describe('ahrefs', () => {
@@ -91,6 +92,7 @@ describe('ahrefs: a refusal', () => {
     ['no key', undefined, 'AHREFS_API_KEY is not set'], ['a key of spaces', '  ', 'AHREFS_API_KEY is not set'],
     ['a line break in the key', 'test-key\n-0000', 'AHREFS_API_KEY holds a character that a key cannot have'],
     ['a typographic quote in the key', 'test-key-“0000”', 'AHREFS_API_KEY holds a character that a key cannot have'],
+    ['a key that is too short', 'test-key-0000', 'the key is too short to be an API key of this service'],
     ['a NUL in the key', 'test-key\0-0000', 'AHREFS_API_KEY holds a character that a key cannot have'],
   ])('comes before any request with %s', async (_name, key, reason) => {
     const stub = stubDeps(() => Response.json(FIXTURE));
@@ -145,9 +147,15 @@ describe('ahrefs: the answer', () => {
   ];
   it.each(UNREADABLE)('leaves out an entry it cannot read: %s', async (_name, entry) => {
     expect(await told({ issues: [entry, issue()] })).toEqual({
-      result: found(finding()), logged: ['ahrefs: 1 of 2 issues could not be read and are left out'],
+      result: noted(unread(1, 2), finding()), logged: [],
     });
     expect((await told({ issues: [entry] })).result).toEqual(unavailable(`unexpected answer of ${HOST}: no readable issue`));
+  });
+
+  it('does not read as clean when most of it cannot be read', async () => {
+    const issues = [issue({ crawled: 0 }), ...Array.from({ length: 40 }, () => issue({ crawled: '12' }))];
+    expect((await told({ issues })).result).toEqual(noted(unread(40, 41)));
+    expect((await told({ issues, total: 41 })).result).toEqual(noted(`${unread(40, 41)}; ${CUT_SHORT}`));
   });
 
   // other categories are read by their name alone, so they do not show that the shape is known
@@ -189,8 +197,8 @@ describe('ahrefs: an answer that holds the key', () => {
   it.each(formsOf('ahk_Zq7Lw2Vb9Rt4Xc6Np8Ys'))('keeps nothing of an entry with the key %s', async (_name, form) => {
     const issues = [...entries(form), issue()];
     const { result, logged } = run(() => Response.json({ issues, [form]: form }), 'ahk_Zq7Lw2Vb9Rt4Xc6Np8Ys');
-    expect(await result).toEqual(noted(UNKNOWN_FIELDS, finding()));
-    expect(logged).toEqual(['ahrefs: 4 of 5 issues could not be read and are left out']);
+    expect(await result).toEqual(noted(`${unread(4, 5)}; ${UNKNOWN_FIELDS}`, finding()));
+    expect(logged).toEqual([]);
     expect(piecesOf(form, [await result, logged])).toEqual([]);
   });
 
@@ -207,7 +215,7 @@ describe('ahrefs: an answer that holds the key', () => {
 
 describe('ahrefs: a hostile answer', () => {
   it('keeps no control or direction character of a name, and cuts a long one', async () => {
-    const name = `a\0b\ud800\u001b[31m\u202ec\u2066d\u200be\u2028::error::<b>|[x](y) @team ${'x'.repeat(5000)}`;
+    const name = `a\0b\ufe0f\ud800\u001b[31m\u202ec\u2066d\u200be\u2028::error::<b>|[x](y) @team ${'x'.repeat(5000)}`;
     const { result } = await told({ issues: [issue({ name })] });
     if (!result.available) throw new Error(result.reason);
     const [{ id, message }] = result.findings as [typeof result.findings[0]];

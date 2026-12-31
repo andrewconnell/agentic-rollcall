@@ -1,5 +1,6 @@
 // Which hosts are private or local, and which addresses a check may ask.
 import { BlockList, isIP } from 'node:net';
+import type { Deps } from '../types.ts';
 import type { SiteContext } from './check.ts';
 import type { OwnOptions } from './config.ts';
 
@@ -69,6 +70,22 @@ export function isPrivateHost(hostname: string): boolean {
   const family = isIP(host);
   if (family === 0) return !host.includes('.') || PRIVATE_NAME.test(host);
   return PRIVATE.check(host, family === 4 ? 'ipv4' : 'ipv6');
+}
+
+/**
+ * Where the name of a host leads, by the addresses it has here: one that is private or local makes it
+ * `private`. `unknown` when it has none or could not be resolved. Never rejects.
+ */
+export async function leadsTo(hostname: string, resolve: Deps['resolve']): Promise<'public' | 'private' | 'unknown'> {
+  let addresses: string[];
+  try {
+    addresses = await resolve(hostname);
+  } catch {
+    return 'unknown';
+  }
+  if (addresses.length === 0) return 'unknown';
+  // an IPv6 address can end in the name of a network card
+  return addresses.some((address) => isPrivateHost(address.replace(/%.*$/, ''))) ? 'private' : 'public';
 }
 
 /** What a run may ask beside public hosts. */
