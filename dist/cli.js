@@ -64745,6 +64745,48 @@ var mpp = {
   }
 };
 
+// src/rules/mpp.ts
+var mpp = {
+  rule: "mpp",
+  judges: "site",
+  async run(ctx) {
+    const { paywalls, document: document3, operations, unread, leftOut } = await readCharges(ctx);
+    const complete = operations.filter(({ protocols }) => protocols.mpp === "complete");
+    const stated = complete.filter(({ declares402 }) => declares402);
+    if (stated.length > 0) {
+      return {
+        status: "pass",
+        message: `${document3.url} states MPP terms and a 402 for paid operations: ${stated.length}, the first ${stated[0].name}`
+      };
+    }
+    if (complete.length > 0) {
+      return { status: "warn", message: `${document3.url}: ${complete[0].name} has MPP terms but its responses declare no 402` };
+    }
+    const noSign = { status: "skip", message: "the site charges, but shows no sign of charging by MPP" };
+    const asks = paywalls.find((paywall) => paywall.mpp);
+    if (asks === void 0 && paywalls.some((paywall) => paywall.x402 === "terms") && !operations.some(({ offers }) => offers)) return noSign;
+    const offered = operations.find(({ protocols }) => protocols.mpp === "incomplete");
+    if (offered !== void 0) {
+      return { status: "warn", message: `${document3.url}: ${offered.name}: ${offered.fault}` };
+    }
+    if (unread !== null) throw new Error(unread);
+    if (asks === void 0 && leftOut !== null) return { status: "skip", message: unjudged2(leftOut) };
+    const charges2 = paywalls.some((paywall) => paywall.x402 === "terms" || paywall.mpp) || operations.some(({ priced }) => priced);
+    if (!charges2) return { status: "skip", message: "no sign that the site charges for requests" };
+    if (document3.unsure) {
+      return {
+        status: "warn",
+        message: `${document3.url} ${document3.none}, so its MPP terms cannot be read, though the site charges`
+      };
+    }
+    if (asks === void 0) return noSign;
+    return {
+      status: "fail",
+      message: `${asks.url} asks for payment by MPP, but ${document3.url} ${document3.none ?? "states no MPP terms"}`
+    };
+  }
+};
+
 // src/rules/nlweb-ask.ts
 var PATH2 = `/ask?query=${encodeURIComponent("What is this site about?")}&streaming=false&mode=list`;
 var GUARDED2 = [400, 401, 403, 405];
@@ -66259,6 +66301,49 @@ var x402 = {
       const asked2 = named4.find(({ answer: answer2 }) => answer2 !== null);
       const other = named4.find((operation) => operation.leftOut === null);
       if (other === void 0) return { status: "skip", message: unjudged2(`${named4[0].name} ${named4[0].leftOut}`) };
+      if (asked2 === void 0) {
+        return {
+          status: "pass",
+          message: `${document3.url} names x402 for ${other.name}; no such operation could be asked with a GET`
+        };
+      }
+      const status = typeof asked2.answer === "number" ? asked2.answer : 402;
+      return {
+        status: "warn",
+        message: `${document3.url} names x402, but ${asked2.name} answered ${status} without x402 terms`
+      };
+    }
+    if (leftOut !== null) return { status: "skip", message: unjudged2(leftOut) };
+    const byMpp = (why) => ({ status: "skip", message: `the site charges by MPP, not x402: ${why}` });
+    const mpp2 = paywalls.find((paywall) => paywall.mpp);
+    if (mpp2 !== void 0) return byMpp(`${mpp2.url} asks for payment by MPP`);
+    const unknown = paywalls[0];
+    if (unknown !== void 0) return { status: "warn", message: `${unknown.url} answers 402 without known payment terms` };
+    if (operations.some(({ protocols }) => protocols.mpp === "complete")) return byMpp(`${document3.url} states MPP terms only`);
+    return { status: "skip", message: "no request asked for payment" };
+  }
+};
+
+// src/rules/x402.ts
+var x402 = {
+  rule: "x402",
+  judges: "site",
+  async run(ctx) {
+    const { paywalls, document: document3, operations, unread, leftOut } = await readCharges(ctx);
+    const terms = paywalls.find((paywall) => paywall.x402 === "terms");
+    if (terms !== void 0) {
+      return { status: "pass", message: `${terms.url} answers 402 with x402 payment terms` };
+    }
+    const incomplete = paywalls.find((paywall) => paywall.x402 === "incomplete");
+    if (incomplete !== void 0) {
+      return { status: "warn", message: `${incomplete.url} answers 402 with x402 payment terms that are incomplete` };
+    }
+    if (unread !== null) throw new Error(unread);
+    const named3 = operations.filter(({ protocols }) => protocols.x402);
+    if (named3.length > 0) {
+      const asked2 = named3.find(({ answer: answer2 }) => answer2 !== null);
+      const other = named3.find((operation) => operation.leftOut === null);
+      if (other === void 0) return { status: "skip", message: unjudged2(`${named3[0].name} ${named3[0].leftOut}`) };
       if (asked2 === void 0) {
         return {
           status: "pass",
