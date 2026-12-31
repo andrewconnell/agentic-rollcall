@@ -173,9 +173,10 @@ function serverOf({ item, body }: Found, document: Record<string, unknown>, from
   const at = new URL(from);
   const { host = at.host, basePath = '/' } = document;
   if (typeof host !== 'string' || typeof basePath !== 'string') return undefined;
-  const schemes = [body['schemes'], document['schemes']].find((each): each is unknown[] => Array.isArray(each) && each.length > 0);
   const own = at.protocol.slice(0, -1);
-  return `${schemes === undefined || schemes.includes(own) ? own : String(schemes[0])}://${host}${basePath}`;
+  const schemes = [body['schemes'], document['schemes']].find((each): each is unknown[] => Array.isArray(each) && each.length > 0) ?? [own];
+  const scheme = schemes.includes(own) ? own : ['http', 'https'].find((each) => schemes.includes(each));
+  return scheme === undefined ? undefined : `${scheme}://${host}${basePath}`;   // a list may hold anything
 }
 
 type Address = { url: URL } | { refused: string };

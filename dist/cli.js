@@ -35118,7 +35118,7 @@ var rules_default = {
       id: "ap2",
       title: "AP2 support is announced",
       description: "A store agent that supports the Agent Payments Protocol declares it in its A2A agent card.",
-      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. A store whose card has no AP2 gets a warning. Only a declaration whose roles are not a list with a role fails. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
+      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. One AP2 entry in the card is enough, unless its roles are given and are not a list with a role. When all its entries are such, a store fails and another site warns. When it has none, a store warns and another site is skipped. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -55411,24 +55411,24 @@ function visibleText(root, reading = {}) {
     apart: allApart = false
   } = reading;
   let text6 = "";
-  let apart2 = false;
+  let apart3 = false;
   let spaced = true;
   const left = [root];
   for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
     if (node2 === null) {
-      apart2 = true;
+      apart3 = true;
     } else if (typeof node2 === "string" || node2 instanceof import_node_html_parser6.TextNode) {
       const next = typeof node2 === "string" ? node2 : node2.text.replaceAll(SET_APART, "/>");
-      if (apart2 && !spaced && !/^\s/.test(next)) text6 += " ";
+      if (apart3 && !spaced && !/^\s/.test(next)) text6 += " ";
       text6 += next;
       spaced = /\s$/.test(next);
-      apart2 = false;
+      apart3 = false;
     } else {
       const element = node2;
       if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
       if (element !== root && ends(element)) break;
       if (allApart || isBlock(element)) {
-        apart2 = true;
+        apart3 = true;
         left.push(null);
       }
       const marks = around2(element);
@@ -57320,7 +57320,7 @@ function lineReader() {
 var MARKS = /* @__PURE__ */ new Set(["author", "byline"]);
 var LIKE_MARK = /(?:^|[-_])(?:author|byline|by-line)(?:$|[-_])/i;
 var NOT_A_BYLINE = /* @__PURE__ */ new Set(["html", "head", "body", "main", "article", "meta", "link", "script", "style"]);
-function markOf(element, apart2) {
+function markOf(element, apart3) {
   if (wordsOf(element, "rel").some((word) => word.toLowerCase() === "author")) {
     return { where: 'a rel="author" link', sure: true };
   }
@@ -57330,7 +57330,7 @@ function markOf(element, apart2) {
   const classes = wordsOf(element, "class");
   const whole = classes.find((word) => MARKS.has(word.toLowerCase()));
   const name = whole ?? classes.find((word) => LIKE_MARK.test(word.replace(/([a-z])(?=[A-Z])/g, "$1-")));
-  return name === void 0 ? null : { where: `an element with class="${name.slice(0, 100)}"`, sure: whole !== void 0 && !apart2 };
+  return name === void 0 ? null : { where: `an element with class="${name.slice(0, 100)}"`, sure: whole !== void 0 && !apart3 };
 }
 var BY = "^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ";
 var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
@@ -57339,26 +57339,26 @@ var LINE = new RegExp(`${BY}${NAME}(?: ${NAME}){0,3}$`, "u");
 var NEAR = 10;
 function places(found2) {
   const menu = /* @__PURE__ */ new Set();
-  const apart2 = /* @__PURE__ */ new Set();
+  const apart3 = /* @__PURE__ */ new Set();
   const content3 = /* @__PURE__ */ new Set();
   for (const element of found2) {
     const tag = tagOf(element);
     const above = element.parentNode;
     if (tag === "main" || tag === "article" || content3.has(above)) content3.add(element);
     if (tag === "nav" || menu.has(above)) menu.add(element);
-    if (tag === "aside" || apart2.has(above) || (tag === "header" || tag === "footer") && !content3.has(element)) {
-      apart2.add(element);
+    if (tag === "aside" || apart3.has(above) || (tag === "header" || tag === "footer") && !content3.has(element)) {
+      apart3.add(element);
     }
   }
-  return { menu, apart: apart2 };
+  return { menu, apart: apart3 };
 }
 function bylineOf(found2) {
-  const { menu, apart: apart2 } = places(found2);
+  const { menu, apart: apart3 } = places(found2);
   const lineOf = lineReader();
   let unsure = null;
   for (const element of found2) {
     if (NOT_A_BYLINE.has(tagOf(element))) continue;
-    const mark = markOf(element, menu.has(element) || apart2.has(element));
+    const mark = markOf(element, menu.has(element) || apart3.has(element));
     if (mark === null || !mark.sure && menu.has(element) || !new RegExp("\\p{L}", "u").test(lineOf(element, 300) ?? "")) continue;
     if (mark.sure) return mark;
     unsure ??= mark;
@@ -57522,16 +57522,17 @@ function isAp2(uri) {
   if (url === null || !["http:", "https:"].includes(url.protocol)) return false;
   return sameHostname(url.hostname, "ap2-protocol.org") || sameHostname(url.hostname, "github.com") && AP2_PATH.test(url.pathname);
 }
-function ap2Extension({ capabilities }) {
+function ap2Extensions({ capabilities }) {
+  const found2 = [];
   for (const entry of listOf2(isObject(capabilities) ? capabilities["extensions"] : void 0)) {
     const uri = isObject(entry) ? entry["uri"] : entry;
     if (typeof uri !== "string" || !isAp2(uri)) continue;
     const params = isObject(entry) ? entry["params"] : void 0;
     const roles = isObject(params) ? params["roles"] : void 0;
     const names2 = Array.isArray(roles) ? strings(roles) : null;
-    return { uri, roles: names2, broken: roles != null && (names2 === null || names2.length === 0) };
+    found2.push({ uri, roles: names2, broken: roles != null && (names2 === null || names2.length === 0) });
   }
-  return null;
+  return found2;
 }
 var hasAp2Mandate = (ucp2) => ucpCapabilities(ucp2).some((name) => name.slice(name.lastIndexOf(".") + 1) === "ap2_mandate");
 function onSite2(url, site) {
@@ -57802,7 +57803,6 @@ var STEMS = [
   "buch",
   "prenot",
   "reserv",
-  "rent",
   "hire",
   "refund",
   "transfer",
@@ -57821,8 +57821,6 @@ var STEMS = [
   "mint",
   "swap",
   "stake",
-  "bid",
-  "tip",
   "invoice",
   "billing",
   "renew",
@@ -57848,9 +57846,8 @@ var STEMS = [
   "create",
   "update",
   "modify",
-  "edit",
   "change",
-  "set",
+  "reset",
   "save",
   "add",
   "toevoeg",
@@ -57859,6 +57856,7 @@ var STEMS = [
   "adicion",
   "anadir",
   "hinzufueg",
+  "hinzufug",
   "submit",
   "send",
   "publish",
@@ -57883,6 +57881,8 @@ var STEMS = [
   "anmeld"
 ];
 var ANY_STEM = new RegExp(STEMS.join("|"));
+var STARTS = new RegExp("(?<!\\p{L})(?:rent|set|tip|bid|edit)", "u");
+var SPLIT = new RegExp("(?<!\\p{L})(?:check|sign|log|top)\\P{L}+(?:out|up|in)(?!\\p{L})", "u");
 var PARTED = /checkout|signup|signin|signout|login|logout|topup/;
 var WHOLE = new RegExp(`(?<!\\p{L})(?:${[
   "bag",
@@ -57942,10 +57942,14 @@ function decoded(path) {
   return plain2.includes("%") ? null : plain2.replace(/[;\\]/g, "/");
 }
 var stripped = (text6) => text6.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
+var apart = (text6) => text6.normalize("NFKD").replace(new RegExp("\\p{M}+", "gu"), "").replace(new RegExp("(\\p{Ll})(?=\\p{Lu})|(\\p{Lu})(?=\\p{Lu}\\p{Ll})", "gu"), "$& ").toLowerCase();
 function wordOfChange(text6) {
-  const plain2 = stripped(text6);
-  const apart2 = text6.replace(new RegExp("(\\p{Ll})(?=\\p{Lu})", "gu"), "$1 ").toLowerCase();
-  return (ANY_STEM.exec(plain2) ?? PARTED.exec(plain2.replaceAll("/", "")) ?? WHOLE.exec(apart2))?.[0] ?? null;
+  const words2 = apart(text6);
+  return (ANY_STEM.exec(words2) ?? STARTS.exec(words2) ?? SPLIT.exec(words2) ?? WHOLE.exec(words2))?.[0] ?? null;
+}
+function wordInPath(path) {
+  const plain2 = stripped(path);
+  return (ANY_STEM.exec(plain2) ?? PARTED.exec(plain2.replaceAll("/", "")))?.[0] ?? wordOfChange(path);
 }
 function plainPath(path) {
   const plain2 = decoded(path);
@@ -57957,7 +57961,7 @@ function refusalOf({ href, pathname }) {
   if (path === null) return "its address cannot be decoded";
   if (/[?#]/.test(href) || /[?#]/.test(path)) return "its address holds a query or a fragment";
   if (/[^\x00-\x7f]/.test(path)) return "its address holds a character outside ASCII";
-  const word = wordOfChange(path);
+  const word = wordInPath(path);
   return word === null ? null : `its address holds "${word}", and asking it could change something`;
 }
 
@@ -58051,9 +58055,10 @@ function serverOf({ item: item2, body }, document3, from) {
   const at = new URL(from);
   const { host = at.host, basePath = "/" } = document3;
   if (typeof host !== "string" || typeof basePath !== "string") return void 0;
-  const schemes = [body["schemes"], document3["schemes"]].find((each) => Array.isArray(each) && each.length > 0);
   const own3 = at.protocol.slice(0, -1);
-  return `${schemes === void 0 || schemes.includes(own3) ? own3 : String(schemes[0])}://${host}${basePath}`;
+  const schemes = [body["schemes"], document3["schemes"]].find((each) => Array.isArray(each) && each.length > 0) ?? [own3];
+  const scheme = schemes.includes(own3) ? own3 : ["http", "https"].find((each) => schemes.includes(each));
+  return scheme === void 0 ? void 0 : `${scheme}://${host}${basePath}`;
 }
 function addressOf2(server, path, from, origin) {
   if (typeof server === "string" && server.length > MOST_OF_BASE) return { refused: "the address of its server is too long" };
@@ -58195,8 +58200,8 @@ async function wayToPay(ctx) {
   if (acp2 !== null && acpServices(acp2.json).some(isCheckout)) return found(`${acp2.url} has a checkout service`);
   if (ucp2 !== null && hasAp2Mandate(ucp2.json)) return found(`${ucp2.url} has the AP2 mandate capability`);
   const card = await read(readAgentCard);
-  const ap22 = card === null ? null : ap2Extension(card.json);
-  if (ap22 !== null && (ap22.roles === null || ap22.roles.some((role) => role.toLowerCase() === "merchant"))) {
+  const merchant = card !== null && ap2Extensions(card.json).some(({ roles, broken }) => !broken && (roles === null || roles.some((role) => role.toLowerCase() === "merchant")));
+  if (merchant) {
     return found(`${card.url} declares AP2 for a merchant`);
   }
   const { paywalls, document: document3, operations, unread, leftOut } = await readCharges(ctx);
@@ -58577,8 +58582,8 @@ var ap2 = {
   async run(ctx) {
     const card = await attempt2(readAgentCard, ctx);
     if ("file" in card && "json" in card.file) {
-      const declared3 = ap2Extension(card.file.json);
-      if (declared3?.broken === false) return { status: "pass", message: `${card.file.url} declares AP2: ${cut(declared3.uri)}` };
+      const declared2 = ap2Extensions(card.file.json).find(({ broken: broken2 }) => !broken2);
+      if (declared2 !== void 0) return { status: "pass", message: `${card.file.url} declares AP2: ${cut(declared2.uri)}` };
     }
     const profile = await attempt2(readUcp, ctx);
     if ("file" in profile && "json" in profile.file && hasAp2Mandate(profile.file.json)) {
@@ -58587,11 +58592,12 @@ var ap2 = {
     if ("error" in card) throw card.error;
     if ("error" in profile) throw profile.error;
     if (!("json" in card.file)) return { status: "skip", message: "no A2A agent card, so no store agent to judge" };
-    const declared2 = ap2Extension(card.file.json);
-    if (declared2 !== null) {
-      return { status: "fail", message: `${card.file.url} declares AP2 (${cut(declared2.uri)}), but its roles are not a list with a role` };
-    }
     const signs = await storeSigns(ctx);
+    const [broken] = ap2Extensions(card.file.json);
+    if (broken !== void 0) {
+      const fault = `${card.file.url} declares AP2 (${cut(broken.uri)}), but its roles are not a list with a role`;
+      return signs === null ? { status: "warn", message: fault } : { status: "fail", message: `${fault}, and the site is a store: ${signs}` };
+    }
     if (signs === null) return { status: "skip", message: NO_STORE };
     return { status: "warn", message: `${card.file.url} declares no AP2 extension, and the site is a store: ${signs}` };
   }
@@ -59491,15 +59497,15 @@ var TITLE = /^(faqs?$|frequently asked questions)/i;
 var CANDIDATE = /^(h[1-6]|summary|dt|button)$/;
 var ASKS = /[?\uFF1F]$/;
 var ASIDE = /* @__PURE__ */ new Set(["nav", "footer", "aside"]);
-var apart = (element) => isHidden(element) || ASIDE.has(tagOf(element));
+var apart2 = (element) => isHidden(element) || ASIDE.has(tagOf(element));
 function shownFaq(root) {
-  const outside = new Set(elements(root, (element) => apart(element) || tagOf(element) === "header"));
+  const outside = new Set(elements(root, (element) => apart2(element) || tagOf(element) === "header"));
   const read = /* @__PURE__ */ new Set();
   let section2 = null;
   let first = "";
   let titled2 = false;
   let listed = 0;
-  for (const element of elements(root, apart)) {
+  for (const element of elements(root, apart2)) {
     const tag = tagOf(element);
     if (!CANDIDATE.test(tag) || read.has(element)) continue;
     for (const under of elements(element)) read.add(under);
@@ -59965,7 +59971,7 @@ function readMarkdown2(text6) {
   let block2 = { kind: "raw", end: 0 };
   const unended = /* @__PURE__ */ new Set();
   const list4 = [];
-  let apart2 = true;
+  let apart3 = true;
   let holder = INDENT - 1;
   const blockAt = (line) => {
     const raw = RAW.find((each) => each.open.test(line.text));
@@ -60000,24 +60006,24 @@ function readMarkdown2(text6) {
     if (line.start >= block2.end) block2 = blockAt(line) ?? block2;
     if (line.start < block2.end) {
       line.kind = block2.kind;
-      apart2 = false;
+      apart3 = false;
       continue;
     }
     const lead = leadOf(line.text);
     const rest = line.text.slice(lead.at);
     const { column, items, quotes } = lead;
     if (rest.trim() === "" && items.length === 0) {
-      apart2 = true;
+      apart3 = true;
       continue;
     }
     if (items.length === 0) while (list4.length > 1 && list4.at(-1) > column) list4.pop();
     const [, mark, info] = /^(`{3,}|~{3,})([^]*)$/.exec(rest) ?? [];
     const opens = mark !== void 0 && !(mark[0] === "`" && info.includes("`"));
-    if (!opens && apart2 && holder === -1 && (list4.length === 0 || items.length === 0) && column - (list4.at(-1) ?? 0) >= INDENT) {
+    if (!opens && apart3 && holder === -1 && (list4.length === 0 || items.length === 0) && column - (list4.at(-1) ?? 0) >= INDENT) {
       line.kind = "code";
       continue;
     }
-    apart2 = false;
+    apart3 = false;
     if (items.length > 0) {
       while (list4.length > 0 && list4.at(-1) > column) list4.pop();
       for (const item2 of items) list4.push(item2);
@@ -61052,7 +61058,7 @@ var CLOSE = "\uFDD1";
 var markLink = (element) => tagOf(element) === "a" && element.hasAttribute("href") ? [OPEN, CLOSE] : void 0;
 function readingsOf(content3, isAround) {
   const skips = (element) => element !== content3 && isAround(element);
-  return [false, true].map((apart2) => visibleText(content3, { skips, apart: apart2, around: markLink }));
+  return [false, true].map((apart3) => visibleText(content3, { skips, apart: apart3, around: markLink }));
 }
 var SPACELESS = ["Han", "Hiragana", "Katakana", "Thai", "Lao", "Khmer", "Myanmar"].map((name) => `\\p{Script_Extensions=${name}}`).join("");
 var WORD = new RegExp(
@@ -62125,11 +62131,11 @@ var isHeading = (element) => /^h[1-6]$/.test(tagOf(element)) || roleOf(element) 
 var headingText3 = (heading) => textOf2(heading, { ends: isHeading });
 var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(headingText3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
 var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]";
-var STARTS = new RegExp(`^${LETTER}`, "u");
+var STARTS2 = new RegExp(`^${LETTER}`, "u");
 var ENDS = new RegExp(`${LETTER}$`, "u");
 function names(text6, label) {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const before = STARTS.test(label) ? `(?<!${LETTER})` : "";
+  const before = STARTS2.test(label) ? `(?<!${LETTER})` : "";
   const after = ENDS.test(label) ? `(?!${LETTER})` : "";
   return new RegExp(before + escaped + after, "u").test(text6);
 }

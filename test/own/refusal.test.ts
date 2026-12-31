@@ -58,7 +58,7 @@ const TRIED = [
 
 const ASKED = [
   '/', '/report', '/reports/2026', '/v1/data', '/weather/today', '/api/quote', '/news', '/newest', '/baggage', '/search',
-  '/premium-article', '/%72eport', '/v1.2/market_data', '/trends', '/legend', '/planets', '/likelihood',
+  '/current/weather', '/datasets', '/multiple', '/premium-article', '/%72eport', '/v1.2/market_data', '/trends', '/legend', '/planets', '/likelihood',
   // a guard and no guarantee: what is disguised passes
   '/check0ut', '/c4rt', '/c/art', '/Y2hlY2tvdXQ=',
 ];
@@ -100,7 +100,12 @@ describe('refusalOf', () => {
 describe('wordOfChange', () => {
   it.each([
     ['cancelSubscription', 'cancel'], ['Ajouté au panier', 'ajout'], ['Start a session', 'start'], ['getReport', null],
-    ['Today in weather', null],
+    ['Today in weather', null], ['Check out the items', 'check out'], ['Sign up', 'sign up'], ['signIn', 'sign in'],
+    ['Get the catalog index', null], ['setAPIKey', 'set'], ['APISetKey', 'set'], ['Rental of a car', 'rent'], ['Tip the band', 'tip'],
+    ['placeBid', 'bid'], ['Edits a note', 'edit'], ['Reset it', 'reset'], ['my_bag', 'bag'],
+    ['Get the current weather', null], ['getCurrentWeather', null], ['Current market prices', null],
+    ['Returns the current time', null], ['Get service status', null], ['Browse the site statistics', null],
+    ['List datasets', null], ['listDatasets', null],
   ])('reads %s', (text, word) => expect(wordOfChange(text)).toBe(word));
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  acpServices, ap2Extension, hasAp2Mandate, NO_STORE, onSite, publishedJson, readAcp, readAgentCard, readUcp,
+  acpServices, ap2Extensions, hasAp2Mandate, NO_STORE, onSite, publishedJson, readAcp, readAgentCard, readUcp,
   storeSigns, ucpCapabilities,
 } from '../../src/own/commerce.ts';
 import { context, HUGE, SITE, type Answer, type Canned } from '../rules/context.ts';
@@ -122,7 +122,7 @@ describe('the readers', () => {
   });
 });
 
-describe('ap2Extension', () => {
+describe('ap2Extensions', () => {
   const card = (extension: unknown) => ({ capabilities: { extensions: [extension] } });
   it.each([
     'https://github.com/google-agentic-commerce/ap2/tree/v0.1',
@@ -131,24 +131,26 @@ describe('ap2Extension', () => {
     'https://github.com/google-agentic-commerce/ap2',
     'https://ap2-protocol.org/ext',
   ])('takes %s', (uri) => {
-    expect(ap2Extension(card({ uri }))).toEqual({ uri, roles: null, broken: false });
-    expect(ap2Extension(card(uri))).toEqual({ uri, roles: null, broken: false });
+    expect(ap2Extensions(card({ uri }))).toEqual([{ uri, roles: null, broken: false }]);
+    expect(ap2Extensions(card(uri))).toEqual([{ uri, roles: null, broken: false }]);
   });
 
   it.each([
     'https://github.com/google-agentic-commerce/ap2-tools', 'https://example.com/ap2', 'not a url',
     'ftp://ap2-protocol.org/', 'https://github.com/x/google-agentic-commerce/ap2',
-  ])('leaves %s', (uri) => expect(ap2Extension(card({ uri }))).toBeNull());
+  ])('leaves %s', (uri) => expect(ap2Extensions(card({ uri }))).toEqual([]));
 
   it('reads the roles, and ignores what is no entry', () => {
     const uri = 'https://ap2-protocol.org/';
-    expect(ap2Extension({ capabilities: { extensions: [1, { uri: 2 }, { uri, params: { roles: ['merchant', 3] } }] } }))
-      .toEqual({ uri, roles: ['merchant'], broken: false });
-    expect(ap2Extension(card({ uri, params: { roles: 'merchant' } }))).toEqual({ uri, roles: null, broken: true });
-    expect(ap2Extension(card({ uri, params: { roles: [] } }))).toEqual({ uri, roles: [], broken: true });
-    expect(ap2Extension(card({ uri, params: { roles: null } }))).toEqual({ uri, roles: null, broken: false });
-    expect(ap2Extension({ capabilities: { extensions: {} } })).toBeNull();
-    expect(ap2Extension({})).toBeNull();
+    expect(ap2Extensions({ capabilities: { extensions: [1, { uri: 2 }, { uri, params: { roles: ['merchant', 3] } }] } }))
+      .toEqual([{ uri, roles: ['merchant'], broken: false }]);
+    expect(ap2Extensions(card({ uri, params: { roles: 'merchant' } }))).toEqual([{ uri, roles: null, broken: true }]);
+    expect(ap2Extensions(card({ uri, params: { roles: [] } }))).toEqual([{ uri, roles: [], broken: true }]);
+    expect(ap2Extensions(card({ uri, params: { roles: null } }))).toEqual([{ uri, roles: null, broken: false }]);
+    expect(ap2Extensions({ capabilities: { extensions: [uri, { uri, params: { roles: 'x' } }] } }).map(({ broken }) => broken))
+      .toEqual([false, true]);
+    expect(ap2Extensions({ capabilities: { extensions: {} } })).toEqual([]);
+    expect(ap2Extensions({})).toEqual([]);
   });
 });
 

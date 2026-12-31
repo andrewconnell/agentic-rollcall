@@ -4,7 +4,7 @@
 import { reasonOf, type Check, type Finding, type SiteContext } from '../own/check.ts';
 import { unjudged, readCharges } from '../own/charges.ts';
 import {
-  acpServices, ap2Extension, hasAp2Mandate, NO_STORE, readAcp, readAgentCard, readUcp, storeSigns, ucpCapabilities,
+  acpServices, ap2Extensions, hasAp2Mandate, NO_STORE, readAcp, readAgentCard, readUcp, storeSigns, ucpCapabilities,
   type Published,
 } from '../own/commerce.ts';
 
@@ -32,9 +32,10 @@ async function wayToPay(ctx: SiteContext): Promise<Finding | null> {
   if (acp !== null && acpServices(acp.json).some(isCheckout)) return found(`${acp.url} has a checkout service`);
   if (ucp !== null && hasAp2Mandate(ucp.json)) return found(`${ucp.url} has the AP2 mandate capability`);
   const card = await read(readAgentCard);
-  const ap2 = card === null ? null : ap2Extension(card.json);
-  if (ap2 !== null && (ap2.roles === null || ap2.roles.some((role) => role.toLowerCase() === 'merchant'))) {
-    return found(`${card!.url} declares AP2 for a merchant`);
+  const merchant = card !== null && ap2Extensions(card.json).some(({ roles, broken }) =>
+    !broken && (roles === null || roles.some((role) => role.toLowerCase() === 'merchant')));
+  if (merchant) {
+    return found(`${card.url} declares AP2 for a merchant`);
   }
 
   const { paywalls, document, operations, unread, leftOut } = await readCharges(ctx);

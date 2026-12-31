@@ -52,9 +52,17 @@ describe('ap2', () => {
   it('fails a declaration whose roles are no list, unless the UCP profile has AP2', async () => {
     const broken = card([{ uri: EXTENSION, params: { roles: 'merchant' } }]);
     await expect(run({ [CARD_PATH]: broken })).resolves.toEqual({
-      status: 'fail', message: `https://a.test${CARD_PATH} declares AP2 (${EXTENSION}), but its roles are not a list with a role`,
+      status: 'fail', message: `https://a.test${CARD_PATH} declares AP2 (${EXTENSION}), but its roles are not a list with a role, and the site is a store: ${SIGNS}`,
+    });
+    await expect(run({ '/': BLOG, [CARD_PATH]: broken })).resolves.toEqual({
+      status: 'warn', message: `https://a.test${CARD_PATH} declares AP2 (${EXTENSION}), but its roles are not a list with a role`,
     });
     await expect(run({ [CARD_PATH]: broken, [UCP_PATH]: MANDATE })).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it('passes a good declaration beside a broken one', async () => {
+    const both = card([{ uri: EXTENSION, params: { roles: [] } }, { uri: EXTENSION, params: { roles: ['merchant'] } }]);
+    await expect(run({ [CARD_PATH]: both })).resolves.toMatchObject({ status: 'pass' });
   });
 
   it('skips a card on a site that is no store', async () => {

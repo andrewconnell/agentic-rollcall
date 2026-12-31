@@ -2,7 +2,7 @@
 // points to. A missing card is what `a2a-agent-card` judges.
 import { cut, type Check, type SiteContext } from '../own/check.ts';
 import {
-  ap2Extension, hasAp2Mandate, NO_STORE, readAgentCard, readUcp, storeSigns, type Published,
+  ap2Extensions, hasAp2Mandate, NO_STORE, readAgentCard, readUcp, storeSigns, type Published,
 } from '../own/commerce.ts';
 
 // a file, or why it could not be read
@@ -22,8 +22,8 @@ export const ap2: Check = {
   async run(ctx) {
     const card = await attempt(readAgentCard, ctx);
     if ('file' in card && 'json' in card.file) {
-      const declared = ap2Extension(card.file.json);
-      if (declared?.broken === false) return { status: 'pass', message: `${card.file.url} declares AP2: ${cut(declared.uri)}` };
+      const declared = ap2Extensions(card.file.json).find(({ broken }) => !broken);   // one good entry is enough
+      if (declared !== undefined) return { status: 'pass', message: `${card.file.url} declares AP2: ${cut(declared.uri)}` };
     }
     const profile = await attempt(readUcp, ctx);
     if ('file' in profile && 'json' in profile.file && hasAp2Mandate(profile.file.json)) {
@@ -32,11 +32,13 @@ export const ap2: Check = {
     if ('error' in card) throw card.error;
     if ('error' in profile) throw profile.error;
     if (!('json' in card.file)) return { status: 'skip', message: 'no A2A agent card, so no store agent to judge' };
-    const declared = ap2Extension(card.file.json);
-    if (declared !== null) {
-      return { status: 'fail', message: `${card.file.url} declares AP2 (${cut(declared.uri)}), but its roles are not a list with a role` };
-    }
     const signs = await storeSigns(ctx);
+    const [broken] = ap2Extensions(card.file.json);
+    if (broken !== undefined) {
+      const fault = `${card.file.url} declares AP2 (${cut(broken.uri)}), but its roles are not a list with a role`;
+      return signs === null
+        ? { status: 'warn', message: fault } : { status: 'fail', message: `${fault}, and the site is a store: ${signs}` };
+    }
     if (signs === null) return { status: 'skip', message: NO_STORE };
     // a store need not support AP2, and its card can be for support only
     return { status: 'warn', message: `${card.file.url} declares no AP2 extension, and the site is a store: ${signs}` };

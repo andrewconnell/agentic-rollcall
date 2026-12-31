@@ -19,18 +19,22 @@ const STEMS = [
   'order', 'bestel', 'commande', 'pedido', 'ordine', 'encomend', 'buy', 'kauf', 'achat', 'achet', 'compra', 'acquist',
   'kopen', 'koop', 'purchase', 'acquire', 'pay', 'zahl', 'betal', 'paiement', 'pago', 'paga', 'afreken', 'regler', 'zamow', 'tramitar',
   'finalizar', 'abschliess', 'charge',
-  'subscri', 'suscri', 'iscriv', 'inscri', 'assin', 'abonn', 'donat', 'spend', 'book', 'buch', 'prenot', 'reserv', 'rent', 'hire',
+  'subscri', 'suscri', 'iscriv', 'inscri', 'assin', 'abonn', 'donat', 'spend', 'book', 'buch', 'prenot', 'reserv', 'hire',
   'refund', 'transfer', 'topup', 'withdraw', 'deposit', 'redeem', 'claim', 'fund', 'debit', 'wire', 'remit', 'settle',
-  'capture', 'void', 'mint', 'swap', 'stake', 'bid', 'tip', 'invoice', 'billing', 'renew', 'upgrade', 'downgrade', 'trial',
+  'capture', 'void', 'mint', 'swap', 'stake', 'invoice', 'billing', 'renew', 'upgrade', 'downgrade', 'trial',
   // another change
   'cancel', 'delete', 'remove', 'destroy', 'purge', 'clear', 'empty', 'terminate', 'revoke', 'supprim', 'elimin',
-  'loesch', 'losch', 'kuendig', 'kundig', 'create', 'update', 'modify', 'edit', 'change', 'set', 'save', 'add', 'toevoeg',
-  'ajout', 'aggiung', 'adicion', 'anadir', 'hinzufueg', 'submit', 'send', 'publish', 'confirm', 'approve', 'activat', 'enable',
+  'loesch', 'losch', 'kuendig', 'kundig', 'create', 'update', 'modify', 'change', 'reset', 'save', 'add', 'toevoeg',
+  'ajout', 'aggiung', 'adicion', 'anadir', 'hinzufueg', 'hinzufug', 'submit', 'send', 'publish', 'confirm', 'approve', 'activat', 'enable',
   'disable', 'execute', 'trigger', 'vote',
   // an account
   'register', 'signup', 'signin', 'signout', 'login', 'logout', 'auth', 'join', 'enroll', 'anmeld',
 ];
 const ANY_STEM = new RegExp(STEMS.join('|'));
+// short ones that other words end in or hold, as `current`, `dataset` and `credits`: only at the start of a word
+const STARTS = /(?<!\p{L})(?:rent|set|tip|bid|edit)/u;
+// a word that a sentence can write as two
+const SPLIT = /(?<!\p{L})(?:check|sign|log|top)\P{L}+(?:out|up|in)(?!\p{L})/u;
 // a word that a `/` can part, as in `/check/out`
 const PARTED = /checkout|signup|signin|signout|login|logout|topup/;
 // words that are common within others, such as `new` in `news` and `end` in `trend`: only on their own
@@ -57,12 +61,20 @@ function decoded(path: string): string | null {
 const stripped = (text: string): string => text.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, '')
   .split('/').filter((segment) => segment !== '').map((segment) => `/${segment}`).join('');
 
-/** The first word of a change that a text holds, or null. */
+// in small letters, its words still parted by punctuation and, for `myBag` and `APIKey`, by a space
+const apart = (text: string): string => text.normalize('NFKD').replace(/\p{M}+/gu, '')
+  .replace(/(\p{Ll})(?=\p{Lu})|(\p{Lu})(?=\p{Lu}\p{Ll})/gu, '$& ').toLowerCase();
+
+/** The first word of a change that a name or a sentence holds, or null. It is read word by word. */
 export function wordOfChange(text: string): string | null {
-  const plain = stripped(text);
-  // the whole words are read while punctuation and capitals still part them
-  const apart = text.replace(/(\p{Ll})(?=\p{Lu})/gu, '$1 ').toLowerCase();
-  return (ANY_STEM.exec(plain) ?? PARTED.exec(plain.replaceAll('/', '')) ?? WHOLE.exec(apart))?.[0] ?? null;
+  const words = apart(text);
+  return (ANY_STEM.exec(words) ?? STARTS.exec(words) ?? SPLIT.exec(words) ?? WHOLE.exec(words))?.[0] ?? null;
+}
+
+// as `wordOfChange`, but also as if no punctuation parted the words of an address
+function wordInPath(path: string): string | null {
+  const plain = stripped(path);
+  return (ANY_STEM.exec(plain) ?? PARTED.exec(plain.replaceAll('/', '')))?.[0] ?? wordOfChange(path);
 }
 
 /** A path as API addresses are compared, '' for the root, or null when it cannot be decoded. */
@@ -79,6 +91,6 @@ export function refusalOf({ href, pathname }: URL): string | null {
   if (/[?#]/.test(href) || /[?#]/.test(path)) return 'its address holds a query or a fragment';
   // the words are those of a few languages, so another script cannot be read
   if (/[^\x00-\x7f]/.test(path)) return 'its address holds a character outside ASCII';
-  const word = wordOfChange(path);
+  const word = wordInPath(path);
   return word === null ? null : `its address holds "${word}", and asking it could change something`;
 }

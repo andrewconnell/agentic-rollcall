@@ -53,6 +53,7 @@ describe('agent-checkout', () => {
     { [UCP]: profile('dev.ucp.shopping.catalog') },
     { [ACP]: acp('orders') },
     { [CARD]: card({ roles: ['shopper'] }) },
+    { [CARD]: card({ roles: 'merchant' }) },
     { [DOC]: operation({ offers: [] }) },
     { '/': { ...STORE, status: 200 }, [DOC]: operation({ protocols: ['l402'] }) },
   ])('warns, and never fails, a store with no way: %#', async (files) => {

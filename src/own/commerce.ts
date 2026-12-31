@@ -122,17 +122,18 @@ function isAp2(uri: string): boolean {
     || (sameHostname(url.hostname, 'github.com') && AP2_PATH.test(url.pathname));
 }
 
-/** The AP2 extension that an agent card declares, or null. */
-export function ap2Extension({ capabilities }: Record<string, unknown>): Ap2 | null {
+/** The AP2 extensions that an agent card declares. */
+export function ap2Extensions({ capabilities }: Record<string, unknown>): Ap2[] {
+  const found: Ap2[] = [];
   for (const entry of listOf(isObject(capabilities) ? capabilities['extensions'] : undefined)) {
     const uri = isObject(entry) ? entry['uri'] : entry;
     if (typeof uri !== 'string' || !isAp2(uri)) continue;
     const params = isObject(entry) ? entry['params'] : undefined;
     const roles = isObject(params) ? params['roles'] : undefined;
     const names = Array.isArray(roles) ? strings(roles) : null;
-    return { uri, roles: names, broken: roles != null && (names === null || names.length === 0) };
+    found.push({ uri, roles: names, broken: roles != null && (names === null || names.length === 0) });
   }
-  return null;
+  return found;
 }
 
 /** Whether a UCP profile has the AP2 mandate capability, whose namespace changed between versions. */

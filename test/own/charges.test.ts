@@ -341,7 +341,7 @@ describe('readCharges', () => {
 
   it.each<[Record<string, unknown>, Record<string, unknown>, string]>([
     [{}, {}, 'r'], [{ basePath: '/v1/' }, {}, 'v1/r'], [{ host: 'a.test', basePath: '/v1', schemes: ['http', 'https'] }, {}, 'v1/r'],
-    [{ schemes: ['http'] }, { schemes: ['https'] }, 'r'], [{ schemes: [] }, {}, 'r'],
+    [{ schemes: ['http'] }, { schemes: ['https'] }, 'r'], [{ schemes: [] }, {}, 'r'], [{ schemes: ['ws'] }, { schemes: [1, 'https'] }, 'r'],
   ])('asks at the address of a Swagger 2 document with %o', async (more, item, at) => {
     expect(await swagger(more, item)).toEqual({ leftOut: null, last: SITE + at });
   });
@@ -350,7 +350,10 @@ describe('readCharges', () => {
     [{ host: 'api.a.test' }, 'its server is not on https://a.test'],
     [{ host: 'a.test:6379' }, 'its server is not on https://a.test'],
     [{ schemes: ['http'] }, 'its server is not on https://a.test'],
-    [{ schemes: ['ws'] }, 'its server is not on https://a.test'],
+    [{ schemes: [1, 'ws', 'http'] }, 'its server is not on https://a.test'],
+    [{ schemes: ['ws'] }, 'the address of its server cannot be read'],
+    [{ schemes: [{ toString: 1, valueOf: 1 }] }, 'the address of its server cannot be read'],
+    [{ schemes: [1] }, 'the address of its server cannot be read'],
     [{ host: 5 }, 'the address of its server cannot be read'],
     [{ basePath: 5 }, 'the address of its server cannot be read'],
     [{ basePath: '/cart' }, 'its address holds "cart", and asking it could change something'],

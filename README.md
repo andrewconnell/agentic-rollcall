@@ -182,7 +182,7 @@ The `judging` field of `acp` in [`catalog/rules.json`](catalog/rules.json) has t
 | Rule | Fails when | Does not fail |
 | --- | --- | --- |
 | `acp`, `ucp` | A store has a file at the well-known address that is broken JSON | An incomplete file warns. So does a store without the file, because a store need not support the protocol. A site that is not a store and has no file that can be read is skipped. |
-| `ap2` | The agent card declares AP2 with roles that are not a list with a role, and no UCP profile declares AP2 | A store whose card does not declare AP2 gets a warning, because a store need not support it. A site without a card, or a site that is not a store, is skipped. |
+| `ap2` | A store has an agent card whose AP2 declarations all have roles that are not a list with a role, and its UCP profile does not declare AP2 | A site that is not a store gets a warning for such a card. So does a store whose card does not declare AP2, because a store need not support it. A site without a card, and a site that is not a store and does not declare AP2, are skipped. |
 | `mpp` | A `402` answer asks for payment by MPP, and `/openapi.json` states no MPP terms | Incomplete terms or an unreadable document warn. A site that does not charge, or charges by another protocol only, is skipped. |
 | `x402` | Never | Incomplete terms warn. So does a `402` answer without known terms. A site that asks for no payment, or charges by MPP, is skipped. |
 | `agent-checkout` | Never | A store that shows no way for an agent to pay gets a warning. A site that is not a store and shows no way is skipped. |
@@ -324,7 +324,7 @@ The request has no body, no credentials and no payment header, and a redirect is
 
 As a precaution, Rollcall also leaves out an operation in these cases:
 
-- Its address, `operationId` or `summary` holds a word of buying, paying, subscribing, signing in or changing something, such as `cart`, `order`, `add` or `cancel`. The words are English and from several other European languages, and also match within a longer word, such as `/address`. An address with a character outside ASCII is left out too.
+- Its address, `operationId` or `summary` holds a word of buying, paying, subscribing, signing in or changing something, such as `cart`, `order`, `add` or `cancel`. The words are English and from several other European languages, and most also match within a longer word, such as `/address`. An address with a character outside ASCII is left out too.
 - Its address holds a query, or is longer than 2,000 characters.
 - It is under an API address that the ACP or UCP file names, or one of these files may be there and cannot be read.
 
