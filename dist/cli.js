@@ -35210,6 +35210,7 @@ var rules_default = {
       id: "site-identity",
       title: "Structured data identifies the site",
       description: "The home page names the site or its organization in JSON-LD.",
+      judging: "Reads the JSON-LD of the home page. It passes when an entity of a type for a site, an organization or a person has a name, when another named entity has the address, phone number or logo of a business, or when a named entity at the top of the data has the home page as its url or @id, whatever its type. Another named entity at the top gives a warning, unless it is an article, a breadcrumb or another part of a page. An organization without a name gives a warning, and so does an identity that only microdata or RDFa states.",
       category: "trust",
       job: "structured-data",
       severity: "medium",
@@ -35226,7 +35227,7 @@ var rules_default = {
       id: "trust-pages",
       title: "The site says who is behind it",
       description: "Pages about the owner, about how to make contact and about privacy exist and have real content.",
-      judging: "Looks for the pages among the links of the home page and at /about, /contact and /privacy. The first and the last need at least 200 characters of text. It fails when it finds none of the three, and warns when some are missing.",
+      judging: "Looks for each page among the links of the home page, up to 4 of them, and then at /about, /contact or /privacy. A link that names the page comes before one with a word that can mean another page, such as Legal or Team. The first and the last page need at least 200 characters of text, and an email or phone link counts as the contact page. It fails when it finds none of the three, and warns when some are missing. It also only warns when the home page has a section in place of a page, when the home page is an almost empty shell, and when the page is in a language whose words the check does not know.",
       category: "trust",
       job: "site-pages",
       severity: "medium",
@@ -58965,6 +58966,15 @@ var IDENTITY = /* @__PURE__ */ new Set([
 ]);
 var CONTACT = ["address", "telephone", "contactPoint", "logo"];
 var identifies = ({ types, properties }) => types.some((type) => IDENTITY.has(type)) || "name" in properties && CONTACT.some((key) => key in properties);
+var PART = /Page$|^(?:WebPageElement|SiteNavigationElement|WP(?:Header|Footer|SideBar|AdBlock)|BreadcrumbList|ItemList|ListItem|ImageObject|SearchAction|ReadAction)$/;
+var isPart = (types) => types.length > 0 && types.every((type) => PART.test(type) || ARTICLE_TYPES.has(type));
+function isAtHome({ types, id, properties }, home) {
+  const isHome = (value) => {
+    const url = typeof value === "string" ? URL.parse(value, home) : null;
+    return url !== null && sameHostname(url.hostname, home.hostname) && url.search === "" && (url.pathname === "/" || url.pathname === home.pathname);
+  };
+  return [properties["url"]].flat().some((value) => isHome(isObject(value) ? value["@id"] : value)) || id !== null && isHome(id) && !(isPart(types) && id.includes("#"));
+}
 function rank2({ types }) {
   if (types.some((type) => type !== "Person" && IDENTITY.has(type))) return 0;
   return types.includes("Person") ? 2 : 1;
@@ -58982,12 +58992,20 @@ var siteIdentity = {
       const name = nameOf(properties["name"], data);
       if (name !== null) {
         const type = types.find((each) => each !== "Person" && IDENTITY.has(each)) ?? types[0] ?? "entity";
-        return { status: "pass", message: `${url} names the site: the ${type} ${cut(name)}` };
+        return { status: "pass", message: `${url} names the site: the ${cut(type)} ${cut(name)}` };
       }
     }
+    const named3 = data.entities.filter(({ top }) => top).map((entity) => ({ entity, name: nameOf(entity.properties["name"], data) })).filter(({ name }) => name !== null);
+    const says = ({ entity, name }) => `the ${cut(entity.types[0] ?? "entity")} ${cut(name)}`;
+    const atHome = named3.find(({ entity }) => isAtHome(entity, new URL(url)));
+    if (atHome !== void 0) return { status: "pass", message: `${url} names the site: ${says(atHome)}` };
     const [nameless] = found;
     if (nameless !== void 0) {
-      return { status: "warn", message: `the ${nameless.types[0] ?? "entity"} that names the site on ${url} has no name` };
+      return { status: "warn", message: `the ${cut(nameless.types[0] ?? "entity")} that names the site on ${url} has no name` };
+    }
+    const other = named3.find(({ entity }) => !isPart(entity.types));
+    if (other !== void 0) {
+      return { status: "warn", message: `${says(other)} may name the site on ${url}, but its url is not the home page` };
     }
     if ([...microdataTypes(root), ...rdfaTypes(root)].some((type) => IDENTITY.has(type))) {
       return { status: "warn", message: `${url} identifies the site in microdata or RDFa, not in JSON-LD` };
@@ -59229,40 +59247,26 @@ var KINDS2 = [
       "about",
       "who we are",
       "our story",
-      "company",
-      "team",
       "\xFCber",
       "ueber",
-      "impressum",
-      "imprint",
       "\xE0 propos",
       "a propos",
       "qui sommes",
-      "mentions l\xE9gales",
       "sobre",
       "qui\xE9nes somos",
       "quienes somos",
       "chi siamo",
       "over ons"
-    ]
+    ],
+    generic: ["company", "team", "impressum", "imprint", "mentions l\xE9gales"]
   },
   {
     name: "contact",
     path: "/contact",
     enough: 1,
     // a form or an address is enough
-    words: [
-      "contact",
-      "get in touch",
-      "kontakt",
-      "nous contacter",
-      "contacto",
-      "cont\xE1ctanos",
-      "contato",
-      "contatti",
-      "support",
-      "help"
-    ]
+    words: ["contact", "get in touch", "kontakt", "nous contacter", "contacto", "cont\xE1ctanos", "contato", "contatti"],
+    generic: ["support", "help"]
   },
   {
     name: "privacy",
@@ -59277,39 +59281,42 @@ var KINDS2 = [
       "privacidad",
       "pol\xEDtica de privacidad",
       "aviso de privacidad",
-      "cookie",
       "privacidade",
       "pol\xEDtica de privacidade",
       "informativa sulla privacy",
-      "privacybeleid",
-      "legal"
-    ]
+      "privacybeleid"
+    ],
+    generic: ["cookie", "legal"]
   }
 ];
 var KNOWN2 = /^(en|de|fr|es|pt|it|nl)(?![a-z])/i;
 var APART2 = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
-var TRIED = 3;
+var TRIED = 4;
+var LITTLE = 200;
+var EMPTY2 = 20;
 var textOfPage = (root) => oneLine(pageText(root, (element) => APART2.has(tagOf(element)) || isHidden(element)));
-function lastSegment({ pathname }) {
-  const segment = pathname.split("/").filter(Boolean).at(-1) ?? "";
+function decoded(text6) {
   try {
-    return decodeURIComponent(segment);
+    return decodeURIComponent(text6);
   } catch {
-    return segment;
+    return text6;
   }
 }
+var lastSegment = ({ pathname }) => decoded(pathname.split("/").filter(Boolean).at(-1) ?? "");
 var plain = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
-function matchOf({ words: words2 }, text6) {
+function matchOf({ words: words2, generic = [] }, text6) {
   let best = null;
-  for (const word of words2) {
+  for (const [index2, word] of [...words2, ...generic].entries()) {
     if (!text6.startsWith(word)) continue;
-    const rank3 = text6.length === word.length ? 0 : new RegExp("^\\p{L}", "u").test(text6.slice(word.length)) ? 2 : 1;
+    const rank3 = (text6.length === word.length ? 0 : new RegExp("^\\p{L}", "u").test(text6.slice(word.length)) ? 2 : 1) + (index2 < words2.length ? 0 : 3);
     best = Math.min(rank3, best ?? rank3);
   }
   return best;
 }
+var asWords = (text6) => plain(text6.replace(/[-_]/g, " "));
 function linksOf3(root, base) {
   const pages2 = [];
+  const sections = [];
   let direct = false;
   const all2 = elements(root);
   const framed = /* @__PURE__ */ new Set();
@@ -59324,35 +59331,40 @@ function linksOf3(root, base) {
     if (url === null) continue;
     if (url.protocol === "mailto:" || url.protocol === "tel:") direct = true;
     if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+    const { hash } = url;
     url.hash = "";
-    if (url.href === base.href) continue;
+    const here = url.href === base.href;
+    if (here && hash === "") continue;
     const text6 = plain(textOf3(element, { ends: (inner) => tagOf(inner) === "a" }));
-    const segment = plain(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[-_]/g, " "));
+    if (here) {
+      sections.push({ text: text6, name: asWords(decoded(hash.replace(/^#[!/]*/, ""))), hash });
+      continue;
+    }
+    const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
     pages2.push({ url, text: text6, segment, frame: framed.has(element) });
   }
-  return { pages: pages2, direct };
+  return { pages: pages2, sections, direct };
 }
 function linksFor(kind, pages2) {
   const ranked = pages2.flatMap((link3) => {
     const ranks = [matchOf(kind, link3.text), matchOf(kind, link3.segment)].filter((rank3) => rank3 !== null);
     return ranks.length === 0 ? [] : [{ url: link3.url, rank: 2 * Math.min(...ranks) + (link3.frame ? 0 : 1) }];
   });
-  const best = ranked.reduce((least, { rank: rank3 }) => Math.min(least, rank3), Infinity);
-  return [...new Map(ranked.filter(({ rank: rank3 }) => rank3 === best).map(({ url }) => [url.href, url])).values()].slice(0, TRIED);
+  return [...new Map(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED);
 }
 async function ask(ctx, kind, url, home) {
   try {
     const response = await ctx.fetcher.get(url);
     requireAnswer(response);
-    if (response.status !== 200) return { missing: `${url} answered ${response.status}`, refused: true };
+    if (response.status !== 200) return { missing: `${url} answered ${response.status}` };
     if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
     if (!isHtml(response)) return { missing: `${url} is not an HTML page` };
-    const atHome = { missing: `${url} shows the home page` };
+    const atHome = { missing: `${url} shows the home page`, instead: "home" };
     const final = new URL(response.finalUrl);
     final.hash = "";
     if (final.href === home.url.href || response.body === home.body) return atHome;
     const text6 = textOfPage(parseHtml(response.body));
-    if (text6 !== "" && text6 === home.text) return atHome;
+    if (text6 === home.text) return atHome;
     return lengthOf(text6) >= kind.enough ? { found: url } : { missing: `${url} has too little text` };
   } catch (error) {
     return { unknown: error };
@@ -59373,14 +59385,23 @@ async function askByAddress(ctx, kind, url, home) {
   return missing2 !== null && textOfPage(parseHtml((await ctx.fetcher.get(url)).body)) === missing2 ? { missing: `${url} shows the same as an address that does not exist` } : result2;
 }
 async function askLinks(ctx, kind, links3, base, home) {
-  let first = null;
+  const results = [];
   for (const link3 of links3) {
     if (link3.origin !== base.origin) return { found: link3.href };
     const result2 = await ask(ctx, kind, link3.href, home);
-    if (!("refused" in result2)) return result2;
-    first ??= result2;
+    if ("found" in result2) return result2;
+    results.push(result2);
   }
-  return first ?? askByAddress(ctx, kind, new URL(kind.path, base).href, home);
+  const usual = new URL(kind.path, base).href;
+  if (!links3.some(({ href }) => href === usual)) {
+    const result2 = await askByAddress(ctx, kind, usual, home);
+    if ("found" in result2) return result2;
+    results.push(result2);
+  }
+  const unknown = results.find((result2) => "unknown" in result2);
+  if (unknown !== void 0) return unknown;
+  const section2 = home.sections.find(({ text: text6, name }) => matchOf(kind, text6) !== null || matchOf(kind, name) !== null);
+  return section2 === void 0 ? results[0] : { missing: `the home page has only a section for it, ${cut(section2.hash)}`, instead: "section" };
 }
 var named2 = (entries) => entries.map(([kind, what]) => `${kind.name} (${cut(what)})`).join(", ");
 var trustPages = {
@@ -59392,19 +59413,22 @@ var trustPages = {
     if (!sameHostname(base.hostname, new URL(ctx.site).hostname)) {
       return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
     }
-    const home = { url: base, body: response.body, text: textOfPage(root) };
-    const { pages: pages2, direct } = linksOf3(root, base);
+    const { pages: pages2, sections, direct } = linksOf3(root, base);
+    const home = { url: base, body: response.body, text: textOfPage(root), sections };
     const results = await Promise.all(KINDS2.map(async (kind) => {
       if (kind.name === "contact" && direct) return [kind, { found: "a mailto: or tel: link" }];
       return [kind, await askLinks(ctx, kind, linksFor(kind, pages2), base, home)];
     }));
     const found = [];
     const missing2 = [];
+    const instead = [];
     let unknown = null;
     for (const [kind, result2] of results) {
       if ("found" in result2) found.push([kind, result2.found]);
-      else if ("missing" in result2) missing2.push([kind, result2.missing]);
-      else unknown ??= { reason: result2.unknown };
+      else if ("missing" in result2) {
+        missing2.push([kind, result2.missing]);
+        instead.push(result2.instead);
+      } else unknown ??= { reason: result2.unknown };
     }
     const why = missing2.map(([, reason]) => cut(reason)).join("; ");
     const lang = elements(root).find((element) => tagOf(element) === "html")?.getAttribute("lang")?.trim() ?? "";
@@ -59413,6 +59437,19 @@ var trustPages = {
       return {
         status: "warn",
         message: `found ${named2(found)}; missing or short: ${named2(missing2)}`
+      };
+    }
+    if (instead.includes("section")) {
+      return {
+        status: "warn",
+        message: `the home page has only sections for some of the about, contact and privacy pages: ${why}`
+      };
+    }
+    const size = lengthOf(home.text);
+    if (missing2.length > 0 && (size < LITTLE && instead.every((each) => each === "home") || size < EMPTY2 && elements(root).some(runs))) {
+      return {
+        status: "warn",
+        message: `the links of the home page cannot be read, as it is an almost empty shell; ${why}`
       };
     }
     if (missing2.length > 0 && unread) {

@@ -88,17 +88,37 @@ describe('trust-pages', () => {
     await expect(verdict({ ...SITE_OF_THREE, '/contact': html('<nav>x</nav>') })).resolves.toHaveProperty('status', 'warn');
   });
 
-  it('fails a site that answers every address with its home page', async () => {
-    const shell = html('<div id="app">Loading</div>');
+  const everywhere = (home: Canned, answer: Canned) =>
+    verdict({ '/': home, '/about': answer, '/contact': answer, '/privacy': answer });
+
+  it('fails a site that answers every address with a home page that has content', async () => {
     // the same text in a body that differs
-    const other = html('<div id="app" data-n="2">Loading</div>');
-    for (const answer of [shell, other]) {
-      await expect(verdict({ '/': shell, '/about': answer, '/contact': answer, '/privacy': answer })).resolves.toEqual({
+    for (const answer of [html(`<div>${LONG}</div>`), html(`<div data-n="2">${LONG}</div>`)]) {
+      await expect(everywhere(html(`<div>${LONG}</div>`), answer)).resolves.toEqual({
         status: 'fail',
         message: `none of the about, contact and privacy pages was found with content: ${SITE}about shows the home page; `
           + `${SITE}contact shows the home page; ${SITE}privacy shows the home page`,
       });
     }
+  });
+
+  it.each([
+    ['a shell without text', '', ' '], ['a shell that says it is loading', 'Loading', 'Loading'],
+    ['a shell with a line of text', 'The application needs a moment to load', 'The application needs a moment to load'],
+  ])('only warns about a site that answers every address with %s', async (_name, first, other) => {
+    await expect(everywhere(html(`<div id="app">${first}</div>`), html(`<div id="app" data-n="2">${other}</div>`)))
+      .resolves.toEqual({
+        status: 'warn',
+        message: 'the links of the home page cannot be read, as it is an almost empty shell; '
+          + `${SITE}about shows the home page; ${SITE}contact shows the home page; ${SITE}privacy shows the home page`,
+      });
+  });
+
+  it('only warns about a shell that a script fills, also when other addresses answer 404', async () => {
+    await expect(verdict({ '/': html('<div id="app"></div><script src="/app.js"></script>') }))
+      .resolves.toHaveProperty('status', 'warn');
+    await expect(verdict({ '/': html(`<p>${LONG}</p><script src="/app.js"></script>`) }))
+      .resolves.toHaveProperty('status', 'fail');
   });
 
   it.each(['', 'en-GB', 'NL'])('fails when none is found, with lang="%s"', async (lang) => {
@@ -161,13 +181,60 @@ describe('trust-pages', () => {
     expect(finding.message).toContain(`about (${SITE}about)`);
   });
 
-  it('names the first link when none of the best answers', async () => {
-    const { finding, asked } = await withRequests({
-      ...SITE_OF_THREE, '/': home('<a href="/a1">About</a><a href="/a2">About</a><a href="/a3">About</a><a href="/a4">About</a>'),
-    });
+  const ABOUTS = [1, 2, 3, 4, 5].map((n) => `<a href="/a${n}">About</a>`).join('');
+
+  it('names the first link when neither the first four nor the usual address has the page', async () => {
+    const { finding, asked } = await withRequests({ ...SITE_OF_THREE, '/': home(ABOUTS), '/about': { status: 404 } });
     expect(finding.message).toContain(`about (${SITE}a1 answered 404)`);
-    expect(asked).not.toContain(`${SITE}a4`);
+    expect(asked).toEqual(expect.arrayContaining([`${SITE}a4`, `${SITE}about`]));
+    expect(asked).not.toContain(`${SITE}a5`);
   });
+
+  it('asks the usual address after links that lead nowhere', async () => {
+    await expect(verdict({ ...SITE_OF_THREE, '/': home(ABOUTS) })).resolves.toHaveProperty('status', 'pass');
+  });
+
+  it('prefers a link that names the page over a shorter name that can mean another', async () => {
+    const short = html('<p>Hub</p>');
+    const { finding } = await withRequests({
+      '/': home('<footer><a href="/legal">Legal</a><a href="/privacy-policy">Privacy policy</a><a href="/team">Team</a>'
+        + '<a href="/about-us">About us</a><a href="#contact">Contact</a></footer>'),
+      '/legal': short, '/team': short, '/about-us': text('About'), '/privacy-policy': text('Privacy'),
+    });
+    expect(finding).toEqual({
+      status: 'warn',
+      message: `found about (${SITE}about-us), privacy (${SITE}privacy-policy); `
+        + 'missing or short: contact (the home page has only a section for it, #contact)',
+    });
+  });
+
+  it.each([
+    ['a short imprint before a full page', '<a href="/impressum.html">Impressum</a><a href="/ueber-uns.html">Über uns</a>',
+      { '/impressum.html': html('<p>Hub</p>'), '/ueber-uns.html': text('Wir') }],
+    ['a page that is gone', '<a href="/company">Company</a><a href="/about-us">About us</a>', { '/about-us': text('Us') }],
+    ['a link home', '<a href="/home">About</a><a href="/about-us">About us</a>', { '/home': { to: '/' }, '/about-us': text('Us') }],
+    ['a page that cannot be read', '<a href="/a">About</a><a href="/about-us">About us</a>',
+      { '/a': { status: 500 }, '/about-us': text('Us') }],
+  ])('tries the next link after %s', async (_name, links, files) => {
+    await expect(verdict({ ...SITE_OF_THREE, '/about': { status: 404 }, '/': home(links), ...files as Record<string, Canned> }))
+      .resolves.toHaveProperty('status', 'pass');
+  });
+
+  it('warns about a site of one page that has the sections', async () => {
+    const sections = `<nav><a href="#about">About</a><a href="/#contact">Get in touch</a></nav><section id="about">${LONG}</section>`
+      + '<section id="contact"><form><input name="mail"></form></section>';
+    await expect(verdict({ '/': home(sections) })).resolves.toEqual({
+      status: 'warn',
+      message: 'the home page has only sections for some of the about, contact and privacy pages: '
+        + 'the home page has only a section for it, #about; the home page has only a section for it, #contact; '
+        + `${SITE}privacy answered 404`,
+    });
+  });
+
+  it.each(['<a href="#">About</a>', '<a href="#top">Top</a>', '<a href="/other#about">x</a>'])(
+    'does not take %s for a section', async (link) => {
+      await expect(verdict({ '/': home(link) })).resolves.toHaveProperty('status', 'fail');
+    });
 
   it.each(['Aviso de privacidad', 'Cookie settings'])('takes %s as the privacy page', async (words) => {
     await expect(verdict({ ...SITE_OF_THREE, '/': home(`<a href="/x">${words}</a>`), '/x': text('P') }))

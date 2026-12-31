@@ -16,6 +16,39 @@ describe('site-identity', () => {
   });
 
   it.each([
+    [{ '@type': 'Hotel', name: 'A', url: SITE }, 'Hotel'],
+    [{ '@type': 'Blog', name: 'A', url: 'http://www.a.test' }, 'Blog'],
+    [{ '@type': 'MusicGroup', name: 'A', '@id': '/#band' }, 'MusicGroup'],
+    [{ '@type': 'LegalService', name: 'A', url: { '@id': '/' } }, 'LegalService'],
+    [{ '@type': 'Dentist', name: 'A', url: ['https://b.test/', '/'] }, 'Dentist'],
+    [{ '@type': 'WebPage', name: 'A', url: '/' }, 'WebPage'],
+  ])('passes any entity whose address is the home page: %o', async (node, type) => {
+    await expect(run(ld(node))).resolves
+      .toEqual({ status: 'pass', message: `${SITE} names the site: the ${type} A` });
+  });
+
+  it.each([
+    { '@type': 'Hotel', name: 'A' }, { '@type': 'Hotel', name: 'A', url: '/rooms' },
+    { '@type': 'Hotel', name: 'A', url: 'https://b.test/' }, { '@type': 'Hotel', name: 'A', url: 'http://[' },
+    { '@type': 'Hotel', name: 'A', url: '/?p=1' }, { '@type': 'Hotel', name: 'A', url: 5 },
+  ])('warns about another named entity: %o', async (node) => {
+    await expect(run(ld(node))).resolves.toEqual({
+      status: 'warn', message: `the Hotel A may name the site on ${SITE}, but its url is not the home page`,
+    });
+  });
+
+  it('warns about a named entity without a type', async () => {
+    await expect(run(ld({ '@id': '/x', name: 'A' }))).resolves.toHaveProperty('status', 'warn');
+  });
+
+  it('cuts a long type in the message', async () => {
+    const type = 'x'.repeat(5000);
+    for (const node of [{ '@type': [type, 'Organization'] }, { '@type': type, name: 'A', url: '/' }, { '@type': type, name: 'A' }]) {
+      expect((await run(ld(node))).message.length).toBeLessThan(400);
+    }
+  });
+
+  it.each([
     ['WebSite', [{ '@type': 'Person', name: 'Ada' }, { '@type': 'WebSite', name: 'A' }]],
     ['Organization', [{ '@type': 'Person', name: 'Ada' }, { '@type': ['Person', 'Organization'], name: 'A' }]],
     ['Dentist', [{ '@type': 'Person', name: 'Ada' }, { '@type': 'Dentist', name: 'A', telephone: '1' }]],
@@ -48,7 +81,11 @@ describe('site-identity', () => {
       });
     });
 
-  it.each(['', ld({ '@type': 'WebPage', name: 'A' }), ld({ '@type': 'Dentist', telephone: '1' })])(
+  it.each([
+    '', ld({ '@type': 'WebPage', name: 'A' }), ld({ '@type': 'Dentist', telephone: '1' }),
+    ld({ '@type': 'BreadcrumbList', '@id': '/#crumbs', name: 'A' }), ld({ '@type': 'BlogPosting', name: 'A' }),
+    ld({ '@type': 'AboutPage', '@id': '/#page', name: 'A' }), ld({ '@type': 'Thing', brand: { '@type': 'Brand', name: 'A' } }),
+  ])(
     'fails a home page that names no site: %s', async (html) => {
       await expect(run(html)).resolves.toEqual({
         status: 'fail', message: `${SITE} has no structured data that names the site or its organization`,
