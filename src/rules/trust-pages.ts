@@ -5,10 +5,9 @@ import type { HTMLElement } from 'node-html-parser';
 import { sameHostname } from '../own/access.ts';
 import {
   cut, elements, homePage, isHidden, isHtml, lengthOf, oneLine, pageText, parseHtml, reasonOf, requireAnswer,
-  runs, tagOf, type Check, type SiteContext,
+  runs, tagOf, MISSING_PATH, type Check, type SiteContext,
 } from '../own/check.ts';
 import { textOf } from '../own/labels.ts';
-import { MISSING_PATH } from './missing-pages-return-404.ts';
 
 interface Kind {
   name: string;

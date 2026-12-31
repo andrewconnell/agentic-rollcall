@@ -20,6 +20,12 @@ export type Check =
     judgeUnread?(response: Fetched, ctx: SiteContext): Promise<Finding | null>;
   };
 
+/** An address that no site has. */
+export const MISSING_PATH = '/rollcall-missing-page-check-7f3a9c';
+
+/** True when what `before` characters of `all` come before is near the start. */
+export const isEarly = (before: number, all: number): boolean => before <= 5_000 || before <= all * 0.1;
+
 /** What went wrong. `fetch failed` alone says nothing; its cause does. */
 export function reasonOf(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
@@ -101,8 +107,8 @@ export function headerAsFound(name: string, value: string): string {
 
 // elements whose text a reader of the page does not see
 const UNSEEN = new Set(['script', 'style', 'template', 'noscript']);
-// elements that a browser sets apart from the text around them
-const BLOCKS = new Set([
+/** The elements that a browser sets apart from the text around them, by name. */
+export const BLOCKS: ReadonlySet<string> = new Set([
   'address', 'article', 'aside', 'blockquote', 'body', 'br', 'caption', 'dd', 'details', 'dialog', 'div',
   'dl', 'dt', 'fieldset', 'figcaption', 'figure', 'footer', 'form', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6',
   'head', 'header', 'hr', 'html', 'li', 'main', 'nav', 'ol', 'option', 'p', 'pre', 'section', 'summary',

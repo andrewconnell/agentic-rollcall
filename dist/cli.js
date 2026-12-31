@@ -4456,7 +4456,7 @@ var require_resolve_block_scalar = __commonJS({
       if (!header)
         return { value: "", type: null, comment: "", range: [start, start, start] };
       const type = header.mode === ">" ? Scalar.Scalar.BLOCK_FOLDED : Scalar.Scalar.BLOCK_LITERAL;
-      const lines = scalar.source ? splitLines2(scalar.source) : [];
+      const lines = scalar.source ? splitLines3(scalar.source) : [];
       let chompStart = lines.length;
       for (let i = lines.length - 1; i >= 0; --i) {
         const content3 = lines[i][1];
@@ -4614,7 +4614,7 @@ var require_resolve_block_scalar = __commonJS({
       }
       return { mode, indent, chomp, comment, length };
     }
-    function splitLines2(source) {
+    function splitLines3(source) {
       const split = source.split(/\n( *)/);
       const first = split[0];
       const m = first.match(/^( *)/);
@@ -22474,7 +22474,7 @@ var require_HTMLParser = __commonJS({
     var TEXT = 1;
     var TAG = 2;
     var ENDTAG = 3;
-    var COMMENT2 = 4;
+    var COMMENT3 = 4;
     var DOCTYPE = 5;
     var NOATTRS = [];
     var quirkyPublicIds = /^HTML$|^-\/\/W3O\/\/DTD W3 HTML Strict 3\.0\/\/EN\/\/$|^-\/W3C\/DTD HTML 4\.0 Transitional\/EN$|^\+\/\/Silmaril\/\/dtd html Pro v0r11 19970101\/\/|^-\/\/AdvaSoft Ltd\/\/DTD HTML 3\.0 asWedit \+ extensions\/\/|^-\/\/AS\/\/DTD HTML 3\.0 asWedit \+ extensions\/\/|^-\/\/IETF\/\/DTD HTML 2\.0 Level 1\/\/|^-\/\/IETF\/\/DTD HTML 2\.0 Level 2\/\/|^-\/\/IETF\/\/DTD HTML 2\.0 Strict Level 1\/\/|^-\/\/IETF\/\/DTD HTML 2\.0 Strict Level 2\/\/|^-\/\/IETF\/\/DTD HTML 2\.0 Strict\/\/|^-\/\/IETF\/\/DTD HTML 2\.0\/\/|^-\/\/IETF\/\/DTD HTML 2\.1E\/\/|^-\/\/IETF\/\/DTD HTML 3\.0\/\/|^-\/\/IETF\/\/DTD HTML 3\.2 Final\/\/|^-\/\/IETF\/\/DTD HTML 3\.2\/\/|^-\/\/IETF\/\/DTD HTML 3\/\/|^-\/\/IETF\/\/DTD HTML Level 0\/\/|^-\/\/IETF\/\/DTD HTML Level 1\/\/|^-\/\/IETF\/\/DTD HTML Level 2\/\/|^-\/\/IETF\/\/DTD HTML Level 3\/\/|^-\/\/IETF\/\/DTD HTML Strict Level 0\/\/|^-\/\/IETF\/\/DTD HTML Strict Level 1\/\/|^-\/\/IETF\/\/DTD HTML Strict Level 2\/\/|^-\/\/IETF\/\/DTD HTML Strict Level 3\/\/|^-\/\/IETF\/\/DTD HTML Strict\/\/|^-\/\/IETF\/\/DTD HTML\/\/|^-\/\/Metrius\/\/DTD Metrius Presentational\/\/|^-\/\/Microsoft\/\/DTD Internet Explorer 2\.0 HTML Strict\/\/|^-\/\/Microsoft\/\/DTD Internet Explorer 2\.0 HTML\/\/|^-\/\/Microsoft\/\/DTD Internet Explorer 2\.0 Tables\/\/|^-\/\/Microsoft\/\/DTD Internet Explorer 3\.0 HTML Strict\/\/|^-\/\/Microsoft\/\/DTD Internet Explorer 3\.0 HTML\/\/|^-\/\/Microsoft\/\/DTD Internet Explorer 3\.0 Tables\/\/|^-\/\/Netscape Comm\. Corp\.\/\/DTD HTML\/\/|^-\/\/Netscape Comm\. Corp\.\/\/DTD Strict HTML\/\/|^-\/\/O'Reilly and Associates\/\/DTD HTML 2\.0\/\/|^-\/\/O'Reilly and Associates\/\/DTD HTML Extended 1\.0\/\/|^-\/\/O'Reilly and Associates\/\/DTD HTML Extended Relaxed 1\.0\/\/|^-\/\/SoftQuad Software\/\/DTD HoTMetaL PRO 6\.0::19990601::extensions to HTML 4\.0\/\/|^-\/\/SoftQuad\/\/DTD HoTMetaL PRO 4\.0::19971010::extensions to HTML 4\.0\/\/|^-\/\/Spyglass\/\/DTD HTML 2\.0 Extended\/\/|^-\/\/SQ\/\/DTD HTML 2\.0 HoTMetaL \+ extensions\/\/|^-\/\/Sun Microsystems Corp\.\/\/DTD HotJava HTML\/\/|^-\/\/Sun Microsystems Corp\.\/\/DTD HotJava Strict HTML\/\/|^-\/\/W3C\/\/DTD HTML 3 1995-03-24\/\/|^-\/\/W3C\/\/DTD HTML 3\.2 Draft\/\/|^-\/\/W3C\/\/DTD HTML 3\.2 Final\/\/|^-\/\/W3C\/\/DTD HTML 3\.2\/\/|^-\/\/W3C\/\/DTD HTML 3\.2S Draft\/\/|^-\/\/W3C\/\/DTD HTML 4\.0 Frameset\/\/|^-\/\/W3C\/\/DTD HTML 4\.0 Transitional\/\/|^-\/\/W3C\/\/DTD HTML Experimental 19960712\/\/|^-\/\/W3C\/\/DTD HTML Experimental 970421\/\/|^-\/\/W3C\/\/DTD W3 HTML\/\/|^-\/\/W3O\/\/DTD W3 HTML 3\.0\/\/|^-\/\/WebTechs\/\/DTD Mozilla HTML 2\.0\/\/|^-\/\/WebTechs\/\/DTD Mozilla HTML\/\//i;
@@ -27935,7 +27935,7 @@ var require_HTMLParser = __commonJS({
         comment = comment.replace(/\u0000/g, "\uFFFD");
         comment = comment.replace(/\u000D\u000A/g, "\n");
         comment = comment.replace(/\u000D/g, "\n");
-        insertToken(COMMENT2, comment);
+        insertToken(COMMENT3, comment);
         tokenizer = data_state;
       }
       bogus_comment_state.lookahead = ">";
@@ -27965,7 +27965,7 @@ var require_HTMLParser = __commonJS({
             break;
           case 62:
             tokenizer = data_state;
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             break;
           /* see comment in comment end state */
           default:
@@ -27980,10 +27980,10 @@ var require_HTMLParser = __commonJS({
             break;
           case 62:
             tokenizer = data_state;
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             break;
           case -1:
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             emitEOF();
             break;
           /* see comment in comment end state */
@@ -28012,7 +28012,7 @@ var require_HTMLParser = __commonJS({
             );
             break;
           case -1:
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             emitEOF();
             break;
           /* see comment in comment end state */
@@ -28073,7 +28073,7 @@ var require_HTMLParser = __commonJS({
             tokenizer = comment_end_state;
             break;
           case -1:
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             emitEOF();
             break;
           /* see comment in comment end state */
@@ -28090,7 +28090,7 @@ var require_HTMLParser = __commonJS({
         switch (c) {
           case 62:
             tokenizer = data_state;
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             break;
           case 33:
             tokenizer = comment_end_bang_state;
@@ -28099,7 +28099,7 @@ var require_HTMLParser = __commonJS({
             commentbuf.push(45);
             break;
           case -1:
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             emitEOF();
             break;
           /* For security reasons: otherwise, hostile user could put a script in a comment e.g. in a blog comment and then DOS the server so that the end tag isn't read, and then the commented script tag would be treated as live code */
@@ -28120,10 +28120,10 @@ var require_HTMLParser = __commonJS({
             break;
           case 62:
             tokenizer = data_state;
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             break;
           case -1:
-            insertToken(COMMENT2, buf2str(commentbuf));
+            insertToken(COMMENT3, buf2str(commentbuf));
             emitEOF();
             break;
           /* see comment in comment end state */
@@ -41035,9 +41035,9 @@ function tokenizeCodeText(effects, ok2, nok) {
       return sequenceOpen;
     }
     effects.exit("codeTextSequence");
-    return between(code);
+    return between2(code);
   }
-  function between(code) {
+  function between2(code) {
     if (code === null) {
       return nok(code);
     }
@@ -41045,7 +41045,7 @@ function tokenizeCodeText(effects, ok2, nok) {
       effects.enter("space");
       effects.consume(code);
       effects.exit("space");
-      return between;
+      return between2;
     }
     if (code === 96) {
       token = effects.enter("codeTextSequence");
@@ -41056,7 +41056,7 @@ function tokenizeCodeText(effects, ok2, nok) {
       effects.enter("lineEnding");
       effects.consume(code);
       effects.exit("lineEnding");
-      return between;
+      return between2;
     }
     effects.enter("codeTextData");
     return data(code);
@@ -41064,7 +41064,7 @@ function tokenizeCodeText(effects, ok2, nok) {
   function data(code) {
     if (code === null || code === 32 || code === 96 || markdownLineEnding(code)) {
       effects.exit("codeTextData");
-      return between(code);
+      return between2(code);
     }
     effects.consume(code);
     return data;
@@ -45371,7 +45371,7 @@ function scanRawLinks(content3) {
   const tree = parseMarkdown(content3);
   const definitions = /* @__PURE__ */ new Map();
   const links3 = [];
-  const blanked = content3.split("");
+  const blanked2 = content3.split("");
   const collectDefinitions = (node2) => {
     if (node2.type === "definition" && !definitions.has(node2.identifier)) {
       definitions.set(node2.identifier, node2.url);
@@ -45387,8 +45387,8 @@ function scanRawLinks(content3) {
       return;
     if (node2.type === "code" || node2.type === "inlineCode" || node2.type === "definition" || node2.type === "html" && node2.value.trimStart().startsWith("<!--")) {
       for (let index2 = offset; index2 < end; index2++) {
-        if (blanked[index2] !== "\n" && blanked[index2] !== "\r")
-          blanked[index2] = " ";
+        if (blanked2[index2] !== "\n" && blanked2[index2] !== "\r")
+          blanked2[index2] = " ";
       }
       return;
     }
@@ -45408,7 +45408,7 @@ function scanRawLinks(content3) {
       node2.children.forEach(visit);
   };
   visit(tree);
-  return { links: links3, blanked: blanked.join("") };
+  return { links: links3, blanked: blanked2.join("") };
 }
 function classifyLink(url) {
   if (url.startsWith("#"))
@@ -48949,8 +48949,8 @@ function sameDocumentDifferentQuery(resolved2, ...bases) {
 }
 function collectLinks(content3) {
   const links3 = [];
-  const { links: raw, blanked } = scanRawLinks(content3);
-  const chars = blanked.split("");
+  const { links: raw, blanked: blanked2 } = scanRawLinks(content3);
+  const chars = blanked2.split("");
   for (const link3 of raw) {
     for (let k = link3.offset; k < link3.end; k++) {
       if (chars[k] !== "\n")
@@ -55214,6 +55214,7 @@ import { setImmediate as nextTurn } from "node:timers/promises";
 
 // src/own/check.ts
 var import_node_html_parser6 = __toESM(require_dist2(), 1);
+var MISSING_PATH = "/rollcall-missing-page-check-7f3a9c";
 function reasonOf(error) {
   if (!(error instanceof Error)) return String(error);
   return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
@@ -57462,13 +57463,13 @@ var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new 
 var BEFORE = 2;
 function oneArticle(found) {
   const nested = /* @__PURE__ */ new Set();
-  const outermost = [];
+  const outermost2 = [];
   for (const element of found) {
     if (tagOf(element) !== "article" || nested.has(element)) continue;
-    outermost.push(element);
+    outermost2.push(element);
     for (const under of elements(element)) nested.add(under);
   }
-  return outermost.length === 1 ? outermost[0] : null;
+  return outermost2.length === 1 ? outermost2[0] : null;
 }
 function around(article) {
   const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser8.TextNode));
@@ -58297,52 +58298,308 @@ var linkText2 = {
   }
 };
 
+// src/own/links.ts
+function webAddresses(addresses, base) {
+  const found = addresses.flatMap((address) => {
+    const url = URL.parse(address, base);
+    if (url === null || url.protocol !== "http:" && url.protocol !== "https:") return [];
+    url.hash = "";
+    return [url.href];
+  });
+  return [...new Set(found)];
+}
+var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
+
 // src/own/markdown.ts
-function proseLines(text6) {
+var FRONT_LINES = 200;
+var INDENT = 4;
+function splitLines2(text6) {
   const lines = [];
-  let fence = null;
-  for (const line of text6.split("\n")) {
-    const trimmed = line.trim();
-    const marker = /^(```|~~~)/.exec(trimmed)?.[1];
-    if (fence !== null) {
-      if (marker === fence) fence = null;
-    } else if (marker !== void 0) {
-      fence = marker;
-    } else if (trimmed !== "") {
-      lines.push(trimmed);
-    }
-  }
-  return lines;
-}
-var ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
-function withoutComments(text6) {
-  let kept = "";
-  let from = 0;
+  const ends = /\r\n|\n|\r/g;
+  let start = text6.startsWith("\uFEFF") ? 1 : 0;
   for (; ; ) {
-    const open = text6.indexOf("<!--", from);
-    const close = open === -1 ? -1 : text6.indexOf("-->", open + 4);
-    if (close === -1) return kept + text6.slice(from);
-    kept += text6.slice(from, open);
-    from = close + 3;
+    const end = ends.exec(text6);
+    lines.push({ kind: "text", text: text6.slice(start, end?.index), start });
+    if (end === null) return lines;
+    start = ends.lastIndex;
   }
 }
-function markdownLinks(text6) {
-  const found = /* @__PURE__ */ new Set();
-  const prose = proseLines(text6).map((line) => line.replace(/`[^`]*`/g, "")).join("\n");
-  for (const line of withoutComments(prose).split("\n")) {
-    const images = [];
-    for (let index2 = 0; index2 < line.length; index2 += 1) {
-      if (line[index2] === "[") {
-        images.push(line[index2 - 1] === "!");
-      } else if (line[index2] === "]" && images.pop() === false) {
-        ADDRESS.lastIndex = index2 + 1;
-        const match = ADDRESS.exec(line);
-        const address = match?.[1] ?? match?.[2];
-        if (address) found.add(address);
+function frontLines(lines) {
+  if (lines[0].text.trimEnd() !== "---") return 0;
+  const end = lines.slice(1, FRONT_LINES + 1).findIndex(({ text: text6 }) => /^(?:---|\.\.\.)\s*$/.test(text6));
+  return end === -1 ? 0 : end + 2;
+}
+var MARKER = /(?:[-*+]|\d{1,9}[.)])(?=[ \t])/y;
+function leadOf(text6) {
+  const items = [];
+  let quotes = 0;
+  let first = null;
+  let column = 0;
+  let at = 0;
+  let marked2 = false;
+  for (; ; ) {
+    let gap = 0;
+    for (; text6[at] === " " || text6[at] === "	"; at += 1) gap += text6[at] === "	" ? INDENT : 1;
+    if (marked2) items.push(column + (gap <= INDENT ? gap : 1));
+    marked2 = false;
+    column += gap;
+    if (text6[at] === ">") {
+      quotes += 1;
+      at += text6[at + 1] === " " ? 2 : 1;
+      continue;
+    }
+    first ??= column;
+    MARKER.lastIndex = at;
+    const marker = MARKER.exec(text6)?.[0];
+    if (marker === void 0) return { quotes, column: first, items, at };
+    at += marker.length;
+    column += marker.length;
+    marked2 = true;
+  }
+}
+function unquoted(text6, most) {
+  const mark = /[ \t]*>/y;
+  let marks = 0;
+  let at = 0;
+  while (marks < most && mark.test(text6)) {
+    marks += 1;
+    at = mark.lastIndex;
+  }
+  return { marks, rest: text6.slice(at) };
+}
+var COMMENT2 = { open: /^ {0,3}<!--/, close: /-->/g };
+var REST_OF_LINE = /[^\S\r\n]*\S/y;
+var RAW = [COMMENT2, ...["pre", "script", "style", "textarea"].map((name) => ({
+  open: new RegExp(`^ {0,3}<${name}(?=[\\s>]|$)(?![^>]*/>)`, "i"),
+  close: new RegExp(`</${name}\\s*>`, "gi")
+}))];
+var holds = (text6) => /^(?:<[a-z]|={3}[+!]* "|!{3} |\?{3}\+? |\[\^)/i.test(text6) && !/<\/|\/>/.test(text6);
+function readMarkdown2(text6) {
+  const lines = splitLines2(text6);
+  const fences = [];
+  const front = frontLines(lines);
+  for (const line of lines.slice(0, front)) line.kind = "front";
+  let open = null;
+  let block2 = { kind: "raw", end: 0 };
+  const unended = /* @__PURE__ */ new Set();
+  const list4 = [];
+  let apart2 = true;
+  let holder = INDENT - 1;
+  const blockAt = (line) => {
+    const raw = RAW.find((each) => each.open.test(line.text));
+    if (raw === void 0 || unended.has(raw.close)) return null;
+    raw.close.lastIndex = line.start + raw.open.exec(line.text)[0].length;
+    if (!raw.close.test(text6)) {
+      unended.add(raw.close);
+      return null;
+    }
+    const end = raw.close.lastIndex;
+    REST_OF_LINE.lastIndex = end;
+    return { kind: raw === COMMENT2 && REST_OF_LINE.test(text6) ? "text" : "raw", end };
+  };
+  for (const [index2, line] of lines.entries()) {
+    if (index2 < front) continue;
+    if (open !== null) {
+      const { marks, rest: rest2 } = unquoted(line.text, open.quotes);
+      const end = rest2.trim();
+      if (open.quotes > 0 && marks === 0) {
+        open.fence.closed = true;
+        open = null;
+      } else if (end.startsWith(open.mark) && end === end[0].repeat(end.length)) {
+        line.kind = "fence";
+        open.fence.closed = true;
+        open = null;
+        continue;
+      } else {
+        line.kind = "code";
+        continue;
       }
     }
+    if (line.start >= block2.end) block2 = blockAt(line) ?? block2;
+    if (line.start < block2.end) {
+      line.kind = block2.kind;
+      apart2 = false;
+      continue;
+    }
+    const lead = leadOf(line.text);
+    const rest = line.text.slice(lead.at);
+    const { column, items, quotes } = lead;
+    if (rest.trim() === "" && items.length === 0) {
+      apart2 = true;
+      continue;
+    }
+    if (items.length === 0) while (list4.length > 1 && list4.at(-1) > column) list4.pop();
+    const [, mark, info] = /^(`{3,}|~{3,})([^]*)$/.exec(rest) ?? [];
+    const opens = mark !== void 0 && !(mark[0] === "`" && info.includes("`"));
+    if (!opens && apart2 && holder === -1 && (list4.length === 0 || items.length === 0) && column - (list4.at(-1) ?? 0) >= INDENT) {
+      line.kind = "code";
+      continue;
+    }
+    apart2 = false;
+    if (items.length > 0) {
+      while (list4.length > 0 && list4.at(-1) > column) list4.pop();
+      for (const item2 of items) list4.push(item2);
+    } else if (column === 0) {
+      list4.length = 0;
+    }
+    if (holds(rest)) holder = column;
+    else if (column <= holder) holder = -1;
+    if (opens) {
+      line.kind = "fence";
+      const fence = {
+        line: index2 + 1,
+        info: info.trim(),
+        closed: false,
+        doubtful: column >= INDENT && list4.length === 0
+      };
+      fences.push(fence);
+      open = { fence, mark, quotes };
+    }
   }
-  return [...found];
+  return { lines, fences };
+}
+var PROSE = /* @__PURE__ */ new Set(["text", "raw", "front"]);
+var proseOf = ({ lines }) => lines.filter(({ kind, text: text6 }) => PROSE.has(kind) && text6.trim() !== "");
+var proseLines = (text6) => proseOf(readMarkdown2(text6)).map((line) => line.text.trim());
+function blanked(text6, spans) {
+  let kept = "";
+  let at = 0;
+  for (const [from, to] of spans) {
+    kept += text6.slice(at, from) + text6.slice(from, to).replace(/[^\n]/g, " ");
+    at = to;
+  }
+  return kept + text6.slice(at);
+}
+function between(text6, open, close) {
+  const spans = [];
+  open.lastIndex = 0;
+  for (let start = open.exec(text6); start !== null; start = open.exec(text6)) {
+    close.lastIndex = open.lastIndex;
+    if (!close.test(text6)) break;
+    spans.push([start.index, close.lastIndex]);
+    open.lastIndex = close.lastIndex;
+  }
+  return spans;
+}
+var comments = (text6) => between(text6, /<!--/g, /-->/g);
+function codeSpans(line) {
+  const runs2 = [...line.matchAll(/`+/g)].map((run6) => [run6.index, run6.index + run6[0].length]);
+  const lengthAt = (index2) => runs2[index2][1] - runs2[index2][0];
+  const byLength = /* @__PURE__ */ new Map();
+  for (let index2 = runs2.length - 1; index2 >= 0; index2 -= 1) {
+    const same = byLength.get(lengthAt(index2));
+    if (same === void 0) byLength.set(lengthAt(index2), [index2]);
+    else same.push(index2);
+  }
+  const spans = [];
+  for (let index2 = 0; index2 < runs2.length; index2 += 1) {
+    const same = byLength.get(lengthAt(index2));
+    while (same.length > 0 && same.at(-1) <= index2) same.pop();
+    const close = same.pop();
+    if (close === void 0) continue;
+    spans.push([runs2[index2][0], runs2[close][1]]);
+    index2 = close;
+  }
+  return spans;
+}
+function seenLines({ lines }) {
+  const text6 = lines.filter((line) => line.kind === "text");
+  const markup2 = text6.map((line) => blanked(line.text, codeSpans(line.text))).join("\n");
+  const hidden = comments(markup2);
+  const shown = blanked(text6.map((line) => line.text).join("\n"), hidden).split("\n");
+  const left = blanked(markup2, hidden).split("\n");
+  return text6.map((line, index2) => ({ line, shown: shown[index2], markup: left[index2] }));
+}
+var ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
+var TITLE2 = /\s*(?:(?:"[^"]*"|'[^']*'|\([^()]*\))\s*)?\)/y;
+function inlineOf(line) {
+  const found = [];
+  const opened = [];
+  for (let index2 = 0; index2 < line.length; index2 += 1) {
+    if (line[index2] === "[") opened.push(index2);
+    if (line[index2] !== "]") continue;
+    const open = opened.pop();
+    if (open === void 0) continue;
+    ADDRESS.lastIndex = index2 + 1;
+    const match = ADDRESS.exec(line);
+    const address = match?.[1] ?? match?.[2];
+    if (!address) continue;
+    TITLE2.lastIndex = ADDRESS.lastIndex;
+    const end = TITLE2.test(line) ? TITLE2.lastIndex : ADDRESS.lastIndex;
+    found.push({ open, close: index2, end, image: line[open - 1] === "!", address });
+    index2 = end - 1;
+  }
+  return found;
+}
+function outermost(spans) {
+  const kept = [];
+  for (const span of spans) {
+    while (kept.length > 0 && kept.at(-1)[0] >= span[0]) kept.pop();
+    kept.push(span);
+  }
+  return kept;
+}
+var DEFINITION = /^ {0,3}\[(?!\^)([^\]]+)\]:\s*(?:<([^<>]*)>|(\S+))(?=\s*$|\s+["'(])/;
+var HTML_LINK = /<(a|img)(?=[\s/>])[^<>]*>/gi;
+var HREF = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+var BARE = /<(https?:\/\/[^\s<>]+)>|https?:\/\/[^\s<>()[\]"'|`\u3000-\u303F\uFF00-\uFF0F\uFF1A-\uFF1F]+/gi;
+var SENTENCE_END = new Set(".,;:!?*_~");
+function trimmedAddress(address) {
+  let end = address.length;
+  while (SENTENCE_END.has(address[end - 1])) end -= 1;
+  return address.slice(0, end);
+}
+function linksOfLine({ line, markup: markup2 }) {
+  const definition2 = DEFINITION.exec(markup2);
+  if (definition2 !== null) {
+    const [, name, bracketed, plain2] = definition2;
+    const address = bracketed ?? plain2;
+    return [{ text: name, address, start: line.start + markup2.indexOf("["), form: "reference" }];
+  }
+  const found = [];
+  const inline2 = inlineOf(markup2);
+  for (const { open, close: close2, image, address } of inline2) {
+    if (!image) found.push({ text: line.text.slice(open + 1, close2), address, start: line.start + open, form: "inline" });
+  }
+  let left = blanked(markup2, outermost(inline2.map(({ open, end }) => [open, end])));
+  const spans = [];
+  let close = 0;
+  for (const tag of left.matchAll(HTML_LINK)) {
+    const after = tag.index + tag[0].length;
+    let end = after;
+    if (tag[1].toLowerCase() === "a") {
+      if (close < after) {
+        const next = left.slice(after).search(/<\/a\s*>/i);
+        close = next === -1 ? Infinity : after + next;
+      }
+      const href = HREF.exec(tag[0]);
+      const address = href?.[1] ?? href?.[2] ?? href?.[3];
+      if (address !== void 0) {
+        if (close !== Infinity) end = close;
+        const text6 = line.text.slice(after, end);
+        found.push({ text: text6, address, start: line.start + tag.index, form: "html" });
+      }
+    }
+    if (tag.index >= (spans.at(-1)?.[1] ?? 0)) spans.push([tag.index, end]);
+  }
+  left = blanked(left, spans);
+  for (const bare2 of left.matchAll(BARE)) {
+    const address = bare2[1] ?? trimmedAddress(bare2[0]);
+    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare2.index, form: "bare" });
+  }
+  return found.sort((one2, other) => one2.start - other.start);
+}
+var linksOf2 = (markdown) => seenLines(markdown).flatMap(linksOfLine);
+var markdownLinks = (text6) => [...new Set(
+  linksOf2(readMarkdown2(text6)).filter((link3) => link3.form === "inline").map((link3) => link3.address)
+)];
+function announcedMarkdown(page) {
+  const all2 = elements(pageHtml(page));
+  const link3 = all2.find((element) => tagOf(element) === "link" && element.getAttribute("rel")?.toLowerCase().split(/\s+/).includes("alternate") && element.getAttribute("type")?.split(";")[0].trim().toLowerCase() === "text/markdown");
+  const href = link3?.getAttribute("href");
+  if (!href) return null;
+  const base = all2.find((element) => tagOf(element) === "base")?.getAttribute("href") ?? "";
+  return URL.parse(href, URL.parse(base, page.response.finalUrl) ?? page.response.finalUrl);
 }
 var TYPED = ["text/markdown", "text/x-markdown"];
 var UNTYPED = ["text/plain", "text/html", "application/octet-stream", ""];
@@ -58351,8 +58608,8 @@ function markdownKind(response) {
   const type = typeOf(response);
   if (TYPED.includes(type)) return "typed";
   if (!UNTYPED.includes(type)) return null;
-  const start = proseLines(response.body).slice(0, 100);
-  return start.some((line) => /^#{1,6} /.test(line)) || markdownLinks(start.join("\n")).length > 0 ? "untyped" : null;
+  const start = proseOf(readMarkdown2(response.body)).slice(0, 100);
+  return start.some((line) => /^#{1,6} /.test(line.text.trim())) || linksOf2({ lines: start, fences: [] }).some((link3) => link3.form === "inline") ? "untyped" : null;
 }
 function markdownUrls(pageUrl) {
   const url = new URL(pageUrl);
@@ -58399,16 +58656,6 @@ async function markdownAt(ctx, pageUrl) {
 // src/rules/llms-txt-links-resolve.ts
 var ON_SITE = 50;
 var ELSEWHERE = 20;
-var spread2 = (links3, limit) => links3.length <= limit ? links3 : Array.from({ length: limit }, (_, index2) => links3[Math.floor(index2 * links3.length / limit)]);
-function linksOf2(body, base) {
-  const found = markdownLinks(body).flatMap((address) => {
-    const url = URL.parse(address, base);
-    if (url === null || url.protocol !== "http:" && url.protocol !== "https:") return [];
-    url.hash = "";
-    return [url.href];
-  });
-  return [...new Set(found)];
-}
 async function test(ctx, links3) {
   const answers = await Promise.allSettled(links3.map(async (link3) => {
     const response = await ctx.fetcher.get(link3, { body: false });
@@ -58428,13 +58675,13 @@ var llmsTxtLinksResolve = {
   async run(ctx) {
     const { url, finalUrl, body, why } = await readLlmsTxt(ctx);
     if (why !== null) return { status: "skip", message: `no llms.txt to read: ${url} ${why}` };
-    const links3 = linksOf2(body, finalUrl);
+    const links3 = webAddresses(markdownLinks(body), finalUrl);
     if (links3.length === 0) return { status: "skip", message: `${url} has no http(s) link` };
     const { origin } = new URL(ctx.site);
     const own3 = links3.filter((link3) => new URL(link3).origin === origin);
     const other = links3.filter((link3) => new URL(link3).origin !== origin);
-    const ownTested = spread2(own3, ON_SITE);
-    const otherTested = spread2(other, ELSEWHERE);
+    const ownTested = evenly(own3, ON_SITE);
+    const otherTested = evenly(other, ELSEWHERE);
     const [site, elsewhere2] = await Promise.all([test(ctx, ownTested), test(ctx, otherTested)]);
     const unread = [...site.unread, ...elsewhere2.unread];
     if (site.judged + elsewhere2.judged === 0) throw new Error(unread[0]);
@@ -58644,14 +58891,6 @@ var markdownNegotiation = {
 };
 
 // src/rules/markdown-urls.ts
-function announced(page) {
-  const all2 = elements(pageHtml(page));
-  const link3 = all2.find((element) => tagOf(element) === "link" && element.getAttribute("rel")?.toLowerCase().split(/\s+/).includes("alternate") && element.getAttribute("type")?.split(";")[0].trim().toLowerCase() === "text/markdown");
-  const href = link3?.getAttribute("href");
-  if (!href) return null;
-  const base = all2.find((element) => tagOf(element) === "base")?.getAttribute("href") ?? "";
-  return URL.parse(href, URL.parse(base, page.response.finalUrl) ?? page.response.finalUrl);
-}
 var markdownUrlsCheck = {
   rule: "markdown-urls",
   judges: "page",
@@ -58659,7 +58898,7 @@ var markdownUrlsCheck = {
     const url = page.response.finalUrl;
     const found = await markdownAt(ctx, url);
     if (found !== null) return { status: "pass", message: `${found.url} is the markdown version` };
-    const link3 = announced(page);
+    const link3 = announcedMarkdown(page);
     if (link3?.origin === new URL(ctx.site).origin && (await markdownFrom(ctx, link3.href)).kind !== null) {
       return { status: "warn", message: `no markdown address can be derived from ${url}; the page links to ${cut(link3.href)}` };
     }
@@ -58671,7 +58910,6 @@ var markdownUrlsCheck = {
 };
 
 // src/rules/missing-pages-return-404.ts
-var MISSING_PATH = "/rollcall-missing-page-check-7f3a9c";
 var missingPagesReturn404 = {
   rule: "missing-pages-return-404",
   judges: "site",

@@ -119,7 +119,10 @@ The check of a rule is `src/rules/<rule-id>.ts`. Its type is `Check` in [`src/ow
 | The elements and the text of a page | `parseHtml`, `elements`, `visibleText` and `pageText` in [`check.ts`](../src/own/check.ts). They leave out `<template>` and `<noscript>`, and the text also leaves out scripts and styles. |
 | The same without what `hidden` or `aria-hidden="true"` hides | Pass `isHidden` from [`check.ts`](../src/own/check.ts): `elements(root, isHidden)`, `pageText(root, isHidden)` and `visibleText(root, { skips: isHidden })`. Without it, hidden content stays. |
 | Lines and policies of `robots.txt` | [`robots.ts`](../src/own/robots.ts) |
-| Markdown links, and the markdown version of a page | [`markdown.ts`](../src/own/markdown.ts) |
+| The lines, code fences, links and visible text of markdown | `readMarkdown`, `linksOf` and `plainText` in [`markdown.ts`](../src/own/markdown.ts) |
+| The markdown version of a page, or a check that judges it | `markdownCopy` and `copyCheck` in [`markdown-copy.ts`](../src/own/markdown-copy.ts). All checks of a page share one copy. |
+| Web addresses out of a list of links, or an even sample of a list | [`links.ts`](../src/own/links.ts) |
+| The `Link` header | [`link-header.ts`](../src/own/link-header.ts) |
 | JSON-LD and microdata | [`json-ld.ts`](../src/own/json-ld.ts) |
 | Whether a page is an article or a product page | [`page-kind.ts`](../src/own/page-kind.ts) |
 | A byline, and what belongs to an article and not to its comments | [`article.ts`](../src/own/article.ts) |

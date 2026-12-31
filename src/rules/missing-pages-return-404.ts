@@ -1,7 +1,4 @@
-import { requireAnswer, type Check } from '../own/check.ts';
-
-// an address that no site has
-export const MISSING_PATH = '/rollcall-missing-page-check-7f3a9c';
+import { MISSING_PATH, requireAnswer, type Check } from '../own/check.ts';
 
 export const missingPagesReturn404: Check = {
   rule: 'missing-pages-return-404',

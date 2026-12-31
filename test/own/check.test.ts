@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { homePage, lengthOf, parseHtml, readJson, scriptText, typeOf, visibleText } from '../../src/own/check.ts';
+import { homePage, isEarly, lengthOf, parseHtml, readJson, scriptText, typeOf, visibleText } from '../../src/own/check.ts';
 import { context, HUGE, SITE } from '../rules/context.ts';
+
+describe('isEarly', () => {
+  it.each([[5_000, 10_000, true], [5_001, 10_000, false], [10_000, 100_000, true], [10_001, 100_000, false]])(
+    '%i of %i: %s', (before, all, early) => {
+      expect(isEarly(before, all)).toBe(early);
+    },
+  );
+});
 
 describe('visibleText', () => {
   it('gives the text without what a reader does not see', () => {
