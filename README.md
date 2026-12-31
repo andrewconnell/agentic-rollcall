@@ -182,7 +182,7 @@ The `judging` field of `acp` in [`catalog/rules.json`](catalog/rules.json) has t
 | Rule | Fails when | Does not fail |
 | --- | --- | --- |
 | `acp`, `ucp` | A store has a file at the well-known address that is broken JSON | An incomplete file warns. So does a store without the file, because a store need not support the protocol. A site that is not a store and has no file that can be read is skipped. |
-| `ap2` | A store has an agent card, and neither the card nor a UCP profile declares AP2 | A site without a card, or a site that is not a store, is skipped. |
+| `ap2` | The agent card declares AP2 with roles that are not a list with a role, and no UCP profile declares AP2 | A store whose card does not declare AP2 gets a warning, because a store need not support it. A site without a card, or a site that is not a store, is skipped. |
 | `mpp` | A `402` answer asks for payment by MPP, and `/openapi.json` states no MPP terms | Incomplete terms or an unreadable document warn. A site that does not charge, or charges by another protocol only, is skipped. |
 | `x402` | Never | Incomplete terms warn. So does a `402` answer without known terms. A site that asks for no payment, or charges by MPP, is skipped. |
 | `agent-checkout` | Never | A store that shows no way for an agent to pay gets a warning. A site that is not a store and shows no way is skipped. |
@@ -313,15 +313,25 @@ With the `docs` or `all` profile, the checks that read the markdown version add 
 
 A run of 200 pages can therefore make up to 1,200 requests for its pages with the `content` profile, and up to 2,400 with `docs` or `all`. A redirect adds a request. The other requests are for the whole site, and their number does not grow with the pages beyond the limits below. Up to 10 pages behind a login get the first two kinds of request in every profile.
 
-The checks of the [agent-payment rules](#rules-about-agent-payments) send only `GET` requests, with no payment header. They submit no form and send no `POST`. Together they add at most 11 requests to the requests for the pages of the run: the home page, 4 well-known files, `/openapi.json` and 5 operations. A redirect adds a request, but a redirect of an operation is not followed.
+The checks of the [agent-payment rules](#rules-about-agent-payments) send only `GET` requests, with no payment header. They submit no form and send no `POST`. Together they add at most 12 requests to the requests for the pages of the run: the home page, 4 well-known files, `/openapi.json`, 5 operations, and one address that does not exist when a store's ACP or UCP file is broken. A redirect adds a request, but a redirect of an operation is not followed.
 
-An operation of `/openapi.json` is asked only when all of these hold. When only a `GET` that was held back by its address, or that answered with a redirect, could decide a rule, the rule is skipped with that reason.
+The operations come from your own `/openapi.json`. An operation is asked only when all of these hold:
 
-- It is a `GET` that needs no parameter.
-- The first `servers` entry that applies to it is on the exact origin of the site: the same scheme, host and port. A subdomain, `www.` or another port is not.
-- Its address holds no query, and is not longer than 2,000 characters.
-- Its address holds no word of a cart, buying, paying, ordering, booking, subscribing, signing in or changing something, such as `cart`, `checkout`, `order`, `pay`, `add`, `create` or `cancel`, in several languages. The address is first decoded and stripped of punctuation, and a part of a longer word is enough. So `/check-out`, `/%63heckout`, `/createOrder` and also `/address` are left out.
-- It is not under an API address that the ACP or UCP file names. When one of these files may be there and cannot be read, no operation is asked.
+- The document describes it as paid. It is a `GET`, which HTTP defines as a safe method, and it needs no parameter.
+- It is on the exact origin of the site: the same scheme, host and port. A subdomain, `www.` or another port is not.
+
+The request has no body, no credentials and no payment header, and a redirect is not followed. At most 5 operations are asked in a run.
+
+As a precaution, Rollcall also leaves out an operation in these cases:
+
+- Its address, `operationId` or `summary` holds a word of buying, paying, subscribing, signing in or changing something, such as `cart`, `order`, `add` or `cancel`. The words are English and from several other European languages, and also match within a longer word, such as `/address`. An address with a character outside ASCII is left out too.
+- Its address holds a query, or is longer than 2,000 characters.
+- It is under an API address that the ACP or UCP file names, or one of these files may be there and cannot be read.
+
+> [!IMPORTANT]
+> The word test is not a guarantee. If a `GET` of your API has side effects, [exclude](#exclude-a-rule) `x402`, `mpp` and `agent-checkout`. That stops these requests.
+
+When only operations that were left out, or that answered with a redirect, could decide a rule, the rule is skipped with the reason.
 
 These requests need your attention:
 

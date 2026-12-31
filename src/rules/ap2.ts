@@ -23,7 +23,7 @@ export const ap2: Check = {
     const card = await attempt(readAgentCard, ctx);
     if ('file' in card && 'json' in card.file) {
       const declared = ap2Extension(card.file.json);
-      if (declared !== null) return { status: 'pass', message: `${card.file.url} declares AP2: ${cut(declared.uri)}` };
+      if (declared?.broken === false) return { status: 'pass', message: `${card.file.url} declares AP2: ${cut(declared.uri)}` };
     }
     const profile = await attempt(readUcp, ctx);
     if ('file' in profile && 'json' in profile.file && hasAp2Mandate(profile.file.json)) {
@@ -32,8 +32,13 @@ export const ap2: Check = {
     if ('error' in card) throw card.error;
     if ('error' in profile) throw profile.error;
     if (!('json' in card.file)) return { status: 'skip', message: 'no A2A agent card, so no store agent to judge' };
+    const declared = ap2Extension(card.file.json);
+    if (declared !== null) {
+      return { status: 'fail', message: `${card.file.url} declares AP2 (${cut(declared.uri)}), but its roles are not a list with a role` };
+    }
     const signs = await storeSigns(ctx);
     if (signs === null) return { status: 'skip', message: NO_STORE };
-    return { status: 'fail', message: `${card.file.url} declares no AP2 extension, and the site is a store: ${signs}` };
+    // a store need not support AP2, and its card can be for support only
+    return { status: 'warn', message: `${card.file.url} declares no AP2 extension, and the site is a store: ${signs}` };
   },
 };

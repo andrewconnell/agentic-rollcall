@@ -6,7 +6,7 @@ import type { HTMLElement } from 'node-html-parser';
 import { isObject } from '../adapters/shared.ts';
 import { bare, sameHostname } from './access.ts';
 import {
-  cut, elements, isHidden, isHtml, oneLine, parseHtml, readFile, readJson, reasonOf, requireAnswer, tagOf, visibleText,
+  cut, elements, isHidden, isHtml, MISSING_PATH, oneLine, parseHtml, readFile, readJson, reasonOf, requireAnswer, tagOf, typeOf, visibleText,
   type Finding, type SiteContext,
 } from './check.ts';
 import type { Fetched } from './fetcher.ts';
@@ -17,7 +17,7 @@ import { pageKind } from './page-kind.ts';
 /** The JSON object of a well-known file, or why there is none. */
 export type Published =
   | { url: string; response: Fetched; json: Record<string, unknown> }
-  // unsure: something may be there that could not be read; broken: it is there, as JSON that cannot be parsed
+  // unsure: something may be there that could not be read; broken: by its type or its ends it is JSON, which cannot be parsed
   | { url: string; none: string; unsure: boolean; broken: boolean };
 
 /** The file at `path`, when it is a JSON object that `isKind` accepts. Throws as `readFile` does. */
@@ -32,8 +32,9 @@ export async function publishedJson(
   if (isHtml(response)) return none('is HTML, not a JSON file');
   const read = readJson(response);
   if (read === null) {
-    const broken = body.trimStart().startsWith('{');   // else it is a text, as some sites answer for every address
-    return none('is not valid JSON', broken, broken);
+    const text = body.trim();
+    const opens = text.startsWith('{');   // so can a text, such as a template's
+    return none('is not valid JSON', opens, opens && (text.endsWith('}') || /[/+]json$/.test(typeOf(response))));
   }
   return isObject(read.value) && isKind(read.value)
     ? { url, response, json: read.value } : none('is JSON, but not of this kind');
@@ -109,7 +110,8 @@ export function ucpCapabilities({ ucp }: Record<string, unknown>): string[] {
   return strings(listOf(capabilities).map((each) => (isObject(each) ? each['name'] : undefined)));
 }
 
-export type Ap2 = { uri: string; roles: string[] | null };
+// broken: it gives roles, and they are no list of names
+export type Ap2 = { uri: string; roles: string[] | null; broken: boolean };
 
 const AP2_PATH = /^\/google-agentic-commerce\/ap2(\/|$)/i;
 
@@ -127,7 +129,8 @@ export function ap2Extension({ capabilities }: Record<string, unknown>): Ap2 | n
     if (typeof uri !== 'string' || !isAp2(uri)) continue;
     const params = isObject(entry) ? entry['params'] : undefined;
     const roles = isObject(params) ? params['roles'] : undefined;
-    return { uri, roles: Array.isArray(roles) ? strings(roles) : null };
+    const names = Array.isArray(roles) ? strings(roles) : null;
+    return { uri, roles: names, broken: roles != null && (names === null || names.length === 0) };
   }
   return null;
 }
@@ -320,6 +323,17 @@ export function storeSigns(ctx: SiteContext): Promise<string | null> {
   return signs;
 }
 
+// whether the site gives such a text where there is nothing; unknown counts as yes
+async function answersAlike(ctx: SiteContext, url: string): Promise<boolean> {
+  try {
+    const [file, missing] = await Promise.all([url, new URL(MISSING_PATH, ctx.site).href].map((each) => ctx.fetcher.get(each)));
+    requireAnswer(missing!);
+    return missing!.body === file!.body || (missing!.status === 200 && missing!.body.trimStart().startsWith('{'));
+  } catch {
+    return true;
+  }
+}
+
 /**
  * The verdict on a file of a commerce protocol that was not found. A store need
  * not support a protocol, and a platform can hold the file for its sellers, so
@@ -330,5 +344,6 @@ export async function missingFile(
 ): Promise<Finding> {
   const signs = await storeSigns(ctx);
   if (signs === null) return { status: 'skip', message: NO_STORE };
-  return { status: broken ? 'fail' : 'warn', message: `${url} ${none}, and the site is a store: ${signs}` };
+  const fails = broken && !await answersAlike(ctx, url);
+  return { status: fails ? 'fail' : 'warn', message: `${url} ${none}, and the site is a store: ${signs}` };
 }

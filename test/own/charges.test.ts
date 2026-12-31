@@ -153,6 +153,11 @@ describe('readCharges', () => {
     ['a server on another port', { '/r': get() }, { servers: [{ url: 'https://a.test:6379/' }] }],
     ['a server on another scheme', { '/r': get() }, { servers: [{ url: 'http://a.test/' }] }],
     ['a private server', { '/r': get() }, { servers: [{ url: 'http://169.254.169.254/' }] }],
+    ['a server that is a blob', { '/r': get() }, { servers: [{ url: 'blob:https://a.test/x' }] }],
+    ['a server that is a blob with a user', { '/r': get() }, { servers: [{ url: 'blob:https:u:p@a.test/x' }] }],
+    ['a server that is a blob of another host', { '/r': get() }, { servers: [{ url: 'blob:http:127.0.0.1:1/x' }] }],
+    ['a path that leads to another host', { '//evil.example/r': get(), '/\\evil.example/r': get() }, {}],
+    ['a path that cannot be read', { '//[': get() }, {}],
     ['a server with a query', { '/r': get() }, { servers: [{ url: '/?add-to-cart=1&x=' }] }],
     ['a server on another host', { '/r': get() }, { servers: [{ url: 'https://api.example.com' }] }],
     ['a server with a variable', { '/r': get() }, { servers: [{ url: 'https://{h}.a.test' }] }],
@@ -193,9 +198,12 @@ describe('readCharges', () => {
     const paths: Record<string, unknown> = { '/declared': { get: { responses: { 402: {} } } } };
     for (let i = 0; i < 6; i += 1) paths[`/r${i}`] = get();
     const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc(paths) });
-    await readCharges(ctx);
+    const charges = await readCharges(ctx);
     expect(MOST_ASKED).toBe(5);
     expect(asked.slice(4)).toEqual([0, 1, 2, 3, 4].map((i) => `${SITE}r${i}`));
+    expect(charges.operations.filter(({ leftOut }) => leftOut === 'was not asked: the limit of 5 was reached').map(({ name }) => name))
+      .toEqual(['GET /declared', 'GET /r5']);
+    expect(charges.leftOut).toBeNull();   // those that were asked decide
   });
 
   it('asks an operation that only declares a 402', async () => {
@@ -300,6 +308,7 @@ describe('readCharges', () => {
   it.each([
     ['https://a.test:6379/', 'its server is not on https://a.test'],
     ['http://internal.a.test/', 'its server is not on https://a.test'],
+    ['blob:https://a.test/x', 'its server is not on https://a.test'],
     ['https://{h}.a.test', 'the address of its server cannot be read'],
     ['/v1?x=', 'the address of its server holds a query or a fragment'],
     [`/${'a'.repeat(600)}`, 'the address of its server is too long'],
@@ -307,6 +316,46 @@ describe('readCharges', () => {
     const { leftOut, unread } = await read({ '/': { body: '' }, '/openapi.json': doc({ '/r': get() }, { servers: [{ url }] }) });
     expect(leftOut).toBe(`GET /r was not asked: ${why}`);
     expect(unread).toBeNull();
+  });
+
+  it('says so for a path that leads to another host, and one that cannot be read', async () => {
+    const { operations: found } = await read({ '/': { body: '' }, '/openapi.json': doc({ '//evil.example/r': get(), '//[': get() }) });
+    expect(found.map((each) => each.leftOut))
+      .toEqual(['was not asked: its address is not on https://a.test', 'was not asked: its address cannot be read']);
+  });
+
+  it.each([
+    [{ operationId: 'cancelSubscription' }, 'its operationId holds "cancel", and asking it could change something'],
+    [{ operationId: 'go', summary: 'Places an order' }, 'its summary holds "order", and asking it could change something'],
+  ])('does not ask an operation that is named like a change: %o', async (more, why) => {
+    const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': doc({ '/go': get(more) }) });
+    expect((await readCharges(ctx)).leftOut).toBe(`GET /go was not asked: ${why}`);
+    expect(asked).toEqual([SITE, `${SITE}openapi.json`]);
+  });
+
+  const swagger = async (more: Record<string, unknown>, item: Record<string, unknown> = {}) => {
+    const { ctx, asked } = context({ '/': { body: '' }, '/openapi.json': json({ swagger: '2.0', paths: { '/r': get(item) }, ...more }) });
+    const { leftOut } = await readCharges(ctx);
+    return { leftOut, last: asked.at(-1) };
+  };
+
+  it.each<[Record<string, unknown>, Record<string, unknown>, string]>([
+    [{}, {}, 'r'], [{ basePath: '/v1/' }, {}, 'v1/r'], [{ host: 'a.test', basePath: '/v1', schemes: ['http', 'https'] }, {}, 'v1/r'],
+    [{ schemes: ['http'] }, { schemes: ['https'] }, 'r'], [{ schemes: [] }, {}, 'r'],
+  ])('asks at the address of a Swagger 2 document with %o', async (more, item, at) => {
+    expect(await swagger(more, item)).toEqual({ leftOut: null, last: SITE + at });
+  });
+
+  it.each<[Record<string, unknown>, string]>([
+    [{ host: 'api.a.test' }, 'its server is not on https://a.test'],
+    [{ host: 'a.test:6379' }, 'its server is not on https://a.test'],
+    [{ schemes: ['http'] }, 'its server is not on https://a.test'],
+    [{ schemes: ['ws'] }, 'its server is not on https://a.test'],
+    [{ host: 5 }, 'the address of its server cannot be read'],
+    [{ basePath: 5 }, 'the address of its server cannot be read'],
+    [{ basePath: '/cart' }, 'its address holds "cart", and asking it could change something'],
+  ])('asks nothing of a Swagger 2 document with %o', async (more, why) => {
+    expect(await swagger(more)).toEqual({ leftOut: `GET /r was not asked: ${why}`, last: `${SITE}openapi.json` });
   });
 
   it('judges the first server, and sends no user name of it', async () => {

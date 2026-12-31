@@ -35029,7 +35029,7 @@ var rules_default = {
       id: "agent-checkout",
       title: "Checkout accepts agent payments",
       description: "A store lets an agent complete a purchase through a payment method made for agents.",
-      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 read operations described as paid. One is asked only on the site's exact origin, and never when its address, once decoded and stripped of punctuation, holds a word of buying, paying, ordering, subscribing, signing in or changing something, or holds a query, or is under an API address of the ACP or UCP file. No redirect of an operation is followed. It looks for a checkout, AP2 or payment terms, and stops at the first. It skips when only operations it did not ask could give a way. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. The judging of the acp rule says what a store is.",
+      judging: "With GET, asks for a UCP profile, an ACP document and an agent card (up to 4 requests), then as the x402 rule does, with up to 5 GET operations that the document describes as paid and that need no value, only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It looks for a checkout, AP2 or payment terms, and stops at the first. It skips when only operations it did not ask could give a way. It warns, and never fails, when a store shows none, because an agreement with a platform leaves no public trace. The judging of the acp rule says what a store is.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35046,7 +35046,7 @@ var rules_default = {
       id: "acp",
       title: "ACP support is announced",
       description: "A store that supports the Agentic Commerce Protocol says so in /.well-known/acp.json.",
-      judging: "Asks for /.well-known/acp.json once, with GET, and never for the API it names. A file with a required field missing warns. Without the file, a store gets a warning, as it need not support the protocol, and another site is skipped. A store fails only for a file that is there as broken JSON. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
+      judging: "Asks for /.well-known/acp.json once, with GET, and never for the API it names. A file with a required field missing warns. Without the file, a store gets a warning, as it need not support the protocol, and another site is skipped. A store fails only for a file that is broken JSON, unless an address that does not exist gives such a text too. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35064,7 +35064,7 @@ var rules_default = {
       id: "ucp",
       title: "A UCP profile is published",
       description: "A store that supports the Universal Commerce Protocol publishes its profile at /.well-known/ucp.",
-      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. Without the file, a store gets a warning, as it need not support the protocol, and another site is skipped. A store fails only for a file that is there as broken JSON. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
+      judging: "Asks for /.well-known/ucp once, with GET. A file with no dated version or no service, or behind a redirect to another address, warns. Without the file, a store gets a warning, as it need not support the protocol, and another site is skipped. A store fails only for a file that is broken JSON, unless an address that does not exist gives such a text too. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35082,7 +35082,7 @@ var rules_default = {
       id: "x402",
       title: "x402 payments are supported",
       description: "A site that charges per request asks for payment with HTTP status 402 and x402 payment terms.",
-      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 read operations described as paid. One is asked only on the site's exact origin, and never when its address, once decoded and stripped of punctuation, holds a word of buying, paying, ordering, subscribing, signing in or changing something, or holds a query, or is under an API address of the ACP or UCP file, for which it reads both. No redirect of an operation is followed. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, or when only operations it did not ask could decide, and never fails.",
+      judging: "With GET and never a payment, asks the home page, the scanned pages, /openapi.json and up to 5 GET operations that the document describes as paid and that need no value, only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It passes on a 402 with x402 terms, or on x402 named for operations that a GET cannot ask. Incomplete terms, a named operation without terms and a 402 without known terms warn. It skips a site that asks for no payment or charges by MPP, or when only operations it did not ask could decide, and never fails.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35100,7 +35100,7 @@ var rules_default = {
       id: "mpp",
       title: "MPP payment terms are published",
       description: "A site that charges for API calls states its Machine Payments Protocol terms in its OpenAPI document.",
-      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 read operations described as paid. One is asked only on the site's exact origin, and never when its address, once decoded and stripped of punctuation, holds a word of buying, paying, ordering, subscribing, signing in or changing something, or holds a query, or is under an API address of the ACP or UCP file, for which it reads both. No redirect of an operation is followed. It fails only a site that asks for payment by MPP and states no terms. It skips one that shows no sign of charging or charges by another protocol only, or when only operations it did not ask could decide.",
+      judging: "Reads /openapi.json, where one paid operation needs an offer with intent, method and amount, and a 402 response; offers short of that warn. With GET and never a payment, it also asks the home page, the scanned pages and up to 5 GET operations that the document describes as paid and that need no value, only on the site's exact origin, without a body, credentials or following a redirect. HTTP defines GET as safe. As a precaution, not a guarantee, it leaves out one with a query, with a word of buying or changing something in English or several other European languages, or under an API address of the ACP or UCP file. Excluding x402, mpp and agent-checkout stops these requests. It fails only a site that asks for payment by MPP and states no terms. It skips one that shows no sign of charging or charges by another protocol only, or when only operations it did not ask could decide.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -35118,7 +35118,7 @@ var rules_default = {
       id: "ap2",
       title: "AP2 support is announced",
       description: "A store agent that supports the Agent Payments Protocol declares it in its A2A agent card.",
-      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. A card without AP2 fails only on a store. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
+      judging: "With GET, asks for the agent card at /.well-known/agent-card.json, then at /.well-known/agent.json, and when neither declares AP2 for /.well-known/ucp, whose AP2 capability counts as well. A site without a card is skipped. A store whose card has no AP2 gets a warning. Only a declaration whose roles are not a list with a role fails. A store takes, on its own host, a product with an offer or a price tag, and a cart or basket link or form or an add-to-cart button in a form, on the home page and up to 50 scanned pages. A page that names software or a service sells no goods. A cart on another host or a subdomain does not count, nor a link to a checkout or deeper than a cart address after a language or shop segment, nor a /bag or /basket link without a cart word as its text.",
       category: "interfaces",
       job: "payments",
       severity: "low",
@@ -57467,8 +57467,9 @@ async function publishedJson(ctx, path, isKind) {
   if (isHtml(response)) return none("is HTML, not a JSON file");
   const read = readJson2(response);
   if (read === null) {
-    const broken = body.trimStart().startsWith("{");
-    return none("is not valid JSON", broken, broken);
+    const text6 = body.trim();
+    const opens = text6.startsWith("{");
+    return none("is not valid JSON", opens, opens && (text6.endsWith("}") || /[/+]json$/.test(typeOf(response))));
   }
   return isObject(read.value) && isKind(read.value) ? { url, response, json: read.value } : none("is JSON, but not of this kind");
 }
@@ -57527,7 +57528,8 @@ function ap2Extension({ capabilities }) {
     if (typeof uri !== "string" || !isAp2(uri)) continue;
     const params = isObject(entry) ? entry["params"] : void 0;
     const roles = isObject(params) ? params["roles"] : void 0;
-    return { uri, roles: Array.isArray(roles) ? strings(roles) : null };
+    const names2 = Array.isArray(roles) ? strings(roles) : null;
+    return { uri, roles: names2, broken: roles != null && (names2 === null || names2.length === 0) };
   }
   return null;
 }
@@ -57683,10 +57685,20 @@ function storeSigns(ctx) {
   }
   return signs;
 }
+async function answersAlike(ctx, url) {
+  try {
+    const [file, missing2] = await Promise.all([url, new URL(MISSING_PATH, ctx.site).href].map((each) => ctx.fetcher.get(each)));
+    requireAnswer(missing2);
+    return missing2.body === file.body || missing2.status === 200 && missing2.body.trimStart().startsWith("{");
+  } catch {
+    return true;
+  }
+}
 async function missingFile(ctx, { url, none, broken }) {
   const signs = await storeSigns(ctx);
   if (signs === null) return { status: "skip", message: NO_STORE };
-  return { status: broken ? "fail" : "warn", message: `${url} ${none}, and the site is a store: ${signs}` };
+  const fails = broken && !await answersAlike(ctx, url);
+  return { status: fails ? "fail" : "warn", message: `${url} ${none}, and the site is a store: ${signs}` };
 }
 
 // src/rules/acp.ts
@@ -57720,74 +57732,206 @@ var acp = {
 // src/own/refusal.ts
 var MOST_LENGTH = 2e3;
 var MOST_DECODED = 3;
-var WORDS = [
+var STEMS = [
   // a cart and a checkout
   "cart",
   "basket",
+  "trolley",
   "shoppingbag",
   "warenkorb",
   "panier",
   "carrito",
+  "carro",
   "cesta",
   "carrello",
   "winkelwagen",
   "carrinho",
+  "sacola",
+  "koszyk",
+  "varukorg",
+  "kundvagn",
+  "kurv",
+  "sepet",
   "checkout",
   "kasse",
   "caisse",
-  // an order, a purchase and a payment
+  "cassa",
+  "caixa",
+  "kassa",
+  "kosik",
+  "ostoskor",
+  // an order, a purchase, a payment and a subscription
   "order",
-  "bestell",
+  "bestel",
   "commande",
   "pedido",
   "ordine",
+  "encomend",
   "buy",
   "kauf",
   "achat",
+  "achet",
   "compra",
+  "acquist",
+  "kopen",
+  "koop",
   "purchase",
+  "acquire",
   "pay",
   "zahl",
+  "betal",
   "paiement",
   "pago",
+  "paga",
+  "afreken",
+  "regler",
+  "zamow",
+  "tramitar",
+  "finalizar",
+  "abschliess",
   "charge",
   "subscri",
+  "suscri",
+  "iscriv",
+  "inscri",
+  "assin",
   "abonn",
   "donat",
   "spend",
   "book",
+  "buch",
+  "prenot",
   "reserv",
+  "rent",
+  "hire",
   "refund",
   "transfer",
   "topup",
   "withdraw",
   "deposit",
   "redeem",
+  "claim",
+  "fund",
+  "debit",
+  "wire",
+  "remit",
+  "settle",
+  "capture",
+  "void",
+  "mint",
+  "swap",
+  "stake",
+  "bid",
+  "tip",
   "invoice",
   "billing",
   "renew",
+  "upgrade",
+  "downgrade",
+  "trial",
   // another change
   "cancel",
   "delete",
   "remove",
+  "destroy",
+  "purge",
+  "clear",
+  "empty",
+  "terminate",
+  "revoke",
+  "supprim",
+  "elimin",
+  "loesch",
+  "losch",
+  "kuendig",
+  "kundig",
   "create",
   "update",
+  "modify",
+  "edit",
+  "change",
+  "set",
+  "save",
   "add",
+  "toevoeg",
+  "ajout",
+  "aggiung",
+  "adicion",
+  "anadir",
+  "hinzufueg",
   "submit",
   "send",
+  "publish",
   "confirm",
+  "approve",
   "activat",
-  "reset",
+  "enable",
+  "disable",
+  "execute",
+  "trigger",
+  "vote",
   // an account
   "register",
   "signup",
   "signin",
+  "signout",
   "login",
   "logout",
-  "auth"
+  "auth",
+  "join",
+  "enroll",
+  "anmeld"
 ];
-var ANY_WORD = new RegExp(WORDS.join("|"));
-var WHOLE = /(?:^|\/)(bag|new)(?:html?|php|aspx?|jsp)?(?=\/|$)/;
+var ANY_STEM = new RegExp(STEMS.join("|"));
+var PARTED = /checkout|signup|signin|signout|login|logout|topup/;
+var WHOLE = new RegExp(`(?<!\\p{L})(?:${[
+  "bag",
+  "new",
+  "gift",
+  "sale",
+  "ship",
+  "credit",
+  "ticket",
+  "issue",
+  "plan",
+  "now",
+  "membership",
+  "wishlist",
+  "newsletter",
+  "accept",
+  "apply",
+  "close",
+  "deploy",
+  "drop",
+  "end",
+  "erase",
+  "follow",
+  "generate",
+  "import",
+  "increment",
+  "insert",
+  "like",
+  "message",
+  "notify",
+  "off",
+  "opt",
+  "optin",
+  "optout",
+  "password",
+  "pause",
+  "reject",
+  "replace",
+  "restart",
+  "run",
+  "start",
+  "stop",
+  "suspend",
+  "unlock",
+  "upload",
+  "verify",
+  "wipe",
+  "write"
+].join("|")})(?!\\p{L})`, "u");
 function decoded(path) {
   let plain2 = path;
   try {
@@ -57795,9 +57939,14 @@ function decoded(path) {
   } catch {
     return null;
   }
-  return plain2.includes("%") ? null : plain2;
+  return plain2.includes("%") ? null : plain2.replace(/[;\\]/g, "/");
 }
-var stripped = (path) => path.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
+var stripped = (text6) => text6.normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}/]+/gu, "").split("/").filter((segment) => segment !== "").map((segment) => `/${segment}`).join("");
+function wordOfChange(text6) {
+  const plain2 = stripped(text6);
+  const apart2 = text6.replace(new RegExp("(\\p{Ll})(?=\\p{Lu})", "gu"), "$1 ").toLowerCase();
+  return (ANY_STEM.exec(plain2) ?? PARTED.exec(plain2.replaceAll("/", "")) ?? WHOLE.exec(apart2))?.[0] ?? null;
+}
 function plainPath(path) {
   const plain2 = decoded(path);
   return plain2 === null ? null : stripped(plain2);
@@ -57807,13 +57956,14 @@ function refusalOf({ href, pathname }) {
   const path = decoded(pathname);
   if (path === null) return "its address cannot be decoded";
   if (/[?#]/.test(href) || /[?#]/.test(path)) return "its address holds a query or a fragment";
-  const plain2 = stripped(path);
-  const word = ANY_WORD.exec(plain2)?.[0] ?? WHOLE.exec(plain2)?.[1];
-  return word === void 0 ? null : `its address holds "${word}", and asking it could change something`;
+  if (/[^\x00-\x7f]/.test(path)) return "its address holds a character outside ASCII";
+  const word = wordOfChange(path);
+  return word === null ? null : `its address holds "${word}", and asking it could change something`;
 }
 
 // src/own/charges.ts
 var MOST_ASKED = 5;
+var PAST_LIMIT = `was not asked: the limit of ${MOST_ASKED} was reached`;
 var MOST_OPERATIONS = 1e4;
 var MOST_OF_BASE = 500;
 function termsOf(body) {
@@ -57893,25 +58043,44 @@ function paidOperations(document3) {
 }
 var required = (parameters) => Array.isArray(parameters) && parameters.some((each) => isObject(each) && ("$ref" in each || each["required"] === true));
 var firstServers = (...levels) => levels.map((level) => level["servers"]).find((servers) => Array.isArray(servers) && servers.length > 0);
-function baseOf(server, from, origin) {
-  const url = isObject(server) ? server["url"] : void 0;
-  const base = typeof url === "string" && !url.includes("{") ? URL.parse(url, from) : null;
+function serverOf({ item: item2, body }, document3, from) {
+  if (typeof document3["openapi"] === "string") {
+    const server = firstServers(body, item2, document3)?.[0] ?? { url: "/" };
+    return isObject(server) ? server["url"] : void 0;
+  }
+  const at = new URL(from);
+  const { host = at.host, basePath = "/" } = document3;
+  if (typeof host !== "string" || typeof basePath !== "string") return void 0;
+  const schemes = [body["schemes"], document3["schemes"]].find((each) => Array.isArray(each) && each.length > 0);
+  const own3 = at.protocol.slice(0, -1);
+  return `${schemes === void 0 || schemes.includes(own3) ? own3 : String(schemes[0])}://${host}${basePath}`;
+}
+function addressOf2(server, path, from, origin) {
+  if (typeof server === "string" && server.length > MOST_OF_BASE) return { refused: "the address of its server is too long" };
+  const base = typeof server === "string" && !server.includes("{") ? URL.parse(server, from) : null;
   if (base === null) return { refused: "the address of its server cannot be read" };
-  if (base.origin !== origin) return { refused: `its server is not on ${origin}` };
+  if (!["http:", "https:"].includes(base.protocol) || base.origin !== origin) return { refused: `its server is not on ${origin}` };
   if (/[?#]/.test(base.href)) return { refused: "the address of its server holds a query or a fragment" };
-  if (base.href.length > MOST_OF_BASE) return { refused: "the address of its server is too long" };
-  return { url: base.origin + base.pathname.replace(/\/+$/, "") };
+  const url = URL.parse(base.pathname.replace(/\/+$/, "") + path, origin);
+  if (url === null) return { refused: "its address cannot be read" };
+  return url.origin === origin ? { url } : { refused: `its address is not on ${origin}` };
+}
+function refusedByName(body) {
+  for (const key of ["operationId", "summary"]) {
+    const text6 = body[key];
+    const word = typeof text6 === "string" ? wordOfChange(text6) : null;
+    if (word !== null) return `its ${key} holds "${word}", and asking it could change something`;
+  }
+  return null;
 }
 async function apiPaths(ctx) {
   const site = new URL(ctx.site);
   const addresses = await apiAddresses(ctx);
   return addresses && addresses.filter((api) => sameHostname(site.hostname, api.hostname) && site.port === api.port).map((api) => plainPath(api.pathname)).filter((path) => path !== null);
 }
-var HERE = { url: "/" };
 async function toAsk(found2, document3, from, ctx) {
   const { origin } = new URL(ctx.site);
   const asked2 = [];
-  const bases = /* @__PURE__ */ new Map();
   let apis;
   const refusalAt = async (url) => {
     const refused = refusalOf(url);
@@ -57922,19 +58091,20 @@ async function toAsk(found2, document3, from, ctx) {
     return apis.some((api) => path.startsWith(`${api}/`)) ? "it is under an API address of the ACP or UCP file" : null;
   };
   const ordered = [...found2.filter(({ operation }) => operation.priced), ...found2.filter(({ operation }) => !operation.priced)];
-  for (const { operation, method, path, item: item2, body } of ordered) {
-    if (asked2.length === MOST_ASKED) break;
+  for (const each of ordered) {
+    const { operation, method, path, item: item2, body } = each;
     if (method !== "get" || path.includes("{") || required(item2["parameters"]) || required(body["parameters"])) continue;
-    const server = firstServers(body, item2, document3)?.[0] ?? HERE;
-    const base = bases.get(server) ?? baseOf(server, from, origin);
-    bases.set(server, base);
-    if ("refused" in base) {
-      operation.leftOut = `was not asked: ${base.refused}`;
+    if (asked2.length === MOST_ASKED) {
+      operation.leftOut = PAST_LIMIT;
       continue;
     }
-    const url = new URL(base.url + path);
-    const refused = await refusalAt(url);
-    if (refused === null) asked2.push({ operation, url: url.href });
+    const address = addressOf2(serverOf(each, document3, from), path, from, origin);
+    if ("refused" in address) {
+      operation.leftOut = `was not asked: ${address.refused}`;
+      continue;
+    }
+    const refused = refusedByName(body) ?? await refusalAt(address.url);
+    if (refused === null) asked2.push({ operation, url: address.url.href });
     else operation.leftOut = `was not asked: ${refused}`;
   }
   return asked2;
@@ -57981,7 +58151,7 @@ async function workOut(ctx) {
   answers.forEach(({ paywall, status }, index2) => {
     asking[index2].operation.answer = paywall ?? status;
   });
-  const left = found2.find(({ operation }) => operation.leftOut !== null)?.operation;
+  const left = found2.find(({ operation }) => operation.leftOut !== null && operation.leftOut !== PAST_LIMIT)?.operation;
   const paywalls = /* @__PURE__ */ new Map();
   for (const { paywall } of [...pages2, ...answers]) if (paywall !== null) paywalls.set(paywall.url, paywall);
   const pageFailure = pages2.every(({ failure }) => failure !== null) ? pages2[0].failure : null;
@@ -58407,8 +58577,8 @@ var ap2 = {
   async run(ctx) {
     const card = await attempt2(readAgentCard, ctx);
     if ("file" in card && "json" in card.file) {
-      const declared2 = ap2Extension(card.file.json);
-      if (declared2 !== null) return { status: "pass", message: `${card.file.url} declares AP2: ${cut(declared2.uri)}` };
+      const declared3 = ap2Extension(card.file.json);
+      if (declared3?.broken === false) return { status: "pass", message: `${card.file.url} declares AP2: ${cut(declared3.uri)}` };
     }
     const profile = await attempt2(readUcp, ctx);
     if ("file" in profile && "json" in profile.file && hasAp2Mandate(profile.file.json)) {
@@ -58417,9 +58587,13 @@ var ap2 = {
     if ("error" in card) throw card.error;
     if ("error" in profile) throw profile.error;
     if (!("json" in card.file)) return { status: "skip", message: "no A2A agent card, so no store agent to judge" };
+    const declared2 = ap2Extension(card.file.json);
+    if (declared2 !== null) {
+      return { status: "fail", message: `${card.file.url} declares AP2 (${cut(declared2.uri)}), but its roles are not a list with a role` };
+    }
     const signs = await storeSigns(ctx);
     if (signs === null) return { status: "skip", message: NO_STORE };
-    return { status: "fail", message: `${card.file.url} declares no AP2 extension, and the site is a store: ${signs}` };
+    return { status: "warn", message: `${card.file.url} declares no AP2 extension, and the site is a store: ${signs}` };
   }
 };
 
@@ -59032,7 +59206,7 @@ function docsPlatform(root) {
   return null;
 }
 var SHORT = 40;
-var WORDS2 = /* @__PURE__ */ new Set([
+var WORDS = /* @__PURE__ */ new Set([
   "docs",
   "documentation",
   "developer",
@@ -59057,7 +59231,7 @@ var UNSPACED = /ドキュメント|開発者|文档|文檔|开发者|開發者|�
 function namesDocs(text6) {
   if (lengthOf(text6) > SHORT) return false;
   const lower = text6.normalize("NFC").toLowerCase();
-  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS2.has(word));
+  return UNSPACED.test(lower) || lower.split(/[^\p{L}\p{M}]+/u).some((word) => WORDS.has(word));
 }
 var linkText2 = (element) => textOf2(element, { ends: (inner) => tagOf(inner) === "a" });
 function docsLinks(root, base) {

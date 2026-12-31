@@ -118,6 +118,14 @@ describe('x402', () => {
     });
   });
 
+  it('skips when the first operations redirect and the limit leaves out the rest', async () => {
+    const names = [1, 2, 3, 4, 5, 6].map((i) => `/r${i}`);
+    await expect(run({
+      '/openapi.json': doc(Object.fromEntries(names.map((name) => [name, operation('get')]))),
+      ...Object.fromEntries(names.map((name) => [name, { to: `${name}/` }])),
+    })).resolves.toMatchObject({ status: 'skip', message: expect.stringContaining('GET /r1 was not judged') as string });
+  });
+
   it('cannot judge when something else was not read, too', async () => {
     await expect(run({
       '/openapi.json': doc({ '/orders': operation('get'), '/r': operation('get') }), '/r': { status: 503 },

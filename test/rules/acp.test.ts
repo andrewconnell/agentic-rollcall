@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { judge, SITE, type Canned } from './context.ts';
 import { judgeShell } from './shell.ts';
 import { BLOG, json, SIGNS, STORE } from './store.ts';
+import { MISSING_PATH } from '../../src/own/check.ts';
 import { NO_STORE } from '../../src/own/commerce.ts';
 
 const PATH = '/.well-known/acp.json';
@@ -71,6 +72,15 @@ describe('acp', () => {
     await expect(run({ body: '{', type: 'application/json' })).resolves.toEqual({
       status: 'fail', message: `${URL_} is not valid JSON, and the site is a store: ${SIGNS}`,
     });
+  });
+
+  it.each<[string, Canned, Canned]>([
+    ['is a template', { body: '{{ title }} not found' }, { status: 404 }],
+    ['is what a missing page gives', { body: '{error}' }, { body: '{error}', status: 404 }],
+    ['is like what every address gives', { body: '{no acp.json}' }, { body: '{no such page}' }],
+    ['cannot be held against a missing page', { body: '{error}' }, { status: 503 }],
+  ])('warns a store whose text at the address %s', async (_name, answer, missing) => {
+    await expect(judge('acp', { '/': STORE, [PATH]: answer, [MISSING_PATH]: missing })).resolves.toMatchObject({ status: 'warn' });
   });
 
   it.each([{ status: 404 }, { status: 403 }, json({ ok: true })])('skips a site that is no store: %o', async (answer) => {

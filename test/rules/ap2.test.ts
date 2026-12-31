@@ -42,11 +42,19 @@ describe('ap2', () => {
     },
   );
 
-  it('fails a store whose card does not declare AP2', async () => {
+  it('warns a store whose card does not declare AP2', async () => {
     await expect(run({ [CARD_PATH]: PLAIN, [UCP_PATH]: profile('dev.ucp.shopping.checkout') })).resolves.toEqual({
-      status: 'fail',
+      status: 'warn',
       message: `https://a.test${CARD_PATH} declares no AP2 extension, and the site is a store: ${SIGNS}`,
     });
+  });
+
+  it('fails a declaration whose roles are no list, unless the UCP profile has AP2', async () => {
+    const broken = card([{ uri: EXTENSION, params: { roles: 'merchant' } }]);
+    await expect(run({ [CARD_PATH]: broken })).resolves.toEqual({
+      status: 'fail', message: `https://a.test${CARD_PATH} declares AP2 (${EXTENSION}), but its roles are not a list with a role`,
+    });
+    await expect(run({ [CARD_PATH]: broken, [UCP_PATH]: MANDATE })).resolves.toMatchObject({ status: 'pass' });
   });
 
   it('skips a card on a site that is no store', async () => {

@@ -1,15 +1,15 @@
 // What a site asks to be paid for: the answers 402 of its pages and operations,
 // and the payment terms in its `/openapi.json`. Every request is a GET without a
 // payment, which costs nothing: a server that charges answers 402. The site's
-// document chooses the operations, so one is asked only on the scanned origin, at
-// an address that `refusalOf` allows, and without following a redirect. The reader
+// document chooses the operations, so one is asked only on the scanned origin and
+// without following a redirect; `refusal.ts` holds back those that sound like a change. The reader
 // of the OpenAPI document is small on purpose, and may be merged with #48's.
 import { isObject } from '../adapters/shared.ts';
 import { cut, readJson, reasonOf, requireAnswer, type SiteContext } from './check.ts';
 import { sameHostname } from './access.ts';
 import { apiAddresses, onSite, publishedJson, type Published } from './commerce.ts';
 import type { Fetched } from './fetcher.ts';
-import { plainPath, refusalOf } from './refusal.ts';
+import { plainPath, refusalOf, wordOfChange } from './refusal.ts';
 
 export interface Paywall { url: string; x402: 'terms' | 'incomplete' | null; mpp: boolean }   // one answer 402
 export interface PaidOperation {
@@ -27,11 +27,12 @@ export interface Charges {
   document: { url: string; none: string | null; unsure: boolean };   // /openapi.json, as in Published
   operations: PaidOperation[];                           // those that are priced or declare a 402
   unread: string | null;                                 // the first reason why something was not read
-  leftOut: string | null;                                // the first `leftOut` of the operations, with the name
+  leftOut: string | null;                                // the first `leftOut` with its name, but for the limit
 }
 
 /** The most operations that are asked. */
 export const MOST_ASKED = 5;
+const PAST_LIMIT = `was not asked: the limit of ${MOST_ASKED} was reached`;
 const MOST_OPERATIONS = 10_000;     // of a document, that are read
 const MOST_OF_BASE = 500;           // characters of a server's URL, which every operation under it repeats
 
@@ -162,18 +163,46 @@ const firstServers = (...levels: Array<Record<string, unknown>>): unknown[] | un
   .map((level) => level['servers'])
   .find((servers): servers is unknown[] => Array.isArray(servers) && servers.length > 0);
 
-type Base = { url: string } | { refused: string };
+// the URL of the server of an operation, as the document writes it
+function serverOf({ item, body }: Found, document: Record<string, unknown>, from: string): unknown {
+  if (typeof document['openapi'] === 'string') {
+    const server = firstServers(body, item, document)?.[0] ?? { url: '/' };
+    return isObject(server) ? server['url'] : undefined;
+  }
+  // Swagger 2 writes it in parts
+  const at = new URL(from);
+  const { host = at.host, basePath = '/' } = document;
+  if (typeof host !== 'string' || typeof basePath !== 'string') return undefined;
+  const schemes = [body['schemes'], document['schemes']].find((each): each is unknown[] => Array.isArray(each) && each.length > 0);
+  const own = at.protocol.slice(0, -1);
+  return `${schemes === undefined || schemes.includes(own) ? own : String(schemes[0])}://${host}${basePath}`;
+}
 
-// a server's URL without a closing slash, or why nothing under it is asked
-function baseOf(server: unknown, from: string, origin: string): Base {
-  const url = isObject(server) ? server['url'] : undefined;
-  const base = typeof url === 'string' && !url.includes('{') ? URL.parse(url, from) : null;
+type Address = { url: URL } | { refused: string };
+
+// the address of an operation under its server, or why it is not asked
+function addressOf(server: unknown, path: string, from: string, origin: string): Address {
+  if (typeof server === 'string' && server.length > MOST_OF_BASE) return { refused: 'the address of its server is too long' };
+  const base = typeof server === 'string' && !server.includes('{') ? URL.parse(server, from) : null;
   if (base === null) return { refused: 'the address of its server cannot be read' };
-  // another port or a subdomain can be a service that is not meant to be asked
-  if (base.origin !== origin) return { refused: `its server is not on ${origin}` };
+  // Another port or a subdomain can be a service that is not meant to be asked. The origin of a `blob:` URL is
+  // that of the URL within it
+  if (!['http:', 'https:'].includes(base.protocol) || base.origin !== origin) return { refused: `its server is not on ${origin}` };
   if (/[?#]/.test(base.href)) return { refused: 'the address of its server holds a query or a fragment' };
-  if (base.href.length > MOST_OF_BASE) return { refused: 'the address of its server is too long' };
-  return { url: base.origin + base.pathname.replace(/\/+$/, '') };
+  // resolved as a whole, as a path with `..` can leave its server, and one with `//` the site
+  const url = URL.parse(base.pathname.replace(/\/+$/, '') + path, origin);
+  if (url === null) return { refused: 'its address cannot be read' };
+  return url.origin === origin ? { url } : { refused: `its address is not on ${origin}` };
+}
+
+// `operationId` and `summary` can tell of a change that the address does not
+function refusedByName(body: Record<string, unknown>): string | null {
+  for (const key of ['operationId', 'summary']) {
+    const text = body[key];
+    const word = typeof text === 'string' ? wordOfChange(text) : null;
+    if (word !== null) return `its ${key} holds "${word}", and asking it could change something`;
+  }
+  return null;
 }
 
 // The paths of the ACP and UCP files' API addresses at the scanned address, or null as for `apiAddresses`. Like
@@ -185,17 +214,13 @@ async function apiPaths(ctx: SiteContext): Promise<string[] | null> {
     .map((api) => plainPath(api.pathname)).filter((path) => path !== null);
 }
 
-const HERE = { url: '/' };          // the server of a document that names none
-
 interface Asking { operation: PaidOperation; url: string }
 
 // Up to the most operations that a plain GET may ask, those that are priced
-// first. Those that must not be asked before that many are found say why.
+// first. Every other one that a GET could ask says why it is not.
 async function toAsk(found: Found[], document: Record<string, unknown>, from: string, ctx: SiteContext): Promise<Asking[]> {
   const { origin } = new URL(ctx.site);
   const asked: Asking[] = [];
-  // one server can be long and belong to every operation: read once
-  const bases = new Map<unknown, Base>();
   let apis: string[] | null | undefined;
   const refusalAt = async (url: URL): Promise<string | null> => {
     const refused = refusalOf(url);
@@ -206,20 +231,21 @@ async function toAsk(found: Found[], document: Record<string, unknown>, from: st
     return apis.some((api) => path.startsWith(`${api}/`)) ? 'it is under an API address of the ACP or UCP file' : null;
   };
   const ordered = [...found.filter(({ operation }) => operation.priced), ...found.filter(({ operation }) => !operation.priced)];
-  for (const { operation, method, path, item, body } of ordered) {
-    if (asked.length === MOST_ASKED) break;
+  for (const each of ordered) {
+    const { operation, method, path, item, body } = each;
     // never what needs a value to be asked
     if (method !== 'get' || path.includes('{') || required(item['parameters']) || required(body['parameters'])) continue;
-    const server = firstServers(body, item, document)?.[0] ?? HERE;
-    const base = bases.get(server) ?? baseOf(server, from, origin);
-    bases.set(server, base);
-    if ('refused' in base) {
-      operation.leftOut = `was not asked: ${base.refused}`;
+    if (asked.length === MOST_ASKED) {
+      operation.leftOut = PAST_LIMIT;
       continue;
     }
-    const url = new URL(base.url + path);   // the whole address, as a path with `..` can leave its server
-    const refused = await refusalAt(url);
-    if (refused === null) asked.push({ operation, url: url.href });
+    const address = addressOf(serverOf(each, document, from), path, from, origin);
+    if ('refused' in address) {
+      operation.leftOut = `was not asked: ${address.refused}`;
+      continue;
+    }
+    const refused = refusedByName(body) ?? await refusalAt(address.url);
+    if (refused === null) asked.push({ operation, url: address.url.href });
     else operation.leftOut = `was not asked: ${refused}`;
   }
   return asked;
@@ -280,7 +306,8 @@ async function workOut(ctx: SiteContext): Promise<Charges> {
     ? await toAsk(found, published.json, published.response.finalUrl, ctx) : [];
   const answers = await Promise.all(asking.map((each) => askOperation(ctx, each)));
   answers.forEach(({ paywall, status }, index) => { asking[index]!.operation.answer = paywall ?? status; });
-  const left = found.find(({ operation }) => operation.leftOut !== null)?.operation;
+  // past the limit, those that were asked decide
+  const left = found.find(({ operation }) => operation.leftOut !== null && operation.leftOut !== PAST_LIMIT)?.operation;
 
   const paywalls = new Map<string, Paywall>();
   for (const { paywall } of [...pages, ...answers]) if (paywall !== null) paywalls.set(paywall.url, paywall);

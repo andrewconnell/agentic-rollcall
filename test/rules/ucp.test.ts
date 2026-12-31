@@ -66,7 +66,7 @@ describe('ucp', () => {
   });
 
   it('fails a store with a file that is broken', async () => {
-    await expect(run({ body: '{"ucp":' })).resolves.toMatchObject({ status: 'fail' });
+    await expect(run({ body: '{"ucp":}' })).resolves.toMatchObject({ status: 'fail' });
   });
 
   it('warns a store when something may be there', async () => {

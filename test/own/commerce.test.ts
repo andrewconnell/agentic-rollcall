@@ -25,20 +25,22 @@ describe('publishedJson', () => {
     expect('response' in found && found.response.status).toBe(200);
   });
 
-  it.each([
+  it.each<[string, Answer, string, boolean, boolean?]>([
     ['a missing file', { status: 404 }, 'answered 404', false],
     ['an empty file', { body: '' }, 'is not valid JSON', false],
     ['a 401', { status: 401 }, 'answered 401', true],
     ['a 403 with a JSON body', json({ a: 1 }, { status: 403 }), 'answered 403', true],
     ['a web page', html('hi'), 'is HTML, not a JSON file', false],
     ['text', { body: 'hello' }, 'is not valid JSON', false],
-    ['a broken object', { body: ' {"a":' }, 'is not valid JSON', true],
+    ['a broken object of the JSON type', { body: ' {"a":', type: 'application/problem+json' }, 'is not valid JSON', true, true],
+    ['a broken object with an end', { body: '{"a":}\n' }, 'is not valid JSON', true, true],
+    ['a text that opens as an object does', { body: '{{ title }} not found' }, 'is not valid JSON', true],
     ['a broken list', { body: '[1,' }, 'is not valid JSON', false],
     ['a list', json([1]), 'is JSON, but not of this kind', false],
     ['a number', json(1), 'is JSON, but not of this kind', false],
-  ])('says why %s is none', async (_name, answer, none, unsure) => {
+  ])('says why %s is none', async (_name, answer, none, unsure, broken = false) => {
     expect(await published(answer)).toEqual({
-      url: `${SITE}f.json`, none, unsure, broken: unsure && none === 'is not valid JSON',
+      url: `${SITE}f.json`, none, unsure, broken,
     });
   });
 
@@ -129,8 +131,8 @@ describe('ap2Extension', () => {
     'https://github.com/google-agentic-commerce/ap2',
     'https://ap2-protocol.org/ext',
   ])('takes %s', (uri) => {
-    expect(ap2Extension(card({ uri }))).toEqual({ uri, roles: null });
-    expect(ap2Extension(card(uri))).toEqual({ uri, roles: null });
+    expect(ap2Extension(card({ uri }))).toEqual({ uri, roles: null, broken: false });
+    expect(ap2Extension(card(uri))).toEqual({ uri, roles: null, broken: false });
   });
 
   it.each([
@@ -141,8 +143,10 @@ describe('ap2Extension', () => {
   it('reads the roles, and ignores what is no entry', () => {
     const uri = 'https://ap2-protocol.org/';
     expect(ap2Extension({ capabilities: { extensions: [1, { uri: 2 }, { uri, params: { roles: ['merchant', 3] } }] } }))
-      .toEqual({ uri, roles: ['merchant'] });
-    expect(ap2Extension(card({ uri, params: { roles: 'merchant' } }))).toEqual({ uri, roles: null });
+      .toEqual({ uri, roles: ['merchant'], broken: false });
+    expect(ap2Extension(card({ uri, params: { roles: 'merchant' } }))).toEqual({ uri, roles: null, broken: true });
+    expect(ap2Extension(card({ uri, params: { roles: [] } }))).toEqual({ uri, roles: [], broken: true });
+    expect(ap2Extension(card({ uri, params: { roles: null } }))).toEqual({ uri, roles: null, broken: false });
     expect(ap2Extension({ capabilities: { extensions: {} } })).toBeNull();
     expect(ap2Extension({})).toBeNull();
   });
