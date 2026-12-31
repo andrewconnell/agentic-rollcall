@@ -2,7 +2,7 @@
 // are asked is decided here and nowhere else: the document that names them is
 // the site's, and the API behind it is live.
 import { isObject } from '../adapters/shared.ts';
-import { apiSite, notRead } from './api.ts';
+import { apiSite, notRead, type ApiSite } from './api.ts';
 import { cut, isHtml, MISSING_PATH, perRun, requireAnswer, typeOf, type Failed, type Finding, type SiteContext } from './check.ts';
 import type { Fetched } from './fetcher.ts';
 import { serverReader, type OpenApi, type Operation } from './openapi.ts';
@@ -78,14 +78,15 @@ function paidReader(document: OpenApi | null): (written: string, full: string) =
 
 /**
  * The operations of the document that may be asked, at most 3 and the same on every run. `beside` is another
- * document of the site, which can describe one of them as paid.
+ * document of the site, which can describe one of them as paid. When that could not be read, none is asked.
  */
-export function operationsToAsk(site: string, document: OpenApi, beside: OpenApi | null = null): Choice {
+export function operationsToAsk(site: string, document: OpenApi, beside: ApiSite['beside'] = null): Choice {
   const chosen: Choice['chosen'] = [];
   const left: Choice['left'] = new Map();
   const origin = new URL(site);
   const serversOf = serverReader(document);
-  const isPaidBeside = paidReader(beside);
+  const doubt = beside !== null && 'unread' in beside ? `perhaps paid, as ${cut(beside.unread)}` : null;
+  const isPaidBeside = paidReader(beside !== null && 'unread' in beside ? null : beside);
   let held: Choice['held'] = null;
   for (const operation of document.operations) {
     let why = barred(operation);
@@ -95,6 +96,7 @@ export function operationsToAsk(site: string, document: OpenApi, beside: OpenApi
       const refusal = 'why' in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
       if ('why' in address) why = address.why;
       else if (isPaidBeside(operation.path, address.url.pathname)) why = 'described as paid';
+      else if (doubt !== null) why = doubt;
       else if (refusal !== null) {
         why = HELD;
         held ??= `GET ${cut(operation.path)}: ${refusal}`;

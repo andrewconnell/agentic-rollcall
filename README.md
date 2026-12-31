@@ -315,14 +315,14 @@ These are never sent:
 
 The scanner does not obey `robots.txt`, because you scan your own site.
 
-**The word test.** An operation, a server or a file is not asked when its address holds a word of buying, paying, signing in or changing something, such as `cart`, `order` or `add`. A usual file name such as `openapi.json` is exempt, but not the folders before it. A page that the scanner finds by a link, also in `llms.txt`, is held back only when its address ends in an act on an account, such as `/logout`, `/delete-account` or `/verify-email`, or has a parameter of a sign-in, such as `client_id`. It is left out with the reason, and never fails a rule. The pages that you configure are always asked: `urls`, `pages.list` and `pages.sitemap`.
+**The word test.** An operation, a server or a file is not asked when its address holds a word of buying, paying, signing in or changing something, such as `cart`, `order` or `add`. A usual file name such as `openapi.json` is exempt, but not the folders before it. A sitemap on your own site is exempt as a whole. A page that the scanner finds by a link, also in `llms.txt`, is held back only when its address ends in an act on an account, such as `/logout`, `/delete-account` or `/verify-email`, has a parameter of a sign-in, such as `client_id`, or has a query and a word such as `cart` or `transfer`. It is left out with the reason, and never fails a rule. The pages that you configure are always asked: `urls`, `pages.list` and `pages.sitemap`.
 
 **Redirects.** The same guards hold for every address that a redirect leads to. A page redirect into a sign-in is not followed: `no-login-wall` warns, and the other page rules skip the page. A usual address, such as `/robots.txt`, is not followed to another domain. When it leads to a sign-in, or where every unknown address leads, the file counts as absent and the rule can fail. Any other file that is not asked is not judged, and never fails.
 
 Known limits:
 
 - The word test is a precaution and not a guarantee. If a `GET` of your API changes something or costs money, exclude the rules that ask your API.
-- A link in your `llms.txt` to a page that changes something at another address, such as `/cart/add?id=1`, is asked.
+- A link to another page that changes something, such as `/cart/add` or `/buy-now` without a query, is asked. That holds for the links that the scanner follows on your home page, in `llms.txt` and in a markdown version, and for the markdown version that a page names by `rel="alternate"`.
 - A name can lead to another address when the request is sent than when the scanner looked, so this is no defense against a hostile DNS server. When the machine that runs the scan can reach private services, scan only sites that you trust.
 - On a machine that cannot resolve names, only your own site is asked.
 

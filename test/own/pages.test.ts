@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OwnOptions, SitemapSource } from '../../src/own/config.ts';
 import type { Fetched } from '../../src/own/fetcher.ts';
+import { NotReadError } from '../../src/own/files.ts';
 import { selectPages, sitemapPages } from '../../src/own/pages.ts';
 
 const SITE = 'https://a.test/';
@@ -237,6 +238,28 @@ describe('selectPages', () => {
     ])('%s', async (_name, url, bodies, message) => {
       await expect(selectPages(options(on('/a'), { url }), stub(bodies))).rejects.toThrow(new Error(message));
     });
+  });
+});
+
+describe('an index of sitemaps with any words in their names', () => {
+  const names = on('/book-sitemap.xml', '/download-sitemap.xml', '/address-sitemap.xml', '/sitemaps/orders.xml', '/downloads/sitemap.xml', '/orders/pages.txt');
+
+  it.each(names)('is read whole: %s', async (name) => {
+    expect(await selectPages(options([], {}), stub({ [MAP]: index(name), [name]: urlset(...on('/x')) }))).toEqual({ pages: on('/x'), dropped: 0 });
+  });
+
+  it('goes on without one that is not asked, and says why', async () => {
+    const away = 'https://cdn.test/orders.xml';
+    const held = [`${away} was not asked: its address holds "order", and asking it could change something`];
+    const bodies = { [MAP]: index(away, names[0]!), [names[0]!]: urlset(...on('/x')) };
+    const fetcher = stub(bodies);
+    expect(await selectPages(options([], {}), fetcher)).toEqual({ pages: on('/x'), dropped: 0, held });
+    expect(fetcher.asked).toEqual([MAP, names[0]]);
+    // a list is another source of pages, and without one there is nothing to scan
+    const alone = { [MAP]: index(away) };
+    expect(await selectPages(options(on('/a'), {}), stub(alone))).toEqual({ pages: on('/a'), dropped: 0, held });
+    await expect(selectPages(options([], {}), stub(alone))).rejects.toThrow(new Error(held[0]));
+    await expect(sitemapPages([MAP], { get: async (url) => { if (url !== MAP) throw new NotReadError('held'); return stub(alone).get(url); } })).rejects.toThrow('held');
   });
 });
 

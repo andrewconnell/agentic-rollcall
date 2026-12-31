@@ -126,10 +126,20 @@ describe('readWhole', () => {
     const good = ['sitemap.xml', 'sitemap-orders.xml', 'sitemap_products_1.xml', 'product-sitemap2.xml', 'maps/list.xml'];
     const { ctx, asked } = context(Object.fromEntries(good.map((path) => [`/${path}`, OK])));
     for (const path of good) await expect(readSitemap(ctx, SITE + path)).resolves.toMatchObject({ body: 'there' });
-    for (const path of ['cart/add.xml', 'delete;sitemap', 'cart/sitemap.xml', 'transfer/sitemap?x=1', 'logout-sitemap.xml']) {
+    // on the site any words will do for a plain file, and elsewhere only in the name of a sitemap
+    const plain = ['book-sitemap.xml', 'download-sitemap.xml', 'sitemaps/orders.xml', 'downloads/sitemap.xml', 'cart/add.xml', 'orders/pages.txt'];
+    for (const path of plain) await expect(readSitemap(ctx, SITE + path), path).resolves.toMatchObject({ status: 404 });
+    await expect(readSitemap(ctx, 'https://b.test/book-sitemap.xml')).resolves.toMatchObject({ status: 404 });
+    for (const path of ['https://b.test/orders.xml', 'https://b.test/orders/sitemap.xml', 'https://a.test:8443/orders.xml']) {
+      await expect(readSitemap(ctx, path), path).rejects.toThrow(NotReadError);
+    }
+    for (const path of ['cart/add;v=a.xml', 'cart%2fadd.xml', 'delete;sitemap', 'cart/sitemap.xml?x=1', 'transfer/sitemap?x=1']) {
       await expect(readSitemap(ctx, SITE + path), path).rejects.toThrow(NotReadError);
     }
-    expect(asked).toHaveLength(good.length);
+    expect(asked).toHaveLength(good.length + plain.length + 1);
+    const moved = context({ '/orders.xml': { to: '/logout/sitemap.xml' } });
+    await expect(readSitemap(moved.ctx, `${SITE}orders.xml`)).rejects.toThrow('which was not followed');
+    expect(moved.asked).toEqual([`${SITE}orders.xml`]);
   });
 });
 

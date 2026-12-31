@@ -88,7 +88,7 @@ An operation qualifies only when all of these hold:
 - It is a `GET`, its path has no template such as `{id}`, and it has no required parameter.
 - It is on the exact origin of your site: the same scheme, host and port. An API on `api.example.com` is not asked in a scan of `www.example.com`.
 - The [word test](#the-word-test) does not hold it back.
-- Outside the paid group: neither the document nor `/openapi.json` describes it as paid. The document asks for no sign-in and no request body, does not mark it as deprecated, and states a success response. All its servers are on that origin, and every part of its description can be read.
+- Outside the paid group: neither the document nor `/openapi.json` describes it as paid. When `/openapi.json` cannot be read, no operation of another document is asked. The document asks for no sign-in and no request body, does not mark it as deprecated, and states a success response. All its servers are on that origin, and every part of its description can be read.
 - In the paid group: it is not under an API address that your ACP or UCP file names, and neither file is there but unreadable.
 
 So only the last three rules ask an operation that is described as paid. A document that names no server stands for the host that it was read from. When that is not your site, no operation is asked. A rule that only other operations could decide is skipped, and the report says why.
@@ -101,10 +101,12 @@ For an operation, an MCP server or a file, an address is not asked when it holds
 | --- | --- |
 | Operations of your API | The address, the `operationId` and the `summary` |
 | MCP servers | The address |
-| Files that your site names: AI catalog, MCP server cards, agent cards, API descriptions, skills, sitemaps and linked `llms` files | The address with its query, which is allowed. The name of the file is not read when it is a usual one of its kind, such as `openapi.json`, `sitemap-orders.xml` or `SKILL.md`. The folders before it are, so `/cart/add/openapi.json` is held back. |
+| Files that your site names: AI catalog, MCP server cards, agent cards, API descriptions, skills, sitemaps and linked `llms` files | The address with its query, which is allowed. The name of the file is not read when it is a usual one of its kind, such as `openapi.json`, `sitemap-orders.xml` or `SKILL.md`. The folders before it are, so `/cart/add/openapi.json` is held back. A sitemap on your own site that `robots.txt` or another sitemap names is always asked when its address ends in `.xml` or `.txt` and has no query, such as `/sitemaps/orders.xml`. |
 | Files at usual addresses, and the question and the search | The same, for the address of a redirect. The first address is the scanner's own. |
-| Pages that the scanner finds by a link, also in `llms.txt` | The start of the last part of the path, for an act on an account: `logout`, `signout`, `delete`, `remove`, `unsubscribe`, `deactivate`, `activate`, `confirm` or `verify`, alone or before `account`, `email`, `user`, `me` or `subscription`. The names of the parameters too, for those of a sign-in. So `/logout`, `/account/delete`, `/verify-email` and `?client_id=1` are held back. `/login`, `/docs/authorization` and `/blog/how-to-verify-email` are not. A [redirect](#redirects) has a stricter test. |
+| Pages that the scanner finds by a link, also in `llms.txt` | The start of the last part of the path, for an act on an account: `logout`, `logoff`, `signout`, `signoff`, `delete`, `remove`, `unsubscribe`, `deactivate`, `activate`, `confirm` or `verify`, alone or before `account`, `email`, `user`, `me` or `subscription`. The names of the parameters too, for those of a sign-in. When the address has a query, also each part of the path and the query, for an act on its own such as `cart`, `add`, `transfer` or `logout`. So `/logout`, `/account/delete`, `/verify-email`, `?client_id=1`, `/cart/add?id=1` and `?action=logout` are held back. `/login`, `/docs/authorization` and `/blog/how-to-verify-email` are not. A [redirect](#redirects) has a stricter test. |
 | The text file that `agent_auth.skill` names in OAuth metadata | The folder of the address |
+
+A sitemap that an index names and that is held back is left out, with a line in the run log. The scanner is unavailable for that only when there is no other page to scan.
 
 A page that is held back is left out and counted with its reason. It never fails a rule. The pages of `urls`, `pages.list` and `pages.sitemap` are not put to this test, as you chose them. Nor are the usual addresses, such as `/docs` and `/about`, which are the scanner's own. Sign-in metadata has a [stricter rule](#sign-in-metadata).
 

@@ -130,9 +130,10 @@ async function run(
   const { own } = input;
   if (own === null) throw new Error('the own scanner was run without its options');
   const fetcher = createFetcher(deps, version, allowedFor(own));
-  const { pages, dropped } = await selectPages(own, fetcher).catch((error: unknown) => {
+  const { pages, dropped, held = [] } = await selectPages(own, fetcher).catch((error: unknown) => {
     throw new Error(reasonOf(error), { cause: error });
   });
+  for (const why of held) deps.log(`rollcall: a sitemap was left out: ${why}`);
   const selection = selectRules(catalog, own, (id) => checks.has(id));
   const chosen = selection.run.map((rule) => checks.get(rule.id)!);
   const context: SiteContext = {

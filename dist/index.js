@@ -33674,7 +33674,7 @@ var rules_default = {
       id: "llms-txt-links-resolve",
       title: "Links in llms.txt work",
       description: "Every link in llms.txt leads to a page that exists.",
-      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does. A link with a parameter of a sign-in, or whose address ends in an act such as logout or delete-account, is not asked and not counted.",
+      judging: "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does. A link with a parameter of a sign-in, with a query and a word of an act such as cart, or whose address ends in an act such as logout or delete-account, is not asked and not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -34601,7 +34601,7 @@ var rules_default = {
       id: "openapi-works",
       title: "The API behaves as its OpenAPI document says",
       description: "A safe read operation from the OpenAPI document returns what the document promises.",
-      judging: "Rollcall's own check sends a GET without a body or a credential to at most 3 operations, and follows no redirect. It asks an operation only when it is on the exact origin of the site, and needs no parameter, no sign-in and no payment by it or by /openapi.json. As a precaution, not a guarantee, it leaves out one whose address, id or summary has a word of buying or changing something in English or several other European languages. Excluding openapi-works, api-rate-limits and cors-policy stops these requests. It compares the status and the media type with the document, not the body with its schema. It fails when every operation asked is broken: a 404, 405 or 410 that is not documented, or a web page in place of a documented media type. This only warns when the document names no server, as the API may be elsewhere. Any other difference warns, and so does a 401 or 403. Without an operation that is safe to ask, the rule is skipped.",
+      judging: "Rollcall's own check sends a GET without a body or a credential to at most 3 operations, and follows no redirect. It asks an operation only when it is on the exact origin of the site, and needs no parameter, no sign-in and no payment by it or by /openapi.json, which must be readable if it is there. As a precaution, not a guarantee, it leaves out one whose address, id or summary has a word of buying or changing something in English or several other European languages. Excluding openapi-works, api-rate-limits and cors-policy stops these requests. It compares the status and the media type with the document, not the body with its schema. It fails when every operation asked is broken: a 404, 405 or 410 that is not documented, or a web page in place of a documented media type. This only warns when the document names no server, as the API may be elsewhere. Any other difference warns, and so does a 401 or 403. Without an operation that is safe to ask, the rule is skipped.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -56135,11 +56135,13 @@ function refusalOfHop(url) {
   const why = deed === void 0 ? refusalOfPage(url) : held("its address", deed);
   return why === null ? null : { why, signIn: false };
 }
-var ENDS = /* @__PURE__ */ new Set(["logout", "signout", "delete", "remove", "unsubscribe", "deactivate", "activate", "confirm", "verify"]);
+var ENDS = /* @__PURE__ */ new Set(["logout", "logoff", "signout", "signoff", "delete", "remove", "unsubscribe", "deactivate", "activate", "confirm", "verify"]);
 var OF_ACCOUNT = /* @__PURE__ */ new Set(["account", "email", "user", "me", "subscription"]);
 var ACCOUNT_ACTS = new Set([...ENDS].flatMap((act) => [act, ...[...OF_ACCOUNT].map((thing) => act + thing)]));
 function refusalOfLink(url) {
   if (hasParameter(url, SIGN_IN_PARAMETERS)) return "it is a sign-in";
+  const done = url.search === "" ? null : refusalOfPage(url);
+  if (done !== null) return done;
   const segments = url.pathname.split("/").filter((segment) => segment !== "");
   const last = segments.at(-1)?.replace(/(?:;|%3b).*$/i, "").replace(/\.[a-z]{2,10}$/i, "") ?? "";
   const words2 = (decoded(last) ?? last).toLowerCase().split(/[-_./ ]+/).filter((word) => word !== "");
@@ -56508,7 +56510,7 @@ async function readHops(ctx, start, variant, refusal2) {
     redirects.push({ from: at.href, to: next.url?.href ?? location, status: response.status });
   }
 }
-function judge(start, { guessed, page, known }) {
+function judge(start, { guessed, page, known, plain: plain4 }) {
   const { pathname, search: search2 } = start;
   const name = pathname.slice(pathname.lastIndexOf("/") + 1);
   const isKnown = (each) => guessed === true && pathname.includes(".") && each === name || known?.test(each) === true;
@@ -56521,6 +56523,7 @@ function judge(start, { guessed, page, known }) {
       if (registrable(url.hostname) !== registrable(start.hostname)) return "it is on another site";
       if (url.search === search2) url = new URL(url.origin + url.pathname);
     }
+    if (hop === 0 && plain4) return null;
     if (hop > 0 && startsSignIn(url)) return "it is a sign-in";
     if (!page) return refusalOfFile(url, isKnown);
     if (hop === 0) return refusalOfLink(url);
@@ -56560,8 +56563,12 @@ async function readWhole(ctx, address, how) {
   return response;
 }
 var readFile = (ctx, path, accept) => readWhole(ctx, path, { guessed: true, accept });
-var SITEMAP = /^(?:(?:wp|page|post|product|category|tag|author|news|image|video)s?[-_])?sitemap(?:[-_]?[a-z0-9][\w-]*)?\.xml$/i;
-var readSitemap = (ctx, url, trusted) => readWhole(ctx, url, { known: SITEMAP, trusted });
+var SITEMAP = /^(?:[\w-]+[-_])?sitemap[\w-]*\.(?:xml(?:\.gz)?|txt)$/i;
+function isOwnSitemap(site, address) {
+  const [url, own3] = [URL.parse(address), new URL(site)];
+  return url !== null && url.search === "" && sameHostname(url.hostname, own3.hostname) && url.port === own3.port && /\/[^/;%\\]+\.(?:xml(?:\.gz)?|txt)$/i.test(url.pathname);
+}
+var readSitemap = (ctx, url, trusted) => readWhole(ctx, url, { known: SITEMAP, plain: isOwnSitemap(ctx.site, url), trusted });
 function unreadWords(unread) {
   const held3 = unread.filter((error) => error instanceof NotReadError);
   const failed = unread.length - held3.length;
@@ -56602,7 +56609,7 @@ function webUrl(text6) {
 }
 var EmptySitemap = class extends Error {
 };
-async function sitemapPages(roots, fetcher) {
+async function sitemapPages(roots, fetcher, held3) {
   const found2 = [];
   const seen = new Set(roots);
   const named4 = seen.size;
@@ -56610,7 +56617,15 @@ async function sitemapPages(roots, fetcher) {
     if (/\.gz$/i.test(new URL(url).pathname)) {
       throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
     }
-    const { status, body, truncated } = await fetcher.get(url);
+    let answer2;
+    try {
+      answer2 = await fetcher.get(url);
+    } catch (error) {
+      if (held3 === void 0 || !(error instanceof NotReadError)) throw error;
+      held3.push(error.message);
+      return;
+    }
+    const { status, body, truncated } = answer2;
     if (status !== 200) throw new Error(`the sitemap ${url} answered ${status}`);
     if (truncated) throw new Error(`the sitemap ${url} is larger than 5 MB`);
     const { xml, locs } = sitemapLocations(body);
@@ -56628,7 +56643,7 @@ async function sitemapPages(roots, fetcher) {
     }
   };
   for (const root of new Set(roots)) await read(root, root, 0);
-  if (found2.length === 0) throw new EmptySitemap(`the sitemap ${roots[0]} lists no pages`);
+  if (found2.length === 0 && !held3?.length) throw new EmptySitemap(`the sitemap ${roots[0]} lists no pages`);
   return found2;
 }
 function unique(urls) {
@@ -56661,11 +56676,12 @@ function spread(urls, size) {
   }
   return picked;
 }
-async function fromSitemap(source, site, fetcher, alone) {
+async function fromSitemap(source, site, fetcher, alone, held3) {
   const { host } = new URL(source.url);
   const get = (url) => url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host);
-  const entries = (await sitemapPages([source.url], { get })).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
+  const entries = (await sitemapPages([source.url], { get }, held3)).map(webUrl).filter((url) => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
+  if (alone && entries.length === 0 && held3.length > 0) throw new Error(held3[0]);
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
   if (alone && kept.length === 0) throw new Error(`no page of the sitemap ${source.url} matches the filters`);
   return source.sample === null ? kept : spread(kept, source.sample);
@@ -56673,10 +56689,11 @@ async function fromSitemap(source, site, fetcher, alone) {
 async function selectPages(own3, fetcher) {
   const { list: list4, sitemap: sitemap2 } = own3.pages;
   if (list4.length === 0 && sitemap2 === null) return { pages: [own3.site], dropped: 0 };
-  const matches2 = sitemap2 === null ? [] : await fromSitemap(sitemap2, own3.site, fetcher, list4.length === 0);
+  const held3 = [];
+  const matches2 = sitemap2 === null ? [] : await fromSitemap(sitemap2, own3.site, fetcher, list4.length === 0, held3);
   const found2 = unique([...list4, ...matches2]);
   const pages2 = found2.slice(0, own3.maxPages);
-  return { pages: pages2, dropped: found2.length - pages2.length };
+  return { pages: pages2, dropped: found2.length - pages2.length, ...held3.length > 0 && { held: held3 } };
 }
 
 // src/own/select.ts
@@ -56796,9 +56813,10 @@ async function run4(checks, catalog2, version2, input2, deps) {
   const { own: own3 } = input2;
   if (own3 === null) throw new Error("the own scanner was run without its options");
   const fetcher = createFetcher(deps, version2, allowedFor(own3));
-  const { pages: pages2, dropped } = await selectPages(own3, fetcher).catch((error) => {
+  const { pages: pages2, dropped, held: held3 = [] } = await selectPages(own3, fetcher).catch((error) => {
     throw new Error(reasonOf(error), { cause: error });
   });
+  for (const why of held3) deps.log(`rollcall: a sitemap was left out: ${why}`);
   const selection = selectRules(catalog2, own3, (id) => checks.has(id));
   const chosen = selection.run.map((rule) => checks.get(rule.id));
   const context = {
@@ -60434,19 +60452,19 @@ var yamlLeft = /* @__PURE__ */ new WeakMap();
 async function documentAt(ctx, address, guessed) {
   const response = await (guessed ? readFile(ctx, address) : readWhole(ctx, address, { known: NAME6 }));
   const { status, finalUrl } = response;
-  if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}` };
+  if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}`, closed: true };
   if (status !== 200) return { document: null, other: null };
   if (isHtml(response) || response.body.trimStart().startsWith("<")) return { document: null, other: isHtml(response) ? null : `${address} is not an OpenAPI document` };
   if (isYaml(response.body)) {
     const left = yamlLeft.get(ctx) ?? YAML;
-    if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true };
+    if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true, closed: true };
     yamlLeft.set(ctx, left - 1);
   }
   let document3;
   try {
     document3 = parseOpenApi(finalUrl, response.body);
   } catch (error) {
-    return { document: null, other: reasonOf(error), large: true };
+    return { document: null, other: reasonOf(error), large: true, closed: true };
   }
   return { document: document3, other: document3 !== null ? null : `${address} is not an OpenAPI document` };
 }
@@ -60572,7 +60590,10 @@ var apiSite = perRun(async (ctx) => {
   const sign = document3 !== null ? why(`${document3.url} is an OpenAPI document`) : !("none" in catalog2) && catalog2.apis.length > 0 ? why(`the API catalog ${catalog2.url} lists an API`) : named4.length > 0 ? why(`${named4[0]} is named as a description of the API`) : guessed?.large ? { strong: false, why: guessed.large } : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
   if (sign !== null) failed ??= guessed?.failed ?? null;
   const usual = new URL(GUESSES[0], ctx.site).href;
-  const beside = document3 === null || document3.url === usual ? null : await documentAt(ctx, usual, true).then((found2) => found2.document, () => null);
+  const beside = document3 === null || document3.url === usual ? null : await documentAt(ctx, usual, true).then(
+    ({ document: found2, closed, other }) => closed ? { unread: other } : found2,
+    (error) => ({ unread: reasonOf(error) })
+  );
   return { document: document3, beside, other: read.other ?? guessed?.large ?? null, bases: basesOf(ctx, document3, catalog2), sign, catalog: catalog2, failed };
 });
 
@@ -61800,7 +61821,8 @@ function operationsToAsk(site, document3, beside = null) {
   const left = /* @__PURE__ */ new Map();
   const origin = new URL(site);
   const serversOf4 = serverReader(document3);
-  const isPaidBeside = paidReader(beside);
+  const doubt = beside !== null && "unread" in beside ? `perhaps paid, as ${cut(beside.unread)}` : null;
+  const isPaidBeside = paidReader(beside !== null && "unread" in beside ? null : beside);
   let held3 = null;
   for (const operation of document3.operations) {
     let why = barred(operation);
@@ -61810,6 +61832,7 @@ function operationsToAsk(site, document3, beside = null) {
       const refusal2 = "why" in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
       if ("why" in address) why = address.why;
       else if (isPaidBeside(operation.path, address.url.pathname)) why = "described as paid";
+      else if (doubt !== null) why = doubt;
       else if (refusal2 !== null) {
         why = HELD;
         held3 ??= `GET ${cut(operation.path)}: ${refusal2}`;

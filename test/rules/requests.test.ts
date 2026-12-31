@@ -130,6 +130,14 @@ describe('an operation that only another document describes as paid', () => {
     const { asked } = await run(files, {}, ['openapi-works', 'api-rate-limits', 'cors-policy']);
     expect(asked).toContain(`${SITE}api/items`);
     expect(asked.filter((url) => /gen|same/.test(url))).toEqual([]);
+
+    // without an answer nothing says that an operation is free
+    const doubtful = { ...files, '/openapi.json': { status: 503 } };
+    expect((await run(doubtful, {}, ['openapi-works', 'api-rate-limits', 'cors-policy'])).asked.filter((url) => /gen|same|items/.test(url))).toEqual([]);
+    const { ctx } = context(doubtful);
+    await expect(siteRules.find(({ rule }) => rule === 'openapi-works')!.run(ctx)).resolves.toMatchObject({
+      status: 'skip', message: expect.stringContaining(`perhaps paid, as ${SITE}openapi.json answered 503`),
+    });
   });
 });
 

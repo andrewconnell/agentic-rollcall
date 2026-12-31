@@ -4,7 +4,7 @@
 // before it is asked, and so is each that a redirect leads to. Two kinds of
 // request have a stricter rule of their own: `mcp.ts` for the endpoint of a
 // server, and `oauth.ts`, which gives its rule to `readHops`.
-import { samePage } from './access.ts';
+import { sameHostname, samePage } from './access.ts';
 import { cut, MISSING_PATH, NotReadError, reasonOf, requireAnswer, type Finding, type SiteContext } from './check.ts';
 import { registrable } from './docs-address.ts';
 import { NotAskedError, type Fetched, type Fetcher, type FetchVariant } from './fetcher.ts';
@@ -63,10 +63,11 @@ export interface Address extends Variant {
   guessed?: true | undefined;
   page?: true;             // a web page, which a visitor can open, and not a file
   known?: RegExp;          // whole file names of the kind that is wanted, whose own words do not count
+  plain?: boolean;         // the words of the first address do not count, only those of a redirect
   trusted?: string;        // a host with its port that the caller named, and that may be private
 }
 
-function judge(start: URL, { guessed, page, known }: Address): (url: URL, hop: number) => string | null {
+function judge(start: URL, { guessed, page, known, plain }: Address): (url: URL, hop: number) => string | null {
   const { pathname, search } = start;
   const name = pathname.slice(pathname.lastIndexOf('/') + 1);
   // the name of a usual file is known; another word, as in `/ask`, is no name of a file
@@ -81,6 +82,7 @@ function judge(start: URL, { guessed, page, known }: Address): (url: URL, hop: n
       if (registrable(url.hostname) !== registrable(start.hostname)) return 'it is on another site';
       if (url.search === search) url = new URL(url.origin + url.pathname);
     }
+    if (hop === 0 && plain) return null;
     if (hop > 0 && startsSignIn(url)) return 'it is a sign-in';
     if (!page) return refusalOfFile(url, isKnown);
     if (hop === 0) return refusalOfLink(url);
@@ -136,12 +138,20 @@ export async function readWhole(ctx: Asker, address: string, how?: Address): Pro
 export const readFile = (ctx: Asker, path: string, accept?: string): Promise<Fetched> =>
   readWhole(ctx, path, { guessed: true, accept });
 
-// the usual names of a sitemap, with the kind of its pages before or after
-const SITEMAP = /^(?:(?:wp|page|post|product|category|tag|author|news|image|video)s?[-_])?sitemap(?:[-_]?[a-z0-9][\w-]*)?\.xml$/i;
+// the usual names of a sitemap: a content system adds the kind of its pages, which can be any word
+const SITEMAP = /^(?:[\w-]+[-_])?sitemap[\w-]*\.(?:xml(?:\.gz)?|txt)$/i;
+
+// A file of the site that is a sitemap by its ending. Its folder and name can hold any word, as in
+// `/sitemaps/orders.xml`. With a parameter or an encoded sign in it, the name can be that of something else.
+function isOwnSitemap(site: string, address: string): boolean {
+  const [url, own] = [URL.parse(address), new URL(site)];
+  return url !== null && url.search === '' && sameHostname(url.hostname, own.hostname) && url.port === own.port
+    && /\/[^/;%\\]+\.(?:xml(?:\.gz)?|txt)$/i.test(url.pathname);
+}
 
 /** A sitemap that robots.txt or another sitemap names. Throws as `readWhole` does. */
 export const readSitemap = (ctx: Asker, url: string, trusted?: string): Promise<Fetched> =>
-  readWhole(ctx, url, { known: SITEMAP, trusted });
+  readWhole(ctx, url, { known: SITEMAP, plain: isOwnSitemap(ctx.site, url), trusted });
 
 /**
  * How many addresses gave nothing to judge, for the end of a message, with the reason of the first
