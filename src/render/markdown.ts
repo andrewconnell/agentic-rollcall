@@ -48,3 +48,34 @@ export function link(text: string, url: string): string {
   if (href === null) return inline(text);
   return `[${cell(text)}](${href})`;
 }
+
+// white space, and characters that nobody sees: controls, marks that turn the direction of a
+// text or have no width, and halves of a character
+const UNSEEN = /[\s\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]+/gu;
+
+function seen(text: string): string {
+  return text.replace(UNSEEN, (run) => (/\s/.test(run) ? ' ' : '')).trim();
+}
+
+/** The text of an add-on on one line, at a length a person reads. Not escaped. */
+export function plain(text: string): string {
+  return seen(shorten(text));
+}
+
+// A space without width. GitHub links a name, an address or a number in the
+// text it has rendered, where an escape is gone, so only a character between
+// its parts keeps it from doing so.
+const APART = '\u200B';
+
+/**
+ * One line of an add-on's text, in a table cell or outside: it mentions
+ * nobody, links nothing, opens no markup and is no command to a workflow
+ * runner. Stricter than `inline` and `cell`, which leave all but brackets,
+ * HTML and pipes. It cuts nothing: `plain` comes first.
+ */
+export function inert(text: string): string {
+  return seen(text)
+    .replace(/[@#]|:(?=[:/])|www(?=\.)|\bgh(?=-\d)/gi, `$&${APART}`)
+    .replace(/[\\`*_[\]~|$]/g, '\\$&')
+    .replace(/[&<>]/g, (found) => ENTITIES[found]!);
+}

@@ -141,3 +141,27 @@ export const mixedReport: Report = ownScan({
   ],
   raw: {},
 });
+
+const finding = (rule: string | null, message: string, level: string | null, count: number) =>
+  ({ id: message.toLowerCase(), message, level, count, countField: 'crawled', rule });
+const RULE_IDS = {
+  failing: 'image-alt-text', warning: 'llms-txt-structure', passing: 'document-title',
+  excluded: 'sitemap', notChecked: 'ai-citations', outside: 'api-catalog',
+};
+// ownReport with an add-on's findings: one for each state a rule can have,
+// and one that no rule maps. The rules are set by hand, not by the catalog.
+export const addonReport: Report = {
+  ...ownReport,
+  addons: [{
+    addon: 'ahrefs', available: true, reason: null, asOf: "as of Ahrefs' last crawl", note: null,
+    findings: [
+      finding(RULE_IDS.failing, 'Images without a text', 'Error', 12),
+      finding(RULE_IDS.warning, 'Index file is incomplete', 'Warning', 1),
+      finding(RULE_IDS.passing, 'Titles are too long', null, 3),
+      finding(RULE_IDS.excluded, 'Sitemap is missing', 'Notice', 1),
+      finding(RULE_IDS.notChecked, 'Page is not cited', 'Warning', 14),
+      finding(RULE_IDS.outside, 'API is not described', 'Notice', 2),
+      finding(null, '<img src=x> | [a](javascript:x) ##[error]', 'Error', 5),
+    ],
+  }],
+};

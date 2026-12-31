@@ -7,8 +7,9 @@ import { SCANNER_IDS } from '../types.ts';
 import type {
   Catalog, Cell, Detail, Headline, Report, Row, ScannerId, Source, Status,
 } from '../types.ts';
+import { addonLines, addonNotes, capped, findingLists, findingsIntro, type AddonLine, type FindingList } from './addons.ts';
 import { detailMarkdown } from './detail.ts';
-import { cell, inline, link, shorten, webUrl } from './markdown.ts';
+import { cell, inert, inline, link, shorten, webUrl } from './markdown.ts';
 import {
   columnsOf, excludedRules, extentWords, failedChecks, JUDGING, judgingOf, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
   seeAlso, titleOf, uncheckedWords, unusedExclusionNotes,
@@ -115,6 +116,10 @@ function scannerLine(report: Report, scanner: Scanner, sources: Source[]): strin
   return `- ${link(own ? OWN_NAME : title, site)}: ${found}${earlier === null ? '' : `. **${earlier.lead}** ${earlier.rest}`}`;
 }
 
+function addonLine({ title, link: site, words }: AddonLine): string {
+  return `- ${link(title, site)}: ${inert(words)}`;
+}
+
 // A heading and its lines, or nothing when there are no lines.
 function block(heading: string, lines: string[]): string[] {
   return lines.length === 0 ? [] : [heading, '', ...lines, ''];
@@ -164,6 +169,11 @@ function severityWords({ severity }: Row): string {
 // What one scanner said, after its name and page counts.
 function messageLine(lead: string, { message }: Pick<Cell, 'message'>): string {
   return `  - ${lead}${message === '' ? '' : `: ${inline(shorten(message))}`}`;
+}
+
+// what the add-ons say about the rule, below what the scanners said
+function noteLines(report: Report, { ruleId }: Row, sources: Source[]): string[] {
+  return addonNotes(report, ruleId, sources).map((note) => `  - ${inert(note)}`);
 }
 
 // The scanners' pages for the check, and the references of a rule that
@@ -231,6 +241,7 @@ function problemItem(report: Report, row: Row, verdict: 'fail' | 'warn', catalog
     ...(goal === undefined ? [] : [`  - Goal: ${inline(goal)}`]),
     ...(judging === null ? [] : [`  - ${JUDGING}: ${inline(judging)}`]),
     ...cells.map(([id, found]) => messageLine(`${id}${pages(found)}`, found)),
+    ...noteLines(report, row, sources),
     ...(also === null ? [] : [`  - ${inline(also)}`]),
     ...pinLines(report, row),
     ...linkLines(row, cells, sources),
@@ -257,7 +268,7 @@ function warnings(report: Report, catalog: Named): string[] {
 
 // What each scanner that fails or warns on an accepted rule says today:
 // every message, because a new cause must show also when it has no pin.
-function acceptedScanners(row: Row, sources: Source[]): string[] {
+function acceptedScanners(report: Report, row: Row, sources: Source[]): string[] {
   const cells = cellsOf(row).filter(
     (found): found is [ScannerId, Cell & { status: keyof typeof PROBLEMS }] =>
       isProblem(found[1].status),
@@ -269,6 +280,7 @@ function acceptedScanners(row: Row, sources: Source[]): string[] {
       if (messages.length === 1) return [messageLine(lead, { message: messages[0]! })];
       return [`  - ${lead}:`, ...messages.map((message) => `    - ${quoted(message)}`)];
     }),
+    ...noteLines(report, row, sources),
     ...linkLines(row, cells, sources),
   ];
 }
@@ -296,7 +308,7 @@ function acceptedLines(report: Report, { rules, sources }: Named, { short }: { s
     .flatMap((row) => [
       `- ☑️ **${inline(row.title)}**${severityWords(row)}`,
       `  - Reason: ${quoted(row.accepted!.reason)}`,
-      ...(short ? [] : acceptedScanners(row, sources)),
+      ...(short ? [] : acceptedScanners(report, row, sources)),
     ]);
   return withUnused(entries, unusedEntries(report, rules).map(({ title, note }) => `${inline(title)} ${note}`));
 }
@@ -330,6 +342,22 @@ function notRun(report: Report, rules: Rules): string[] {
     ...collapsed('Not checked', own.notChecked.length, groups),
     ...collapsed('Could not be checked', failed.length, failed),
   ];
+}
+
+// The findings of the add-ons that a rule maps, or those that none does.
+function findings(lists: FindingList[], kind: 'mapped' | 'unmapped'): string[] {
+  return lists.flatMap((list) => {
+    const mapped = kind === 'mapped';
+    const { shown, rest } = capped(list[kind]);
+    const heads = [...(mapped ? ['Rule'] : []), 'Finding', 'Level', inert(list.countField), ...(mapped ? ['This scan'] : [])];
+    const lines = shown.map(({ rule, message, level, count: total, result }) => [
+      ...(mapped ? [cell(rule)] : []), inert(message), inert(level), total, ...(mapped ? [result] : []),
+    ]);
+    return collapsed(`${mapped ? 'Findings' : 'Unmapped findings'} of ${inline(list.title)}`, list[kind].length, shown.length === 0 ? [] : [
+      inert(findingsIntro(list, kind)), ...(rest === null ? [] : ['', rest]), '',
+      `| ${heads.join(' | ')} |`, `|${' --- |'.repeat(heads.length)}`, ...lines.map((cells) => `| ${cells.join(' | ')} |`),
+    ]);
+  });
 }
 
 function disagreements(all: Row[]): string[] {
@@ -476,6 +504,7 @@ export function renderBrief(report: Report, { catalog, fullReport }: BriefOption
     fullReport,
     '',
     ...report.scanners.map((scanner) => scannerLine(report, scanner, catalog.sources)),
+    ...addonLines(report, catalog.sources).map(addonLine),
     '',
     ...block('### Fix first', jobsTable(open)),
   ];
@@ -486,6 +515,7 @@ export function renderScorecard(report: Report, options: ScorecardOptions): stri
   const { rows, unmapped } = report;
   const { detail, failingPagesCap, catalog } = options;
   const bad = [...rows, ...unmapped].flatMap(badPages);
+  const lists = findingLists(report, catalog);
   const pages = new Set(bad.map(({ url }) => pageKey(url)));
   const lines = [
     renderBrief(report, options),
@@ -497,8 +527,10 @@ export function renderScorecard(report: Report, options: ScorecardOptions): stri
     ),
     ...disagreements(rows),
     ...notRun(report, catalog.rules),
+    ...findings(lists, 'mapped'),
     ...collapsed('All rules', rows.length, rows.length === 0 ? [] : [legend(report, '(n/m pages)'), '', ...table(report, rows)]),
     ...collapsed('Unmapped checks', unmapped.length, table(report, unmapped)),
+    ...findings(lists, 'unmapped'),
     ...collapsed(pagesTitle(bad), pages.size, pageLists(report, '####', failingPagesCap)),
     ...details(report, detail),
   ];

@@ -9,6 +9,7 @@ import { SCANNER_IDS } from '../types.ts';
 import type {
   Catalog, Cell, Detail, DetailBlock, DetailCell, Report, Row, ScannerId, Source, Status,
 } from '../types.ts';
+import { addonLines, addonNotes, capped, findingLists, findingsIntro, type AddonLine, type FindingList } from './addons.ts';
 import { STYLE } from './html-style.ts';
 import { shorten, webUrl } from './markdown.ts';
 import {
@@ -123,6 +124,12 @@ function scannerCard(report: Report, scanner: Report['scanners'][number], source
   return `<article class="card">\n${lines.join('\n')}\n</article>`;
 }
 
+function addonCard({ title, link, words }: AddonLine): string {
+  // `words` start with a word of ours or a number
+  const line = `${words[0]!.toUpperCase()}${words.slice(1)}`;
+  return `<article class="card">\n<h2>${anchor(title, link)}</h2>\n<p>${escapeHtml(line)}</p>\n</article>`;
+}
+
 function summary(report: Report, open: OpenJob[], sources: Source[]): string {
   const { tally, target, own } = report;
   const { what, jobs } = headingWords(report, open);
@@ -148,7 +155,10 @@ function summary(report: Report, open: OpenJob[], sources: Source[]): string {
     ...(parts.length === 0 ? [] : [`<div class="bar" aria-hidden="true">${parts.join('')}</div>`]),
     list(legends),
     '</div>',
-    `<div class="cards">\n${report.scanners.map((scanner) => scannerCard(report, scanner, sources)).join('\n')}\n</div>`,
+    `<div class="cards">\n${[
+      ...report.scanners.map((scanner) => scannerCard(report, scanner, sources)),
+      ...addonLines(report, sources).map(addonCard),
+    ].join('\n')}\n</div>`,
     '</section>',
   ].join('\n');
 }
@@ -179,6 +189,11 @@ function said({ title }: Source, message: string, counts = ''): string {
   return message.trim() === '' ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text(message)}`;
 }
 
+// what the add-ons say about the rule, below what the scanners said
+function notes(report: Report, { ruleId }: Row, sources: Source[]): string[] {
+  return addonNotes(report, ruleId, sources).map((note) => `<p>${escapeHtml(note)}</p>`);
+}
+
 function item(sign: string, row: Row, lines: string[]): string {
   return [
     `<div class="rule">${sign}<div>`,
@@ -199,6 +214,7 @@ function problem(report: Report, row: Row, verdict: 'fail' | 'warn', catalog: Na
     ...(goal === undefined ? [] : [`<p class="goal">${text(goal)}</p>`]),
     ...(judging === null ? [] : [`<p class="goal">${JUDGING}: ${text(judging)}</p>`]),
     ...cells.map(([id, found]) => `<p>${said(sourceOf(sources, id), found.message, pageCounts(found))}</p>`),
+    ...notes(report, row, sources),
     ...brokenPins(report, row).map(({ why, pinned, current }) => `<p>${text(why)}</p>\n${list([
       ...pinned.map((message) => `Pinned: ${quoted(message)}`),
       ...current.map((message) => `Now: ${quoted(message)}`),
@@ -279,7 +295,7 @@ function warnings(report: Report, catalog: Named): string[] {
 }
 
 // Every message, because a new cause must show also when it has no pin.
-function acceptedItem(row: Row, sources: Source[]): string {
+function acceptedItem(report: Report, row: Row, sources: Source[]): string {
   const cells = cellsOf(row).filter(([, found]) => isProblem(found.status));
   return item(ACCEPTED, row, [
     `<p>Reason: ${quoted(row.accepted!.reason)}</p>`,
@@ -290,6 +306,7 @@ function acceptedItem(row: Row, sources: Source[]): string {
         ? `<p>${dot(found.status)} ${said(sourceOf(sources, id), messages[0]!, counts)}</p>`
         : `<p>${dot(found.status)} <b>${text(sourceOf(sources, id).title)}${counts}:</b></p>\n${list(messages.map(quoted))}`;
     }),
+    ...notes(report, row, sources),
     ...links(row, cells, sources),
   ]);
 }
@@ -300,7 +317,7 @@ function accepted(report: Report, { rules, sources }: Named): string[] {
   return section('accepted', `${count(rows.length, 'accepted rule')}`, [
     ...(rows.length === 0 ? [] : [
       '<p class="intro">These fail or warn on purpose, so they are not counted.</p>',
-      ...rows.map((row) => acceptedItem(row, sources)),
+      ...rows.map((row) => acceptedItem(report, row, sources)),
     ]),
     ...(unused.length === 0 ? [] : [`<h3>Not needed this run</h3>\n${list(unused)}`]),
   ]);
@@ -379,13 +396,15 @@ function unmapped(report: Report, sources: Source[]): string[] {
   ]);
 }
 
-// a table folded away, with how many rules are in it
-function folded(name: string, about: string, total: number, columns: string[], rows: string[][]): string[] {
+// a table folded away, with how many things are in it
+function folded(
+  name: string, about: string, total: number, columns: string[], rows: string[][], noun = 'rule',
+): string[] {
   return rows.length === 0 ? [] : [[
     '<details class="category">',
     `<summary><span class="name">${name}</span>`,
     `<span class="dots">${about}</span>`,
-    `<span class="counts">${count(total, 'rule')}</span></summary>`,
+    `<span class="counts">${count(total, noun)}</span></summary>`,
     table(name, columns, rows),
     '</details>',
   ].join('\n')];
@@ -409,6 +428,28 @@ function notRun(report: Report, rules: Catalog['rules']): string[] {
     ...folded('Could not be checked', 'The check ended in an error', failed.length, ['Rule', 'Why'], failed),
     ...(unused.length === 0 ? [] : [`<h3>Not needed this run</h3>\n${list(unused)}`]),
   ]);
+}
+
+// The findings of the add-ons that a rule maps, or those that none does.
+function findings(lists: FindingList[], kind: 'mapped' | 'unmapped'): string[] {
+  return lists.flatMap((list) => {
+    const mapped = kind === 'mapped';
+    const { shown, rest } = capped(list[kind]);
+    if (shown.length === 0) return [];
+    const columns = [...(mapped ? ['Rule'] : []), 'Finding', 'Level', list.countField, ...(mapped ? ['This scan'] : [])];
+    const rows = shown.map(({ rule, message, level, count: total, result }) =>
+      [...(mapped ? [rule] : []), message, level, total, ...(mapped ? [result] : [])].map(escapeHtml));
+    return section(
+      `addon-${list.id}${mapped ? '' : '-unmapped'}`,
+      `${mapped ? 'Findings' : 'Unmapped findings'} of ${text(list.title)}`,
+      [
+        `<p class="intro">${escapeHtml(findingsIntro(list, kind))}${rest === null ? '' : ` ${rest}`}</p>`,
+        ...folded(
+          'Findings', mapped ? 'Beside what this scan says of the rule' : 'Of no rule', list[kind].length, columns, rows, 'finding',
+        ),
+      ],
+    );
+  });
 }
 
 function detailCell(value: DetailCell): string {
@@ -452,6 +493,7 @@ export function renderHtml(report: Report, { detail, catalog, font }: HtmlOption
   const { sources } = catalog;
   const open = jobsOf(report, catalog.jobs);
   const time = minute(generatedAt);
+  const lists = findingLists(report, catalog);
   return `${[
     '<!doctype html>',
     '<html lang="en">',
@@ -471,8 +513,10 @@ export function renderHtml(report: Report, { detail, catalog, font }: HtmlOption
     ...accepted(report, catalog),
     ...disagreements(rows, sources),
     ...notRun(report, catalog.rules),
+    ...findings(lists, 'mapped'),
     ...allRules(report, sources),
     ...unmapped(report, sources),
+    ...findings(lists, 'unmapped'),
     ...scannerDetail(report, detail, sources),
     `<footer>${text(tool.name)} ${text(tool.version)} · ${text(time)}</footer>`,
     '</main>',

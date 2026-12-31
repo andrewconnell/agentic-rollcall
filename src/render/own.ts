@@ -17,7 +17,7 @@ export const OWN_PLACE = 'local, no URL is sent to a scanning service';
 // in a run with other scanners, which did judge the rule or the page
 const BY_OWN = " by Rollcall's own scanner";
 
-const NOT_CHECKED_WORDS: Record<NotCheckedReason, string> = {
+export const NOT_CHECKED_WORDS: Record<NotCheckedReason, string> = {
   public: 'needs the public site',
   browser: 'needs a browser',
   hosted: 'needs a hosted service',

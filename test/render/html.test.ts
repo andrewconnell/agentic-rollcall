@@ -7,7 +7,7 @@ import type {
   CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status, Tally,
 } from '../../src/types.ts';
 import { JOBS, SOURCES } from '../stubs.ts';
-import { mixedReport, OWN_SITE, ownReport, recorded } from './report-fixture.ts';
+import { addonReport, mixedReport, OWN_SITE, ownReport, recorded } from './report-fixture.ts';
 
 const HOSTILE = `</style><script>alert(1)</script>"'><img src=x onerror=alert(1)>`;
 const OPTIONS = { detail: {}, catalog: loadCatalog(), font: '' };
@@ -579,5 +579,89 @@ describe('renderHtml: the own scanner', () => {
       ['Rule', 'IsItAgentReady', 'IsAgentReady', 'afdocs', 'Rollcall'].map((name) => `<th scope="col">${name}</th>`).join(''),
     );
     expect(mixed).not.toContain('See also');
+  });
+});
+
+describe('renderHtml: add-ons', () => {
+  const page = (given: Report) => renderHtml(given, OPTIONS);
+  const [block] = addonReport.addons!;
+  const withBlock = (over: Partial<typeof block>, given: Report = addonReport): Report =>
+    ({ ...given, addons: [{ ...block!, ...over }] });
+  const NOTE = "Ahrefs (as of Ahrefs&#39; last crawl): ";
+  const accept = (given: Report) => applyAcceptList(given, [{ rule: 'image-alt-text', reason: 'x', pin: null }], new Map());
+  const without = ({ addons: _addons, ...given }: Report): Report => given;
+  const card = (given: Report) => words(section(page(given), 'summary').split('<article').at(-1)!);
+
+  // all that findings add to the page, taken out again
+  const stripped = (html: string) => html
+    .replace(/<section id="addon-[^]*?<\/section>\n/g, '')
+    .replace(/\n<article class="card">\n<h2><a href="https:\/\/ahrefs[^]*?<\/article>/g, '')
+    .replace(/<p>Ahrefs(?: \(as of|:)[^\n]*<\/p>\n/g, '');
+
+  it('has a card that says how many findings there are, and why there may be more', () => {
+    expect(card(addonReport)).toContain("Ahrefs 7 findings, as of Ahrefs&#39; last crawl; in no count");
+    expect(card(withBlock({ findings: [], note: 'may be <cut>' })))
+      .toContain("No findings, as of Ahrefs&#39; last crawl. Note: may be &lt;cut&gt;");
+    expect(card(withBlock({ available: false, reason: '<b>no</b> key', asOf: null, findings: [] })))
+      .toContain('Ahrefs Unavailable: &lt;b&gt;no&lt;/b&gt; key');
+  });
+
+  it('says a finding under its rule, below what the scanner said', () => {
+    const line = `${NOTE}Images without a text (Error, crawled: 12)</p>`;
+    expect(section(page(addonReport), 'fix-first')).toMatch(/<b>Rollcall[^\n]*\n<p>Ahrefs \(as of/);
+    expect(section(page(addonReport), 'fix-first')).toContain(line);
+    expect(section(page(addonReport), 'warnings')).toContain(`${NOTE}Index file is incomplete (Warning, crawled: 1)</p>`);
+    expect(section(page(accept(addonReport)), 'accepted')).toContain(line);
+    expect(section(page({ ...mixedReport, addons: addonReport.addons! }), 'fix-first')).toContain(line);
+  });
+
+  it('folds the findings into two sections around the rules', () => {
+    const html = page({ ...addonReport, unmapped: [row('afdocs:x', 'pass', { afdocs: found('pass') })] });
+    expect(ids(html)).toEqual([
+      'summary', 'fix-first', 'pages', 'warnings', 'not-run', 'addon-ahrefs', 'rules', 'unmapped', 'addon-ahrefs-unmapped',
+    ]);
+    const mapped = words(section(html, 'addon-ahrefs'));
+    expect(mapped).toContain("Findings of Ahrefs From Ahrefs, as of Ahrefs&#39; last crawl, not of this scan. A finding changes no result and is in no count.");
+    expect(mapped).toContain('6 findings Rule Finding Level crawled This scan');
+    expect(mapped).toContain('Page is not cited Warning 14 not checked: needs a hosted service');
+    expect(section(html, 'addon-ahrefs')).not.toContain('class="dot"');
+    expect(words(section(html, 'addon-ahrefs-unmapped'))).toContain('1 finding Finding Level crawled &lt;img src=x&gt; | [a](javascript:x) ##[error] Error 5');
+    expect(ids(page(withBlock({ findings: [] })))).not.toContain('addon-ahrefs');
+    expect(ids(page(withBlock({ findings: block!.findings.slice(-1) })))).not.toContain('addon-ahrefs');
+  });
+
+  it.each<[string, (given: Report) => Report]>([
+    ['a run', (given) => given],
+    ['a run with an accepted rule', accept],
+    ['a mixed run', (given) => ({ ...mixedReport, ...(given.addons && { addons: given.addons }) })],
+  ])('changes nothing else of the page of %s', (_name, of) => {
+    const plain = page(of(ownReport));
+    const many = Array.from({ length: 300 }, () => block!.findings[0]!);
+    for (const given of [addonReport, withBlock({ findings: many }), withBlock({ available: false, reason: 'x', asOf: null, findings: [] })]) {
+      expect(page(of(given))).not.toBe(plain);
+      expect(stripped(page(of(given)))).toBe(plain);
+    }
+    expect(page(without(of(addonReport)))).toBe(plain);
+  });
+
+  it('has the same elements and attributes for hostile text as for harmless text', () => {
+    const shown = (text: string) => {
+      const finding = { ...block!.findings[0]!, id: text, message: text, level: text, countField: text };
+      return page(withBlock({ asOf: text, note: text, findings: [finding, { ...finding, rule: null }] }));
+    };
+    const tags = (html: string) => html.match(/<[^>]*>/g);
+    expect(tags(shown(`${HOSTILE}\u202E</td></section><!--`))).toEqual(tags(shown('text')));
+    expect(shown('a\u202Eb')).not.toContain('\u202E');
+  });
+
+  it('shows the first findings of very many, and how many there are', () => {
+    const many = (rule: string | null) => Array.from({ length: 100_000 }, () => ({ ...block!.findings[0]!, rule }));
+    const html = page(withBlock({ findings: [...many('image-alt-text'), ...many(null)] }));
+    for (const id of ['addon-ahrefs', 'addon-ahrefs-unmapped']) {
+      expect(words(section(html, id))).toContain('The first 100 are shown, and 99900 more are in report.json.');
+      expect(section(html, id)).toContain('100000 findings');
+      expect(section(html, id).match(/<tr>/g)).toHaveLength(101);
+    }
+    expect(section(html, 'fix-first')).toContain('<p>Ahrefs: 99990 more findings for this rule are in report.json</p>');
   });
 });
