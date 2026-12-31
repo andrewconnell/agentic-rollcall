@@ -262,7 +262,8 @@ Some checks give a warning where you might expect a failure, because a failure o
 | Check | Why it holds back |
 | --- | --- |
 | `markdown-parity` | It compares two renderings of a page, HTML and markdown, which never match word for word. It fails only when two signs agree. |
-| `llms-txt-coverage`, `sdk-or-cli` | No standard says which pages or packages a site must name, and `sdk-or-cli` reads a limited number of pages. They fail only on the evidence that the rule's `judging` field names. |
+| `llms-txt-coverage` | No standard says which pages a site must name. It fails only when most of the pages that are documentation beyond doubt by their address are missing. |
+| `sdk-or-cli` | No standard says which packages a site must name, and the check reads a limited number of pages. It fails only on the evidence that the rule's `judging` field names. |
 | `structured-data-linked`, `html-download-size` | They never fail. |
 
 Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
@@ -306,7 +307,7 @@ A run of 200 pages can therefore make up to 1,200 requests for its pages with th
 | `markdown-parity`, `markdown-size`, `markdown-code-fences`, `markdown-links-portable`, `markdown-complete`, `llms-txt-pointer-markdown` | One address that does not exist, ending in `.md`, once for the run, to tell a markdown version from a "not found" text |
 | `markdown-links-portable` | Links of a markdown version that are on the site, up to the number in the rule's `judging` field |
 | `markdown-complete` | The next part of a markdown version, when it links one |
-| `developer-docs-linked` | A few links of the home page that lead to documentation, for their status only, up to the numbers in the rule's `judging` field. They are on the site or on another host of the same domain, such as `docs.example.com`. Also the pages of the run that the home page links. When none leads there, a few pages of the run at documentation addresses, `/docs` and `/developers`. |
+| `developer-docs-linked` | A few links of the home page that lead to documentation, for their status only, up to the numbers in the rule's `judging` field. They are on the site or on another host of the same domain, such as `docs.example.com`. Also the pages of the run that the home page links. When none leads there, a few pages of the run at documentation addresses, `/docs` and `/developers`, and then a few links of the home page that may be documentation, such as `/learn`. |
 | `sdk-or-cli` | `llms.txt`, a few pages of the site that the home page links to, documentation pages of the run, `/docs` and `/developers`, until an install command or a package link is found |
 | `agent-skills-index` | `/.well-known/agent-skills/index.json`, or `/.well-known/skills/index.json` when the first has no list, and the status of a few of the skills that the list names, also on other hosts. It does not read the skills. |
 | `link-headers` | The home page, for its headers, when a page of the run has no `Link` header for agents |

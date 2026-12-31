@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { codeBlocks, docsAddress, docsLinks, docsPage, docsPlatform, docsSign, ownSite } from '../../src/own/developer.ts';
+import { codeBlocks, docsAddress, docsLinks, docsPage, docsPlatform, docsSign, mayBeDocs, ownSite } from '../../src/own/developer.ts';
 import { parseHtml } from '../../src/own/check.ts';
 import { context, HUGE, SITE, type Canned } from '../rules/context.ts';
 
@@ -152,6 +152,13 @@ describe('docsPage', () => {
   ])('does not name a page by %s', (_, markup, url) => expect(docsPage(page(markup, url))).toBeNull());
 
   it('does not name what is not HTML', () => expect(docsPage(page(null))).toBeNull());
+});
+
+it('takes a page for likely documentation by a weaker address and code', () => {
+  expect(mayBeDocs(page(CODE, `${SITE}learn`))).toBe(true);
+  expect(mayBeDocs(page('<p>a</p>', `${SITE}learn`))).toBe(false);
+  expect(mayBeDocs(page(CODE, `${SITE}blog/learn`))).toBe(false);
+  expect(mayBeDocs(page(null, `${SITE}learn`))).toBe(false);
 });
 
 describe('docsSign', () => {

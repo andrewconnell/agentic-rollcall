@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { context, judge, SITE, type Canned } from './context.ts';
+import { context, HUGE, judge, SITE, type Canned } from './context.ts';
 import { CHECKS } from '../../src/rules/index.ts';
 
 const html = (body: string): Canned => ({ body: `<!doctype html><body>${body}</body>`, type: 'text/html' });
@@ -107,6 +107,51 @@ describe('developer-docs-linked', () => {
     await expect(run('<a href="/guide#x">Read</a><a href="/">Home</a><a>none</a>', {
       '/docs': { to: '/guide/' }, '/guide/': { body: '<meta name="generator" content="Sphinx"><pre>a</pre>', type: 'text/html' },
     })).resolves.toMatchObject({ status: 'pass', message: expect.stringContaining('/guide/') });
+  });
+
+  describe('a visible link whose address is not surely documentation', () => {
+    const learn = '<a href="/about">About</a><a href="/learn">Learn</a>';
+
+    it.each([
+      ['a generator and code', '<meta name="generator" content="Docusaurus"><pre>npm test</pre>'], ['code', '<pre>npm test</pre>'],
+    ])('passes when its page shows %s', async (_, body) => {
+      await expect(run(learn, { '/docs': DOCS, '/learn': html(body) })).resolves.toEqual({
+        status: 'pass', message: `${SITE} links to ${SITE}learn, which is documentation`,
+      });
+    });
+
+    it('passes a page of the run that a generator of documentation built, at any address', async () => {
+      const start = html('<meta name="generator" content="Docusaurus"><pre>npm test</pre>');
+      await expect(judge('developer-docs-linked', {
+        '/': html('<a href="/start">Start</a>'), '/start': start, '/docs': DOCS,
+      }, SITE, [SITE, `${SITE}start`])).resolves.toMatchObject({ status: 'pass', message: expect.stringContaining('/start') });
+    });
+
+    it.each<[string, Canned]>([
+      ['shows no code', html('<p>Courses</p>')], ['is gone', { status: 404 }], ['is no HTML', { body: '# Learn' }],
+      ['is the home page again', html(learn)], ['is on another site', { to: 'https://b.test/learn' }],
+    ])('fails when its page %s', async (_, answer) => {
+      await expect(run(learn, { '/docs': DOCS, '/learn': answer, 'https://b.test/learn': DOCS })).resolves
+        .toMatchObject({ status: 'fail' });
+    });
+
+    it.each<[string, Canned]>([
+      ['failed', { status: 503 }], ['was refused', { status: 403 }], ['is too large', HUGE], ['was reset', new Error('reset')],
+    ])('warns when its page %s', async (_, answer) => {
+      await expect(run(learn, { '/docs': DOCS, '/learn': answer })).resolves.toMatchObject({
+        status: 'warn', message: expect.stringContaining(`${SITE}learn, which could not be read`),
+      });
+    });
+
+    it('asks at most 5, and none under a blog or on another site', async () => {
+      const home = ['/blog/learn', 'https://b.test/learn', ...[1, 2, 3, 4, 5, 6].map((n) => `/learn/${n}`)]
+        .map((href) => `<a href="${href}">x</a>`).join('');
+      const { ctx, asked } = context({ '/': html(home), '/docs': DOCS });
+      const check = CHECKS.get('developer-docs-linked')!;
+      await expect(check.judges === 'site' && check.run(ctx)).resolves.toMatchObject({ status: 'fail' });
+      expect(asked.filter((url) => url.includes('learn')).map((url) => new URL(url).pathname))
+        .toEqual([1, 2, 3, 4, 5].map((n) => `/learn/${n}`));
+    });
   });
 
   it('throws when /docs could not be read and there is no other sign', async () => {

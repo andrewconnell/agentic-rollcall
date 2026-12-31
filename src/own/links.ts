@@ -14,3 +14,6 @@ export function webAddresses(addresses: string[], base: string): string[] {
 /** At most `limit` of the items, evenly spread over the list and the same on every run. */
 export const evenly = <T>(items: T[], limit: number): T[] => (items.length <= limit
   ? items : Array.from({ length: limit }, (_, index) => items[Math.floor((index * items.length) / limit)]!));
+
+/** An address without its fragment and closing slash, to compare two of them. */
+export const plainAddress = (address: string): string => address.replace(/#.*$/, '').replace(/\/$/, '');

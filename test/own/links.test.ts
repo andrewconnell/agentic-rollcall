@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { evenly, webAddresses } from '../../src/own/links.ts';
+import { evenly, plainAddress, webAddresses } from '../../src/own/links.ts';
 
 describe('webAddresses', () => {
   it('resolves http(s) addresses, without fragments and repeats', () => {
@@ -19,4 +19,9 @@ describe('evenly', () => {
   ])('of %j takes %i', (items, limit, taken) => {
     expect(evenly(items, limit)).toEqual(taken);
   });
+});
+
+it('compares addresses without their fragment and closing slash', () => {
+  expect(plainAddress('https://a.test/b/#c/d')).toBe('https://a.test/b');
+  expect(plainAddress('https://a.test/b')).toBe('https://a.test/b');
 });
