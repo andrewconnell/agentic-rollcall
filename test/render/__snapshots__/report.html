@@ -110,12 +110,12 @@ details::details-content{content-visibility:visible;block-size:auto}
 <p class="target">Rollcall for Agent Readiness: <a href="https://www.andrewconnell.com/">https://www.andrewconnell.com/</a></p>
 <h1>16 rules fail, in 8 jobs</h1>
 <div class="card tally">
-<div class="bar" aria-hidden="true"><span class="fail" style="flex-grow:16"></span><span class="warn" style="flex-grow:10"></span><span class="pass" style="flex-grow:49"></span><span class="skip" style="flex-grow:38"></span></div>
+<div class="bar" aria-hidden="true"><span class="fail" style="flex-grow:16"></span><span class="warn" style="flex-grow:10"></span><span class="pass" style="flex-grow:49"></span><span class="skip" style="flex-grow:41"></span></div>
 <ul>
 <li><span class="dot" role="img" aria-label="fail">🔴</span> <b>16</b> fail</li>
 <li><span class="dot" role="img" aria-label="warn">🟡</span> <b>10</b> warn</li>
 <li><span class="dot" role="img" aria-label="pass">🟢</span> <b>49</b> pass</li>
-<li><span class="dot" role="img" aria-label="skipped">⚪</span> <b>38</b> skipped (does not apply, or no verdict)</li>
+<li><span class="dot" role="img" aria-label="skipped">⚪</span> <b>41</b> skipped (does not apply, or no verdict)</li>
 </ul>
 </div>
 <div class="cards">
@@ -401,7 +401,7 @@ details::details-content{content-visibility:visible;block-size:auto}
 </div>
 </section>
 <section id="rules">
-<h2>All 113 rules</h2>
+<h2>All 116 rules</h2>
 <p class="intro">One dot per rule, with its worst verdict. Open a category to see its rules. Each dot is the scanner&#39;s own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. &quot;n of m pages&quot; means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. † means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.</p>
 <details class="category" open>
 <summary><span class="name">discovery</span>
@@ -437,8 +437,8 @@ details::details-content{content-visibility:visible;block-size:auto}
 </details>
 <details class="category" open>
 <summary><span class="name">access</span>
-<span class="dots"><span class="dot" role="img" aria-label="pass" title="The site uses HTTPS">🟢</span> <span class="dot" role="img" aria-label="pass" title="Bots get a normal response">🟢</span> <span class="dot" role="img" aria-label="fail" title="robots.txt allows AI crawlers">🔴</span> <span class="dot" role="img" aria-label="pass" title="Pages open without signing in">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Gated content has another way in">⚪</span> <span class="dot" role="img" aria-label="pass" title="Repeated requests are not blocked">🟢</span> <span class="dot" role="img" aria-label="pass" title="Pages allow indexing and snippets">🟢</span> <span class="dot" role="img" aria-label="pass" title="Missing pages return an error status">🟢</span> <span class="dot" role="img" aria-label="pass" title="A moved page answers with a simple redirect">🟢</span> <span class="dot" role="img" aria-label="pass" title="Cache headers let updates through">🟢</span> <span class="dot" role="img" aria-label="pass" title="robots.txt names AI crawlers">🟢</span></span>
-<span class="counts">1 fail, 0 warn, 9 pass, 1 skipped</span></summary>
+<span class="dots"><span class="dot" role="img" aria-label="pass" title="The site uses HTTPS">🟢</span> <span class="dot" role="img" aria-label="pass" title="Bots get a normal response">🟢</span> <span class="dot" role="img" aria-label="fail" title="robots.txt allows AI crawlers">🔴</span> <span class="dot" role="img" aria-label="skipped" title="robots.txt opens each public page to AI search">⚪</span> <span class="dot" role="img" aria-label="pass" title="Pages open without signing in">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Gated content has another way in">⚪</span> <span class="dot" role="img" aria-label="pass" title="Repeated requests are not blocked">🟢</span> <span class="dot" role="img" aria-label="pass" title="Pages allow indexing and snippets">🟢</span> <span class="dot" role="img" aria-label="pass" title="Missing pages return an error status">🟢</span> <span class="dot" role="img" aria-label="pass" title="A moved page answers with a simple redirect">🟢</span> <span class="dot" role="img" aria-label="pass" title="Cache headers let updates through">🟢</span> <span class="dot" role="img" aria-label="skipped" title="The server answers AI crawlers quickly">⚪</span> <span class="dot" role="img" aria-label="pass" title="robots.txt names AI crawlers">🟢</span></span>
+<span class="counts">1 fail, 0 warn, 9 pass, 3 skipped</span></summary>
 <div class="scroll" role="region" aria-label="Rules: access" tabindex="0">
 <table>
 <thead><tr><th scope="col">Rule</th><th scope="col">IsItAgentReady</th><th scope="col">IsAgentReady</th><th scope="col">afdocs</th></tr></thead>
@@ -453,7 +453,9 @@ details::details-content{content-visibility:visible;block-size:auto}
 <tr><th scope="row">A moved page answers with a simple redirect</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
 <tr><th scope="row">Cache headers let updates through</th><td></td><td></td><td><span class="dot" role="img" aria-label="pass">🟢</span></td></tr>
 <tr><th scope="row">robots.txt names AI crawlers</th><td><span class="dot" role="img" aria-label="pass">🟢</span></td><td></td><td></td></tr>
+<tr><th scope="row">robots.txt opens each public page to AI search</th><td></td><td></td><td></td></tr>
 <tr><th scope="row">Gated content has another way in</th><td></td><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td></tr>
+<tr><th scope="row">The server answers AI crawlers quickly</th><td></td><td></td><td></td></tr>
 </tbody>
 </table>
 </div>
@@ -550,8 +552,8 @@ details::details-content{content-visibility:visible;block-size:auto}
 </details>
 <details class="category" open>
 <summary><span class="name">trust</span>
-<span class="dots"><span class="dot" role="img" aria-label="warn" title="HSTS is enabled">🟡</span> <span class="dot" role="img" aria-label="pass" title="A Content-Security-Policy is set">🟢</span> <span class="dot" role="img" aria-label="pass" title="Content type sniffing is turned off">🟢</span> <span class="dot" role="img" aria-label="pass" title="The site controls who may frame its pages">🟢</span> <span class="dot" role="img" aria-label="fail" title="A Referrer-Policy is set">🔴</span> <span class="dot" role="img" aria-label="skipped" title="The API states which origins may call it">⚪</span> <span class="dot" role="img" aria-label="pass" title="Structured data identifies the site">🟢</span> <span class="dot" role="img" aria-label="pass" title="The site says who is behind it">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Editorial pages name their author">⚪</span> <span class="dot" role="img" aria-label="skipped" title="robots.txt states a policy for training crawlers">⚪</span> <span class="dot" role="img" aria-label="pass" title="robots.txt states how content may be used">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Content-Usage preferences are stated">⚪</span> <span class="dot" role="img" aria-label="skipped" title="robots.txt uses the shared training token">⚪</span> <span class="dot" role="img" aria-label="skipped" title="A TDMRep declaration is published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="An ai.txt policy is published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="Bots the site runs can be verified">⚪</span></span>
-<span class="counts">1 fail, 1 warn, 6 pass, 8 skipped</span></summary>
+<span class="dots"><span class="dot" role="img" aria-label="warn" title="HSTS is enabled">🟡</span> <span class="dot" role="img" aria-label="pass" title="A Content-Security-Policy is set">🟢</span> <span class="dot" role="img" aria-label="pass" title="Content type sniffing is turned off">🟢</span> <span class="dot" role="img" aria-label="pass" title="The site controls who may frame its pages">🟢</span> <span class="dot" role="img" aria-label="fail" title="A Referrer-Policy is set">🔴</span> <span class="dot" role="img" aria-label="skipped" title="The API states which origins may call it">⚪</span> <span class="dot" role="img" aria-label="pass" title="Structured data identifies the site">🟢</span> <span class="dot" role="img" aria-label="pass" title="The site says who is behind it">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Editorial pages name their author">⚪</span> <span class="dot" role="img" aria-label="skipped" title="robots.txt states a policy for training crawlers">⚪</span> <span class="dot" role="img" aria-label="skipped" title="robots.txt treats training crawlers alike">⚪</span> <span class="dot" role="img" aria-label="pass" title="robots.txt states how content may be used">🟢</span> <span class="dot" role="img" aria-label="skipped" title="Content-Usage preferences are stated">⚪</span> <span class="dot" role="img" aria-label="skipped" title="robots.txt uses the shared training token">⚪</span> <span class="dot" role="img" aria-label="skipped" title="A TDMRep declaration is published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="An ai.txt policy is published">⚪</span> <span class="dot" role="img" aria-label="skipped" title="Bots the site runs can be verified">⚪</span></span>
+<span class="counts">1 fail, 1 warn, 6 pass, 9 skipped</span></summary>
 <div class="scroll" role="region" aria-label="Rules: trust" tabindex="0">
 <table>
 <thead><tr><th scope="col">Rule</th><th scope="col">IsItAgentReady</th><th scope="col">IsAgentReady</th><th scope="col">afdocs</th></tr></thead>
@@ -567,6 +569,7 @@ details::details-content{content-visibility:visible;block-size:auto}
 <tr><th scope="row">The API states which origins may call it</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
 <tr><th scope="row">Editorial pages name their author</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
 <tr><th scope="row">robots.txt states a policy for training crawlers</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
+<tr><th scope="row">robots.txt treats training crawlers alike</th><td></td><td></td><td></td></tr>
 <tr><th scope="row">Content-Usage preferences are stated</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
 <tr><th scope="row">robots.txt uses the shared training token</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>
 <tr><th scope="row">A TDMRep declaration is published</th><td></td><td><span class="dot" role="img" aria-label="skipped">⚪</span></td><td></td></tr>

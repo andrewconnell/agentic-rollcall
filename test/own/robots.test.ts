@@ -168,6 +168,14 @@ describe('the rules of one crawler', () => {
     expect(rulesFor(parseRobots(''), 'GPTBot')).toEqual({ allow: [], disallow: [] });
   });
 
+  it('compares addresses however their characters are escaped', () => {
+    const rules = rulesFor(parseRobots('User-agent: *\nDisallow: /größe\nDisallow: /%c3%a9\nDisallow: /%7eme\nDisallow: /a%2fb'), 'GPTBot');
+    for (const path of ['/gr%C3%B6%C3%9Fe', '/gr%c3%b6%c3%9fe', '/%C3%A9', '/~me', '/a%2Fb']) {
+      expect(allows(rules, path), path).toBe(false);
+    }
+    expect(allows(rules, '/a/b')).toBe(true);
+  });
+
   it('lets Allow win a tie, and never keeps robots.txt away', () => {
     expect(allows({ allow: ['/a'], disallow: ['/a'] }, '/a')).toBe(true);
     expect(allows({ allow: [], disallow: ['/'] }, '/robots.txt')).toBe(true);

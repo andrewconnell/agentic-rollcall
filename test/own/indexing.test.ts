@@ -48,6 +48,9 @@ describe('notIndexable', () => {
     ['a relative canonical address of itself', canonical('/post')],
     ['itself with a fragment', canonical('https://a.test/post#top')],
     ['itself with a closing slash', canonical('https://a.test/post/')],
+    ['itself with another scheme', canonical('http://a.test/post')],
+    ['itself with www.', canonical('https://www.a.test/post')],
+    ['itself with all of these', canonical('http://www.A.test/post/#top')],
     ['a canonical address that does not parse', canonical('http://[')],
     ['an empty canonical link', canonical('  ')],
     ['a canonical link without href', '<link rel="canonical">'],
@@ -64,6 +67,22 @@ describe('notIndexable', () => {
     ['the first that has an address', `${canonical(' ')}${canonical('/b')}`, 'https://a.test/b'],
   ])('names the canonical address for %s', (_name, html, address) => {
     expect(notIndexable(page(html))).toBe(`it names ${address} as its canonical address`);
+  });
+
+  it('takes an address without www., a closing slash or upper-case escapes for the same page', () => {
+    const from = 'https://www.a.test/caf%C3%A9/?q=%2F';
+    expect(notIndexable(page(canonical('http://a.test/caf%c3%a9?q=%2f'), undefined, from))).toBeNull();
+    expect(notIndexable(page(canonical('https://www.a.test'), undefined, 'http://a.test/'))).toBeNull();
+  });
+
+  it.each([
+    ['another host', 'https://b.test/post'],
+    ['another subdomain', 'https://docs.a.test/post'],
+    ['another port', 'https://a.test:8443/post'],
+    ['another query', 'https://a.test/post?page=2'],
+    ['a path in another case', 'https://a.test/Post'],
+  ])('takes %s for another page', (_name, address) => {
+    expect(notIndexable(page(canonical(address)))).toBe(`it names ${address} as its canonical address`);
   });
 
   it('resolves against the address after redirects, and cuts a long one', () => {

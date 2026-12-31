@@ -413,6 +413,21 @@
       }
     },
     {
+      "id": "pages-open-to-ai-search",
+      "title": "robots.txt opens each public page to AI search",
+      "description": "A page that search engines may list can also be fetched by the crawlers that AI search and assistants use.",
+      "judging": "Read are the robots.txt rules for the address of each page, for the search crawlers and the agents that fetch for a user. A page fails when all of them are kept from it while Googlebot is let in. It warns when only some are, or when Googlebot is kept out too, as such a rule was not written against AI. A crawler that collects for training is not judged, so blocking training alone passes. A page marked noindex, or one that names another address as its canonical one, is not judged; an address that differs only by scheme, www., a closing slash or the case of an escape is the same one. A crawler that may not fetch the root of the site is left to the rule ai-crawlers-allowed. When none may, this rule is skipped, so one line that closes the whole site does not fail two rules.",
+      "category": "access",
+      "job": "crawler-access",
+      "severity": "high",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
+      "checks": {}
+    },
+    {
       "id": "no-login-wall",
       "title": "Pages open without signing in",
       "description": "Public content can be read without an account or a login step.",
@@ -529,6 +544,21 @@
       "checks": {
         "afdocs": ["cache-header-hygiene"]
       }
+    },
+    {
+      "id": "ai-crawler-response-time",
+      "title": "The server answers AI crawlers quickly",
+      "description": "A crawler that asks for a page soon sees the answer begin, so it does not give up or read fewer pages.",
+      "judging": "Up to 5 pages, evenly spread over those of the run, are asked for with GET under the user agent GPTBot, one after another. A page gets up to 3 tries, 15 in all, and no more once one is quick. The time runs from sending the final request to its headers, without redirects, the body, or the queue and the work of the scanner. The fastest try counts. A page above 1.8 seconds warns and never fails, because the time also depends on where the scan runs and on what else it asks the server at that moment. A page that refuses the crawler or leads to another origin is not timed. One that could not be read is left out and counted in the message, and only when no page gave a time is that an error.",
+      "category": "access",
+      "job": "server-responses",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://web.dev/articles/ttfb"],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "public",
+      "judges": "site",
+      "checks": {}
     },
     {
       "id": "ai-crawler-rules",
@@ -1835,6 +1865,21 @@
       "checks": {
         "isagentready": ["te.2"]
       }
+    },
+    {
+      "id": "training-policy-consistent",
+      "title": "robots.txt treats training crawlers alike",
+      "description": "Each name by which robots.txt can keep content out of model training gets the same answer for the root of the site: all are let in, or none is.",
+      "judging": "Compared are the large training crawlers that Rollcall knows, with Google-Extended and Applebot-Extended. Those two are no crawlers of their own: they are robots.txt names that control how content already crawled is used. Different answers warn and never fail, because an owner can mean them. Letting all in passes, and so does blocking all; whether a policy is stated is left to the rule training-crawler-policy. Search crawlers and agents that fetch for a user are not compared, so blocking training alone passes. A rule for a part of the site is no difference. Usage preferences and the shared training token are not compared either: they state a wish beside these rules and contradict none.",
+      "category": "trust",
+      "job": "crawler-policy",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
+      "checks": {}
     },
     {
       "id": "content-signals",

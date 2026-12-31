@@ -53,7 +53,7 @@
     "pass": 49,
     "warn": 10,
     "fail": 16,
-    "skip": 38,
+    "skip": 41,
     "applicable": 75
   },
   "rows": [
@@ -878,6 +878,20 @@
       }
     },
     {
+      "ruleId": "pages-open-to-ai-search",
+      "title": "robots.txt opens each public page to AI search",
+      "category": "access",
+      "job": "crawler-access",
+      "severity": "high",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9309"
+      ],
+      "cells": {}
+    },
+    {
       "ruleId": "no-login-wall",
       "title": "Pages open without signing in",
       "category": "access",
@@ -1243,6 +1257,20 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "ai-crawler-response-time",
+      "title": "The server answers AI crawlers quickly",
+      "category": "access",
+      "job": "server-responses",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://web.dev/articles/ttfb"
+      ],
+      "cells": {}
     },
     {
       "ruleId": "ai-crawler-rules",
@@ -4068,6 +4096,20 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "training-policy-consistent",
+      "title": "robots.txt treats training crawlers alike",
+      "category": "trust",
+      "job": "crawler-policy",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9309"
+      ],
+      "cells": {}
     },
     {
       "ruleId": "content-signals",

@@ -10195,9 +10195,9 @@ var require_parse = __commonJS({
     }
     exports.isTraversal = isTraversal;
     var stripQuotesFromPseudos = /* @__PURE__ */ new Set(["contains", "icontains"]);
-    function funescape(_, escaped2, escapedWhitespace) {
-      var high = parseInt(escaped2, 16) - 65536;
-      return high !== high || escapedWhitespace ? escaped2 : high < 0 ? (
+    function funescape(_, escaped3, escapedWhitespace) {
+      var high = parseInt(escaped3, 16) - 65536;
+      return high !== high || escapedWhitespace ? escaped3 : high < 0 ? (
         // BMP codepoint
         String.fromCharCode(high + 65536)
       ) : (
@@ -19836,12 +19836,12 @@ var require_NodeUtils = __commonJS({
             var ss = children === void 0 ? kid.serialize() : children;
             var upperTag = tagname.toUpperCase();
             if (hasRawContent[upperTag] && !hasRawContentFallback[upperTag] && ss.includes("</")) {
-              var escaped2 = escapeMatchingClosingTag(ss, tagname);
+              var escaped3 = escapeMatchingClosingTag(ss, tagname);
               const fallbackTags = fallbackRawContentTags(parent);
               for (const fallbackTag of fallbackTags) {
-                escaped2 = escapeMatchingClosingTag(escaped2, fallbackTag);
+                escaped3 = escapeMatchingClosingTag(escaped3, fallbackTag);
               }
-              ss = escaped2 !== ss && hasForeignAncestor(kid) ? ss.replace(/</g, "&lt;") : escaped2;
+              ss = escaped3 !== ss && hasForeignAncestor(kid) ? ss.replace(/</g, "&lt;") : escaped3;
             }
             if (upperTag === "SCRIPT" && ss.includes("<!--") && hasForeignAncestor(kid)) {
               ss = ss.replace(/</g, "&lt;");
@@ -31262,8 +31262,8 @@ var require_turndown_cjs = __commonJS({
       return attribute2 ? attribute2.replace(/(\n+\s*)+/g, "\n") : "";
     }
     function escapeLinkDestination(destination) {
-      var escaped2 = destination.replace(/([<>()])/g, "\\$1");
-      return escaped2.indexOf(" ") >= 0 ? "<" + escaped2 + ">" : escaped2;
+      var escaped3 = destination.replace(/([<>()])/g, "\\$1");
+      return escaped3.indexOf(" ") >= 0 ? "<" + escaped3 + ">" : escaped3;
     }
     function escapeLinkTitle(title) {
       return title.replace(/"/g, '\\"');
@@ -32422,16 +32422,16 @@ var require_parse4 = __commonJS({
       let paren = 0;
       let quote = 0;
       let value = "";
-      let escaped2 = false;
+      let escaped3 = false;
       for (const ch of input2) {
-        if (escaped2 === true) {
+        if (escaped3 === true) {
           value += ch;
-          escaped2 = false;
+          escaped3 = false;
           continue;
         }
         if (ch === "\\") {
           value += ch;
-          escaped2 = true;
+          escaped3 = true;
           continue;
         }
         if (ch === '"') {
@@ -32462,14 +32462,14 @@ var require_parse4 = __commonJS({
       return parts;
     };
     var isPlainBranch = (branch) => {
-      let escaped2 = false;
+      let escaped3 = false;
       for (const ch of branch) {
-        if (escaped2 === true) {
-          escaped2 = false;
+        if (escaped3 === true) {
+          escaped3 = false;
           continue;
         }
         if (ch === "\\") {
-          escaped2 = true;
+          escaped3 = true;
           continue;
         }
         if (/[?*+@!()[\]{}]/.test(ch)) {
@@ -32517,15 +32517,15 @@ var require_parse4 = __commonJS({
       let bracket = 0;
       let paren = 0;
       let quote = 0;
-      let escaped2 = false;
+      let escaped3 = false;
       for (let i = 1; i < pattern.length; i++) {
         const ch = pattern[i];
-        if (escaped2 === true) {
-          escaped2 = false;
+        if (escaped3 === true) {
+          escaped3 = false;
           continue;
         }
         if (ch === "\\") {
-          escaped2 = true;
+          escaped3 = true;
           continue;
         }
         if (ch === '"') {
@@ -33000,14 +33000,14 @@ var require_parse4 = __commonJS({
           if (opts.literalBrackets === false || utils.hasRegexChars(prevValue)) {
             continue;
           }
-          const escaped2 = utils.escapeRegex(prev.value);
+          const escaped3 = utils.escapeRegex(prev.value);
           state.output = state.output.slice(0, -prev.value.length);
           if (opts.literalBrackets === true) {
-            state.output += escaped2;
-            prev.value = escaped2;
+            state.output += escaped3;
+            prev.value = escaped3;
             continue;
           }
-          prev.value = `(${capture}${escaped2}|${prev.value})`;
+          prev.value = `(${capture}${escaped3}|${prev.value})`;
           state.output += prev.value;
           continue;
         }
@@ -33997,6 +33997,21 @@ var rules_default = {
       }
     },
     {
+      id: "pages-open-to-ai-search",
+      title: "robots.txt opens each public page to AI search",
+      description: "A page that search engines may list can also be fetched by the crawlers that AI search and assistants use.",
+      judging: "Read are the robots.txt rules for the address of each page, for the search crawlers and the agents that fetch for a user. A page fails when all of them are kept from it while Googlebot is let in. It warns when only some are, or when Googlebot is kept out too, as such a rule was not written against AI. A crawler that collects for training is not judged, so blocking training alone passes. A page marked noindex, or one that names another address as its canonical one, is not judged; an address that differs only by scheme, www., a closing slash or the case of an escape is the same one. A crawler that may not fetch the root of the site is left to the rule ai-crawlers-allowed. When none may, this rule is skipped, so one line that closes the whole site does not fail two rules.",
+      category: "access",
+      job: "crawler-access",
+      severity: "high",
+      scope: "site",
+      references: ["https://www.rfc-editor.org/rfc/rfc9309"],
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "page",
+      checks: {}
+    },
+    {
       id: "no-login-wall",
       title: "Pages open without signing in",
       description: "Public content can be read without an account or a login step.",
@@ -34113,6 +34128,21 @@ var rules_default = {
       checks: {
         afdocs: ["cache-header-hygiene"]
       }
+    },
+    {
+      id: "ai-crawler-response-time",
+      title: "The server answers AI crawlers quickly",
+      description: "A crawler that asks for a page soon sees the answer begin, so it does not give up or read fewer pages.",
+      judging: "Up to 5 pages, evenly spread over those of the run, are asked for with GET under the user agent GPTBot, one after another. A page gets up to 3 tries, 15 in all, and no more once one is quick. The time runs from sending the final request to its headers, without redirects, the body, or the queue and the work of the scanner. The fastest try counts. A page above 1.8 seconds warns and never fails, because the time also depends on where the scan runs and on what else it asks the server at that moment. A page that refuses the crawler or leads to another origin is not timed. One that could not be read is left out and counted in the message, and only when no page gave a time is that an error.",
+      category: "access",
+      job: "server-responses",
+      severity: "medium",
+      scope: "site",
+      references: ["https://web.dev/articles/ttfb"],
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "public",
+      judges: "site",
+      checks: {}
     },
     {
       id: "ai-crawler-rules",
@@ -35419,6 +35449,21 @@ var rules_default = {
       checks: {
         isagentready: ["te.2"]
       }
+    },
+    {
+      id: "training-policy-consistent",
+      title: "robots.txt treats training crawlers alike",
+      description: "Each name by which robots.txt can keep content out of model training gets the same answer for the root of the site: all are let in, or none is.",
+      judging: "Compared are the large training crawlers that Rollcall knows, with Google-Extended and Applebot-Extended. Those two are no crawlers of their own: they are robots.txt names that control how content already crawled is used. Different answers warn and never fail, because an owner can mean them. Letting all in passes, and so does blocking all; whether a policy is stated is left to the rule training-crawler-policy. Search crawlers and agents that fetch for a user are not compared, so blocking training alone passes. A rule for a part of the site is no difference. Usage preferences and the shared training token are not compared either: they state a wish beside these rules and contradict none.",
+      category: "trust",
+      job: "crawler-policy",
+      severity: "medium",
+      scope: "site",
+      references: ["https://www.rfc-editor.org/rfc/rfc9309"],
+      profiles: ["content", "docs", "ecommerce", "app"],
+      reach: "local",
+      judges: "site",
+      checks: {}
     },
     {
       id: "content-signals",
@@ -59765,16 +59810,22 @@ function matches(pattern, path) {
   return !anchored || end === path.length;
 }
 var productToken = (agent) => /^(\*|[a-z_-]*)/i.exec(agent)[0].toLowerCase();
+var escaped2 = (path) => path.replace(/[^\x00-\x7f]+/g, encodeURIComponent).replace(/%[0-9a-f]{2}/gi, (code) => {
+  const character = String.fromCharCode(Number.parseInt(code.slice(1), 16));
+  return /[\w.~-]/.test(character) ? character : code.toUpperCase();
+});
 function rulesFor(robots, agent) {
   const named4 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
   let groups = named4(agent.toLowerCase());
   if (groups.length === 0) groups = named4("*");
-  return { allow: groups.flatMap((group) => group.allow), disallow: groups.flatMap((group) => group.disallow) };
+  const all2 = (key) => groups.flatMap((group) => group[key].map(escaped2));
+  return { allow: all2("allow"), disallow: all2("disallow") };
 }
 function allows({ allow, disallow }, path) {
   if (path === "/robots.txt") return true;
+  const asked2 = escaped2(path);
   const longest = (patterns) => patterns.reduce(
-    (length, pattern) => matches(pattern, path) ? Math.max(length, pattern.length) : length,
+    (length, pattern) => matches(pattern, asked2) ? Math.max(length, pattern.length) : length,
     0
   );
   return longest(allow) >= longest(disallow);
@@ -61575,6 +61626,71 @@ var agentTaskAccess = {
   }
 };
 
+// src/rules/bot-http-access.ts
+var BOT = "GPTBot";
+var botHttpAccess = {
+  rule: "bot-http-access",
+  judges: "site",
+  async run({ site, fetcher }) {
+    const answer2 = await fetcher.get(site, { userAgent: BOT });
+    requireAnswer(answer2, BOT);
+    const bot = answer2.status;
+    if (bot < 400) return { status: "pass", message: `${site} answered ${BOT} with ${bot}` };
+    const plain4 = (await fetcher.get(site)).status;
+    return plain4 >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain4} to a plain request` } : {
+      status: "fail",
+      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain4}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
+    };
+  }
+};
+
+// src/rules/ai-crawler-response-time.ts
+var PAGES = 5;
+var TRIES = 3;
+var SLOW_MS = 1800;
+async function timeOf(url, { site, fetcher }) {
+  let fastest = null;
+  for (let again = 1; again <= TRIES; again += 1) {
+    try {
+      const answer2 = await fetcher.get(url, { userAgent: BOT, again, body: false });
+      requireAnswer(answer2, BOT);
+      if (answer2.status >= 400 || new URL(answer2.finalUrl).origin !== new URL(site).origin) break;
+      fastest = Math.min(fastest ?? Infinity, Math.round(answer2.waited));
+    } catch (error) {
+      if (fastest === null) return { error };
+      break;
+    }
+    if (fastest <= SLOW_MS) break;
+  }
+  return { url, ms: fastest };
+}
+var aiCrawlerResponseTime = {
+  rule: "ai-crawler-response-time",
+  judges: "site",
+  async run(ctx) {
+    const pages2 = evenly(ctx.pages, PAGES);
+    const timed = [];
+    const unread = [];
+    for (const page of pages2) {
+      const found3 = await timeOf(page, ctx);
+      if ("error" in found3) unread.push(found3.error);
+      else if (found3.ms !== null) timed.push({ url: found3.url, ms: found3.ms });
+    }
+    if (timed.length === 0) {
+      if (unread.length > 0) throw unread[0];
+      return { status: "skip", message: `none of the ${pages2.length} tested pages answered ${BOT} with a page` };
+    }
+    const slow = timed.filter(({ ms }) => ms > SLOW_MS).length;
+    const slowest = timed.reduce((worst, next) => next.ms > worst.ms ? next : worst);
+    const count6 = `on ${slow === 0 ? timed.length : slow} of ${timed.length} tested pages`;
+    const found2 = slow === 0 ? `began within ${SLOW_MS} ms` : `took more than ${SLOW_MS} ms to begin`;
+    return {
+      status: slow === 0 ? "pass" : "warn",
+      message: `the answer to ${BOT} ${found2} ${count6}, as measured from the machine of this scan; the slowest was ${slowest.url} with ${slowest.ms} ms` + (unread.length === 0 ? "" : `; ${unread.length} more could not be read: ${reasonOf(unread[0])}`)
+    };
+  }
+};
+
 // src/rules/ai-crawlers-allowed.ts
 var aiCrawlersAllowed = {
   rule: "ai-crawlers-allowed",
@@ -62028,24 +62144,6 @@ var ariaHiddenUse = {
     return {
       status: "warn",
       message: count6 === 1 ? `1 element that can take focus is, or is under, aria-hidden="true": ${first}` : `${count6} elements that can take focus are, or are under, aria-hidden="true", the first ${first}`
-    };
-  }
-};
-
-// src/rules/bot-http-access.ts
-var BOT = "GPTBot";
-var botHttpAccess = {
-  rule: "bot-http-access",
-  judges: "site",
-  async run({ site, fetcher }) {
-    const answer2 = await fetcher.get(site, { userAgent: BOT });
-    requireAnswer(answer2, BOT);
-    const bot = answer2.status;
-    if (bot < 400) return { status: "pass", message: `${site} answered ${BOT} with ${bot}` };
-    const plain4 = (await fetcher.get(site)).status;
-    return plain4 >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain4} to a plain request` } : {
-      status: "fail",
-      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain4}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
     };
   }
 };
@@ -63429,6 +63527,19 @@ function robotsDirectives(page) {
   });
   const header = page.response.headers.get("x-robots-tag");
   return header === null ? found2 : [...found2, directives3("X-Robots-Tag", header)];
+}
+function addressKey({ hostname, port, pathname, search: search2 }) {
+  return `${hostname.replace(/^www\./, "")}:${port}${pathname.replace(/\/$/, "")}${search2}`.replace(/%[0-9a-f]{2}/gi, (code) => code.toUpperCase());
+}
+var sameUrl2 = (a2, b) => addressKey(a2) === addressKey(b);
+function notIndexable(page) {
+  const barred2 = robotsDirectives(page).find(({ names: names2 }) => names2.some((name) => name === "noindex" || name === "none"));
+  if (barred2 !== void 0) return `${barred2.place} says ${cut(barred2.value)}`;
+  const link3 = elements(pageHtml(page)).find((element) => tagOf(element) === "link" && wordsOf(element, "rel").some((word) => word.toLowerCase() === "canonical") && (element.getAttribute("href") ?? "").trim() !== "");
+  if (link3 === void 0) return null;
+  const { finalUrl } = page.response;
+  const canonical = URL.parse(link3.getAttribute("href").trim(), finalUrl);
+  return canonical === null || sameUrl2(canonical, new URL(finalUrl)) ? null : `it names ${cut(canonical.href)} as its canonical address`;
 }
 
 // src/rules/indexing-allowed.ts
@@ -65097,6 +65208,41 @@ var pageLanguage = {
   }
 };
 
+// src/rules/pages-open-to-ai-search.ts
+var policyOf = perRun(async (ctx) => {
+  const { url, robots, why } = await readRobots(ctx);
+  const judged10 = ANSWERING_CRAWLERS.map((agent) => ({ agent, rules: rulesFor(robots, agent) })).filter(({ rules }) => allows(rules, "/"));
+  return { url, why, judged: judged10, google: rulesFor(robots, "Googlebot") };
+});
+var pagesOpenToAiSearch = {
+  rule: "pages-open-to-ai-search",
+  judges: "page",
+  async run(page, ctx) {
+    const unlisted = notIndexable(page);
+    if (unlisted !== null) {
+      return { status: "skip", message: `search engines are not asked to list this address: ${unlisted}` };
+    }
+    const { url, why, judged: judged10, google } = await policyOf(ctx);
+    if (why !== null) return { status: "pass", message: `no rule shuts a crawler out: ${url} ${why}` };
+    if (judged10.length === 0) {
+      return {
+        status: "skip",
+        message: `${url} allows no AI search crawler to fetch /, which the rule ai-crawlers-allowed judges`
+      };
+    }
+    const { pathname, search: search2 } = new URL(page.response.finalUrl);
+    const path = pathname + search2;
+    const open = judged10.filter(({ rules }) => allows(rules, path)).map(({ agent }) => agent);
+    if (open.length === judged10.length) {
+      return { status: "pass", message: `${url} allows ${listedAgents(open)} to fetch ${cut(path)}` };
+    }
+    const shut = judged10.map(({ agent }) => agent).filter((agent) => !open.includes(agent));
+    const found2 = `${url} does not allow ${listedAgents(shut)} to fetch ${cut(path)}`;
+    if (open.length > 0) return { status: "warn", message: `${found2}, and allows ${listedAgents(open)}` };
+    return allows(google, path) ? { status: "fail", message: `${found2}, and allows Googlebot` } : { status: "warn", message: `${found2}, nor Googlebot` };
+  }
+};
+
 // src/rules/personal-agent-protocol.ts
 var NAMED6 = 3;
 var WALKED = 1e3;
@@ -65742,10 +65888,10 @@ var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Scr
 var STARTS2 = new RegExp(`^${LETTER}`, "u");
 var ENDS = new RegExp(`${LETTER}$`, "u");
 function names(text6, label) {
-  const escaped2 = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped3 = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const before = STARTS2.test(label) ? `(?<!${LETTER})` : "";
   const after = ENDS.test(label) ? `(?!${LETTER})` : "";
-  return new RegExp(before + escaped2 + after, "u").test(text6);
+  return new RegExp(before + escaped3 + after, "u").test(text6);
 }
 var tabbedContentHeadings = {
   rule: "tabbed-content-headings",
@@ -65870,6 +66016,28 @@ var trainingCrawlerPolicy = {
     return {
       status: "warn",
       message: `only a usage preference in ${url} speaks about training: ${name}: ${cut(preference.value)}`
+    };
+  }
+};
+
+// src/rules/training-policy-consistent.ts
+var trainingPolicyConsistent = {
+  rule: "training-policy-consistent",
+  judges: "site",
+  async run(ctx) {
+    const { url, robots, why } = await readRobots(ctx);
+    if (why !== null) return { status: "pass", message: `no rule treats training crawlers differently: ${url} ${why}` };
+    const open = TRAINING_CRAWLERS.filter((agent) => isAllowed(robots, agent, "/"));
+    const shut = TRAINING_CRAWLERS.filter((agent) => !open.includes(agent));
+    if (open.length > 0 && shut.length > 0) {
+      return {
+        status: "warn",
+        message: `${url} gives different answers about model training: / is closed to ${shut.join(", ")}, and open to ${open.join(", ")}`
+      };
+    }
+    return {
+      status: "pass",
+      message: `${url} ${shut.length === 0 ? "leaves / open" : "closes /"} to each name that it can steer model training by: ${TRAINING_CRAWLERS.join(", ")}`
     };
   }
 };
@@ -66227,6 +66395,7 @@ var CHECKS = new Map([
   missingPagesReturn404,
   aiCrawlerRules,
   trainingCrawlerPolicy,
+  trainingPolicyConsistent,
   sharedTrainingToken,
   contentSignals,
   contentUsage,
@@ -66244,6 +66413,7 @@ var CHECKS = new Map([
   frameProtection,
   referrerPolicy,
   indexingAllowed,
+  pagesOpenToAiSearch,
   serverRenderedContent,
   documentTitle,
   headingOrder,
@@ -66286,6 +66456,7 @@ var CHECKS = new Map([
   noBotInterference,
   redirectsAreSimple,
   cacheHeaders,
+  aiCrawlerResponseTime,
   htmlTextSize,
   htmlDownloadSize,
   contentStartsEarly,

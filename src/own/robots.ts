@@ -160,7 +160,15 @@ function matches(pattern: string, path: string): boolean {
 /** The product token of a User-agent line: `GPTBot/1.0` names `gptbot`. */
 export const productToken = (agent: string): string => /^(\*|[a-z_-]*)/i.exec(agent)![0].toLowerCase();
 
-/** The `Allow` and `Disallow` values that hold for one crawler. */
+// The one way to write an address that two are compared in: what is not ASCII escaped, and nothing
+// escaped that needs no escape. A URL has the first already, and a robots.txt often does not.
+const escaped = (path: string): string => path.replace(/[^\x00-\x7f]+/g, encodeURIComponent)
+  .replace(/%[0-9a-f]{2}/gi, (code) => {
+    const character = String.fromCharCode(Number.parseInt(code.slice(1), 16));
+    return /[\w.~-]/.test(character) ? character : code.toUpperCase();
+  });
+
+/** The `Allow` and `Disallow` values that hold for one crawler, as `escaped` writes them. */
 export interface AgentRules { allow: string[]; disallow: string[] }
 
 /** The rules of the groups that name the agent, else of those for `*`. */
@@ -169,14 +177,16 @@ export function rulesFor(robots: Robots, agent: string): AgentRules {
     robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
   let groups = named(agent.toLowerCase());
   if (groups.length === 0) groups = named('*');
-  return { allow: groups.flatMap((group) => group.allow), disallow: groups.flatMap((group) => group.disallow) };
+  const all = (key: keyof AgentRules): string[] => groups.flatMap((group) => group[key].map(escaped));
+  return { allow: all('allow'), disallow: all('disallow') };
 }
 
 /** Whether the rules let the path be fetched: the longest one that matches decides, and Allow wins a tie. */
 export function allows({ allow, disallow }: AgentRules, path: string): boolean {
   if (path === '/robots.txt') return true;
+  const asked = escaped(path);
   const longest = (patterns: string[]): number => patterns.reduce(
-    (length, pattern) => (matches(pattern, path) ? Math.max(length, pattern.length) : length), 0);
+    (length, pattern) => (matches(pattern, asked) ? Math.max(length, pattern.length) : length), 0);
   return longest(allow) >= longest(disallow);
 }
 

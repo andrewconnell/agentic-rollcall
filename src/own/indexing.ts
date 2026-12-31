@@ -1,6 +1,5 @@
 // What a page tells search engines: its robots directives and the address that
 // it names as its own.
-import { sameUrl } from '../consolidate.ts';
 import { cut, elements, pageHtml, tagOf, wordsOf, type Page } from './check.ts';
 
 // the meta tags for every crawler, and for one that search depends on
@@ -26,6 +25,15 @@ export function robotsDirectives(page: Page): Directives[] {
   return header === null ? found : [...found, directives('X-Robots-Tag', header)];
 }
 
+// One key for every way to write the address of a page. A site often answers with and without
+// `www.`, and on both schemes, and its canonical links name one of them.
+function addressKey({ hostname, port, pathname, search }: URL): string {
+  return `${hostname.replace(/^www\./, '')}:${port}${pathname.replace(/\/$/, '')}${search}`
+    .replace(/%[0-9a-f]{2}/gi, (code) => code.toUpperCase());
+}
+
+const sameUrl = (a: URL, b: URL): boolean => addressKey(a) === addressKey(b);
+
 /** Why search engines should not list this address, or null when nothing says so. */
 export function notIndexable(page: Page): string | null {
   const barred = robotsDirectives(page).find(({ names }) => names.some((name) => name === 'noindex' || name === 'none'));
@@ -36,6 +44,6 @@ export function notIndexable(page: Page): string | null {
   if (link === undefined) return null;
   const { finalUrl } = page.response;
   const canonical = URL.parse(link.getAttribute('href')!.trim(), finalUrl);
-  return canonical === null || sameUrl(canonical.href, finalUrl)
+  return canonical === null || sameUrl(canonical, new URL(finalUrl))
     ? null : `it names ${cut(canonical.href)} as its canonical address`;
 }
