@@ -1,7 +1,4 @@
-acp
-agent-checkout
 agent-task-access
-ap2
 api-errors
 api-rate-limits
 cors-policy
@@ -10,7 +7,6 @@ dns-aid
 mcp-apps
 mcp-server-card-complete
 mcp-server-responds
-mpp
 nlweb-ask
 oauth-chain-complete
 openapi-detail
@@ -18,9 +14,7 @@ openapi-published
 openapi-works
 pricing-page
 sitemap
-ucp
 webmcp-coverage
 webmcp-form-descriptions
 webmcp-safe-submit
 webmcp-tool-safety
-x402
