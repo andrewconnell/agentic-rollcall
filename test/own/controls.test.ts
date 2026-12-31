@@ -99,6 +99,16 @@ describe('fieldsOf', () => {
     expect(fields(`${label.repeat(100_000)}<input id="f">`)).toHaveLength(1);
   });
 
+  it('stays fast when many fields share one large label without text', () => {
+    const start = performance.now();
+    expect(fields(`<label for="a">${'<i></i>'.repeat(20_000)}</label>${'<input id="a">'.repeat(20_000)}`)).toHaveLength(20_000);
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+
+  it('hides nothing for a class of the page, or one that only starts like that of a honeypot', () => {
+    expect(fields('<html class="hidden"><body class="hidden"><div class="hp-hero"><input></div></body></html>')).toMatchObject([{ unsure: false }]);
+  });
+
   it('stays fast when many fields share one large label', () => {
     expect(fields(`<label>${'<input>'.repeat(20_000)}</label>`)).toHaveLength(20_000);
   });

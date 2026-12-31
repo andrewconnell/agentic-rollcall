@@ -18,9 +18,10 @@ const GUESSES = [
   '/openapi.json', '/openapi.yaml', '/.well-known/openapi.json', '/api/openapi.json', '/v1/openapi.json',
   '/docs/openapi.json', '/swagger.json', '/v3/api-docs',
 ];
-const FILE = /(openapi|swagger)\.(json|ya?ml)$/i;
+const FILE = /(openapi|swagger)\.(json|ya?ml)$/i;             // at the end of the address of a link
+const NAME = /^(openapi|swagger)\.(json|ya?ml)$/i;            // the whole name
 // a page of documentation is only a place to look, so its address is held to the words of a file
-const refusal = (url: URL): string | null => refusalOfFile(url, (name) => FILE.test(name));
+const refusal = (url: URL): string | null => refusalOfFile(url, (name) => NAME.test(name));
 const LABELS = new Set(['api', 'api docs', 'api reference', 'api documentation', 'rest api', 'public api', 'developer api']);
 const NAMED = 5;           // addresses that the site names, read for a document
 const YAML = 3;            // files that are read as YAML: a broken one can hold the thread for seconds
@@ -34,6 +35,7 @@ const DESCRIBING = ['service-desc', 'service-doc', 'service-meta', 'status'];
 export interface ApiCatalog { url: string; type: string; apis: Array<{ address: string; descriptions: string[] }>; shaped: boolean }
 export interface ApiSite {
   document: OpenApi | null;
+  beside: OpenApi | null;                // `/openapi.json` when the document is another: it can say what is paid
   other: string | null;                  // a description that is or may be there but was not read as OpenAPI, and why
   // Addresses of the API, no closing slash. `stated`: the site names it, and it is not only where the
   // document is, which stands for a server that the document leaves out
@@ -158,10 +160,12 @@ const yamlLeft = new WeakMap<SiteContext, number>();
 
 // what one address holds. Throws when it could not be read
 async function documentAt(ctx: SiteContext, address: string, guessed?: true): Promise<Read> {
-  const response = await (guessed ? readFile(ctx, address) : readWhole(ctx, address, { known: FILE }));
+  const response = await (guessed ? readFile(ctx, address) : readWhole(ctx, address, { known: NAME }));
   const { status, finalUrl } = response;
   if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}` };
   if (status !== 200) return { document: null, other: null };
+  // markup can hold a line that starts as a description in YAML does
+  if (isHtml(response) || response.body.trimStart().startsWith('<')) return { document: null, other: isHtml(response) ? null : `${address} is not an OpenAPI document` };
   if (isYaml(response.body)) {
     const left = yamlLeft.get(ctx) ?? YAML;
     if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true };
@@ -173,7 +177,7 @@ async function documentAt(ctx: SiteContext, address: string, guessed?: true): Pr
   } catch (error) {
     return { document: null, other: reasonOf(error), large: true };       // it throws for nothing else
   }
-  return { document, other: document !== null || isHtml(response) ? null : `${address} is not an OpenAPI document` };
+  return { document, other: document !== null ? null : `${address} is not an OpenAPI document` };
 }
 
 async function namedDocument(ctx: SiteContext, named: string[]): Promise<Read & { failed: Failed }> {
@@ -296,7 +300,6 @@ function basesOf(ctx: SiteContext, document: OpenApi | null, catalog: ApiSite['c
 export const notRead = ({ error }: Exclude<Failed, null>): NotReadError =>
   new NotReadError(`no description of an API was read: ${reasonOf(error)}`, { cause: error });
 
-
 const settled = <T>(result: PromiseSettledResult<T>, otherwise: T): T =>
   (result.status === 'fulfilled' ? result.value : otherwise);
 
@@ -326,5 +329,8 @@ export const apiSite = perRun(async (ctx): Promise<ApiSite> => {
           : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
 
   if (sign !== null) failed ??= guessed?.failed ?? null;
-  return { document, other: read.other ?? guessed?.large ?? null, bases: basesOf(ctx, document, catalog), sign, catalog, failed };
+  const usual = new URL(GUESSES[0]!, ctx.site).href;
+  const beside = document === null || document.url === usual ? null
+    : await documentAt(ctx, usual, true).then((found) => found.document, () => null);
+  return { document, beside, other: read.other ?? guessed?.large ?? null, bases: basesOf(ctx, document, catalog), sign, catalog, failed };
 });

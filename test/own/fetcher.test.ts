@@ -380,14 +380,14 @@ describe('createFetcher', () => {
   });
 
   it('gives a redirect itself when the variant follows none, and asks once for both', async () => {
-    const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('https://b.test/cart', 302) : new Response('there')));
+    const { fetcher, asked } = stub((url) => (url === URL_A ? redirect('https://b.test/list', 302) : new Response('there')));
     const unfollowed = await fetcher.get(URL_A, { redirects: false });
     expect(unfollowed).toMatchObject({ url: URL_A, finalUrl: URL_A, status: 302, body: 'moved', redirects: [] });
-    expect(unfollowed.headers.get('location')).toBe('https://b.test/cart');
+    expect(unfollowed.headers.get('location')).toBe('https://b.test/list');
     expect(asked.map(({ url }) => url)).toEqual([URL_A]);
     expect(await fetcher.get(URL_A, { redirects: false })).toBe(unfollowed);
-    expect(await fetcher.get(URL_A)).toMatchObject({ finalUrl: 'https://b.test/cart', body: 'there' });
-    expect(asked.map(({ url }) => url)).toEqual([URL_A, 'https://b.test/cart']);
+    expect(await fetcher.get(URL_A)).toMatchObject({ finalUrl: 'https://b.test/list', body: 'there' });
+    expect(asked.map(({ url }) => url)).toEqual([URL_A, 'https://b.test/list']);
   });
 
   describe('post', () => {
@@ -504,6 +504,24 @@ describe('an address asked in several ways', () => {
     await expect(fetcher.get(URL_A)).rejects.toThrow('reset');
     await expect(fetcher.get(URL_A, { body: false })).rejects.toThrow('reset');
     expect(asked).toHaveLength(1);
+  });
+});
+
+describe('a redirect of a page to a sign-in or an act', () => {
+  it.each([
+    ['/login', true], ['https://sso.a.test/realms/m/protocol/openid-connect/auth?client_id=1', true], ['https://b.test/o/oauth2/v2/auth?x=1', true],
+    ['/next?state=1', true], ['/delete-account', false], ['/activate?a=1', false], ['/logout.action', false], ['/cart', false],
+  ])('is the answer: %s', async (to, signIn) => {
+    const { fetcher, asked } = stub((url) => redirect(url === URL_A ? '/b' : to));
+    await expect(fetcher.get(URL_A)).resolves.toMatchObject({
+      url: URL_A, finalUrl: `${URL_A}b`, status: 301, body: '', redirects: [{ to: `${URL_A}b` }], unfollowed: { to: new URL(to, URL_A).href, signIn },
+    });
+    expect(asked).toHaveLength(2);
+  });
+
+  it('is followed when it only changes the scheme or the slash', async () => {
+    const { fetcher } = stub((url) => (url.startsWith('http:') ? redirect('https://a.test/login/') : new Response('there')));
+    await expect(fetcher.get('http://a.test/login')).resolves.toMatchObject({ body: 'there' });
   });
 });
 

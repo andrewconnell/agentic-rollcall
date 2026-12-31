@@ -1,6 +1,7 @@
 // What the checks send, on sites that would lead a request to an address that
 // does something. Each test goes by the list of requests that were sent.
 import { describe, expect, it } from 'vitest';
+import { findingFrom } from '../../src/own/files.ts';
 import { CHECKS } from '../../src/rules/index.ts';
 import { context, SITE, type Canned, type World } from './context.ts';
 import { catalog, CARD_TYPE, current, html, json, POPPY, poppyWith } from './mcp.ts';
@@ -63,8 +64,8 @@ describe('an address that the scanner guesses', () => {
     const { asked, failed } = await run({ 'http://a.test/': { to: SITE } }, { rest: { to: start } });
     expect(asked.length).toBeGreaterThan(20);
     expect(elsewhere(asked)).toEqual([]);
-    // what the bare home page itself lacks
-    expect(failed).toEqual(['hsts', 'content-security-policy', 'nosniff', 'frame-protection', 'referrer-policy', 'site-identity']);
+    // every file is absent, as for the address that does not exist
+    expect(failed).toEqual(expect.arrayContaining(['robots-txt', 'llms-txt', 'ai-catalog', 'missing-pages-return-404', 'trust-pages']));
   });
 
   it('does not make a check fail when its file is on another domain', async () => {
@@ -72,6 +73,25 @@ describe('an address that the scanner guesses', () => {
     const { asked, failed } = await run({ ...away(AI), ...away(POPPY) }, {}, ['ai-catalog', 'personal-agent-protocol']);
     expect(failed).toEqual([]);
     expect(elsewhere(asked)).toEqual([]);
+  });
+});
+
+describe('one usual file that is on another domain', () => {
+  // the others answer 404, so it may be the file
+  const away = (path: string): Record<string, Canned> => ({ [path]: { to: `https://b.test${path}` } });
+  const judge = async (rule: string, files: Record<string, Canned>) =>
+    findingFrom(() => siteRules.find((each) => each.rule === rule)!.run(context({ '/': html('Hi'), ...files }).ctx));
+
+  it('leaves ai-txt open, unless the other address has it', async () => {
+    await expect(judge('ai-txt', away('/ai.txt'))).resolves.toHaveProperty('status', 'skip');
+    await expect(judge('ai-txt', { ...away('/ai.txt'), '/.well-known/ai.txt': { body: 'User-Agent: *' } })).resolves.toHaveProperty('status', 'pass');
+    await expect(judge('ai-txt', { '/ai.txt': new Error('reset') })).rejects.toThrow('reset');
+  });
+
+  it('leaves the payment terms and the documentation open', async () => {
+    await expect(judge('x402', away('/openapi.json'))).resolves.toHaveProperty('status', 'skip');
+    await expect(judge('sdk-or-cli', { ...away('/docs'), '/': html('<a href="/docs">Docs</a>') })).resolves.toHaveProperty('status', 'warn');
+    for (const path of ['/docs', '/llms.txt']) await expect(judge('sdk-or-cli', away(path)), path).resolves.toHaveProperty('status', 'skip');
   });
 });
 
@@ -95,6 +115,21 @@ describe('an operation that is described as paid', () => {
     expect(free.asked).toContain(`${SITE}api/items`);
     const paid = await run(files, {}, PAYMENT);
     expect(paid.asked.filter((url) => url.includes('/api/')).sort()).toEqual([`${SITE}api/gen`, `${SITE}api/reports`]);
+  });
+});
+
+describe('an operation that only another document describes as paid', () => {
+  it('is not asked by the rules of the API', async () => {
+    const free = { get: { responses: { 200: {} } } };
+    const paid = { get: { responses: { 200: {}, 402: {} } } };
+    const files = {
+      '/': { ...html('Hi'), headers: { link: '</spec>; rel="service-desc"' } },
+      '/spec': json({ openapi: '3.1.0', servers: [{ url: '/' }], paths: { '/api/gen': free, '/api/items': free, '/same': free } }),
+      '/openapi.json': json({ openapi: '3.1.0', servers: [{ url: '/api/' }], paths: { '/gen': paid, '/same': paid, '/items': free, '/buy': { post: paid.get } } }),
+    };
+    const { asked } = await run(files, {}, ['openapi-works', 'api-rate-limits', 'cors-policy']);
+    expect(asked).toContain(`${SITE}api/items`);
+    expect(asked.filter((url) => /gen|same/.test(url))).toEqual([]);
   });
 });
 

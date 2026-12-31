@@ -29,6 +29,9 @@ export type Check =
     judgeUnread?(response: Fetched, ctx: SiteContext): Promise<Finding | null>;
   };
 
+/** A file or page that was not read, because its address or that of a redirect was not asked. It may be there. */
+export class NotReadError extends Error {}
+
 /** An address that no site has. */
 export const MISSING_PATH = '/rollcall-missing-page-check-7f3a9c';
 
@@ -122,9 +125,24 @@ export async function worstOf(verdicts: Array<Promise<Finding>>): Promise<Findin
   return worst;
 }
 
+/** Why a page was not read that redirects to a sign-in or to another address that is not asked, or null. */
+export function unfollowedOf({ url, unfollowed }: Fetched): string | null {
+  if (unfollowed === undefined) return null;
+  const { to, signIn, why } = unfollowed;
+  return signIn ? `${url} redirects to a sign-in, ${cut(to)}, which was not followed`
+    : `${url} redirects to ${cut(to)}, which was not followed: ${why}`;
+}
+
+function requireFollowed(response: Fetched): void {
+  const why = unfollowedOf(response);
+  if (why !== null) throw new NotReadError(why);
+}
+
 /** The home page's headers after redirects, and where they came from. Throws when it answers with an error. */
 export async function homeHeaders(ctx: SiteContext): Promise<{ url: string; headers: Headers }> {
-  const { status, headers, finalUrl } = await ctx.fetcher.get(ctx.site);
+  const response = await ctx.fetcher.get(ctx.site);
+  requireFollowed(response);
+  const { status, headers, finalUrl } = response;
   // an error page's headers say little about the site
   if (status >= 400) throw new Error(`the home page answered ${status}`);
   return { url: finalUrl, headers };
@@ -137,6 +155,7 @@ const homes = new WeakMap<Fetched, HTMLElement>();
 /** The home page after redirects, parsed once for the run: do not change its tree. Throws when there is no page to judge. */
 export async function homePage(ctx: SiteContext): Promise<{ url: string; response: Fetched; root: HTMLElement }> {
   const response = await ctx.fetcher.get(ctx.site);
+  requireFollowed(response);
   requireAnswer(response);
   if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
   if (response.truncated) throw new Error('the home page is larger than 5 MB');
@@ -146,12 +165,18 @@ export async function homePage(ctx: SiteContext): Promise<{ url: string; respons
   return { url: response.finalUrl, response, root };
 }
 
-/** As `homePage`, or null for a site that answers with data, such as an API's own host: there is no page to read. */
+/**
+ * As `homePage`, or null where there is no page to read: the site answers with data, such as an API's own host, or
+ * redirects to a sign-in. `noHome` says which.
+ */
 export async function homeIfPage(ctx: SiteContext): Promise<Awaited<ReturnType<typeof homePage>> | null> {
   const response = await ctx.fetcher.get(ctx.site);
   requireAnswer(response);
   return response.status < 400 && !response.truncated && !isHtml(response) ? null : homePage(ctx);
 }
+
+export const noHome = async (ctx: SiteContext): Promise<string> =>
+  unfollowedOf(await ctx.fetcher.get(ctx.site)) ?? `${ctx.site} is not a web page`;
 
 /** A header as a message names it, a long value cut short. */
 export function headerAsFound(name: string, value: string): string {

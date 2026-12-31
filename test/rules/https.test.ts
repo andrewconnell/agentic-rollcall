@@ -43,6 +43,13 @@ describe('https', () => {
     expect(asked).toEqual([]);
   });
 
+  it('goes by where a redirect to a sign-in leads, without asking there', async () => {
+    await expect(run({ [SITE]: {}, [PLAIN]: { to: `${SITE}login` } })).resolves.toEqual({
+      status: 'pass', message: `${PLAIN} redirected to ${SITE}login`,
+    });
+    await expect(run({ [SITE]: { to: `${PLAIN}login` } })).resolves.toMatchObject({ status: 'fail', message: expect.stringContaining('not encrypted') });
+  });
+
   it('fails a home page that redirects to http:', async () => {
     await expect(run({ [SITE]: { to: PLAIN }, [PLAIN]: {} })).resolves.toEqual({
       status: 'fail', message: `${SITE} redirected to ${PLAIN}, which is not encrypted`,

@@ -22,11 +22,15 @@ describe('readAddress', () => {
     ['a named file that redirects to an act', '/card', {}, { '/card': { to: '/logout?now=1' } }, '/logout?now=1'],
     ['one that redirects to an act elsewhere', '/spec', {}, { '/spec': { to: 'https://bank.test/transfer?amount=5' } }, 'https://bank.test/transfer?amount=5'],
     ['one that does so at last', '/spec', {}, { '/spec': { to: '/v1/spec' }, '/v1/spec': { to: '/cart/add?id=1' } }, '/cart/add?id=1'],
-    ['a guess that redirects to a sign-in elsewhere', '/robots.txt', { guessed: true }, { '/robots.txt': { to: 'https://idp.test/x?client_id=1' } }, 'https://idp.test/x?client_id=1'],
+    ['a guess that redirects elsewhere', '/robots.txt', { guessed: true }, { '/robots.txt': { to: 'https://b.test/x' } }, 'https://b.test/x'],
+    ['a guess that redirects to its name in a folder of an act', '/robots.txt', { guessed: true }, { '/robots.txt': { to: '/logout/robots.txt' } }, '/logout/robots.txt'],
+    ['a page that redirects to a sign-in', '/docs', { page: true }, { '/docs': { to: 'https://sso.a.test/x/auth?client_id=1' } }, 'https://sso.a.test/x/auth?client_id=1'],
+    ['a file that redirects to the start of one', '/spec', {}, { '/spec': { to: 'https://b.test/x?client_id=1' } }, 'https://b.test/x?client_id=1'],
     ['a guess that redirects to an act of the site', '/robots.txt', { guessed: true }, { '/robots.txt': { to: '/logout' } }, '/logout'],
     ['a page that redirects to an act', '/docs', { page: true }, { '/docs': { to: '/account/logout' } }, '/account/logout'],
     ['a file that redirects to a private address', '/spec', {}, { '/spec': { to: 'http://10.0.0.1/' } }, 'http://10.0.0.1/'],
     ['a file that redirects to credentials', '/spec', {}, { '/spec': { to: 'https://u:p@b.test/' } }, 'https://u:p@b.test/'],
+    ['a guess that redirects to what cannot be decoded', '/robots.txt', { guessed: true }, { '/robots.txt': { to: '/%zz' } }, '/%zz'],
     ['a file that redirects to no address', '/spec', {}, { '/spec': { to: 'http://[' } }, 'http://['],
   ])('does not follow %s', async (_, address, how, files, to) => {
     const { answer, asked } = read(address, how, files);
@@ -34,7 +38,8 @@ describe('readAddress', () => {
     await expect(answer).rejects.toThrow(NotReadError);
     await expect(answer).rejects.toThrow(`${new URL(address, SITE).href} redirects to ${at}, which was not followed: `);
     expect(asked).not.toContain(at);
-    expect(asked).toHaveLength(Object.keys(files).length);
+    // a guess is compared with an address that does not exist
+    expect(asked).toHaveLength(Object.keys(files).length + (how.guessed ? 1 : 0));
   });
 
   it.each(['/cart/add?id=1', '/logout', 'http://localhost:3000/', 'mailto:a@b.test', 'http://['])('does not ask %s, which a file names', async (address) => {
@@ -53,9 +58,24 @@ describe('readAddress', () => {
   });
 
   it('follows a guess within the domain, and to the same file in any folder', async () => {
-    for (const to of ['https://www.a.test/robots.txt', 'https://cdn.a.test/x', '/orders/robots.txt', 'http://a.test/robots.txt']) {
+    for (const to of ['https://www.a.test/robots.txt', 'https://cdn.a.test/x', '/en/robots.txt', 'http://a.test/robots.txt']) {
       await expect(read('/robots.txt', { guessed: true }, { '/robots.txt': { to }, [to]: OK }).answer).resolves.toMatchObject({ body: 'there' });
     }
+  });
+
+  it('gives the redirect of a guess that is sent on as an address that does not exist, or to a sign-in', async () => {
+    const guess = (files: Record<string, Canned>, rest?: Canned) => read('/robots.txt', { guessed: true }, files, rest === undefined ? {} : { rest });
+    for (const to of ['/login', '/log-in/%C3%A9', '/login?next=/robots.txt', 'https://sso.b.test/realms/auth', '/account/start', 'https://b.test/x?client_id=1']) {
+      const { answer, asked } = guess({ '/robots.txt': { to } });
+      await expect(answer, to).resolves.toMatchObject({ url: `${SITE}robots.txt`, finalUrl: `${SITE}robots.txt`, status: 302 });
+      expect(asked).toEqual([`${SITE}robots.txt`]);
+    }
+    await expect(guess({}, { to: 'https://b.test/start?from=1' }).answer).resolves.toMatchObject({ status: 302 });
+    // the first redirect decides
+    await expect(guess({ '/x': { to: '/subscribe/y' } }, { to: '/x' }).answer).resolves.toMatchObject({ status: 302, redirects: [{ to: `${SITE}x` }] });
+    await expect(guess({ '/robots.txt': { to: 'https://b.test/robots.txt' } }, { to: 'https://b.test/start' }).answer).rejects.toThrow(NotReadError);
+    await expect(guess({ '/robots.txt': { to: 'http://[' } }, { to: 'http://[' }).answer).rejects.toThrow(NotReadError);
+    await expect(guess({ '/robots.txt': { to: 'https://b.test/x' } }, new Error('reset')).answer).rejects.toThrow(NotReadError);
   });
 
   it('asks a question of its own, whatever its words, also where it is sent on', async () => {
@@ -64,8 +84,8 @@ describe('readAddress', () => {
     await expect(read('/ask?q=buy%20now', { guessed: true }, { '/ask?q=buy%20now': { to: '/ask?q=buy%20it' } }).answer).rejects.toThrow('holds "buy"');
   });
 
-  it('reads a known file in any folder', async () => {
-    await expect(read('/create-order/SKILL.md', { known: /^skill\.md$/i }, { '/create-order/SKILL.md': OK }).answer).resolves.toMatchObject({ body: 'there' });
+  it('reads a known file by its name, and the folders by their words', async () => {
+    await expect(read('/s/cancel.md', { known: /^cancel\.md$/i }, { '/s/cancel.md': OK }).answer).resolves.toMatchObject({ body: 'there' });
   });
 
   it('counts a host that the fetcher refuses for not asked', async () => {
@@ -103,9 +123,13 @@ describe('readWhole', () => {
   });
 
   it('reads a sitemap by its name', async () => {
-    const { ctx } = context({ '/orders/list.xml': OK, '/cart/sitemap-new.txt': OK });
-    for (const path of ['orders/list.xml', 'cart/sitemap-new.txt']) await expect(readSitemap(ctx, SITE + path)).resolves.toMatchObject({ body: 'there' });
-    await expect(readSitemap(ctx, `${SITE}cart/list`)).rejects.toThrow(NotReadError);
+    const good = ['sitemap.xml', 'sitemap-orders.xml', 'sitemap_products_1.xml', 'product-sitemap2.xml', 'maps/list.xml'];
+    const { ctx, asked } = context(Object.fromEntries(good.map((path) => [`/${path}`, OK])));
+    for (const path of good) await expect(readSitemap(ctx, SITE + path)).resolves.toMatchObject({ body: 'there' });
+    for (const path of ['cart/add.xml', 'delete;sitemap', 'cart/sitemap.xml', 'transfer/sitemap?x=1', 'logout-sitemap.xml']) {
+      await expect(readSitemap(ctx, SITE + path), path).rejects.toThrow(NotReadError);
+    }
+    expect(asked).toHaveLength(good.length);
   });
 });
 

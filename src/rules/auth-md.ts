@@ -1,5 +1,5 @@
 import { isObject } from '../adapters/shared.ts';
-import { cut, homeIfPage, type homePage, type Check, type Finding, type SiteContext } from '../own/check.ts';
+import { cut, homeIfPage, noHome, type homePage, type Check, type Finding, type SiteContext } from '../own/check.ts';
 import { pageLinks } from '../own/links.ts';
 import { authFile, ownHost, serverMetadata, signIn, skipOf, type ServerMetadata } from '../own/oauth.ts';
 
@@ -51,7 +51,7 @@ export const authMd: Check = {
       : documents.length > 0 ? `${cut(documents[0]!.url)} is a protected-resource document` : null);
     if (sign !== null) return { status: 'fail', message: `${file.none}, but callers sign in: ${sign}` };
     const home = await homeIfPage(ctx);
-    if (home === null) return skipOf(survey, `${ctx.site} is not a web page, and nothing else shows accounts or sign-in`);
+    if (home === null) return skipOf(survey, `${await noHome(ctx)}, and nothing else shows accounts`);
     const link = signInLink(ctx, home);
     return link !== null ? { status: 'warn', message: `${file.none}, but the home page links to ${cut(link)}` }
       : skipOf(survey, 'the site shows no sign of accounts or sign-in, and has no auth.md');

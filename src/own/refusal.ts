@@ -106,8 +106,8 @@ export function refusalOf({ href, pathname }: URL): string | null {
 
 /**
  * Why the address of a file to read, such as a description of the API, is not asked, or null. It may
- * have a query, whose words are read like those of the path. A file whose name is one of those that
- * `isKnown` takes is safe to read wherever it is, so only its query is judged.
+ * have a query, whose words are read like those of the path. The words of a name that `isKnown` takes
+ * are not read, only those of the folders before it.
  */
 export function refusalOfFile({ origin, pathname, search }: URL, isKnown?: (name: string) => boolean): string | null {
   if (pathname.length + search.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
@@ -117,7 +117,8 @@ export function refusalOfFile({ origin, pathname, search }: URL, isKnown?: (name
   if (word !== null) return held('its query', word);
   const name = pathname.slice(pathname.lastIndexOf('/') + 1);
   // an encoded slash can hide another name in this one
-  return isKnown?.(name) === true && !name.includes('%') ? null : refusalOf(new URL(origin + pathname));
+  const waived = isKnown?.(name) === true && !name.includes('%');
+  return refusalOf(new URL(origin + (waived ? pathname.slice(0, -name.length) : pathname)));
 }
 
 // what a link of a page does and not only shows, as the whole of a segment or of a part of the query
@@ -136,9 +137,47 @@ export function refusalOfPage({ pathname, search }: URL): string | null {
   if (pathname.length + search.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
   const [path, query] = [decoded(pathname), decoded(search)];
   if (path === null || query === null) return 'its address cannot be decoded';
-  const parts = [...path.replace(/\.[a-z]{2,5}(?=\/|$)/gi, '').split('/'), ...query.split(/[?&=+/]/)];
+  const parts = [...path.replace(/\.[a-z]{2,10}(?=\/|$)/gi, '').split('/'), ...query.split(/[?&=+/]/)];
   const word = parts.map((part) => stripped(part).slice(1)).find((part) => DEEDS.has(part));
   return word === undefined ? null : held('its address', word);
+}
+
+const SIGN_IN = new Set([
+  'login', 'logon', 'signin', 'signup', 'sso', 'saml', 'oauth', 'oauth2', 'auth', 'authorize', 'authorise', 'authorization', 'openid',
+]);
+const HOP_DEEDS = new Set([
+  ...DEEDS, 'activate', 'deactivate', 'verify', 'payment',
+]);
+// parameters that start a sign-in, and more that only carry it on
+const STARTS_SIGN_IN = new Set(['client_id', 'redirect_uri', 'response_type', 'samlrequest']);
+const SIGN_IN_PARAMETERS = new Set([...STARTS_SIGN_IN, 'code', 'token', 'state', 'id_token', 'access_token', 'nonce', 'scope']);
+
+const hasParameter = ({ searchParams }: URL, names: ReadonlySet<string>): boolean =>
+  [...searchParams.keys()].some((name) => names.has(name.toLowerCase()));
+
+/** True for an address whose query is that of a request to sign in. */
+export const startsSignIn = (url: URL): boolean => hasParameter(url, STARTS_SIGN_IN);
+
+// the words of each segment, as it is written, as one word, and two at a time for `sign-in`
+const wordsOfPath = (path: string): string[] => path.toLowerCase().split('/').flatMap((segment) => {
+  const words = segment.split(/[^\p{L}\p{N}]+/u).filter((word) => word !== '');
+  return [words.join(''), ...words, ...words.slice(1).map((word, index) => words[index]! + word)];
+});
+
+/** True for an address that a site sends a visitor to who is not signed in, by its words. */
+export function isSignIn(url: URL): boolean {
+  const words = wordsOfPath(decoded(url.pathname) ?? '');
+  return hasParameter(url, STARTS_SIGN_IN) || words.some((word) => SIGN_IN.has(word) || word === 'account' || word === 'accounts');
+}
+
+/** Why a redirect of a web page is not followed, and whether for a sign-in. Null when it may be. */
+export interface Unfollowed { why: string; signIn: boolean }
+export function refusalOfHop(url: URL): Unfollowed | null {
+  const words = wordsOfPath(decoded(url.pathname) ?? '');
+  if (words.some((word) => SIGN_IN.has(word)) || hasParameter(url, SIGN_IN_PARAMETERS)) return { why: 'it is a sign-in', signIn: true };
+  const deed = words.find((word) => HOP_DEEDS.has(word));
+  const why = deed === undefined ? refusalOfPage(url) : held('its address', deed);
+  return why === null ? null : { why, signIn: false };
 }
 
 // letters that no word of the list has, once accents are off

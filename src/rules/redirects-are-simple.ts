@@ -81,6 +81,11 @@ export const redirectsAreSimple: Check = {
     return { status: 'pass', message: `${page.url} is reached without a detour through another hostname or a script` };
   },
   async judgeUnread(response, ctx) {
+    const { unfollowed, finalUrl: from, status } = response;
+    if (unfollowed !== undefined) {
+      const next = offHost({ ...response, redirects: [...response.redirects, { from, to: unfollowed.to, status }] });
+      return next === undefined ? null : hopFound(next);
+    }
     if (response.redirects.length === 0 || new URL(response.finalUrl).origin === new URL(ctx.site).origin) return null;
     const hop = offHost(response);
     return hop === undefined

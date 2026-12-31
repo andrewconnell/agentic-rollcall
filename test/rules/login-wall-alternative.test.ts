@@ -37,6 +37,7 @@ describe('login-wall-alternative', () => {
   it('finds a page that is sent to a sign-in form', async () => {
     const files = { '/p0': { to: '/login' }, '/login': { body: '<input type=password>', type: 'text/html' } };
     await expect(run(files, urls(1)).finding).resolves.toMatchObject({ status: 'fail' });
+    await expect(run({ '/p0': { to: '/register' }, '/register': files['/login'] }, urls(1)).finding).resolves.toMatchObject({ status: 'fail' });
     await expect(run({ '/p0': { to: '/start' }, '/start': { body: '<p>no form</p>', type: 'text/html' } }, urls(1)).finding)
       .resolves.toMatchObject({ status: 'skip' });
   });

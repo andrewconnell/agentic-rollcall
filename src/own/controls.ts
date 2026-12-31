@@ -29,7 +29,7 @@ const NOT_IN_A_LABEL = new Set(['select', 'textarea', 'button']);
 // parts of a class of the control itself that make it unsure
 const UNSURE = /hidden|d-none|invisible|sr-only|visually|honeypot|hp-|captcha/i;
 // whole classes that hide an element with all in it: of the usual frameworks, and of fields that only a robot fills
-const HIDES = /^(?:(?:is-|u-|js-)?(?:hidden|hide)|d-none|invisible|sr-only|visually-?hidden|screen-reader-text|hp|(?:hp|honeypot)[-_].*|.*honeypot)$/i;
+const HIDES = /^(?:(?:is-|u-|js-)?(?:hidden|hide)|d-none|invisible|sr-only|visually-?hidden|screen-reader-text|hp(?:[-_]field)?|(?:.*[-_])?honeypot(?:[-_].*)?)$/i;
 // one that shows it again on some screens, such as `md:block` and `d-md-flex`
 const SHOWS = /^(?:[\w-]+:|d-(?:sm|md|lg|xl|xxl)-)(?:block|flex|grid|table|contents|inline.*|visible|not-sr-only)$/i;
 // attributes by which the usual frameworks set a name, in lower case: on the element, and as its text
@@ -57,7 +57,8 @@ type Seen = ReadonlyMap<HTMLElement, 'hidden' | 'unsure'>;
 function hiddenByClass(all: HTMLElement[]): Seen {
   const found = new Map<HTMLElement, 'hidden' | 'unsure'>();
   for (const element of all) {
-    const classes = wordsOf(element, 'class');
+    // a class of the whole page hides it only until a style sheet or a script is there
+    const classes = ['html', 'body'].includes(tagOf(element)) ? [] : wordsOf(element, 'class');
     const hides = classes.some((name) => HIDES.test(name));
     const above = found.get(element.parentNode);
     const isForm = tagOf(element) === 'form';
@@ -92,6 +93,7 @@ interface Naming {
   labelledBy(element: HTMLElement): string;
   labelled(element: HTMLElement): string;
   labelsOf(element: HTMLElement): HTMLElement[];      // the `<label>` elements that name it
+  isWrittenLabel(label: HTMLElement): boolean;        // a script writes its text
 }
 
 // Reads the two names that another element gives a control. A label is read
@@ -99,7 +101,9 @@ interface Naming {
 // a page is read for one label only.
 function naming(root: HTMLElement): Naming {
   const all = elements(root);
+  // many fields can share one large label, so each is walked once
   const read = new Map<HTMLElement, string>();
+  const written = new Map<HTMLElement, boolean>();
   const textOfLabel = (label: HTMLElement): string => {
     const text = read.get(label) ?? (cut(textOf(label, {
       skips: (element) => NOT_IN_A_LABEL.has(tagOf(element)) || (element !== label && tagOf(element) === 'label'),
@@ -127,12 +131,17 @@ function naming(root: HTMLElement): Naming {
     labelledBy: labelReader(all),
     labelled: (element) => labelsOf(element).map(textOfLabel).find((text) => text !== '') ?? '',
     labelsOf,
+    isWrittenLabel(label) {
+      const known = written.get(label) ?? isWritten([label, ...elements(label, (under) => tagOf(under) === 'label' || isField(under))]);
+      written.set(label, known);
+      return known;
+    },
   };
 }
 
 const TOGGLES = new Set(['checkbox', 'radio']);
 
-function fieldOf(element: HTMLElement, { labelledBy, labelled, labelsOf }: Naming, seen: Seen): Field {
+function fieldOf(element: HTMLElement, { labelledBy, labelled, labelsOf, isWrittenLabel }: Naming, seen: Seen): Field {
   const type = typeOfControl(element);
   const label = labelledBy(element) || oneLine(element.getAttribute('aria-label') ?? '') || labelled(element) || titled(element);
   const labels = label === '' ? labelsOf(element) : [];
@@ -145,8 +154,7 @@ function fieldOf(element: HTMLElement, { labelledBy, labelled, labelsOf }: Namin
     // a menu without a script is a checkbox that no one sees, with an icon for its label
     unsure: isUnsure(element, seen) || (labels.length > 0 && TOGGLES.has(type)),
     // a value that a script binds is no name of a field
-    scripted: label === '' && (hasAttribute(element, NAMING)
-      || labels.some((each) => isWritten([each, ...elements(each, (under) => tagOf(under) === 'label' || isField(under))]))),
+    scripted: label === '' && (hasAttribute(element, NAMING) || labels.some(isWrittenLabel)),
   };
 }
 

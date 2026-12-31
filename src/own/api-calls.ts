@@ -64,12 +64,28 @@ function addressOf(site: URL, path: string, servers: Array<string | null>): { ur
   return { url: new URL(href.slice(0, end) + path) };
 }
 
-/** The operations of the document that may be asked, at most 3 and the same on every run. */
-export function operationsToAsk(site: string, document: OpenApi): Choice {
+// Says whether a document describes the GET at a path as paid, by the path as another document writes it or in full.
+function paidReader(document: OpenApi | null): (written: string, full: string) => boolean {
+  const written = new Set<string>();
+  const full = new Set<string>();
+  for (const { method, path, value } of document?.operations ?? []) {
+    if (method !== 'get' || !isPaid(value)) continue;
+    written.add(path);
+    for (const server of document!.servers) full.add(new URL(server.replace(/\/+$/, '') + path).pathname);
+  }
+  return (path, pathname) => written.has(path) || full.has(pathname);
+}
+
+/**
+ * The operations of the document that may be asked, at most 3 and the same on every run. `beside` is another
+ * document of the site, which can describe one of them as paid.
+ */
+export function operationsToAsk(site: string, document: OpenApi, beside: OpenApi | null = null): Choice {
   const chosen: Choice['chosen'] = [];
   const left: Choice['left'] = new Map();
   const origin = new URL(site);
   const serversOf = serverReader(document);
+  const isPaidBeside = paidReader(beside);
   let held: Choice['held'] = null;
   for (const operation of document.operations) {
     let why = barred(operation);
@@ -78,6 +94,7 @@ export function operationsToAsk(site: string, document: OpenApi): Choice {
       const address = addressOf(origin, operation.path, servers);
       const refusal = 'why' in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
       if ('why' in address) why = address.why;
+      else if (isPaidBeside(operation.path, address.url.pathname)) why = 'described as paid';
       else if (refusal !== null) {
         why = HELD;
         held ??= `GET ${cut(operation.path)}: ${refusal}`;
@@ -108,11 +125,11 @@ export const isRedirect = ({ status }: Fetched): boolean => status >= 300 && sta
 
 /** What the operations answered. `redirected` are the addresses that sent the scanner elsewhere. */
 export const callApi = perRun(async (ctx): Promise<{ called: Called[]; redirected: string[]; failed: Failed }> => {
-  const { document } = await apiSite(ctx);
+  const { document, beside } = await apiSite(ctx);
   const called: Called[] = [];
   const redirected: string[] = [];
   let failed: Failed = null;
-  for (const { operation, url, stated } of document === null ? [] : operationsToAsk(ctx.site, document).chosen) {
+  for (const { operation, url, stated } of document === null ? [] : operationsToAsk(ctx.site, document, beside).chosen) {
     try {
       const response = await ctx.fetcher.get(url, { accept: acceptOf(document!, operation), body: false, redirects: false });
       requireAnswer(response);
@@ -175,12 +192,12 @@ export const pageSkip = (): Finding => skip('every address of the API that was a
 
 /** The verdict when no operation may be asked. Throws a `NotReadError` when the site could not be read for a description. */
 export async function noOperation(ctx: SiteContext): Promise<Finding> {
-  const { document, other, failed } = await apiSite(ctx);
+  const { document, beside, other, failed } = await apiSite(ctx);
   if (document === null) {
     if (failed !== null) throw notRead(failed);
     return skip(other === null ? 'no description of an API' : `no description of an API was read: ${cut(other)}`);
   }
-  const { left, held } = operationsToAsk(ctx.site, document);
+  const { left, held } = operationsToAsk(ctx.site, document, beside);
   const why = left.size === 0 ? 'it has no operation' : [...left].map(([reason, count]) => `${count} ${reason}`).join(', ');
   return skip(`${cut(document.url)} names nothing that is safe to ask: ${why}${held === null ? '' : ` (${held})`}`);
 }

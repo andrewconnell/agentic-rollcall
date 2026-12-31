@@ -22,6 +22,15 @@ describe('no-login-wall', () => {
     });
   });
 
+  it.each<[string, boolean, string | null]>([
+    [`${SITE}login`, true, 'fail'], ['https://sso.b.test/', true, 'fail'], ['https://b.test/x?client_id=1', true, 'fail'],
+    // a word or a parameter that another page can have too
+    [`${SITE}docs/auth/overview`, true, 'warn'], [`${SITE}?state=ca`, true, 'warn'], [`${SITE}cart`, false, null],
+  ])('judges a redirect that was not followed: %s', async (next, signIn, status) => {
+    const found = await judgeUnread('no-login-wall', { url: URL_OF, status: 302, unfollowed: { to: next, signIn, why: '' } });
+    expect(found).toEqual(status === null ? null : { status, message: `${URL_OF} redirects to ${next}, a sign-in address` });
+  });
+
   it('skips a sign-in page in the list', async () => {
     await expect(run(FORM, {}, `${SITE}login`)).resolves.toMatchObject({ status: 'skip' });
   });

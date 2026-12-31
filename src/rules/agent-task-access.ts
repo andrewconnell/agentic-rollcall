@@ -2,7 +2,7 @@
 // without one never fails.
 import { poppy } from '../own/agent-files.ts';
 import { apiSite, notRead } from '../own/api.ts';
-import { cut, homeIfPage, type Check, type Failed, type SiteContext } from '../own/check.ts';
+import { cut, homeIfPage, unfollowedOf, type Check, type Failed, type SiteContext } from '../own/check.ts';
 import { pageLinks } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 import { mcpServers, noServer, type McpServer } from '../own/mcp.ts';
@@ -71,7 +71,8 @@ export const agentTaskAccess: Check = {
     // what follows says that the site has neither
     if (failed !== null) throw failed.error;
     if (survey.doubtful !== null) return { status: 'skip', message: noServer(survey) };
-    if (await homeIfPage(ctx) === null) {
+    // a site whose home page leads to a sign-in is judged by its other files
+    if (await homeIfPage(ctx) === null && unfollowedOf(await ctx.fetcher.get(ctx.site)) === null) {
       return { status: 'skip', message: `${ctx.site} is not a web page, and no MCP server or command-line tool was found elsewhere` };
     }
 

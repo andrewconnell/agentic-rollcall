@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfPage, wordOfChange } from '../../src/own/refusal.ts';
+import { plainPath, refusalByName, refusalOf, refusalOfFile, refusalOfHop, refusalOfPage, wordOfChange } from '../../src/own/refusal.ts';
 
 const refusal = (address: string) => refusalOf(new URL(`https://a.test${address}`));
 
@@ -196,9 +196,9 @@ describe('refusalOfFile', () => {
 describe('refusalOfFile, for the names of known files', () => {
   const file = (address: string) => refusalOfFile(new URL(address, 'https://b.test'), (name) => name.endsWith('openapi.json'));
 
-  it.each(['/orders/openapi.json', '/cart/openapi.json?v=3'])('allows %s', (address) => expect(file(address)).toBeNull());
+  it.each(['/docs/openapi.json', '/v1/openapi.json?v=3', '/docs/cancel-openapi.json'])('allows %s', (address) => expect(file(address)).toBeNull());
 
-  it.each(['/openapi.json?action=logout', '/openapi.json/logout', '/logout%2fopenapi.json', '/cart/spec.json'])('refuses %s', (address) => {
+  it.each(['/openapi.json?action=logout', '/openapi.json/logout', '/logout%2fopenapi.json', '/cart/spec.json', '/cart/add/openapi.json', '/cart/add;v=openapi.json/x'])('refuses %s', (address) => {
     expect(file(address)).toContain('and asking it could change something');
   });
 });
@@ -221,6 +221,18 @@ describe('refusalOfPage', () => {
     for (const address of ['/%zz', '/a?b=%zz']) expect(pageAt(address)).toBe('its address cannot be decoded');
     expect(pageAt(`/${'a'.repeat(2_000)}`)).toBe('its address is longer than 2000 characters');
   });
+});
+
+describe('refusalOfHop', () => {
+  const hop = (address: string) => refusalOfHop(new URL(address, 'https://b.test'));
+
+  it.each(['/sign-in', '/en/log_in', '/auth/start', '/saml2/sso', '/openid-connect/x', '/x?SAMLRequest=1', '/x?nonce=1', '/users/sign_up'])(
+    'refuses a sign-in: %s', (address) => expect(hop(address)).toEqual({ why: 'it is a sign-in', signIn: true }));
+
+  it.each(['/delete-account', '/activate', '/verify;x=1', '/payment.do', '/cart', '/log-out', '/x?action=logout', '/%zz'])(
+    'refuses an act: %s', (address) => expect(hop(address)).toMatchObject({ signIn: false }));
+
+  it.each(['/docs/getting-started', '/en/', '/authors/ann', '/x?page=2'])('allows %s', (address) => expect(hop(address)).toBeNull());
 });
 
 describe('plainPath', () => {

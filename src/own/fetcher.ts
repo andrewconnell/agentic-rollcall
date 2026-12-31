@@ -3,8 +3,9 @@
 import { isIP } from 'node:net';
 import type { Deps } from '../types.ts';
 import { isHtml } from './check.ts';
-import { sameHostname } from './access.ts';
+import { sameHostname, samePage } from './access.ts';
 import { isPrivateHost, type Allowed } from './local.ts';
+import { refusalOfHop, type Unfollowed } from './refusal.ts';
 
 const AT_ONCE = 4;
 const PAUSE_MS = 100;              // between requests to one host
@@ -35,6 +36,7 @@ export interface Fetched {
   bytes: number;                    // received, decompressed; above 5 MB when truncated
   truncated: boolean;               // the body is larger than 5 MB
   redirects: Array<{ from: string; to: string; status: number }>;
+  unfollowed?: Unfollowed & { to: string };     // where the last answer leads, when that is not asked
 }
 export interface PostOptions {
   headers?: Record<string, string>;
@@ -225,6 +227,8 @@ export function createFetcher(deps: Deps, version: string, { local, trusted, sit
       if (location === null) return redirects.length === 0 ? answer : { ...answer, url, redirects };
       if (redirects.length === MAX_REDIRECTS) throw new Error(`more than ${MAX_REDIRECTS} redirects`);
       const next = target(location, current);
+      const refused = samePage(new URL(current), new URL(next)) ? null : refusalOfHop(new URL(next));
+      if (refused !== null) return { ...answer, url, redirects, unfollowed: { ...refused, to: next } };
       redirects.push({ from: current, to: next, status: answer.status });
       current = next;
     }

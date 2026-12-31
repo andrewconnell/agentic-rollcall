@@ -28,7 +28,9 @@ describe('apiSite: the document', () => {
     const found = await survey({ ...files, '/d.json': doc() });
     expect(found.document!.url).toBe(`${SITE}d.json`);
     expect(found.sign).toEqual({ strong: true, why: `${SITE}d.json is an OpenAPI document` });
-    expect(found.asked).not.toContain(`${SITE}openapi.json`);
+    // the usual address is asked too, as it can say what is paid, and no other guess
+    expect(found.asked).toContain(`${SITE}openapi.json`);
+    expect(found.asked).not.toContain(`${SITE}openapi.yaml`);
   });
 
   it.each(['/files/openapi.yaml', '/api-swagger.json', '/OpenAPI.yml'])('is found by the link %s of the home page', async (path) => {
@@ -62,7 +64,7 @@ describe('apiSite: the document', () => {
     expect(none.asked).not.toContain(`${SITE}5/openapi.json`);
   });
 
-  it.each(['/cart/add', '/spec?action=add-to-cart', 'https://b.test/logout', '/spec?a=%zz', '/openapi.json?action=logout', '/logout%2fopenapi.json'])(
+  it.each(['/cart/add', '/spec?action=add-to-cart', 'https://b.test/logout', '/spec?a=%zz', '/openapi.json?action=logout', '/logout%2fopenapi.json', '/cart/add/openapi.json', '/cart/add;v=openapi.json', '/logout-openapi.json'])(
     'does not ask for %s, which the site names as a description', async (href) => {
       const address = new URL(href, SITE).href;
       const naming: Array<Record<string, Canned>> = [
@@ -78,7 +80,7 @@ describe('apiSite: the document', () => {
     });
 
   it('asks for a spec file under any address, and for a description on another host', async () => {
-    for (const href of ['/orders/openapi.json?v=1', 'https://b.test/spec?format=json']) {
+    for (const href of ['/specs/openapi.json?v=1', 'https://b.test/spec?format=json']) {
       const found = await survey({ [CATALOG]: linkset({ anchor: '/api', 'service-desc': [{ href }] }), [href]: doc() });
       expect(found.document!.url).toBe(new URL(href, SITE).href);
     }
@@ -126,6 +128,21 @@ describe('apiSite: the document', () => {
       '/a/openapi.json': { status: 503 }, '/b/openapi.json': HUGE,
     });
     expect(String(found.failed!.error)).toContain('answered 503');
+  });
+
+  it('reads the usual address beside another document, for what it says is paid', async () => {
+    const files = { '/': page('Hi', '<link rel="service-desc" href="/d.json">'), '/d.json': doc() };
+    await expect(survey({ ...files, '/openapi.json': doc() })).resolves.toMatchObject({ beside: { url: `${SITE}openapi.json` } });
+    await expect(survey({ ...files, '/openapi.json': { status: 500 } })).resolves.toMatchObject({ beside: null, failed: null });
+    await expect(survey({ '/openapi.json': doc() })).resolves.toMatchObject({ beside: null });
+  });
+
+  it('takes no web page for YAML', async () => {
+    const found = await survey({ '/openapi.json': page(`<pre>\nopenapi: 3.0.0\n${'x'.repeat(200 * 1024)}</pre>`) });
+    expect(found).toMatchObject({ document: null, other: null, sign: null });
+    const feed = { body: `<feed>\nopenapi: 3.0.0\n</feed>`, type: 'application/xml' };
+    await expect(survey({ '/': page('Hi', '<link rel="service-desc" href="/d">'), '/d': feed })).resolves
+      .toMatchObject({ other: `${SITE}d is not an OpenAPI document` });
   });
 
   it('reads no more than 3 YAML files', async () => {

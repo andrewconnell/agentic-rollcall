@@ -4,7 +4,7 @@
 // pricing word can fail it.
 import type { HTMLElement } from 'node-html-parser';
 import {
-  cut, homeIfPage, isUnshown, oneLine, pageText, type Check, type SiteContext,
+  cut, homeIfPage, noHome, isUnshown, oneLine, pageText, type Check, type SiteContext,
 } from '../own/check.ts';
 import {
   pageBeside, pageLinks, softMissing, textOfPage, type Home, type PageLink, type Section,
@@ -102,7 +102,7 @@ export const pricingPage: Check = {
   judges: 'site',
   async run(ctx) {
     const page = await homeIfPage(ctx);
-    if (page === null) return { status: 'skip', message: `${ctx.site} is not a web page` };
+    if (page === null) return { status: 'skip', message: await noHome(ctx) };
     const { url, response, root } = page;
     const base = new URL(url);
     const { pages, sections } = pageLinks(root, base);
