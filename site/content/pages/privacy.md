@@ -19,4 +19,4 @@ The action runs in your own GitHub Actions job, and the CLI runs on your own mac
 - `isitagentready.com` receives each URL that you list.
 - `isagentready.com` receives the first URL. It keeps public rankings, so your site may be listed there.
 
-The third scanner, `afdocs`, runs where the scan runs and sends no URL to a scanning service. To keep a scan local, set `scanners` to `afdocs`. The [README]({{repo}}#where-your-urls-are-sent) has the details. Do not scan an address that carries a secret, such as a token in its query string.
+The third scanner, `afdocs`, runs where the scan runs and sends no URL to a scanning service. Neither does Rollcall's own scanner, which requests your site, and addresses that the site names, itself. To keep a scan local, set `scanners` to `rollcall` or `afdocs`. The [README]({{repo}}#where-your-urls-are-sent) has the details. Do not scan an address that carries a secret, such as a token in its query string.

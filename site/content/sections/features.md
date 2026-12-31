@@ -1,20 +1,24 @@
 ---
 title: Nothing made up, nothing hidden
 navLabel: Features
-intro: It reports what the scanners say, and shows where they don't agree.
+intro: Each report says who judged a rule, what they found and what to do next.
 ---
 
 ## You see who gave each verdict {icon=shield}
 
-The three scanners give the verdicts. Rollcall matches, sorts and reports them, and changes none.
+With the three scanners, every verdict is theirs. Rollcall changes none, and shows where they disagree. With its own scanner, each verdict comes from one check, named by its rule.
 
-## No blended score {icon=layers}
+## No blended score {icon=merge}
 
 Each scanner's score stays its own. You get a count of the rules that pass, warn and fail.
 
-## Disagreements are shown {icon=radar}
+## Judged as your kind of site {icon=radar}
 
-When one scanner passes a rule and another fails it, the report says so and shows both messages.
+Rollcall's own scanner takes [profiles]({{repo}}#profiles): content, docs, ecommerce and app. Rules for other kinds of site are not run.
+
+## Fixes to hand to an agent {icon=bot}
+
+Each rule that fails or warns gets [a prompt]({{repo}}#hand-a-fix-to-an-agent): what was found, how to fix it and how to check the fix. Review it before you hand it over.
 
 ## Accept a failure you chose {icon=book}
 
@@ -23,7 +27,3 @@ List the rule with your reason, and it stops counting against the site. The verd
 ## No secrets {icon=lock}
 
 One step with a URL. No account, no token and no checkout.
-
-## Keep a scan local {icon=bolt}
-
-Set `scanners: afdocs`, and no URL goes to a scanning service. Rollcall's [own checks]({{repo}}#own-mode) are local too: set `scanners: rollcall`.

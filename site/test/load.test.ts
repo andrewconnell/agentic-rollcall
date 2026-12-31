@@ -8,6 +8,7 @@ describe("loadSite with the real content", () => {
 
   it("assembles every section", () => {
     expect(content.product.name).toBe("Rollcall for Agent Readiness");
+    expect(content.modes?.items).toHaveLength(2);
     expect(content.howItWorks?.steps).toHaveLength(4);
     expect(content.features?.items).toHaveLength(6);
     expect(content.quickStart?.steps).toHaveLength(4);
@@ -44,7 +45,7 @@ describe("loadSite with the real content", () => {
   });
 
   it("keeps feature icons from the heading attributes", () => {
-    expect(content.features?.items.map((i) => i.icon)).toEqual(["shield", "layers", "radar", "book", "lock", "bolt"]);
+    expect(content.features?.items.map((i) => i.icon)).toEqual(["shield", "merge", "radar", "bot", "book", "lock"]);
   });
 
   it("puts content images under content/ and the rest under public/", () => {
@@ -74,10 +75,11 @@ describe("loadSite with a version in site.yml", () => {
 describe("loadSite optional parts", () => {
   it("drops sections whose files are missing", () => {
     const c = contentCopy();
-    for (const s of ["how-it-works", "features", "quick-start"]) rmSync(`${c.root}/content/sections/${s}.md`);
+    for (const s of ["modes", "how-it-works", "features", "quick-start"]) rmSync(`${c.root}/content/sections/${s}.md`);
     c.edit("content/site.yml", /\nagent:\n(?: {2}.*\n|\n)*?(?=\S)/, "\n");
     c.edit("content/site.yml", /\nreportTour:\n(?: {2}.*\n)*/, "\n");
     const { content } = loadSite({ root: c.root });
+    expect(content.modes).toBeUndefined();
     expect(content.howItWorks).toBeUndefined();
     expect(content.features).toBeUndefined();
     expect(content.quickStart).toBeUndefined();
@@ -133,8 +135,9 @@ describe("loadSite rejects bad content with a clear message", () => {
     ["an empty footer link", (c) => c.edit("content/site.yml", '    - "[Setup guide]({{repo}}#quick-start)"', '    - ""'), /footer.links\[1\] must be a non-empty string/],
     ["a missing llms.txt", (c) => c.write("content/llms.txt", "no title here"), /content\/llms.txt: must start with a "# " title/],
     ["a section with an unknown front matter key", (c) => c.edit("content/sections/features.md", "navLabel: Features", "navLabel: Features\nsubtitle: x"), /features.md: front matter has unknown key: subtitle/],
-    ["a feature with an unknown icon", (c) => c.edit("content/sections/features.md", "{icon=layers}", "{icon=cake}"), /"cake" is not an icon/],
-    ["a feature with an unknown attribute", (c) => c.edit("content/sections/features.md", "{icon=layers}", "{icon=layers color=red}"), /has unknown attributes: color/],
+    ["a feature with an unknown icon", (c) => c.edit("content/sections/features.md", "{icon=merge}", "{icon=cake}"), /"cake" is not an icon/],
+    ["a feature with an unknown attribute", (c) => c.edit("content/sections/features.md", "{icon=merge}", "{icon=layers color=red}"), /has unknown attributes: color/],
+    ["a header label for the modes, which have no link", (c) => c.edit("content/sections/modes.md", "title:", "navLabel: Modes\ntitle:"), /unknown key: navLabel/],
     ["a how-it-works step with attributes", (c) => c.edit("content/sections/how-it-works.md", "## Match the checks", "## Match the checks {icon=radar}"), /takes no \{…\} attributes/],
     ["a quick start step numbered by hand", (c) => c.edit("content/sections/quick-start.md", /\n1\. Run it/, "\n5. Push"), /number every list item "1\."/],
   ];

@@ -108,7 +108,7 @@ describe("entry-server", () => {
   it("renders the page for prerendering", () => {
     const html = render(realSite().content);
     expect(html).toContain('id="hero-title"');
-    expect(html).toContain("Three scanners.");
+    expect(html).toContain("Three scanners, or our own.");
   });
 });
 

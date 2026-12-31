@@ -57,7 +57,7 @@ describe("the site agrees with the repository", () => {
 
   it("uses only inputs the action has", () => {
     for (const yaml of [quickYaml, llmsYaml]) for (const name of Object.keys(scanStep(yaml)?.with ?? {})) expect(action.inputs).toHaveProperty(name);
-    for (const name of ["fail-on", "accept-file", "scanners"]) expect(action.inputs).toHaveProperty(name);
+    for (const name of ["fail-on", "accept-file", "scanners", "profile"]) expect(action.inputs).toHaveProperty(name);
   });
 
   it("names the current release in every uses: line", () => {
@@ -77,7 +77,20 @@ describe("the site agrees with the repository", () => {
   });
 
   it("says how to keep a scan local", () => {
-    for (const text of [urlSection, JSON.stringify(content.features), quickStart[0]?.text, llms]) expect(text).toContain("`scanners: afdocs`");
+    for (const text of [urlSection, quickStart[0]?.text, llms]) for (const id of ["afdocs", "rollcall"]) expect(text).toContain(`\`scanners: ${id}\``);
+  });
+
+  it("describes both modes, with the default first", () => {
+    const [three, own] = content.modes?.items ?? [];
+    for (const name of ["isitagentready.com", "isagentready.com", "afdocs"]) expect(three?.text).toContain(`\`${name}\``);
+    expect(own?.text).toContain("`scanners: rollcall`");
+    expect(content.product.tagline).toMatch(/^Three scanners, or our own\./);
+  });
+
+  it("names the profiles of the README wherever it lists them", () => {
+    const profiles = [...(readme.match(/^A profile is a kind of site: (.+?)\. /m)?.[1] ?? "").matchAll(/`(\w+)`/g)].map((m) => m[1] as string);
+    expect(profiles.length).toBeGreaterThan(3);
+    for (const text of [content.modes?.items[1]?.text, JSON.stringify(content.features), llms]) for (const profile of profiles) expect(text).toContain(profile);
   });
 
   it("names everything the analytics collect in the privacy note", () => {

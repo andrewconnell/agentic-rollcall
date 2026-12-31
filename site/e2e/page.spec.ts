@@ -194,7 +194,7 @@ test.describe("static output", () => {
     const context = await browser.newContext({ javaScriptEnabled: false });
     const page = await context.newPage();
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Three scanners. One list of what to fix.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Three scanners, or our own. One list of what to fix.");
     await expect(page.locator("#quick-start")).toContainText("name: Agent readiness");
     await expect(page.locator('script[type="application/ld+json"]')).toHaveCount(1);
     await context.close();

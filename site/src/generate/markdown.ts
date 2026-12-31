@@ -23,7 +23,7 @@ function fence(value: string, language = ""): string {
 export function renderMarkdown({ content, meta }: SiteData): string {
   const abs = (text: string) => absoluteLinks(meta.url, text);
   const url = (href: string) => absolute(meta.url, href);
-  const { product, hero, agent, reportTour, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
+  const { product, hero, agent, reportTour, modes, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
   const out: string[] = [];
 
   out.push(`# ${product.name}: ${product.tagline}`);
@@ -48,6 +48,12 @@ export function renderMarkdown({ content, meta }: SiteData): string {
   if (reportTour) {
     for (const { label, image } of reportTour.views) out.push(`${label}:\n\n![${image.alt}](${url(image.src)})`);
     if (reportTour.caption) out.push(abs(reportTour.caption));
+  }
+
+  if (modes) {
+    out.push(`## ${modes.title}`);
+    if (modes.intro) out.push(abs(modes.intro));
+    out.push(modes.items.map((m) => `- **${m.title}.** ${abs(m.text)}`).join("\n"));
   }
 
   if (howItWorks) {

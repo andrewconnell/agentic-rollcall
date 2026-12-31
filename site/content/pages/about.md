@@ -1,10 +1,10 @@
 ---
 title: About Rollcall
-description: What Rollcall for Agent Readiness is, who maintains it, and how it relates to the scanners it runs.
+description: What Rollcall for Agent Readiness is, who maintains it, and how it relates to the scanners that others make.
 type: AboutPage
 ---
 
-Rollcall for Agent Readiness is a GitHub Action and a command-line tool. By default, it runs three agent-readiness scanners against a website and writes one report, in which checks that mean the same thing share a row. The code and the npm package are called Agentic Rollcall.
+Rollcall for Agent Readiness is a GitHub Action and a command-line tool. By default, it runs three agent-readiness scanners against a website and writes one report, in which checks that mean the same thing share a row. It can also judge a site itself, with a scanner of its own. The code and the npm package are called Agentic Rollcall.
 
 ## Who is behind it
 

@@ -15,6 +15,7 @@ export interface SiteContent {
   /** Optional agent path: an llms.txt runbook plus a prompt to hand an agent. */
   agent?: AgentRunbook;
   reportTour?: ReportTourSection;
+  modes?: ModesSection;
   howItWorks?: HowItWorksSection;
   features?: FeaturesSection;
   quickStart?: QuickStartSection;
@@ -124,6 +125,11 @@ export interface SectionIntro {
   navLabel?: string;
   /** Optional sentence or two beside the heading. Inline Markdown allowed. */
   intro?: string;
+}
+
+export interface ModesSection extends SectionIntro {
+  /** One card for each way to run the product. 2 read best. */
+  items: Feature[];
 }
 
 export interface HowItWorksSection extends SectionIntro {

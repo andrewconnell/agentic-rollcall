@@ -1,6 +1,6 @@
 # Rollcall for Agent Readiness: add a weekly agent-readiness scan to a repository
 
-> Add the Agentic Rollcall GitHub Action to a repository as a weekly scan of one site, and open a pull request. The action runs three agent-readiness scanners and writes one report. Two of the scanners are third-party services that receive the site's URLs, so the human agrees to that first. This runbook changes nothing on the site.
+> Add the Agentic Rollcall GitHub Action to a repository as a weekly scan of one site, and open a pull request. The action writes one report, from three agent-readiness scanners that others make or from Rollcall's own scanner. Two of the three are third-party services that receive the site's URLs, so the human picks the scanners first. This runbook changes nothing on the site.
 
 - [Project site]({{url}}index.md): what the tool does, in one page, as markdown.
 - [About]({{url}}about/index.md): who maintains the project, and how it relates to the scanners.
@@ -8,6 +8,7 @@
 - [Privacy]({{url}}privacy/index.md): what the site records, and what a scan sends to others.
 - [README]({{repo}}#readme): every input, output, verdict and limit.
 - [Where your URLs are sent]({{repo}}#where-your-urls-are-sent): what each scanner receives.
+- [Own mode]({{repo}}#own-mode): how Rollcall's own scanner judges a site, and what it requests.
 - [Example workflow]({{repo}}/blob/main/examples/weekly-scan.yml): the workflow below, with comments.
 - [Accept a failure]({{repo}}#accept-a-failure-you-chose): how to list rules that fail on purpose.
 - [Rule catalog]({{repo}}/blob/main/docs/catalog.md): how the scanners' checks map to rules.
@@ -17,8 +18,10 @@
 Confirm with the human, before any command:
 
 - The site's URL. This runbook writes `https://example.com/`; substitute the real one everywhere. The URL must hold no secret, such as a token in its query string.
-- Whether the site is public. If a GitHub-hosted runner cannot reach the site, stop: this workflow cannot scan it, and would report failures that are not real. Tell the human to run `npx @andrewconnell/agentic-rollcall scan <url> --scanners afdocs` from a machine that can reach the site ([CLI]({{repo}}#quick-start)).
-- Whether its URLs may be sent to `isitagentready.com` and `isagentready.com`, two services that others run. `isagentready.com` keeps public rankings, so the site may be listed there. If the human does not accept that, offer `scanners: afdocs`, which sends no URL to a scanning service. Stop if the human accepts neither.
+- Whether the site is public. If a GitHub-hosted runner cannot reach the site, stop: this workflow cannot scan it, and would report failures that are not real. Tell the human to run `npx @andrewconnell/agentic-rollcall scan <url> --scanners rollcall` from a machine that can reach the site ([CLI]({{repo}}#quick-start)).
+- Which scanners judge the site. The default is the three that others make, `isitagentready`, `isagentready` and `afdocs`, whose verdicts share one report. The other choice is Rollcall's own scanner, `scanners: rollcall`: it runs on the runner and sends no URL to a scanning service. It can ask a few operations of the site's API and send a few `POST` requests to its MCP servers ([Requests]({{repo}}#requests)).
+- For Rollcall's own scanner, which profiles fit the site: `content`, `docs`, `ecommerce` or `app`, or `all` for every rule ([Profiles]({{repo}}#profiles)).
+- For the three scanners, whether the site's URLs may be sent to `isitagentready.com` and `isagentready.com`, two services that others run. `isagentready.com` keeps public rankings, so the site may be listed there. If the human does not accept that, offer `scanners: rollcall` or `scanners: afdocs`, which send no URL to a scanning service. Stop if the human accepts neither.
 - Whether the repository already runs an agent-readiness scan. Keep it, unless the human asks you to replace it.
 
 Do not do any of these without separate, explicit approval: merge a pull request, run the scan, set `fail-on: fail`, accept a failing rule, or change the site to fix a finding.
@@ -90,9 +93,9 @@ jobs:
           archive: false
 ```
 
-If the human chose the local scan, add `scanners: afdocs` under `urls`. The action needs no secret and no checkout.
+If the human chose Rollcall's own scanner, add `scanners: rollcall` under `urls`, and `profile:` with the profiles, separated by commas. If the human chose `afdocs` alone, add `scanners: afdocs`. The action needs no secret and no checkout.
 
-To have `isitagentready.com` judge more than one page, give `urls` a list with one URL on each line, all on one host ([URL rules]({{repo}}#url-rules)). `isagentready.com` gets only the first URL. afdocs does not scan the `urls` list: it takes its own sample of the site's pages, unless a config file names them ([Choose the pages afdocs reads]({{repo}}#choose-the-pages-afdocs-reads)). A config file needs a checkout step before the action.
+Rollcall's own scanner judges each page in `urls`. To have `isitagentready.com` judge more than one page, give `urls` a list with one URL on each line, all on one host ([URL rules]({{repo}}#url-rules)). `isagentready.com` gets only the first URL. afdocs does not scan the `urls` list: it takes its own sample of the site's pages, unless a config file names them ([Choose the pages afdocs reads]({{repo}}#choose-the-pages-afdocs-reads)). A config file needs a checkout step before the action.
 
 ## Open the pull request
 

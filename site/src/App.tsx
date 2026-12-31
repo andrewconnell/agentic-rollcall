@@ -4,6 +4,7 @@ import { Footer } from "./components/Footer";
 import { Header, type NavItem } from "./components/Header";
 import { Hero } from "./components/Hero";
 import { HowItWorks, HOW_IT_WORKS_ID } from "./components/HowItWorks";
+import { Modes } from "./components/Modes";
 import { QuickStart, QUICK_START_ID } from "./components/QuickStart";
 import { ReportTour } from "./components/ReportTour";
 import { TextPage } from "./components/TextPage";
@@ -22,7 +23,7 @@ export function buildNav(content: SiteContent, home = ""): NavItem[] {
 
 /** The home page, or the text page it is given. */
 export function App({ content, page }: { content: SiteContent; page?: TextPageContent | undefined }) {
-  const { product, hero, agent, reportTour, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
+  const { product, hero, agent, reportTour, modes, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
   return (
     <div id="top">
       <Header product={product} nav={buildNav(content, page ? "/" : "")} home={page ? "/" : "#top"} />
@@ -33,6 +34,7 @@ export function App({ content, page }: { content: SiteContent; page?: TextPageCo
           <>
             <Hero product={product} hero={hero} agent={agent} />
             {reportTour && <ReportTour section={reportTour} />}
+            {modes && <Modes section={modes} />}
             {howItWorks && <HowItWorks section={howItWorks} />}
             {features && <Features section={features} />}
             {quickStart && <QuickStart section={quickStart} agent={agent} />}

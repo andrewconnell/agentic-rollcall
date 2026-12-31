@@ -13,11 +13,11 @@
 
 url: https://agentic-rollcall.andrewconnell.com/
 language: en-US
-title: "Rollcall for Agent Readiness: one report from three scanners"
+title: "Rollcall for Agent Readiness: one list of what to fix"
 description: >-
-  A GitHub Action and CLI that runs three agent-readiness scanners
-  against your site and writes one report. Checks that mean the same
-  thing share a row, so each problem is listed once.
+  A GitHub Action and CLI that checks how ready your site is for AI
+  agents. Run three scanners that others make, or Rollcall's own, and
+  get one report.
 keywords: [agent-readiness, ai-agents, llms-txt, github-action, cli]
 
 # robots.txt Content-Signal for every crawler. Flip a value here, for
@@ -27,7 +27,7 @@ contentSignal: "search=yes, ai-input=yes, ai-train=no"
 # public/social.png is drawn by `npm run social-image` from this file.
 socialImage:
   src: social.png
-  alt: "Rollcall for Agent Readiness: three scanners, one list of what to fix"
+  alt: "Rollcall for Agent Readiness: three scanners, or our own, and one list of what to fix"
 
 themeColor:
   light: "#EFEBE0"
@@ -35,11 +35,11 @@ themeColor:
 
 product:
   name: Rollcall for Agent Readiness
-  tagline: Three scanners. One list of what to fix.
+  tagline: Three scanners, or our own. One list of what to fix.
   description: >-
-    A GitHub Action and CLI that runs three agent-readiness scanners
-    against your site and writes one report. Checks that mean the same
-    thing share a row, so each problem is listed once.
+    A GitHub Action and CLI that checks how ready your site is for AI
+    agents. Run three scanners that others make, or Rollcall's own, and
+    get one report.
   # the version shown in the header; read from this package.json
   versionFrom: ../package.json
   repoUrl: https://github.com/andrewconnell/agentic-rollcall
@@ -80,8 +80,9 @@ hero:
 agent:
   title: Using an agent?
   text: >-
-    Hand it the runbook. It asks you where your URLs may be sent, adds
-    a weekly scan, and ends with a pull request for you to review.
+    Hand it the runbook. It asks you which scanners to use and where
+    your URLs may be sent, adds a weekly scan, and ends with a pull
+    request for you to review.
   prompt: >-
     Read {{url}}llms.txt and follow it to add a weekly
     agent-readiness scan of https://example.com to this repo.
@@ -124,8 +125,8 @@ reportTour:
           warn, pass and are skipped, above a card for each scanner with its
           own score.
   caption: >-
-    One scan of this site, shown both ways: the scorecard in the job summary,
-    and `report.html`.
+    One scan of this site with the three scanners, shown both ways: the
+    scorecard in the job summary, and `report.html`.
 
 footer:
   links:

@@ -4,7 +4,7 @@
 // anything else is a content error with the file and line in it.
 //
 //   blocks: `## Title {icon=name}` headings, each followed by one
-//           paragraph (How it works, Features)
+//           paragraph (Two ways to scan, How it works, Features)
 //   steps:  `1. ` list items, each one paragraph plus an optional
 //           fenced code block indented under it (Quick start)
 //   page:   `## ` headings, paragraphs and `- ` lists (content/pages/)

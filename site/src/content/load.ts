@@ -18,12 +18,14 @@ import {
   PAGE_TYPES,
   type AgentRunbook,
   type Analytics,
+  type Feature,
   type FeaturesSection,
   type HeroAction,
   type HowItWorksSection,
   type IconName,
   type ImageAsset,
   type Link,
+  type ModesSection,
   type QuickStartSection,
   type SiteContent,
   type SiteData,
@@ -481,8 +483,25 @@ function loadPages(root: string, values: Record<string, string | undefined>): Te
   });
 }
 
+/** The `## Title {icon=name}` cards of a section file. */
+function parseCards(r: Reader, section: { body: string; rel: string; bodyLine: number }): Feature[] {
+  return parseBlocks(section.body, section.rel, section.bodyLine).map((b) => {
+    const { icon, ...rest } = b.attrs;
+    if (Object.keys(rest).length > 0) r.fail("", `"${b.title}" has unknown attributes: ${Object.keys(rest).join(", ")}`);
+    return { title: b.title, text: b.text, ...(icon ? { icon: r.icon(icon, `"${b.title}" icon`) } : {}) };
+  });
+}
+
 function loadSections(root: string, values: Record<string, string | undefined>): Partial<SiteContent> {
   const out: Partial<SiteContent> = {};
+
+  const modes = readSection(root, "modes", values);
+  if (modes) {
+    const r: Reader = new Reader(modes.rel);
+    // no navLabel: the header has no link to this section
+    const o = r.obj(modes.data, "front matter", SECTION_KEYS.filter((key) => key !== "navLabel"));
+    out.modes = { ...intro(r, o), items: parseCards(r, modes) } satisfies ModesSection;
+  }
 
   const how = readSection(root, "how-it-works", values);
   if (how) {
@@ -499,12 +518,7 @@ function loadSections(root: string, values: Record<string, string | undefined>):
   if (features) {
     const r: Reader = new Reader(features.rel);
     const o = r.obj(features.data, "front matter", SECTION_KEYS);
-    const items = parseBlocks(features.body, features.rel, features.bodyLine).map((b) => {
-      const { icon, ...rest } = b.attrs;
-      if (Object.keys(rest).length > 0) r.fail("", `"${b.title}" has unknown attributes: ${Object.keys(rest).join(", ")}`);
-      return { title: b.title, text: b.text, ...(icon ? { icon: r.icon(icon, `"${b.title}" icon`) } : {}) };
-    });
-    out.features = { ...intro(r, o), items } satisfies FeaturesSection;
+    out.features = { ...intro(r, o), items: parseCards(r, features) } satisfies FeaturesSection;
   }
 
   const quick = readSection(root, "quick-start", values);

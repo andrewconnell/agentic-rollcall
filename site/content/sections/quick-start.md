@@ -6,9 +6,9 @@ docsLink:
   href: "{{repo}}#readme"
 ---
 
-1. Know [where your URLs go]({{repo}}#where-your-urls-are-sent). A scan sends them to two services that others run, `isitagentready.com` and `isagentready.com`. The second keeps public rankings, so your site may be listed there. To keep a scan local, set `scanners: afdocs`.
+1. Know [where your URLs go]({{repo}}#where-your-urls-are-sent). By default, a scan sends them to two services that others run, `isitagentready.com` and `isagentready.com`. The second keeps public rankings, so your site may be listed there. To keep a scan local, set `scanners: rollcall` for [Rollcall's own scanner]({{repo}}#own-mode), or `scanners: afdocs`.
 
-1. Add this workflow as `.github/workflows/agent-readiness.yml`, with your site's URL. It scans once a week and keeps the report files. For anything but a trial, pin the action to the release's commit SHA instead of its tag.
+1. Add this workflow as `.github/workflows/agent-readiness.yml`, with your site's URL. It scans once a week and keeps the report files. For anything but a trial, pin the action to the release's commit SHA instead of its tag. For Rollcall's own scanner, add `scanners: rollcall` and a `profile`, such as `profile: content`, under `urls`.
 
     ```yaml
     name: Agent readiness

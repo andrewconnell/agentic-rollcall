@@ -42,7 +42,7 @@ describe("head tags", () => {
   const links = tags(head, "link");
 
   it("has the title, description and canonical URL", () => {
-    expect(head).toContain("<title>Rollcall for Agent Readiness: one report from three scanners</title>");
+    expect(head).toContain("<title>Rollcall for Agent Readiness: one list of what to fix</title>");
     expect(content("description")).toBe(site.meta.description);
     expect(links.find((l) => l.rel === "canonical")?.href).toBe(URL_);
   });
@@ -177,7 +177,7 @@ describe("index.md", () => {
   const { content } = site;
 
   it("starts with the product title and description", () => {
-    expect(md.startsWith("# Rollcall for Agent Readiness: Three scanners. One list of what to fix.\n\n> A GitHub Action and CLI")).toBe(true);
+    expect(md.startsWith("# Rollcall for Agent Readiness: Three scanners, or our own. One list of what to fix.\n\n> A GitHub Action and CLI")).toBe(true);
   });
 
   it("covers every section, step, feature, code snippet and link on the page", () => {
@@ -188,6 +188,9 @@ describe("index.md", () => {
       content.hero.workflowLine,
       ...(content.reportTour?.views.flatMap((v) => [v.label, v.image.alt]) ?? []),
       content.reportTour?.caption,
+      content.modes?.title,
+      content.modes?.intro,
+      ...(content.modes?.items.flatMap((i) => [i.title, i.text]) ?? []),
       content.howItWorks?.title,
       content.howItWorks?.intro,
       ...(content.howItWorks?.steps.flatMap((s) => [s.title, s.text]) ?? []),
@@ -217,7 +220,7 @@ describe("index.md", () => {
 
   it("has a heading for every section the page has, in page order", () => {
     const headings = [...md.matchAll(/^## (.+)$/gm)].map((m) => m[1]);
-    expect(headings).toEqual([content.howItWorks?.title, content.features?.title, content.quickStart?.title, content.agent?.title, "Links"]);
+    expect(headings).toEqual([content.modes?.title, content.howItWorks?.title, content.features?.title, content.quickStart?.title, content.agent?.title, "Links"]);
   });
 
   it("lists the sites that use it, when the content has them", () => {

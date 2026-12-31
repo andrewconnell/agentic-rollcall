@@ -1,7 +1,7 @@
 ---
 title: From three reports to one list
 navLabel: How it works
-intro: "[isitagentready.com](https://isitagentready.com/), [isagentready.com](https://isagentready.com/) and [afdocs](https://afdocs.dev/) each judge how well a site serves AI agents. Each has its own checks and its own report, and many of the checks overlap."
+intro: "This is the default mode. [isitagentready.com](https://isitagentready.com/), [isagentready.com](https://isagentready.com/) and [afdocs](https://afdocs.dev/) each judge how well a site serves AI agents. Each has its own checks and its own report, and many of the checks overlap."
 ---
 
 ## Scan your site
