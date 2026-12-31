@@ -6,7 +6,6 @@ api-errors
 api-rate-limits
 aria-hidden-use
 author-attribution
-bulk-data-kept-out
 button-names
 content-dates
 content-starts-early
@@ -24,12 +23,6 @@ html-text-size
 image-alt-text
 keyboard-access
 link-text
-markdown-code-fences
-markdown-complete
-markdown-links-portable
-markdown-parity
-markdown-size
-markdown-urls
 mcp-apps
 mcp-server-card-complete
 mcp-server-responds
@@ -48,8 +41,6 @@ sitemap
 structured-data-linked
 structured-data-page-type
 structured-data-valid
-tabbed-content-headings
-tabbed-content-size
 ucp
 webmcp-coverage
 webmcp-form-descriptions
