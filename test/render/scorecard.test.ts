@@ -8,7 +8,7 @@ import {
 import type {
   CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status, Tally,
 } from '../../src/types.ts';
-import { JOBS } from '../stubs.ts';
+import { JOBS, SOURCES } from '../stubs.ts';
 import { mixedReport, OWN_SITE, ownReport } from './report-fixture.ts';
 
 function page(name: string, status: Status = 'fail'): PageStatus {
@@ -71,7 +71,7 @@ function report(extra: Partial<Report> = {}): Report {
 }
 
 const FULL_REPORT = 'Full report: [report.html](report.html)';
-const OPTIONS = { catalog: { jobs: JOBS, rules: [] }, fullReport: FULL_REPORT };
+const OPTIONS = { catalog: { jobs: JOBS, rules: [], sources: SOURCES }, fullReport: FULL_REPORT };
 const ZERO: Tally = { pass: 0, warn: 0, fail: 0, skip: 0, applicable: 0 };
 
 function render(
@@ -81,7 +81,7 @@ function render(
   rules: CatalogRule[] = [],
 ) {
   return renderScorecard(report(extra), {
-    detail, failingPagesCap: cap, catalog: { jobs: JOBS, rules }, fullReport: FULL_REPORT,
+    detail, failingPagesCap: cap, catalog: { jobs: JOBS, rules, sources: SOURCES }, fullReport: FULL_REPORT,
   });
 }
 
@@ -164,7 +164,7 @@ describe('renderScorecard', () => {
         failing('1', { job: 'a', severity: 'low' }), failing('2', { job: 'b' }),
         failing('3', { job: 'c', severity: 'high' }), failing('4', { job: 'c' }),
       ],
-    }), { ...OPTIONS, catalog: { jobs, rules: [] } });
+    }), { ...OPTIONS, catalog: { jobs, rules: [], sources: SOURCES } });
 
     expect(brief.split('\n')[0]).toBe('## 4 rules fail on https://example.com/, in 3 jobs');
     expect(section(brief, 'Fix first')).toEqual([
@@ -925,7 +925,7 @@ describe('accepted rules', () => {
       rows: [bad(), row('fine', {})], tally, acceptList: { unused: ['fine'], unmatchedPins: [] },
     }), {
       detail: { afdocs: [{ kind: 'table', heading: 'T', columns: ['Text'], rows: texts }] },
-      failingPagesCap: 5, catalog: { jobs: JOBS, rules: RULES }, fullReport: FULL_REPORT, path: 'out/scorecard.md',
+      failingPagesCap: 5, catalog: { jobs: JOBS, rules: RULES, sources: SOURCES }, fullReport: FULL_REPORT, path: 'out/scorecard.md',
     });
 
     expect(summary).toContain('· ☑️ 1 accepted\n');
@@ -1060,6 +1060,13 @@ describe('the own scanner', () => {
   it('has no "See also" for a rule that maps no other scanner', () => {
     const rules = catalog.rules.map((rule) => ({ ...rule, checks: {} }));
     expect(renderScorecard(ownReport, { ...using, catalog: { ...catalog, rules } })).not.toContain('See also');
+  });
+
+  it('names the matching ids of an add-on after those of the scanners', () => {
+    const checks = { ahrefs: ['some issue'], afdocs: ['a-check'] };
+    const rules = catalog.rules.map((rule) => ({ ...rule, checks }));
+    expect(renderScorecard(ownReport, { ...using, catalog: { ...catalog, rules } }))
+      .toContain('See also: afdocs (a-check), Ahrefs (some issue)');
   });
 
   it('says under the goal how its check judges the rule, and only where it judged', () => {

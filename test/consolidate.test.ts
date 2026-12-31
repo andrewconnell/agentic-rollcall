@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { parseCatalog } from '../src/catalog.ts';
 import { catalogDrift, consolidate, reportDrift, sameUrl, type OwnRun } from '../src/consolidate.ts';
 import type { CheckResult, PageStatus, Report, ScannerRun, Status } from '../src/types.ts';
-import { availableRun as available, catalogRule as rule, checkResult as check, JOBS } from './stubs.ts';
+import { availableRun as available, catalogRule as rule, checkResult as check, JOBS, SOURCES } from './stubs.ts';
 
 // 'llms-txt' is listed first but its category comes second; afdocs has no
 // robots.txt check.
@@ -10,6 +10,7 @@ const catalog = parseCatalog({
   version: 1,
   categories: ['discovery', 'content'],
   jobs: JOBS,
+  sources: SOURCES,
   rules: [
     rule('llms-txt', 'content', 'page', {
       isitagentready: ['llmsTxt'], isagentready: ['llms-txt'], afdocs: ['llms-exists', 'llms-valid'],
@@ -394,6 +395,21 @@ describe('catalogDrift', () => {
       unmapped: [{ scanner: 'afdocs', checkId: 'brand-new' }],
       stale: [{ scanner: 'afdocs', checkId: 'llms-valid', ruleId: 'llms-txt' }],
     });
+  });
+});
+
+describe('the checks of an add-on', () => {
+  it('are never stale, and give no scanner a mapped check', () => {
+    const mapped = parseCatalog({
+      ...catalog, rules: [rule('llms-txt', 'content', 'page', { ahrefs: ['some issue'] })],
+    });
+    const runs = [
+      available('isitagentready'), available('isagentready'),
+      available('afdocs', check('afdocs', 'some issue', 'pass')), available('rollcall'),
+    ];
+    const drift = { unmapped: [{ scanner: 'afdocs', checkId: 'some issue' }], stale: [] };
+    expect(catalogDrift(mapped, runs)).toEqual(drift);
+    expect(reportDrift(mapped, report(runs))).toEqual(drift);
   });
 });
 

@@ -5,12 +5,13 @@ import {
 import { parseCatalog } from '../src/catalog.ts';
 import { consolidate, type OwnRun } from '../src/consolidate.ts';
 import type { Catalog, CheckResult, Report, ScannerRun, Status } from '../src/types.ts';
-import { availableRun, catalogRule, checkResult, JOBS } from './stubs.ts';
+import { availableRun, catalogRule, checkResult, JOBS, SOURCES } from './stubs.ts';
 
 const CATALOG: Catalog = {
   version: 1,
   categories: ['access'],
   jobs: JOBS,
+  sources: SOURCES,
   rules: ['rule-a', 'rule-b', 'rule-c'].map((id) => ({
     id, title: id, description: id, category: 'access', job: 'job', severity: 'low', scope: 'site',
     references: [], profiles: ['base'], reach: 'local', judges: 'site',
@@ -43,6 +44,16 @@ describe('parseAcceptFile', () => {
       { rule: 'rule-a', reason: 'On purpose.', pin: null },
       { rule: 'rule-b', reason: 'Set elsewhere.', pin: { isagentready: ['No header found.'] } },
     ]);
+  });
+
+  it('does not take the check of an add-on for one of a scanner', () => {
+    const mapped = parseCatalog({
+      ...CATALOG, rules: [catalogRule('rule-a', 'access', 'site', { ahrefs: ['some issue'] })],
+    });
+    const pinned = (scanner: string) => () =>
+      parseAcceptFile(PATH, `accept: [{ rule: rule-a, reason: x, pin: { ${scanner}: x } }]`, mapped);
+    expect(pinned('ahrefs')).toThrow("unknown scanner 'ahrefs' under 'pin'");
+    expect(pinned('afdocs')).toThrow("no check of 'afdocs' is mapped to rule 'rule-a'");
   });
 
   it('takes one message or a list of them for each scanner', () => {
@@ -155,6 +166,7 @@ describe('applyAcceptList', () => {
     version: 1,
     categories: ['access'],
   jobs: JOBS,
+  sources: SOURCES,
     rules: ['rule-a', 'rule-b'].map((id) => catalogRule(id, 'access', 'site', {
       isitagentready: [`${id}-i`], isagentready: [`${id}-g`], afdocs: [`${id}-d`],
     })),
@@ -360,6 +372,7 @@ describe('applyAcceptList', () => {
       version: 1,
       categories: ['access'],
   jobs: JOBS,
+  sources: SOURCES,
       rules: [catalogRule('rule-a', 'access', 'site', { afdocs: ['x', 'y', 'z'] })],
     });
     const runs = [availableRun(

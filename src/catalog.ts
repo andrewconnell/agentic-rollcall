@@ -1,15 +1,22 @@
-// The rule catalog: which check ids in each scanner mean the same thing.
+// The rule catalog: which check ids of each source mean the same thing.
 // parseCatalog narrows unknown data by hand and reports every problem at
 // once, so one edit to catalog/rules.json fixes them all.
 import rules from '../catalog/rules.json' with { type: 'json' };
 import {
-  DEFAULT_SCANNERS, PROFILE_IDS, type Catalog, type CatalogRule, type ExternalScannerId, type ScannerId,
+  ADDON_IDS, DEFAULT_SCANNERS, PROFILE_IDS, SCANNER_IDS, type Catalog, type CatalogRule, type SourceId,
 } from './types.ts';
 
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const SEVERITIES = ['high', 'medium', 'low'];
 const SCOPES = ['site', 'page'];
 const REACHES = ['local', 'public', 'browser', 'hosted'];
+const SOURCE_IDS: readonly string[] = [...SCANNER_IDS, ...ADDON_IDS];
+const ADDONS: readonly string[] = ADDON_IDS;
+// whose checks a rule can map
+const MAPPED: ReadonlyArray<Exclude<SourceId, 'rollcall'>> = [...DEFAULT_SCANNERS, ...ADDON_IDS];
+
+/** The form in which the catalog holds an add-on's id, for a source that names its findings in words. */
+export const addonCheckId = (name: string): string => name.trim().replace(/\s+/g, ' ').toLowerCase();
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -39,16 +46,19 @@ function checkProblems(checks: unknown): string[] {
   if (!isObject(checks)) return ['checks must be an object'];
   const problems: string[] = [];
   let count = 0;
-  for (const [scanner, ids] of Object.entries(checks)) {
-    if (!DEFAULT_SCANNERS.includes(scanner as ExternalScannerId)) {
-      problems.push(`checks has unknown scanner '${scanner}'`);
+  for (const [source, ids] of Object.entries(checks)) {
+    if (!(MAPPED as readonly string[]).includes(source)) {
+      problems.push(`checks has unknown source '${source}'`);
     } else if (!isTextList(ids)) {
-      problems.push(`checks.${scanner} must be a list of check ids`);
+      problems.push(`checks.${source} must be a list of check ids`);
     } else {
       count += ids.length;
+      for (const id of ADDONS.includes(source) ? ids : []) {
+        if (id !== addonCheckId(id)) problems.push(`checks.${source}: '${id}' must be lower case with single spaces`);
+      }
     }
   }
-  // no scanner at all is a rule that only the own scanner checks
+  // no source at all is a rule that only the own scanner checks
   if (problems.length === 0 && count === 0 && Object.keys(checks).length > 0) {
     problems.push('checks has no check ids');
   }
@@ -79,6 +89,35 @@ function readJobs(jobs: unknown): { known: Set<string> | null; problems: string[
     if (!isText(title)) problems.push(`jobs[${index}]: title must be a non-empty string`);
   }
   return { known: readable ? known : null, problems };
+}
+
+function sourceProblems(sources: unknown): string[] {
+  if (!Array.isArray(sources)) return ['sources must be a list'];
+  const problems: string[] = [];
+  const known = new Set<string>();
+  let readable = true;
+  for (const [index, source] of (sources as unknown[]).entries()) {
+    if (!isObject(source)) {
+      problems.push(`sources[${index}] must be an object`);
+      readable = false;
+      continue;
+    }
+    const { id, title, link, kind } = source;
+    if (!isText(id) || !SOURCE_IDS.includes(id)) {
+      problems.push(`sources[${index}]: id must be one of ${SOURCE_IDS.join(', ')}`);
+      readable = false;
+      continue;
+    }
+    if (known.has(id)) problems.push(`source '${id}' is listed twice`);
+    known.add(id);
+    if (!isText(title)) problems.push(`source '${id}': title must be a non-empty string`);
+    if (!isText(link) || !isHttpsUrl(link)) problems.push(`source '${id}': link must be an https URL`);
+    const fits = ADDONS.includes(id) ? 'addon' : 'scanner';
+    if (kind !== fits) problems.push(`source '${id}': kind must be ${fits}`);
+  }
+  // an entry that cannot be read may be the missing one
+  const missing = readable ? SOURCE_IDS.filter((id) => !known.has(id)) : [];
+  return [...problems, ...missing.map((id) => `source '${id}' is not listed`)];
 }
 
 function ruleProblems(
@@ -124,11 +163,11 @@ export function parseCatalog(data: unknown): Catalog {
   const categories = isTextList(data.categories) ? data.categories : [];
   if (!isTextList(data.categories)) problems.push('categories must be a list of names');
   const jobs = readJobs(data.jobs);
-  problems.push(...jobs.problems);
+  problems.push(...jobs.problems, ...sourceProblems(data.sources));
   if (!Array.isArray(data.rules)) problems.push('rules must be a list');
 
   const ids = new Set<string>();
-  const owners = new Map<string, string>(); // "scanner checkId" -> rule id
+  const owners = new Map<string, string>(); // "source checkId" -> rule id
   const entries: unknown[] = Array.isArray(data.rules) ? data.rules : [];
   for (const [index, rule] of entries.entries()) {
     if (!isObject(rule)) {
@@ -144,15 +183,15 @@ export function parseCatalog(data: unknown): Catalog {
     ids.add(id);
     problems.push(...ruleProblems(rule, categories, jobs.known).map((p) => `rule '${id}': ${p}`));
 
-    for (const scanner of DEFAULT_SCANNERS) {
-      const mapped = isObject(checks) ? checks[scanner] : undefined;
+    for (const source of MAPPED) {
+      const mapped = isObject(checks) ? checks[source] : undefined;
       for (const checkId of isTextList(mapped) ? mapped : []) {
-        const key = `${scanner} ${checkId}`;
+        const key = `${source} ${checkId}`;
         const owner = owners.get(key);
         if (owner === undefined) {
           owners.set(key, id);
         } else {
-          problems.push(`${scanner} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
+          problems.push(`${source} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
         }
       }
     }
@@ -176,10 +215,10 @@ export function loadCatalog(): Catalog {
 
 export function ruleFor(
   catalog: Catalog,
-  scanner: ScannerId,
+  source: SourceId,
   checkId: string,
 ): CatalogRule | undefined {
-  return catalog.rules.find((rule) => (scanner === 'rollcall'
+  return catalog.rules.find((rule) => (source === 'rollcall'
     ? rule.id === checkId
-    : rule.checks[scanner]?.includes(checkId)));
+    : rule.checks[source]?.includes(checkId)));
 }

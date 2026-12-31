@@ -33603,6 +33603,13 @@ var rules_default = {
     { id: "webmcp", title: "Offer page actions through WebMCP" },
     { id: "payments", title: "Support agent payments" }
   ],
+  sources: [
+    { id: "isitagentready", title: "IsItAgentReady", link: "https://isitagentready.com/", kind: "scanner" },
+    { id: "isagentready", title: "IsAgentReady", link: "https://isagentready.com/", kind: "scanner" },
+    { id: "afdocs", title: "afdocs", link: "https://afdocs.dev/", kind: "scanner" },
+    { id: "rollcall", title: "Rollcall", link: "https://github.com/andrewconnell/agentic-rollcall", kind: "scanner" },
+    { id: "ahrefs", title: "Ahrefs", link: "https://ahrefs.com/site-audit", kind: "addon" }
+  ],
   rules: [
     {
       id: "robots-txt",
@@ -35576,6 +35583,7 @@ var rules_default = {
 // src/types.ts
 var DEFAULT_SCANNERS = ["isitagentready", "isagentready", "afdocs"];
 var SCANNER_IDS = [...DEFAULT_SCANNERS, "rollcall"];
+var ADDON_IDS = ["ahrefs"];
 var PROFILE_IDS = ["content", "docs", "ecommerce", "app"];
 
 // src/catalog.ts
@@ -35583,6 +35591,10 @@ var ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var SEVERITIES = ["high", "medium", "low"];
 var SCOPES = ["site", "page"];
 var REACHES = ["local", "public", "browser", "hosted"];
+var SOURCE_IDS = [...SCANNER_IDS, ...ADDON_IDS];
+var ADDONS = ADDON_IDS;
+var MAPPED = [...DEFAULT_SCANNERS, ...ADDON_IDS];
+var addonCheckId = (name) => name.trim().replace(/\s+/g, " ").toLowerCase();
 function isObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -35604,13 +35616,16 @@ function checkProblems(checks) {
   if (!isObject2(checks)) return ["checks must be an object"];
   const problems = [];
   let count6 = 0;
-  for (const [scanner, ids] of Object.entries(checks)) {
-    if (!DEFAULT_SCANNERS.includes(scanner)) {
-      problems.push(`checks has unknown scanner '${scanner}'`);
+  for (const [source, ids] of Object.entries(checks)) {
+    if (!MAPPED.includes(source)) {
+      problems.push(`checks has unknown source '${source}'`);
     } else if (!isTextList(ids)) {
-      problems.push(`checks.${scanner} must be a list of check ids`);
+      problems.push(`checks.${source} must be a list of check ids`);
     } else {
       count6 += ids.length;
+      for (const id of ADDONS.includes(source) ? ids : []) {
+        if (id !== addonCheckId(id)) problems.push(`checks.${source}: '${id}' must be lower case with single spaces`);
+      }
     }
   }
   if (problems.length === 0 && count6 === 0 && Object.keys(checks).length > 0) {
@@ -35640,6 +35655,33 @@ function readJobs(jobs) {
     if (!isText(title)) problems.push(`jobs[${index2}]: title must be a non-empty string`);
   }
   return { known: readable2 ? known : null, problems };
+}
+function sourceProblems(sources) {
+  if (!Array.isArray(sources)) return ["sources must be a list"];
+  const problems = [];
+  const known = /* @__PURE__ */ new Set();
+  let readable2 = true;
+  for (const [index2, source] of sources.entries()) {
+    if (!isObject2(source)) {
+      problems.push(`sources[${index2}] must be an object`);
+      readable2 = false;
+      continue;
+    }
+    const { id, title, link: link3, kind } = source;
+    if (!isText(id) || !SOURCE_IDS.includes(id)) {
+      problems.push(`sources[${index2}]: id must be one of ${SOURCE_IDS.join(", ")}`);
+      readable2 = false;
+      continue;
+    }
+    if (known.has(id)) problems.push(`source '${id}' is listed twice`);
+    known.add(id);
+    if (!isText(title)) problems.push(`source '${id}': title must be a non-empty string`);
+    if (!isText(link3) || !isHttpsUrl(link3)) problems.push(`source '${id}': link must be an https URL`);
+    const fits = ADDONS.includes(id) ? "addon" : "scanner";
+    if (kind !== fits) problems.push(`source '${id}': kind must be ${fits}`);
+  }
+  const missing2 = readable2 ? SOURCE_IDS.filter((id) => !known.has(id)) : [];
+  return [...problems, ...missing2.map((id) => `source '${id}' is not listed`)];
 }
 function ruleProblems(rule, categories, jobs) {
   const problems = [];
@@ -35681,7 +35723,7 @@ function parseCatalog(data) {
   const categories = isTextList(data.categories) ? data.categories : [];
   if (!isTextList(data.categories)) problems.push("categories must be a list of names");
   const jobs = readJobs(data.jobs);
-  problems.push(...jobs.problems);
+  problems.push(...jobs.problems, ...sourceProblems(data.sources));
   if (!Array.isArray(data.rules)) problems.push("rules must be a list");
   const ids = /* @__PURE__ */ new Set();
   const owners = /* @__PURE__ */ new Map();
@@ -35699,15 +35741,15 @@ function parseCatalog(data) {
     if (ids.has(id)) problems.push(`rule '${id}': id is used by more than one rule`);
     ids.add(id);
     problems.push(...ruleProblems(rule, categories, jobs.known).map((p) => `rule '${id}': ${p}`));
-    for (const scanner of DEFAULT_SCANNERS) {
-      const mapped = isObject2(checks) ? checks[scanner] : void 0;
+    for (const source of MAPPED) {
+      const mapped = isObject2(checks) ? checks[source] : void 0;
       for (const checkId of isTextList(mapped) ? mapped : []) {
-        const key = `${scanner} ${checkId}`;
+        const key = `${source} ${checkId}`;
         const owner = owners.get(key);
         if (owner === void 0) {
           owners.set(key, id);
         } else {
-          problems.push(`${scanner} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
+          problems.push(`${source} check '${checkId}' is mapped by both '${owner}' and '${id}'`);
         }
       }
     }
@@ -35724,8 +35766,8 @@ function parseCatalog(data) {
 function loadCatalog() {
   return parseCatalog(rules_default);
 }
-function ruleFor(catalog2, scanner, checkId) {
-  return catalog2.rules.find((rule) => scanner === "rollcall" ? rule.id === checkId : rule.checks[scanner]?.includes(checkId));
+function ruleFor(catalog2, source, checkId) {
+  return catalog2.rules.find((rule) => source === "rollcall" ? rule.id === checkId : rule.checks[source]?.includes(checkId));
 }
 
 // src/consolidate.ts
@@ -57210,12 +57252,9 @@ details::details-content{content-visibility:visible;block-size:auto}
 `;
 
 // src/render/words.ts
-var SCANNERS = {
-  isitagentready: { name: "IsItAgentReady", site: "https://isitagentready.com/" },
-  isagentready: { name: "IsAgentReady", site: "https://isagentready.com/" },
-  afdocs: { name: "afdocs", site: "https://afdocs.dev/" },
-  rollcall: { name: "Rollcall", site: "https://github.com/andrewconnell/agentic-rollcall" }
-};
+function sourceOf(sources, id) {
+  return sources.find((source) => source.id === id);
+}
 function count(total, noun) {
   return `${total} ${noun}${total === 1 ? "" : "s"}`;
 }
@@ -57282,12 +57321,12 @@ function judgingOf({ ruleId, cells }, rules) {
   if (cells.rollcall === void 0) return null;
   return rules.find(({ id }) => id === ruleId)?.judging ?? null;
 }
-function seeAlso(report, { ruleId }, rules) {
+function seeAlso(report, { ruleId }, { rules, sources }) {
   if (!ownMode(report)) return null;
   const { checks } = rules.find(({ id }) => id === ruleId);
-  const named4 = DEFAULT_SCANNERS.flatMap((id) => {
+  const named4 = sources.flatMap(({ id, title }) => {
     const ids = checks[id] ?? [];
-    return ids.length === 0 ? [] : [`${SCANNERS[id].name} (${ids.join(", ")})`];
+    return ids.length === 0 ? [] : [`${title} (${ids.join(", ")})`];
   });
   return named4.length === 0 ? null : `See also: ${named4.join(", ")}`;
 }
@@ -57380,16 +57419,16 @@ function earlierWords({ earlierScan }) {
   const { at } = earlierScan;
   return { lead: "Not a new scan:", rest: `the result is from ${at === null ? "an unknown time" : minute(at)}.` };
 }
-function scannerLine(report, scanner) {
+function scannerLine(report, scanner, sources) {
   const own3 = scanner.scanner === "rollcall";
-  const { name, site } = SCANNERS[scanner.scanner];
+  const { title, link: site } = sourceOf(sources, scanner.scanner);
   if (own3 && scanner.available) {
     return `- ${link(OWN_NAME, site)}: ${scopeWords(report, scanner)}; ${OWN_PLACE}`;
   }
   const score = firstUrlMissing(report, scanner) ? "no score; the first URL did not answer" : headlineWords(scanner.headline);
   const found2 = scanner.available ? `${score} (${scopeWords(report, scanner)})` : `unavailable: ${inline(shorten(scanner.reason))}`;
   const earlier2 = earlierWords(scanner);
-  return `- ${link(own3 ? OWN_NAME : name, site)}: ${found2}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
+  return `- ${link(own3 ? OWN_NAME : title, site)}: ${found2}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
 }
 function block(heading, lines) {
   return lines.length === 0 ? [] : [heading, "", ...lines, ""];
@@ -57430,20 +57469,20 @@ function severityWords({ severity: severity2 }) {
 function messageLine(lead, { message }) {
   return `  - ${lead}${message === "" ? "" : `: ${inline(shorten(message))}`}`;
 }
-function linksOf(row, cells) {
-  const sources = [
-    ...cells.map(([id, found2]) => [SCANNERS[id].name, found2.link ?? ""]),
+function linksOf(row, cells, sources) {
+  const named4 = [
+    ...cells.map(([id, found2]) => [sourceOf(sources, id).title, found2.link ?? ""]),
     ...(row.verdict === "fail" ? row.references : []).map((url) => ["reference", url])
   ];
   const links3 = /* @__PURE__ */ new Map();
-  for (const [label, url] of sources) {
+  for (const [label, url] of named4) {
     const href = webUrl(url);
     if (href !== null && !links3.has(href)) links3.set(href, label);
   }
   return [...links3].map(([href, label]) => ({ label, href }));
 }
-function linkLines(row, cells) {
-  const links3 = linksOf(row, cells).map(({ label, href }) => link(label, href));
+function linkLines(row, cells, sources) {
+  const links3 = linksOf(row, cells, sources).map(({ label, href }) => link(label, href));
   return links3.length === 0 ? [] : [`  - Links: ${links3.join(", ")}`];
 }
 function brokenPins2({ acceptList }, { ruleId }) {
@@ -57466,12 +57505,13 @@ function pinLines(report, row) {
     ...current.map((message) => `    - Now: ${quoted2(message)}`)
   ]);
 }
-function problemItem(report, row, verdict2, rules) {
+function problemItem(report, row, verdict2, catalog2) {
+  const { rules, sources } = catalog2;
   const { word, pages: pages2 } = PROBLEMS[verdict2];
   const cells = cellsOf(row).filter(([, found2]) => found2.status === verdict2);
   const goal = rules.find((rule) => rule.id === row.ruleId)?.description;
   const judging = judgingOf(row, rules);
-  const also = seeAlso(report, row, rules);
+  const also = seeAlso(report, row, catalog2);
   return [
     `- ${DOTS[verdict2]} **${word}: ${inline(row.title)}**${severityWords(row)}`,
     ...goal === void 0 ? [] : [`  - Goal: ${inline(goal)}`],
@@ -57479,38 +57519,38 @@ function problemItem(report, row, verdict2, rules) {
     ...cells.map(([id, found2]) => messageLine(`${id}${pages2(found2)}`, found2)),
     ...also === null ? [] : [`  - ${inline(also)}`],
     ...pinLines(report, row),
-    ...linkLines(row, cells)
+    ...linkLines(row, cells, sources)
   ];
 }
-function failures(report, open, rules) {
+function failures(report, open, catalog2) {
   const lines = open.flatMap(({ title, rows }) => block(
     `#### ${inline(title)}`,
-    rows.flatMap((row) => problemItem(report, row, "fail", rules))
+    rows.flatMap((row) => problemItem(report, row, "fail", catalog2))
   ));
   return collapsed2("Failing rules", open.flatMap(({ rows }) => rows).length, lines);
 }
-function warnings(report, rules) {
+function warnings(report, catalog2) {
   const rows = bySeverity(
     report.rows.filter((row) => row.verdict === "warn" && row.accepted === void 0)
   );
   return collapsed2(
     "Warnings",
     rows.length,
-    rows.flatMap((row) => problemItem(report, row, "warn", rules))
+    rows.flatMap((row) => problemItem(report, row, "warn", catalog2))
   );
 }
-function acceptedScanners(row) {
+function acceptedScanners(row, sources) {
   const cells = cellsOf(row).filter(
     (found2) => isProblem(found2[1].status)
   );
   return [
     ...cells.flatMap(([id, found2]) => {
-      const lead = `${SCANNERS[id].name} ${DOTS[found2.status]}${PROBLEMS[found2.status].pages(found2)}`;
+      const lead = `${sourceOf(sources, id).title} ${DOTS[found2.status]}${PROBLEMS[found2.status].pages(found2)}`;
       const messages2 = row.accepted?.messages?.[id] ?? [found2.message];
       if (messages2.length === 1) return [messageLine(lead, { message: messages2[0] })];
       return [`  - ${lead}:`, ...messages2.map((message) => `    - ${quoted2(message)}`)];
     }),
-    ...linkLines(row, cells)
+    ...linkLines(row, cells, sources)
   ];
 }
 function unusedEntries({ rows, acceptList }, rules) {
@@ -57522,11 +57562,11 @@ function unusedEntries({ rows, acceptList }, rules) {
     };
   });
 }
-function acceptedLines(report, rules, { short: short2 }) {
+function acceptedLines(report, { rules, sources }, { short: short2 }) {
   const entries = bySeverity(report.rows.filter((row) => row.accepted !== void 0)).flatMap((row) => [
     `- \u2611\uFE0F **${inline(row.title)}**${severityWords(row)}`,
     `  - Reason: ${quoted2(row.accepted.reason)}`,
-    ...short2 ? [] : acceptedScanners(row)
+    ...short2 ? [] : acceptedScanners(row, sources)
   ]);
   return withUnused(entries, unusedEntries(report, rules).map(({ title, note }) => `${inline(title)} ${note}`));
 }
@@ -57667,7 +57707,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     ...report.own === void 0 ? [] : extentWords(report.own).flatMap((words2) => [inline(shorten(words2)), ""]),
     fullReport,
     "",
-    ...report.scanners.map((scanner) => scannerLine(report, scanner)),
+    ...report.scanners.map((scanner) => scannerLine(report, scanner, catalog2.sources)),
     "",
     ...block("### Fix first", jobsTable(open))
   ];
@@ -57681,12 +57721,12 @@ function renderScorecard(report, options) {
   const pages2 = new Set(bad.map(({ url }) => pageKey(url)));
   const lines = [
     renderBrief(report, options),
-    ...failures(report, jobsOf(report, catalog2.jobs), catalog2.rules),
-    ...warnings(report, catalog2.rules),
+    ...failures(report, jobsOf(report, catalog2.jobs), catalog2),
+    ...warnings(report, catalog2),
     ...collapsed2(
       "Accepted",
       rows.filter((row) => row.accepted !== void 0).length,
-      acceptedLines(report, catalog2.rules, { short: false })
+      acceptedLines(report, catalog2, { short: false })
     ),
     ...disagreements(rows),
     ...notRun(report, catalog2.rules),
@@ -57703,7 +57743,7 @@ function renderSummary(report, options) {
   if (Buffer.byteLength(scorecard) <= SUMMARY_CAP_BYTES) return scorecard;
   return [
     renderBrief(report, options),
-    ...block("### Accepted", acceptedLines(report, options.catalog.rules, { short: true })),
+    ...block("### Accepted", acceptedLines(report, options.catalog, { short: true })),
     `This scorecard is shortened, because the full one is too long for a job summary. The full scorecard is in the output file ${inline(options.path)}.
 `
   ].join("\n");
@@ -57777,11 +57817,11 @@ function section(id, title, parts) {
 ${parts.join("\n")}
 </section>`];
 }
-function scannerCard(report, scanner) {
-  const { name, site } = SCANNERS[scanner.scanner];
+function scannerCard(report, scanner, sources) {
+  const { title, link: link3 } = sourceOf(sources, scanner.scanner);
   const { headline: headline3 } = scanner;
   const own3 = scanner.scanner === "rollcall";
-  const lines = [`<h2>${anchor(own3 ? OWN_NAME : name, site)}</h2>`];
+  const lines = [`<h2>${anchor(own3 ? OWN_NAME : title, link3)}</h2>`];
   if (!scanner.available) {
     lines.push(`<p>Unavailable: ${text5(scanner.reason)}</p>`);
   } else if (own3) {
@@ -57808,7 +57848,7 @@ function scannerCard(report, scanner) {
 ${lines.join("\n")}
 </article>`;
 }
-function summary(report, open) {
+function summary(report, open, sources) {
   const { tally: tally2, target: target2, own: own3 } = report;
   const { what, jobs } = headingWords(report, open);
   const accepted2 = tally2.accepted ?? 0;
@@ -57832,7 +57872,7 @@ function summary(report, open) {
     list3(legends),
     "</div>",
     `<div class="cards">
-${report.scanners.map((scanner) => scannerCard(report, scanner)).join("\n")}
+${report.scanners.map((scanner) => scannerCard(report, scanner, sources)).join("\n")}
 </div>`,
     "</section>"
   ].join("\n");
@@ -57840,8 +57880,8 @@ ${report.scanners.map((scanner) => scannerCard(report, scanner)).join("\n")}
 function severity({ severity: found2 }) {
   return found2 === null ? "" : ` <small>(${found2})</small>`;
 }
-function links2(row, cells) {
-  const found2 = linksOf(row, cells).map(({ label, href }) => anchor(label, href));
+function links2(row, cells, sources) {
+  const found2 = linksOf(row, cells, sources).map(({ label, href }) => anchor(label, href));
   return found2.length === 0 ? [] : [`<p class="links">Links: ${found2.join(" ")}</p>`];
 }
 function pageCounts({ pages: pages2, testedPages, failingPages }) {
@@ -57853,8 +57893,8 @@ function pageCounts({ pages: pages2, testedPages, failingPages }) {
   ];
   return counts3.length === 0 ? "" : ` (${counts3.join(", ")})`;
 }
-function said(id, message, counts3 = "") {
-  const lead = `${SCANNERS[id].name}${counts3}`;
+function said({ title }, message, counts3 = "") {
+  const lead = `${title}${counts3}`;
   return message.trim() === "" ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text5(message)}`;
 }
 function item(sign, row, lines) {
@@ -57865,30 +57905,31 @@ function item(sign, row, lines) {
     "</div></div>"
   ].join("\n");
 }
-function problem(report, row, verdict2, rules) {
+function problem(report, row, verdict2, catalog2) {
+  const { rules, sources } = catalog2;
   const cells = cellsOf(row).filter(([, found2]) => found2.status === verdict2);
   const goal = rules.find(({ id }) => id === row.ruleId)?.description;
   const judging = judgingOf(row, rules);
-  const also = seeAlso(report, row, rules);
+  const also = seeAlso(report, row, catalog2);
   return item(dot(verdict2), row, [
     ...goal === void 0 ? [] : [`<p class="goal">${text5(goal)}</p>`],
     ...judging === null ? [] : [`<p class="goal">${JUDGING}: ${text5(judging)}</p>`],
-    ...cells.map(([id, found2]) => `<p>${said(id, found2.message, pageCounts(found2))}</p>`),
+    ...cells.map(([id, found2]) => `<p>${said(sourceOf(sources, id), found2.message, pageCounts(found2))}</p>`),
     ...brokenPins2(report, row).map(({ why, pinned, current }) => `<p>${text5(why)}</p>
 ${list3([
       ...pinned.map((message) => `Pinned: ${quoted3(message)}`),
       ...current.map((message) => `Now: ${quoted3(message)}`)
     ])}`),
     ...also === null ? [] : [`<p>${text5(also)}</p>`],
-    ...links2(row, cells)
+    ...links2(row, cells, sources)
   ]);
 }
-function fixFirst(report, open, rules) {
+function fixFirst(report, open, catalog2) {
   const jobs = open.map(({ title, severity: worst, rows }, index2) => [
     `<details class="job"${index2 === 0 ? " open" : ""}>`,
     `<summary><span class="number">${index2 + 1}</span> <span class="name">${text5(title)}</span>`,
     `<span class="tag ${worst}">${SEVERITY_WORDS[worst]}</span> <span class="tag">${count(rows.length, "rule")}</span></summary>`,
-    ...rows.map((row) => problem(report, row, "fail", rules)),
+    ...rows.map((row) => problem(report, row, "fail", catalog2)),
     "</details>"
   ].join("\n"));
   return section("fix-first", "Fix first", jobs.length === 0 ? [] : [
@@ -57934,45 +57975,45 @@ function pages(report) {
     table2("Pages to fix", ["Page", "Fails", "Warns", ...unchecked ? ["Could not be checked"] : []], rows)
   ]);
 }
-function warnings2(report, rules) {
+function warnings2(report, catalog2) {
   const rows = bySeverity(
     report.rows.filter((row) => row.verdict === "warn" && row.accepted === void 0)
   );
   return section("warnings", count(rows.length, "warning"), rows.length === 0 ? [] : [
     `<div class="columns">
-${rows.map((row) => problem(report, row, "warn", rules)).join("\n")}
+${rows.map((row) => problem(report, row, "warn", catalog2)).join("\n")}
 </div>`
   ]);
 }
-function acceptedItem(row) {
+function acceptedItem(row, sources) {
   const cells = cellsOf(row).filter(([, found2]) => isProblem(found2.status));
   return item(ACCEPTED, row, [
     `<p>Reason: ${quoted3(row.accepted.reason)}</p>`,
     ...cells.map(([id, found2]) => {
       const messages2 = row.accepted.messages?.[id] ?? [found2.message];
       const counts3 = pageCounts(found2);
-      return messages2.length === 1 ? `<p>${dot(found2.status)} ${said(id, messages2[0], counts3)}</p>` : `<p>${dot(found2.status)} <b>${SCANNERS[id].name}${counts3}:</b></p>
+      return messages2.length === 1 ? `<p>${dot(found2.status)} ${said(sourceOf(sources, id), messages2[0], counts3)}</p>` : `<p>${dot(found2.status)} <b>${sourceOf(sources, id).title}${counts3}:</b></p>
 ${list3(messages2.map(quoted3))}`;
     }),
-    ...links2(row, cells)
+    ...links2(row, cells, sources)
   ]);
 }
-function accepted(report, rules) {
+function accepted(report, { rules, sources }) {
   const rows = bySeverity(report.rows.filter((row) => row.accepted !== void 0));
   const unused = unusedEntries(report, rules).map(({ title, note }) => `${text5(title)} ${note}`);
   return section("accepted", `${count(rows.length, "accepted rule")}`, [
     ...rows.length === 0 ? [] : [
       '<p class="intro">These fail or warn on purpose, so they are not counted.</p>',
-      ...rows.map(acceptedItem)
+      ...rows.map((row) => acceptedItem(row, sources))
     ],
     ...unused.length === 0 ? [] : [`<h3>Not needed this run</h3>
 ${list3(unused)}`]
   ]);
 }
-function disagreements2(rows) {
+function disagreements2(rows, sources) {
   return section("disagreements", "Scanners disagree", rows.filter((row) => row.flag === "disagreement").map((row) => [
     `<h3>${text5(row.title)}</h3>`,
-    list3(cellsOf(row).map(([id, found2]) => `${dot(found2.status)} ${said(id, found2.message)}`))
+    list3(cellsOf(row).map(([id, found2]) => `${dot(found2.status)} ${said(sourceOf(sources, id), found2.message)}`))
   ].join("\n")));
 }
 function answer(row, id) {
@@ -57987,9 +58028,9 @@ function answer(row, id) {
     ...unchecked === "" ? [] : [`\xB7 ${unchecked}`]
   ].join(" ");
 }
-function rulesTable(report, label, rows) {
+function rulesTable(report, label, rows, sources) {
   const columns = columnsOf(report);
-  const heads = ownMode(report) ? ["Result"] : columns.map((id) => SCANNERS[id].name);
+  const heads = ownMode(report) ? ["Result"] : columns.map((id) => sourceOf(sources, id).title);
   return table2(label, ["Rule", ...heads], rows.map((row) => [
     `${text5(row.title)}${row.accepted === void 0 ? "" : ` ${ACCEPTED}`}`,
     ...columns.map((id) => answer(row, id))
@@ -57998,7 +58039,7 @@ function rulesTable(report, label, rows) {
 function urgency(row) {
   return row.accepted === void 0 ? RANK[row.verdict] : (RANK.pass + RANK.warn) / 2;
 }
-function category(report, name, rows) {
+function category(report, name, rows, sources) {
   const total = (verdict2) => rows.filter((row) => row.accepted === void 0 && row.verdict === verdict2).length;
   const taken = rows.filter((row) => row.accepted !== void 0).length;
   const failed = total("fail");
@@ -58009,23 +58050,23 @@ function category(report, name, rows) {
     `<summary><span class="name">${text5(name)}</span>`,
     `<span class="dots">${dots.join(" ")}</span>`,
     `<span class="counts">${counts3}${taken > 0 ? `, ${taken} accepted` : ""}</span></summary>`,
-    rulesTable(report, `Rules: ${name}`, rows.toSorted((a2, b) => urgency(b) - urgency(a2))),
+    rulesTable(report, `Rules: ${name}`, rows.toSorted((a2, b) => urgency(b) - urgency(a2)), sources),
     "</details>"
   ].join("\n");
 }
-function allRules(report) {
+function allRules(report, sources) {
   const { rows } = report;
   const names2 = [...new Set(rows.map((row) => row.category))];
   return section("rules", `All ${count(rows.length, "rule")}`, rows.length === 0 ? [] : [
     `<p class="intro">One dot per rule, with its worst verdict. Open a category to see its rules. ${escapeHtml(legend(report, '"n of m pages"'))}</p>`,
-    ...names2.map((name) => category(report, name, rows.filter((row) => row.category === name)))
+    ...names2.map((name) => category(report, name, rows.filter((row) => row.category === name), sources))
   ]);
 }
-function unmapped(report) {
+function unmapped(report, sources) {
   const { unmapped: rows } = report;
   return section("unmapped", "Unmapped checks", rows.length === 0 ? [] : [
     '<p class="intro">Checks that no rule of the catalog covers yet. They are not counted.</p>',
-    rulesTable(report, "Unmapped checks", rows)
+    rulesTable(report, "Unmapped checks", rows, sources)
   ]);
 }
 function folded(name, about, total, columns, rows) {
@@ -58077,7 +58118,7 @@ ${table2(block2.heading, block2.columns, block2.rows.map((row) => row.map(detail
   return `${heading}
 ${list3(block2.items.map(({ severity: level, message, resolution }) => `<b>${text5(level)}:</b> ${text5(message)}${resolution === "" ? "" : `<p>What to do: ${text5(resolution)}</p>`}`))}`;
 }
-function scannerDetail({ scanners }, detail4) {
+function scannerDetail({ scanners }, detail4, sources) {
   return section("detail", "Scanner detail", SCANNER_IDS.flatMap((id) => {
     const unanswered = scanners.find(({ scanner }) => scanner === id)?.unanswered ?? [];
     const parts = [
@@ -58087,7 +58128,7 @@ ${list3(
       )}`],
       ...(detail4[id] ?? []).map(detailBlock)
     ];
-    return parts.length === 0 ? [] : [`<h3>${SCANNERS[id].name}</h3>`, ...parts];
+    return parts.length === 0 ? [] : [`<h3>${sourceOf(sources, id).title}</h3>`, ...parts];
   }));
 }
 function fontFace(font) {
@@ -58096,6 +58137,7 @@ function fontFace(font) {
 }
 function renderHtml(report, { detail: detail4, catalog: catalog2, font }) {
   const { rows, tool, generatedAt } = report;
+  const { sources } = catalog2;
   const open = jobsOf(report, catalog2.jobs);
   const time = minute(generatedAt);
   return `${[
@@ -58111,16 +58153,16 @@ ${fontFace(font)}${STYLE}</style>`,
     "</head>",
     "<body>",
     "<main>",
-    summary(report, open),
-    ...fixFirst(report, open, catalog2.rules),
+    summary(report, open, sources),
+    ...fixFirst(report, open, catalog2),
     ...pages(report),
-    ...warnings2(report, catalog2.rules),
-    ...accepted(report, catalog2.rules),
-    ...disagreements2(rows),
+    ...warnings2(report, catalog2),
+    ...accepted(report, catalog2),
+    ...disagreements2(rows, sources),
     ...notRun2(report, catalog2.rules),
-    ...allRules(report),
-    ...unmapped(report),
-    ...scannerDetail(report, detail4),
+    ...allRules(report, sources),
+    ...unmapped(report, sources),
+    ...scannerDetail(report, detail4, sources),
     `<footer>${text5(tool.name)} ${text5(tool.version)} \xB7 ${text5(time)}</footer>`,
     "</main>",
     "</body>",

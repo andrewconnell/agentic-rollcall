@@ -6,7 +6,7 @@ import { MESSAGE_CAP } from '../../src/render/markdown.ts';
 import type {
   CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status, Tally,
 } from '../../src/types.ts';
-import { JOBS } from '../stubs.ts';
+import { JOBS, SOURCES } from '../stubs.ts';
 import { mixedReport, OWN_SITE, ownReport, recorded } from './report-fixture.ts';
 
 const HOSTILE = `</style><script>alert(1)</script>"'><img src=x onerror=alert(1)>`;
@@ -63,7 +63,7 @@ function report(rows: Row[], extra: Partial<Report> = {}): Report {
 
 function render(given: Report, options: { detail?: Detail; rules?: CatalogRule[]; font?: string } = {}): string {
   const { detail = {}, rules = [], font = '' } = options;
-  return renderHtml(given, { detail, catalog: { jobs: JOBS, rules }, font });
+  return renderHtml(given, { detail, catalog: { jobs: JOBS, rules, sources: SOURCES }, font });
 }
 
 // the markup of one section, '' when the page has none
@@ -143,7 +143,7 @@ describe('renderHtml: a safe document', () => {
     };
     const job = { id: 'job', title: HOSTILE };
     const rules = [{ ...loadCatalog().rules[0]!, id: 'one', description: HOSTILE }];
-    const html = renderHtml(given, { detail, catalog: { jobs: [job], rules }, font: '' });
+    const html = renderHtml(given, { detail, catalog: { jobs: [job], rules, sources: SOURCES }, font: '' });
 
     expect(html).not.toMatch(/<(script|img)\b/i);
     expect(html.match(/<\/style>/g)).toHaveLength(1);
@@ -258,7 +258,7 @@ describe('renderHtml: the sections', () => {
         afdocs: found('fail', { link: 'https://a.test/check', pages: [at('a'), at('b', 'warn'), at('c', 'pass')] }),
       }, { job: 'b', severity: 'high', references: ['https://a.test/spec', 'https://a.test/check'] }),
     ]);
-    const html = section(renderHtml(given, { detail: {}, catalog: { jobs, rules }, font: '' }), 'fix-first');
+    const html = section(renderHtml(given, { detail: {}, catalog: { jobs, rules, sources: SOURCES }, font: '' }), 'fix-first');
     const [, first, second] = html.split('<details');
 
     expect(first).toMatch(/^ class="job" open>/);
@@ -503,6 +503,13 @@ describe('renderHtml: the own scanner', () => {
     expect(section(html, 'warnings')).toMatch(/<p>See also: afdocs \([^)]+\)<\/p>/);
     const rules = catalog.rules.map((rule) => ({ ...rule, checks: {} }));
     expect(renderHtml(ownReport, { ...OPTIONS, catalog: { ...catalog, rules } })).not.toContain('See also');
+  });
+
+  it('names the matching ids of an add-on after those of the scanners', () => {
+    const checks = { ahrefs: ['some issue'], afdocs: ['a-check'] };
+    const rules = catalog.rules.map((rule) => ({ ...rule, checks }));
+    expect(renderHtml(ownReport, { ...OPTIONS, catalog: { ...catalog, rules } }))
+      .toContain('See also: afdocs (a-check), Ahrefs (some issue)');
   });
 
   it('says under the goal how its check judges the rule, and only where it judged', () => {

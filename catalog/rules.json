@@ -19,6 +19,13 @@
     { "id": "webmcp", "title": "Offer page actions through WebMCP" },
     { "id": "payments", "title": "Support agent payments" }
   ],
+  "sources": [
+    { "id": "isitagentready", "title": "IsItAgentReady", "link": "https://isitagentready.com/", "kind": "scanner" },
+    { "id": "isagentready", "title": "IsAgentReady", "link": "https://isagentready.com/", "kind": "scanner" },
+    { "id": "afdocs", "title": "afdocs", "link": "https://afdocs.dev/", "kind": "scanner" },
+    { "id": "rollcall", "title": "Rollcall", "link": "https://github.com/andrewconnell/agentic-rollcall", "kind": "scanner" },
+    { "id": "ahrefs", "title": "Ahrefs", "link": "https://ahrefs.com/site-audit", "kind": "addon" }
+  ],
   "rules": [
     {
       "id": "robots-txt",

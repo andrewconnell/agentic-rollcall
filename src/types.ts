@@ -9,6 +9,10 @@ export type ExternalScannerId = Exclude<ScannerId, 'rollcall'>;
 export const DEFAULT_SCANNERS: readonly ExternalScannerId[] = ['isitagentready', 'isagentready', 'afdocs'];
 // every scanner a caller can name, in run order
 export const SCANNER_IDS: readonly ScannerId[] = [...DEFAULT_SCANNERS, 'rollcall'];
+// a source of findings beside the own scanner's, which never change a verdict
+export type AddonId = 'ahrefs';
+export const ADDON_IDS: readonly AddonId[] = ['ahrefs'];
+export type SourceId = ScannerId | AddonId;
 // a kind of site; a rule in `base` is for every kind
 export type Profile = 'content' | 'docs' | 'ecommerce' | 'app';
 export const PROFILE_IDS: readonly Profile[] = ['content', 'docs', 'ecommerce', 'app'];
@@ -96,6 +100,8 @@ export type Detail = Partial<Record<ScannerId, DetailBlock[]>>;
 // work that the same person would do in the same place; it turns several
 // rules green
 export interface CatalogJob { id: string; title: string }
+// who a report can name, and where a reader finds them
+export interface Source { id: SourceId; title: string; link: string; kind: 'scanner' | 'addon' }
 export interface CatalogRule {
   id: string; title: string;
   description: string;                 // what the rule requires of a site, whoever judges it
@@ -106,10 +112,11 @@ export interface CatalogRule {
   profiles: Array<'base' | Profile>;
   reach: Reach;
   judges: Scope;                       // what the own check judges; `scope` is how the others answer
-  checks: Partial<Record<ScannerId, string[]>>;   // never `rollcall`, whose check ids are the rule ids
+  checks: Partial<Record<SourceId, string[]>>;    // never `rollcall`, whose check ids are the rule ids
 }
 export interface Catalog {
-  version: number; categories: string[]; jobs: CatalogJob[]; rules: CatalogRule[];
+  version: number; categories: string[]; jobs: CatalogJob[]; sources: Source[];   // each SourceId once
+  rules: CatalogRule[];
 }
 
 export interface Cell {

@@ -1,8 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { loadCatalog, parseCatalog, ruleFor } from '../src/catalog.ts';
+import { addonCheckId, loadCatalog, parseCatalog, ruleFor } from '../src/catalog.ts';
 import { MESSAGE_CAP } from '../src/render/markdown.ts';
 import { CHECKS } from '../src/rules/index.ts';
+import { ADDON_IDS, SCANNER_IDS } from '../src/types.ts';
+import { SOURCES } from './stubs.ts';
 
 function rule(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
@@ -27,6 +29,7 @@ function catalog(...rules: unknown[]): Record<string, unknown> {
     version: 1,
     categories: ['discovery'],
     jobs: [{ id: 'files', title: 'Publish the files' }],
+    sources: SOURCES,
     rules,
   };
 }
@@ -59,7 +62,7 @@ describe('parseCatalog', () => {
     ['an unknown scope', { scope: 'global' }, 'scope'],
     ['an unknown severity', { severity: 'urgent' }, 'severity'],
     ['an unlisted category', { category: 'other' }, 'category'],
-    ['an unknown scanner', { checks: { lighthouse: ['a'] } }, "checks has unknown scanner 'lighthouse'"],
+    ['an unknown source', { checks: { lighthouse: ['a'] } }, "checks has unknown source 'lighthouse'"],
     ['checks that are not an object', { checks: [] }, 'checks'],
     ['check ids that are not a list', { checks: { afdocs: 'a' } }, 'checks.afdocs'],
     ['an empty check id', { checks: { afdocs: [''] } }, 'checks.afdocs'],
@@ -165,8 +168,66 @@ describe('the fields of the own scanner', () => {
 
   it('does not let checks map the own scanner', () => {
     expect(messageOf(catalog(rule({ checks: { rollcall: ['a'] } })))).toBe(
-      "rule 'llms-txt': checks has unknown scanner 'rollcall'",
+      "rule 'llms-txt': checks has unknown source 'rollcall'",
     );
+  });
+});
+
+describe('the sources', () => {
+  const ALL = 'isitagentready, isagentready, afdocs, rollcall, ahrefs';
+  const changed = (id: string, over: Record<string, unknown>) =>
+    SOURCES.map((source) => (source.id === id ? { ...source, ...over } : source));
+  const problems = (sources: unknown) => messageOf({ ...catalog(rule()), sources });
+
+  it.each<[string, unknown, string]>([
+    ['no list', undefined, 'sources must be a list'],
+    ['a list that is a mapping', {}, 'sources must be a list'],
+    ['an entry that is no object', [...SOURCES, 'ahrefs'], 'sources[5] must be an object'],
+    ['an unknown id', [...SOURCES, { id: 'lighthouse' }], `sources[5]: id must be one of ${ALL}`],
+    ['an id that is not text', [...SOURCES, { ...SOURCES[0], id: 1 }], `sources[5]: id must be one of ${ALL}`],
+    ['an id twice', [...SOURCES, SOURCES[4]], "source 'ahrefs' is listed twice"],
+    ['a missing id', SOURCES.slice(0, 4), "source 'ahrefs' is not listed"],
+    ['an empty title', changed('afdocs', { title: '' }), "source 'afdocs': title must be a non-empty string"],
+    ['a title that is not text', changed('afdocs', { title: 1 }), "source 'afdocs': title must be a non-empty string"],
+    ['an http link', changed('afdocs', { link: 'http://afdocs.dev/' }), "source 'afdocs': link must be an https URL"],
+    ['no link', changed('afdocs', { link: undefined }), "source 'afdocs': link must be an https URL"],
+    ['a scanner as an add-on', changed('rollcall', { kind: 'addon' }), "source 'rollcall': kind must be scanner"],
+    ['an add-on as a scanner', changed('ahrefs', { kind: 'scanner' }), "source 'ahrefs': kind must be addon"],
+  ])('rejects %s', (_name, sources, message) => {
+    expect(problems(sources)).toBe(message);
+  });
+
+  it('does not say that an id is missing when it cannot read them all', () => {
+    expect(problems(['x'])).toBe('sources[0] must be an object');
+    expect(problems([{ id: 'x' }])).toBe(`sources[0]: id must be one of ${ALL}`);
+  });
+
+  it('lists each scanner and each add-on once in the bundled catalog', () => {
+    expect(loadCatalog().sources.map(({ id }) => id)).toEqual([...SCANNER_IDS, ...ADDON_IDS]);
+    expect(loadCatalog().sources).toEqual(SOURCES);
+  });
+});
+
+describe('the checks of an add-on', () => {
+  it('can be all that a rule maps', () => {
+    const parsed = parseCatalog(catalog(rule({ checks: { ahrefs: ['some issue'] } })));
+    expect(ruleFor(parsed, 'ahrefs', 'some issue')?.id).toBe('llms-txt');
+    expect(ruleFor(parsed, 'afdocs', 'some issue')).toBeUndefined();
+  });
+
+  it('takes only ids in the form of addonCheckId', () => {
+    expect(messageOf(catalog(rule({ checks: { ahrefs: ['fine', 'Some  Issue'] } }))))
+      .toBe("rule 'llms-txt': checks.ahrefs: 'Some  Issue' must be lower case with single spaces");
+  });
+
+  it('belong to one rule only', () => {
+    const checks = { ahrefs: ['some issue'] };
+    expect(messageOf(catalog(rule({ checks }), rule({ id: 'x', checks }))))
+      .toBe("ahrefs check 'some issue' is mapped by both 'llms-txt' and 'x'");
+  });
+
+  it('have their case and white space evened out', () => {
+    expect(addonCheckId('  FAQ page\n missing X ')).toBe('faq page missing x');
   });
 });
 

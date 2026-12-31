@@ -4,11 +4,20 @@ import { loadCatalog } from '../src/catalog.ts';
 import { CHECKS } from '../src/rules/index.ts';
 import type { RunEnv } from '../src/run.ts';
 import type {
-  Adapter, CheckResult, Deps, PageStatus, ScannerId, ScannerRun, Status,
+  Adapter, CheckResult, Deps, PageStatus, ScannerId, ScannerRun, Source, Status,
 } from '../src/types.ts';
 
 // Builders for hand-made catalogs and runs. Every rule is in this one job.
 export const JOBS = [{ id: 'job', title: 'Do the job' }];
+
+// one for each id, as every catalog has to list them all
+export const SOURCES: Source[] = [
+  { id: 'isitagentready', title: 'IsItAgentReady', link: 'https://isitagentready.com/', kind: 'scanner' },
+  { id: 'isagentready', title: 'IsAgentReady', link: 'https://isagentready.com/', kind: 'scanner' },
+  { id: 'afdocs', title: 'afdocs', link: 'https://afdocs.dev/', kind: 'scanner' },
+  { id: 'rollcall', title: 'Rollcall', link: 'https://github.com/andrewconnell/agentic-rollcall', kind: 'scanner' },
+  { id: 'ahrefs', title: 'Ahrefs', link: 'https://ahrefs.com/site-audit', kind: 'addon' },
+];
 
 export function catalogRule(
   id: string, category: string, scope: string, checks: Record<string, string[]>,

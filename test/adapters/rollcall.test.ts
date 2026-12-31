@@ -5,6 +5,7 @@ import { consolidate } from '../../src/consolidate.ts';
 import type { OwnOptions } from '../../src/own/config.ts';
 import { visibleText, type Check, type Finding, type Page, type SiteContext } from '../../src/own/check.ts';
 import type { Catalog, CatalogRule, Deps, ScanInput, ScannerRun, Scope } from '../../src/types.ts';
+import { SOURCES } from '../stubs.ts';
 
 const SITE = 'https://a.test/';
 const at = (path: string): string => `https://a.test${path}`;
@@ -19,6 +20,7 @@ const CATALOG: Catalog = {
   version: 2,
   categories: ['c'],
   jobs: [{ id: 'job', title: 'Job' }],
+  sources: SOURCES,
   rules: [rule('page-title', 'page'), rule('site-file', 'site'), rule('unbuilt', 'site')],
 };
 
