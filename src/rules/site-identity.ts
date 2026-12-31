@@ -12,6 +12,13 @@ const CONTACT = ['address', 'telephone', 'contactPoint', 'logo'];
 const identifies = ({ types, properties }: Entity): boolean => types.some((type) => IDENTITY.has(type))
   || 'name' in properties && CONTACT.some((key) => key in properties);
 
+// which of them a message names first: the site or an organization, then another
+// business, then a person, who is often only the author of a post
+function rank({ types }: Entity): number {
+  if (types.some((type) => type !== 'Person' && IDENTITY.has(type))) return 0;
+  return types.includes('Person') ? 2 : 1;
+}
+
 export const siteIdentity: Check = {
   rule: 'site-identity',
   judges: 'site',
@@ -20,11 +27,11 @@ export const siteIdentity: Check = {
     const { origin } = new URL(url);
     if (origin !== new URL(ctx.site).origin) return { status: 'skip', message: `${ctx.site} redirects to ${origin}` };
     const data = readJsonLd(root, url);
-    const found = data.entities.filter(identifies);
+    const found = data.entities.filter(identifies).sort((a, b) => rank(a) - rank(b));
     for (const { types, properties } of found) {
       const name = nameOf(properties['name'], data);
       if (name !== null) {
-        const type = types.find((each) => IDENTITY.has(each)) ?? types[0] ?? 'entity';
+        const type = types.find((each) => each !== 'Person' && IDENTITY.has(each)) ?? types[0] ?? 'entity';
         return { status: 'pass', message: `${url} names the site: the ${type} ${cut(name)}` };
       }
     }

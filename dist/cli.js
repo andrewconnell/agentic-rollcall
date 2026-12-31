@@ -57128,6 +57128,8 @@ function readJsonLd(root, url) {
   const data = { blocks: 0, broken: [], bare: [], entities: [], references: /* @__PURE__ */ new Set() };
   const gathered = [];
   const byId = /* @__PURE__ */ new Map();
+  const atTop = /* @__PURE__ */ new Set();
+  const nested = /* @__PURE__ */ new Set();
   const untyped = [];
   let left = MOST_NODES;
   for (const script of elements(root).filter(isScript)) {
@@ -57171,6 +57173,7 @@ function readJsonLd(root, url) {
       if (types.length === 0 && keys.length === 0 && id !== null && !("@graph" in value)) {
         if (!top) data.references.add(id);
       } else if (types.length > 0 || id !== null) {
+        if (id !== null) (top ? atTop : nested).add(id);
         let entity = id === null ? void 0 : byId.get(id);
         if (entity === void 0) {
           entity = { types: /* @__PURE__ */ new Set(), id, values: /* @__PURE__ */ new Map(), top };
@@ -57198,6 +57201,7 @@ function readJsonLd(root, url) {
     if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
   }
   data.bare.sort((a, b) => a - b);
+  for (const id of nested) if (atTop.has(id)) data.references.add(id);
   data.entities = gathered.map(({ types, id, values, top }) => ({
     types: [...types],
     id,
@@ -57755,27 +57759,24 @@ function shownFaq(root) {
     const level = tag.startsWith("h") ? Number(tag[1]) : null;
     if (level !== null && level <= 4 && TITLE.test(text6)) {
       section2 = { level, asked: 0 };
-    } else if (ASKS.test(text6) && outside.has(element)) {
-      first ||= text6;
-      if (tag === "summary" || tag === "dt") listed += 1;
-      if (section2 !== null) {
-        section2.asked += 1;
-        titled2 ||= section2.asked >= 2;
+    } else {
+      if (level !== null && section2 !== null && level <= section2.level) section2 = null;
+      if (ASKS.test(text6) && outside.has(element)) {
+        first ||= text6;
+        if (tag === "summary" || tag === "dt") listed += 1;
+        if (section2 !== null) {
+          section2.asked += 1;
+          titled2 ||= section2.asked >= 2;
+        }
       }
-    } else if (level !== null && section2 !== null && level <= section2.level) {
-      section2 = null;
     }
   }
   return titled2 || listed >= 3 ? { first, titled: titled2, listed } : null;
 }
 function markup(root, data) {
-  const byId = new Map(data.entities.map((entity) => [entity.id, entity]));
-  const isQuestion = (node2) => {
-    if (!isObject(node2)) return false;
-    const id = node2["@id"];
-    const types = [...[node2["@type"]].flat(), ...typeof id === "string" ? byId.get(id)?.types ?? [] : []];
-    return types.some((type) => typeof type === "string" && type.endsWith("Question"));
-  };
+  const isQuestionType = (type) => typeof type === "string" && type.endsWith("Question");
+  const questions = new Set(data.entities.filter(({ id, types }) => id !== null && types.some(isQuestionType)).map(({ id }) => id));
+  const isQuestion = (node2) => isObject(node2) && (questions.has(node2["@id"]) || [node2["@type"]].flat().some(isQuestionType));
   const pages2 = data.entities.filter(({ types }) => types.some((type) => FAQ_PAGES.includes(type)));
   const written = /* @__PURE__ */ new Set([...microdataTypes(root), ...rdfaTypes(root)]);
   const marked2 = FAQ_PAGES.some((type) => written.has(type));
@@ -58747,6 +58748,10 @@ var IDENTITY = /* @__PURE__ */ new Set([
 ]);
 var CONTACT = ["address", "telephone", "contactPoint", "logo"];
 var identifies = ({ types, properties }) => types.some((type) => IDENTITY.has(type)) || "name" in properties && CONTACT.some((key) => key in properties);
+function rank2({ types }) {
+  if (types.some((type) => type !== "Person" && IDENTITY.has(type))) return 0;
+  return types.includes("Person") ? 2 : 1;
+}
 var siteIdentity = {
   rule: "site-identity",
   judges: "site",
@@ -58755,11 +58760,11 @@ var siteIdentity = {
     const { origin } = new URL(url);
     if (origin !== new URL(ctx.site).origin) return { status: "skip", message: `${ctx.site} redirects to ${origin}` };
     const data = readJsonLd(root, url);
-    const found = data.entities.filter(identifies);
+    const found = data.entities.filter(identifies).sort((a, b) => rank2(a) - rank2(b));
     for (const { types, properties } of found) {
       const name = nameOf(properties["name"], data);
       if (name !== null) {
-        const type = types.find((each) => IDENTITY.has(each)) ?? types[0] ?? "entity";
+        const type = types.find((each) => each !== "Person" && IDENTITY.has(each)) ?? types[0] ?? "entity";
         return { status: "pass", message: `${url} names the site: the ${type} ${cut(name)}` };
       }
     }

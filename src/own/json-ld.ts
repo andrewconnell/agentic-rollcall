@@ -17,7 +17,7 @@ export interface JsonLd {
   broken: Array<{ block: number; reason: string }>;   // counted from 1
   bare: number[];                        // blocks without `@context`, or without any `@type`
   entities: Entity[];
-  references: Set<string>;               // `@id`s that another node points to
+  references: Set<string>;               // `@id`s that another node points to: by `@id` alone, or a top node's from within
 }
 
 export const ARTICLE_TYPES: ReadonlySet<string> = new Set([
@@ -81,6 +81,9 @@ export function readJsonLd(root: HTMLElement, url: string): JsonLd {
   const data: JsonLd = { blocks: 0, broken: [], bare: [], entities: [], references: new Set() };
   const gathered: Gathered[] = [];
   const byId = new Map<string, Gathered>();
+  // the `@id`s of the nodes that say something, at the top and nested
+  const atTop = new Set<string>();
+  const nested = new Set<string>();
   // per block with a `@context`: whether a node has a type, and the `@id`s that may get one elsewhere
   const untyped: Array<{ block: number; ids: string[] }> = [];
   let left = MOST_NODES;
@@ -128,6 +131,7 @@ export function readJsonLd(root: HTMLElement, url: string): JsonLd {
       if (types.length === 0 && keys.length === 0 && id !== null && !('@graph' in value)) {
         if (!top) data.references.add(id);
       } else if (types.length > 0 || id !== null) {
+        if (id !== null) (top ? atTop : nested).add(id);
         let entity = id === null ? undefined : byId.get(id);
         if (entity === undefined) {
           entity = { types: new Set(), id, values: new Map(), top };
@@ -158,6 +162,8 @@ export function readJsonLd(root: HTMLElement, url: string): JsonLd {
     if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block);
   }
   data.bare.sort((a, b) => a - b);
+  // a nested node that says more than its `@id` still points to the top node of that `@id`
+  for (const id of nested) if (atTop.has(id)) data.references.add(id);
   data.entities = gathered.map(({ types, id, values, top }) => ({
     types: [...types],
     id,

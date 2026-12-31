@@ -70,6 +70,22 @@ describe('readJsonLd', () => {
     expect(data.entities).toHaveLength(1);
   });
 
+  it.each([
+    ['its @type', { '@type': 'Organization', '@id': '#x' }],
+    ['properties', { '@id': '#x', name: 'P' }],
+  ])('records a nested node with %s beside @id as a pointer to the top node of that @id', (_name, nested) => {
+    const top = { '@type': 'Organization', '@id': '#x', name: 'A' };
+    for (const graph of [[top, { '@type': 'Article', publisher: nested }], [{ '@type': 'Article', publisher: nested }, top]]) {
+      expect(read(ld({ '@context': context, '@graph': graph })).references).toEqual(new Set(['https://a.test/post#x']));
+    }
+  });
+
+  it('records no pointer for a node that is only embedded', () => {
+    const nested = { '@type': 'Organization', '@id': '#x', name: 'A' };
+    expect(read(ld({ '@context': context, '@graph': [{ '@type': 'Article', publisher: nested }] })).references)
+      .toEqual(new Set());
+  });
+
   it('keeps an @id that is no URL as it is', () => {
     expect(read(ld({ '@context': context, '@type': 'Thing', '@id': 'http://[' })).entities[0]!.id).toBe('http://[');
   });

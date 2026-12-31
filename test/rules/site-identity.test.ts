@@ -15,6 +15,16 @@ describe('site-identity', () => {
       .toEqual({ status: 'pass', message: `${SITE} names the site: the ${type} A` });
   });
 
+  it.each([
+    ['WebSite', [{ '@type': 'Person', name: 'Ada' }, { '@type': 'WebSite', name: 'A' }]],
+    ['Organization', [{ '@type': 'Person', name: 'Ada' }, { '@type': ['Person', 'Organization'], name: 'A' }]],
+    ['Dentist', [{ '@type': 'Person', name: 'Ada' }, { '@type': 'Dentist', name: 'A', telephone: '1' }]],
+    ['Organization', [{ '@type': 'Event', name: 'E', address: 'x' }, { '@type': 'Organization', name: 'A' }]],
+  ])('names the %s rather than what stands before it', async (type, nodes) => {
+    await expect(run(ld(...nodes))).resolves
+      .toEqual({ status: 'pass', message: `${SITE} names the site: the ${type} A` });
+  });
+
   it('names an entity without a type by what it is', async () => {
     await expect(run(ld({ '@id': '#o', name: 'A', logo: '/l.png' }))).resolves
       .toHaveProperty('message', `${SITE} names the site: the entity A`);

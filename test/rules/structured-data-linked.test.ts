@@ -18,6 +18,13 @@ describe('structured-data-linked', () => {
   });
 
   it.each([
+    ['publisher', { '@type': 'Organization', '@id': '#org' }, { publisher: { '@type': 'Organization', '@id': '#org' } }],
+    ['author', { '@type': 'Person', '@id': '#p' }, { author: { '@id': '#p', name: 'P' } }],
+  ])('passes the %s written with more than its @id', async (_name, node, link) => {
+    await expect(run(ld(node, { '@type': 'Article', ...link }))).resolves.toHaveProperty('status', 'pass');
+  });
+
+  it.each([
     ['unlinked entities with an @id', ld({ '@type': 'WebSite', '@id': '#w' }, { '@type': 'Organization' }),
       '2 entities of the page, and no reference leads to one of them'],
     ['a reference to an @id of no entity', ld({ '@type': 'WebSite', publisher: { '@id': '#o' } }, { '@type': 'Person' }),

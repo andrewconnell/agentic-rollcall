@@ -33,15 +33,17 @@ function shownFaq(root: HTMLElement): Shown | null {
     const level = tag.startsWith('h') ? Number(tag[1]) : null;
     if (level !== null && level <= 4 && TITLE.test(text)) {
       section = { level, asked: 0 };
-    } else if (ASKS.test(text) && outside.has(element)) {
-      first ||= text;
-      if (tag === 'summary' || tag === 'dt') listed += 1;
-      if (section !== null) {
-        section.asked += 1;
-        titled ||= section.asked >= 2;
+    } else {
+      // a heading of the FAQ's level or above ends it, also one that asks, such as a call to action
+      if (level !== null && section !== null && level <= section.level) section = null;
+      if (ASKS.test(text) && outside.has(element)) {
+        first ||= text;
+        if (tag === 'summary' || tag === 'dt') listed += 1;
+        if (section !== null) {
+          section.asked += 1;
+          titled ||= section.asked >= 2;
+        }
       }
-    } else if (level !== null && section !== null && level <= section.level) {
-      section = null;
     }
   }
   return titled || listed >= 3 ? { first, titled, listed } : null;
@@ -49,13 +51,12 @@ function shownFaq(root: HTMLElement): Shown | null {
 
 // whether the page has FAQ markup, and whether that holds a question
 function markup(root: HTMLElement, data: JsonLd): 'question' | 'empty' | 'none' {
-  const byId = new Map(data.entities.map((entity) => [entity.id, entity]));
-  const isQuestion = (node: unknown): boolean => {
-    if (!isObject(node)) return false;
-    const id = node['@id'];
-    const types = [...[node['@type']].flat(), ...(typeof id === 'string' ? byId.get(id)?.types ?? [] : [])];
-    return types.some((type) => typeof type === 'string' && type.endsWith('Question'));
-  };
+  const isQuestionType = (type: unknown): boolean => typeof type === 'string' && type.endsWith('Question');
+  // once, as a page can point to one node of many types many times
+  const questions = new Set<unknown>(data.entities
+    .filter(({ id, types }) => id !== null && types.some(isQuestionType)).map(({ id }) => id));
+  const isQuestion = (node: unknown): boolean => isObject(node)
+    && (questions.has(node['@id']) || [node['@type']].flat().some(isQuestionType));
   const pages = data.entities.filter(({ types }) => types.some((type) => FAQ_PAGES.includes(type)));
   const written = new Set([...microdataTypes(root), ...rdfaTypes(root)]);
   const marked = FAQ_PAGES.some((type) => written.has(type));
