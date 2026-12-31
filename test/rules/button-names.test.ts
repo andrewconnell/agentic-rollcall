@@ -10,6 +10,10 @@ describe('button-names', () => {
     });
   });
 
+  it('does not judge a button of an inert part of the page', async () => {
+    await expect(run('<div inert><button></button></div>')).resolves.toMatchObject({ status: 'skip' });
+  });
+
   it('passes when every button has a name', async () => {
     await expect(run('<button>Go</button><input type="submit">')).resolves.toEqual({
       status: 'pass', message: 'every button has a name',
@@ -31,5 +35,12 @@ describe('button-names', () => {
     await expect(run('<button></button>')).resolves.toEqual({
       status: 'fail', message: '1 button without a name, the first with no id or class',
     });
+  });
+
+  it('stays fast when the elements that name its controls are nested', async () => {
+    const ids = Array.from({ length: 20_000 }, (_, index) => index);
+    const html = ids.map((id) => `<div id="d${id}">`).join('') + '</div>'.repeat(ids.length)
+      + ids.map((id) => `<button aria-labelledby="d${id}"></button>`).join('');
+    await expect(run(html)).resolves.toMatchObject({ status: 'fail' });
   });
 });

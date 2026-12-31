@@ -25,7 +25,7 @@ const NOT_FIELDS = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
 const BUTTON_TYPES = new Set(['submit', 'reset', 'button', 'image']);
 const NAMED_BY_BROWSER: ReadonlyMap<string, string> = new Map([['submit', 'Submit'], ['reset', 'Reset']]);
 const NOT_IN_A_LABEL = new Set(['select', 'textarea', 'button']);
-const UNSURE = /hidden|sr-only|visually|honeypot|hp-|captcha/i;
+const UNSURE = /hidden|d-none|invisible|sr-only|visually|honeypot|hp-|captcha/i;
 const INVISIBLE = /(?:^|;)\s*visibility\s*:\s*hidden/i;
 
 // what no one sees or can use, with all under it
@@ -35,6 +35,11 @@ const isGone = (element: HTMLElement): boolean => isUnshown(element)
 
 const isUsed = (element: HTMLElement): boolean =>
   !element.hasAttribute('disabled') && element.getAttribute('tabindex')?.trim() !== '-1';
+
+// the elements that a `<label>` can name
+const LABELABLE = new Set(['button', 'input', 'meter', 'output', 'progress', 'select', 'textarea']);
+const isLabelable = (element: HTMLElement): boolean =>
+  LABELABLE.has(tagOf(element)) && !(tagOf(element) === 'input' && inputType(element) === 'hidden');
 
 const isUnsure = (element: HTMLElement): boolean => UNSURE.test(element.getAttribute('class') ?? '');
 
@@ -65,18 +70,23 @@ function naming(root: HTMLElement): Naming {
     return text;
   };
   const byFor = new Map<string, HTMLElement>();
-  const around = new Map<HTMLElement, HTMLElement>();       // the outermost label that holds an element
+  const around = new Map<HTMLElement, HTMLElement>();       // the label that holds a control and names it
   for (const element of all) {
     if (tagOf(element) !== 'label') continue;
     const id = element.getAttribute('for');
-    if (id !== undefined && id !== '' && !byFor.has(id)) byFor.set(id, element);
-    // only outermost labels are walked, so each element is walked once
-    if (around.has(element)) continue;
-    for (const under of elements(element)) around.set(under, element);
+    if (id !== undefined) {
+      // it names what `for` points at, and nothing that it holds
+      if (id !== '' && !byFor.has(id)) byFor.set(id, element);
+      continue;
+    }
+    // without the labels inside it, so each element is walked for one label only
+    const first = elements(element, (under) => tagOf(under) === 'label').find(isLabelable);
+    if (first !== undefined) around.set(first, element);
   }
   return {
     labelledBy: labelReader(all),
     labelled(element) {
+      if (!isLabelable(element)) return '';
       const own = byFor.get(element.getAttribute('id') ?? '');
       const wrapping = around.get(element);
       return (own === undefined ? '' : textOfLabel(own)) || (wrapping === undefined ? '' : textOfLabel(wrapping));

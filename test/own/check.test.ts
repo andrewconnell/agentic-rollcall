@@ -1,7 +1,8 @@
 import { parse, TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import { describe, expect, it } from 'vitest';
 import {
-  elements, homePage, isEarly, lengthOf, parseHtml, perRun, readJson, readJsonObject, scriptText, typeOf, visibleText,
+  elements, homePage, isEarly, isHidden, lengthOf, parseHtml, perRun, readJson, readJsonObject, reasonOf, scriptText, typeOf,
+  visibleText,
 } from '../../src/own/check.ts';
 import { context, HUGE, SITE } from '../rules/context.ts';
 
@@ -314,5 +315,26 @@ describe('perRun', () => {
     await expect(survey(ctx)).rejects.toThrow('no');
     await expect(survey(ctx)).rejects.toThrow('no');
     expect(times).toBe(1);
+  });
+});
+
+describe('isHidden', () => {
+  it.each(['<p hidden>', '<p aria-hidden="TRUE">', '<p inert>'])('is true for %s', (html) => {
+    expect(isHidden(elements(parseHtml(html))[0]!)).toBe(true);
+  });
+
+  it('is false for an element in plain view', () => {
+    expect(isHidden(elements(parseHtml('<p aria-hidden="false">'))[0]!)).toBe(false);
+  });
+});
+
+describe('reasonOf', () => {
+  it('adds the cause, unless the message has said it', () => {
+    const cause = new Error('refused');
+    expect(reasonOf(new Error('fetch failed', { cause }))).toBe('fetch failed: refused');
+    expect(reasonOf(new Error('refused', { cause }))).toBe('refused');
+    const inner = new Error('fetch failed', { cause });
+    expect(reasonOf(new Error(reasonOf(inner), { cause: inner }))).toBe('fetch failed: refused');
+    expect(reasonOf('text')).toBe('text');
   });
 });

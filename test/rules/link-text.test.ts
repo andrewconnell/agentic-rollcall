@@ -114,4 +114,11 @@ describe('link-text', () => {
     await expect(run('<a href=/1></a><a href=/2><a href=/3>three</a>')).resolves.toEqual(empty(2, '/1'));
     await expect(run('<a href=/1>here<a href=/2>two</a>')).resolves.toEqual(vague(1, 'here', '/1'));
   });
+
+  it('stays fast when the elements that name its controls are nested', async () => {
+    const ids = Array.from({ length: 20_000 }, (_, index) => index);
+    const html = ids.map((id) => `<div id="d${id}">`).join('') + '</div>'.repeat(ids.length)
+      + ids.map((id) => `<a href="/" aria-labelledby="d${id}"></a>`).join('');
+    await expect(run(html)).resolves.toMatchObject({ status: 'fail' });
+  });
 });

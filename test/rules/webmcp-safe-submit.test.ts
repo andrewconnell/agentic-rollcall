@@ -8,7 +8,13 @@ const passed = { status: 'pass', message: 'no sensitive WebMCP form submits by i
 describe('webmcp-safe-submit', () => {
   it('skips a page with no tool form', async () => {
     await expect(run('<form></form>')).resolves.toEqual({
-      status: 'skip', message: 'the page as served has no form with WebMCP attributes',
+      status: 'skip', message: 'the page as served has no form with WebMCP attributes and a toolname',
+    });
+  });
+
+  it.each(['', 'toolname=" "'])('skips a form that is no tool for want of a name %s', async (name) => {
+    await expect(run(form(`${name} toolautosubmit`, '<input type="password">'))).resolves.toEqual({
+      status: 'skip', message: 'the page as served has no form with WebMCP attributes and a toolname',
     });
   });
 
@@ -16,7 +22,8 @@ describe('webmcp-safe-submit', () => {
     form('toolname="delete_account"', '<input type="password">'),
     form('toolname="search-orders" toolautosubmit', '<input name="q"><button>Search</button>'),
     form('toolname="paymentStatus" toolautosubmit action="/payments"', '<button>Show payments</button>'),
-    form('toolautosubmit action="//"'),
+    form('toolname="go" toolautosubmit action="//"'),
+    form('toolname="1" toolautosubmit'),
   ])('passes %s', async (html) => {
     await expect(run(html)).resolves.toEqual(passed);
   });

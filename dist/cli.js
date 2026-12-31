@@ -34994,7 +34994,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://webmachinelearning.github.io/webmcp/"],
-      judging: "Rollcall's own check reads the form attributes in the HTML as served. A field's visible label counts as its description.",
+      judging: "Rollcall's own check reads the form attributes in the HTML as served. A field's label, its `aria-label` and its `title` count as a description. It also warns on a tool name that is not valid or that says nothing: form, tool, submit, action, test, mytool or untitled, with or without digits.",
       checks: {
         isagentready: ["ia.webmcp-form-quality"]
       }
@@ -36260,7 +36260,7 @@ function isLocalHost(hostname) {
   if (family === 0) return LOCAL_NAME.test(host);
   return LOCAL.check(host, family === 4 ? "ipv4" : "ipv6");
 }
-var PRIVATE_NAME = /\.(lan|localdomain)$|(^|\.)home\.arpa$/;
+var PRIVATE_NAME = /\.(lan|localdomain|corp|home|intranet)$|(^|\.)home\.arpa$/;
 var PRIVATE = new BlockList();
 for (const [network, prefix] of [
   ["0.0.0.0", 8],
@@ -36273,8 +36273,10 @@ for (const [network, prefix] of [
   ["192.168.0.0", 16],
   ["198.18.0.0", 15],
   ["224.0.0.0", 4],
-  ["255.255.255.255", 32]
-  // multicast and broadcast
+  ["240.0.0.0", 4],
+  // multicast, and reserved with broadcast
+  ["168.63.129.16", 32]
+  // a cloud's host, reachable from its machines
 ]) {
   PRIVATE.addSubnet(network, prefix);
   for (const before of ["::", "::ffff:", "::ffff:0:", "64:ff9b::"]) {
@@ -36284,7 +36286,14 @@ for (const [network, prefix] of [
   PRIVATE.addSubnet(`2002:${(a * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}::`, 16 + prefix, "ipv6");
 }
 PRIVATE.addAddress("::1", "ipv6");
-for (const [network, prefix] of [["fc00::", 7], ["fe80::", 10], ["fec0::", 10], ["ff00::", 8]]) {
+for (const [network, prefix] of [
+  ["fc00::", 7],
+  ["fe80::", 10],
+  ["fec0::", 10],
+  ["ff00::", 8],
+  ["64:ff9b:1::", 48],
+  ["2001::", 32]
+]) {
   PRIVATE.addSubnet(network, prefix, "ipv6");
 }
 function isPrivateHost(hostname) {
@@ -55504,7 +55513,7 @@ var MISSING_PATH = "/rollcall-missing-page-check-7f3a9c";
 var isEarly = (before, all2) => before <= 5e3 || before <= all2 * 0.1;
 function reasonOf(error) {
   if (!(error instanceof Error)) return String(error);
-  return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
+  return error.cause instanceof Error && !error.message.startsWith(error.cause.message) ? `${error.message}: ${error.cause.message}` : error.message;
 }
 function requireAnswer({ finalUrl, status }, client) {
   if (status !== 429 && status < 500) return;
@@ -55652,7 +55661,7 @@ function pageHtml({ url, html }) {
 }
 var tagOf = (element) => element.rawTagName?.toLowerCase() ?? "";
 var isBlock = (element) => BLOCKS.has(tagOf(element));
-var isHidden = (element) => element.hasAttribute("hidden") || element.getAttribute("aria-hidden")?.toLowerCase() === "true";
+var isHidden = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || element.getAttribute("aria-hidden")?.toLowerCase() === "true";
 var UNSHOWN = /(?:^|;)\s*display\s*:\s*none/i;
 var isUnshown = (element) => isHidden(element) || tagOf(element) === "dialog" && !element.hasAttribute("open") || UNSHOWN.test(element.getAttribute("style") ?? "");
 var roleOf = (element) => oneLine(element.getAttribute("role") ?? "").split(" ")[0].toLowerCase();
@@ -55691,21 +55700,29 @@ function visibleText(root, reading = {}) {
     around: around2 = () => void 0,
     apart: allApart = false
   } = reading;
+  const { bound } = reading;
+  let characters = 0;
   let text6 = "";
   let apart2 = false;
   let spaced = true;
   const left = [root];
   for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
+    if (bound !== void 0 && (characters >= bound.characters || bound.left <= 0)) break;
     if (node2 === null) {
       apart2 = true;
     } else if (typeof node2 === "string" || node2 instanceof import_node_html_parser6.TextNode) {
       const next = typeof node2 === "string" ? node2 : node2.text.replaceAll(SET_APART, "/>");
       if (apart2 && !spaced && !/^\s/.test(next)) text6 += " ";
       text6 += next;
+      if (bound !== void 0) {
+        characters += next.trim().length;
+        bound.left -= next.length;
+      }
       spaced = /\s$/.test(next);
       apart2 = false;
     } else {
       const element = node2;
+      if (bound !== void 0) bound.left -= 1 + element.childNodes.length;
       if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
       if (element !== root && ends(element)) break;
       if (allApart || isBlock(element)) {
@@ -57249,6 +57266,8 @@ function renderJson(report) {
 
 // src/own/labels.ts
 var IDS = 10;
+var NAME = 201;
+var BUDGET = 5e5;
 function altOf(element) {
   const label = element.getAttribute("aria-label");
   if (label !== void 0 && oneLine(label) !== "") return label;
@@ -57263,10 +57282,11 @@ function labelReader(all2) {
     if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
   }
   const read = /* @__PURE__ */ new Map();
+  const bound = { characters: NAME, left: BUDGET };
   const labelOf = (id) => {
     const element = byId.get(id);
     if (element === void 0) return "";
-    const text6 = read.get(id) ?? cut(textOf2(element));
+    const text6 = read.get(id) ?? cut(textOf2(element, { bound }));
     read.set(id, text6);
     return text6;
   };
@@ -58204,14 +58224,14 @@ var agentSearch = {
 var CURRENT = "/.well-known/agent-skills/index.json";
 var OLDER2 = "/.well-known/skills/index.json";
 var TESTED = 3;
-var NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var NAME2 = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var DIGEST = /^sha256:[0-9a-f]{64}$/i;
 var TYPES2 = ["skill-md", "archive"];
 var isText6 = (value) => typeof value === "string" && value.trim() !== "";
 function faultOf(skill) {
   if (!isObject(skill)) return "entry";
   const { name, description, url, type, digest, files } = skill;
-  if (typeof name !== "string" || name.length > 64 || !NAME.test(name)) return "name";
+  if (typeof name !== "string" || name.length > 64 || !NAME2.test(name)) return "name";
   if (!isText6(description)) return "description";
   if (Array.isArray(files) && files.some((each) => typeof each === "string")) return null;
   if (!isText6(url)) return url === void 0 && files !== void 0 ? "files" : "url";
@@ -58628,8 +58648,8 @@ function markOf(element, apart2) {
 }
 var BY = "^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ";
 var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
-var NAME2 = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
-var LINE = new RegExp(`${BY}${NAME2}(?: ${NAME2}){0,3}$`, "u");
+var NAME3 = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
+var LINE = new RegExp(`${BY}${NAME3}(?: ${NAME3}){0,3}$`, "u");
 var NEAR = 10;
 function places(found) {
   const menu = /* @__PURE__ */ new Set();
@@ -58997,10 +59017,12 @@ var NOT_FIELDS = /* @__PURE__ */ new Set(["hidden", "submit", "button", "reset",
 var BUTTON_TYPES = /* @__PURE__ */ new Set(["submit", "reset", "button", "image"]);
 var NAMED_BY_BROWSER = /* @__PURE__ */ new Map([["submit", "Submit"], ["reset", "Reset"]]);
 var NOT_IN_A_LABEL = /* @__PURE__ */ new Set(["select", "textarea", "button"]);
-var UNSURE = /hidden|sr-only|visually|honeypot|hp-|captcha/i;
+var UNSURE = /hidden|d-none|invisible|sr-only|visually|honeypot|hp-|captcha/i;
 var INVISIBLE = /(?:^|;)\s*visibility\s*:\s*hidden/i;
 var isGone = (element) => isUnshown(element) || INVISIBLE.test(element.getAttribute("style") ?? "") || tagOf(element) === "fieldset" && element.hasAttribute("disabled");
 var isUsed = (element) => !element.hasAttribute("disabled") && element.getAttribute("tabindex")?.trim() !== "-1";
+var LABELABLE = /* @__PURE__ */ new Set(["button", "input", "meter", "output", "progress", "select", "textarea"]);
+var isLabelable = (element) => LABELABLE.has(tagOf(element)) && !(tagOf(element) === "input" && inputType(element) === "hidden");
 var isUnsure = (element) => UNSURE.test(element.getAttribute("class") ?? "");
 var inputType = (element) => element.getAttribute("type")?.trim().toLowerCase() || "text";
 var typeOfControl = (element) => tagOf(element) === "input" ? inputType(element) : tagOf(element);
@@ -59021,13 +59043,17 @@ function naming(root) {
   for (const element of all2) {
     if (tagOf(element) !== "label") continue;
     const id = element.getAttribute("for");
-    if (id !== void 0 && id !== "" && !byFor.has(id)) byFor.set(id, element);
-    if (around2.has(element)) continue;
-    for (const under of elements(element)) around2.set(under, element);
+    if (id !== void 0) {
+      if (id !== "" && !byFor.has(id)) byFor.set(id, element);
+      continue;
+    }
+    const first = elements(element, (under) => tagOf(under) === "label").find(isLabelable);
+    if (first !== void 0) around2.set(first, element);
   }
   return {
     labelledBy: labelReader(all2),
     labelled(element) {
+      if (!isLabelable(element)) return "";
       const own3 = byFor.get(element.getAttribute("id") ?? "");
       const wrapping = around2.get(element);
       return (own3 === void 0 ? "" : textOfLabel(own3)) || (wrapping === void 0 ? "" : textOfLabel(wrapping));
@@ -59269,8 +59295,8 @@ var contentDates = {
 };
 
 // src/rules/content-security-policy.ts
-var NAME3 = "Content-Security-Policy";
-var REPORT = `${NAME3}-Report-Only`;
+var NAME4 = "Content-Security-Policy";
+var REPORT = `${NAME4}-Report-Only`;
 var directives2 = (value) => value.split(/[;,]/).map((part) => {
   const [name, ...sources] = part.trim().split(/\s+/);
   return [name.toLowerCase(), ...sources];
@@ -59286,15 +59312,15 @@ var contentSecurityPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const enforced = headers.get(NAME3) ?? "";
+    const enforced = headers.get(NAME4) ?? "";
     if (allowsAnySource(enforced)) {
       return {
         status: "warn",
-        message: `${url} sends ${headerAsFound(NAME3, enforced)}, which restricts nothing`
+        message: `${url} sends ${headerAsFound(NAME4, enforced)}, which restricts nothing`
       };
     }
     if (limitsLoading(enforced)) {
-      return { status: "pass", message: `${url} sends ${headerAsFound(NAME3, enforced)}` };
+      return { status: "pass", message: `${url} sends ${headerAsFound(NAME4, enforced)}` };
     }
     const reported = headers.get(REPORT) ?? "";
     if (limitsLoading(reported)) {
@@ -59305,7 +59331,7 @@ var contentSecurityPolicy = {
     }
     return {
       status: "fail",
-      message: enforced === "" ? `${url} sends no ${NAME3} header` : `${url} sends ${headerAsFound(NAME3, enforced)}, which limits no source of scripts or other resources`
+      message: enforced === "" ? `${url} sends no ${NAME4} header` : `${url} sends ${headerAsFound(NAME4, enforced)}, which limits no source of scripts or other resources`
     };
   }
 };
@@ -60313,7 +60339,7 @@ var headingOrder = {
 };
 
 // src/rules/hsts.ts
-var NAME4 = "Strict-Transport-Security";
+var NAME5 = "Strict-Transport-Security";
 var YEAR = 31536e3;
 var hsts = {
   rule: "hsts",
@@ -60326,9 +60352,9 @@ var hsts = {
     if (new URL(url).protocol !== "https:") {
       return { status: "skip", message: `the home page is ${url}, and browsers heed this header only over https:` };
     }
-    const value = headers.get(NAME4);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME4} header` };
-    const found = `${url} sends ${headerAsFound(NAME4, value)}`;
+    const value = headers.get(NAME5);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME5} header` };
+    const found = `${url} sends ${headerAsFound(NAME5, value)}`;
     const age = /(?:^|;)\s*max-age\s*=\s*"?(\d+)"?\s*(?:;|$)/i.exec(value.split(",")[0])?.[1];
     if (age === void 0) return { status: "fail", message: `${found}, with no max-age` };
     return Number(age) >= YEAR ? { status: "pass", message: found } : { status: "warn", message: `${found}, a max-age under ${YEAR}` };
@@ -60931,7 +60957,7 @@ function copyCheck(rule, judge4) {
 
 // src/rules/llms-txt-pointer-markdown.ts
 var PATH = /\/llms\.txt(?![\p{L}\p{N}_-])/iu;
-var NAME5 = /(?<![\p{L}\p{N}_/-])llms\.txt(?![\p{L}\p{N}_-])/iu;
+var NAME6 = /(?<![\p{L}\p{N}_/-])llms\.txt(?![\p{L}\p{N}_-])/iu;
 var pointsToIndex = (address) => /(?:^|\/)llms\.txt$/i.test(address.split(/[?#]/, 1)[0]);
 async function nothingToPointTo(ctx) {
   const { url, why } = await readLlmsTxt(ctx);
@@ -60957,7 +60983,7 @@ var copies2 = copyCheck("llms-txt-pointer-markdown", async ({ url, text: text6, 
     return isEarly(at, text6.length) ? { status: "pass", message: `${url} points to llms.txt near its start` } : { status: "warn", message: `${url} points to llms.txt only after ${at} characters` };
   }
   if (inCode) return { status: "warn", message: `${url} has /llms.txt only in code` };
-  return NAME5.test(text6) ? { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` } : { status: "fail", message: `${url} does not mention llms.txt` };
+  return NAME6.test(text6) ? { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` } : { status: "fail", message: `${url} does not mention llms.txt` };
 });
 var llmsTxtPointerMarkdown = {
   ...copies2,
@@ -60988,7 +61014,7 @@ var llmsTxtPointerHtml = {
     if (before !== null) {
       return isEarly(before, lengthOf(shown)) ? { status: "pass", message: `${url} points to llms.txt near the start of its text` } : { status: "warn", message: `${url} points to llms.txt only after ${before} characters of text` };
     }
-    if (NAME5.test(shown)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
+    if (NAME6.test(shown)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
     return inSource(page) ? { status: "warn", message: `${url} has llms.txt only where a reader of the page does not see it` } : { status: "fail", message: `${url} does not mention llms.txt` };
   }
 };
@@ -61575,15 +61601,15 @@ var noLoginWall = {
 };
 
 // src/rules/nosniff.ts
-var NAME6 = "X-Content-Type-Options";
+var NAME7 = "X-Content-Type-Options";
 var nosniff = {
   rule: "nosniff",
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME6);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME6} header` };
-    const found = `${url} sends ${headerAsFound(NAME6, value)}`;
+    const value = headers.get(NAME7);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME7} header` };
+    const found = `${url} sends ${headerAsFound(NAME7, value)}`;
     return value.split(",")[0].trim().toLowerCase() === "nosniff" ? { status: "pass", message: found } : { status: "fail", message: `${found}, not nosniff` };
   }
 };
@@ -61813,7 +61839,7 @@ var redirectsAreSimple = {
 };
 
 // src/rules/referrer-policy.ts
-var NAME7 = "Referrer-Policy";
+var NAME8 = "Referrer-Policy";
 var POLICIES = /* @__PURE__ */ new Set([
   "no-referrer",
   "no-referrer-when-downgrade",
@@ -61829,9 +61855,9 @@ var referrerPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME7);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME7} header` };
-    const found = `${url} sends ${headerAsFound(NAME7, value)}`;
+    const value = headers.get(NAME8);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME8} header` };
+    const found = `${url} sends ${headerAsFound(NAME8, value)}`;
     const policy = value.split(",").map((token) => token.trim().toLowerCase()).findLast((token) => POLICIES.has(token));
     if (policy === void 0) return { status: "fail", message: `${found}, which names no known policy` };
     return policy === "unsafe-url" ? { status: "fail", message: `${found}, which passes on the whole address as unsafe-url` } : { status: "pass", message: found };
@@ -62564,13 +62590,13 @@ var tabbedContentSize = {
 };
 
 // src/rules/tdmrep.ts
-var NAME8 = "tdm-reservation";
+var NAME9 = "tdm-reservation";
 function entryFault(entry) {
   if (!isObject(entry)) return "is not an object";
   if (typeof entry.location !== "string") return "has no string location";
-  const reservation = entry[NAME8];
+  const reservation = entry[NAME9];
   if (reservation === 0 || reservation === 1) return null;
-  return reservation === "0" || reservation === "1" ? `writes ${NAME8} as a string, not a number` : `has no ${NAME8} of 0 or 1`;
+  return reservation === "0" || reservation === "1" ? `writes ${NAME9} as a string, not a number` : `has no ${NAME9} of 0 or 1`;
 }
 function readDeclaration(file) {
   const why = notTextFile(file);
@@ -62598,12 +62624,12 @@ var tdmrep = {
       return { status: "pass", message: `${file.url} declares ${found.locations} ${plural}` };
     }
     const { response, root } = await homePage(ctx);
-    const header = declared(response.headers.get(NAME8));
-    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME8).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
+    const header = declared(response.headers.get(NAME9));
+    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME9).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
     const value = header ?? meta;
     if (value !== void 0) {
       const where = header === void 0 ? "a <meta> element" : "a response header";
-      return { status: "pass", message: `the home page declares ${NAME8} ${value} in ${where}` };
+      return { status: "pass", message: `the home page declares ${NAME9} ${value} in ${where}` };
     }
     return "fault" in found ? { status: "warn", message: `${file.url} ${found.fault}` } : { status: "fail", message: `no reservation: ${file.url} ${found.none}, and the home page declares none` };
   }
@@ -62899,8 +62925,10 @@ var webmcpSafeSubmit = {
   rule: "webmcp-safe-submit",
   judges: "page",
   async run(page) {
-    const forms = toolForms(pageHtml(page));
-    if (forms.length === 0) return { status: "skip", message: "the page as served has no form with WebMCP attributes" };
+    const forms = toolForms(pageHtml(page)).filter(({ tool }) => tool !== "");
+    if (forms.length === 0) {
+      return { status: "skip", message: "the page as served has no form with WebMCP attributes and a toolname" };
+    }
     const found = forms.map(judge3).filter((finding) => finding !== null);
     return found.find(({ status }) => status === "fail") ?? found[0] ?? { status: "pass", message: "no sensitive WebMCP form submits by itself" };
   }

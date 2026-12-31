@@ -38,4 +38,11 @@ describe('form-labels', () => {
       status: 'fail', message: '1 field without a label, the first of type "text" without a name',
     });
   });
+
+  it('stays fast when the elements that name its controls are nested', async () => {
+    const ids = Array.from({ length: 20_000 }, (_, index) => index);
+    const html = ids.map((id) => `<div id="d${id}">`).join('') + '</div>'.repeat(ids.length)
+      + ids.map((id) => `<input aria-labelledby="d${id}">`).join('');
+    await expect(run(html)).resolves.toMatchObject({ status: 'fail' });
+  });
 });

@@ -16,7 +16,7 @@ describe('fieldsOf', () => {
 
   it.each(['<input disabled>', '<input tabindex="-1">', '<input hidden>', '<div aria-hidden="true"><input></div>',
     '<dialog><input></dialog>', '<div style="color:red; display : none"><input></div>',
-    '<input style="visibility:hidden">', '<fieldset disabled><input></fieldset>', '<template><input></template>',
+    '<input style="visibility:hidden">', '<div inert><input></div>', '<fieldset disabled><input></fieldset>', '<template><input></template>',
     '<noscript><input></noscript>'])('leaves out %s', (html) => {
     expect(fields(html)).toEqual([]);
   });
@@ -25,7 +25,7 @@ describe('fieldsOf', () => {
     expect(fields('<dialog open><fieldset><input></fieldset></dialog>')).toHaveLength(1);
   });
 
-  it.each(['form-hidden', 'sr-only', 'visually', 'honeypot', 'hp-1', 'Captcha'])(
+  it.each(['form-hidden', 'd-none', 'invisible', 'sr-only', 'visually', 'honeypot', 'hp-1', 'Captcha'])(
     'is unsure of a field with the class %s', (name) => {
       expect(fields(`<input class="a ${name}">`)[0]!.unsure).toBe(true);
     });
@@ -37,7 +37,13 @@ describe('fieldsOf', () => {
     ['<input id="f"><label for="f">After</label>', 'After'],
     ['<label>Wrap <select><option>Red</option></select></label>', 'Wrap'],
     ['<label>Note <textarea>typed</textarea><button>Help</button></label>', 'Note'],
-    ['<label><span><label>Out<input></label></span></label>', ''],
+    ['<label><span><label>Out<input></label></span></label>', 'Out'],
+    // a label names one control: its first, or the one that `for` points at
+    ['<label>First<input><input><select></select></label>', 'First,,'],
+    ['<label><input type="hidden">Shown<input></label>', 'Shown'],
+    ['<label><meter></meter>Taken<input></label>', ''],
+    ['<label for="other">Else<input></label><input id="other">', ',Else'],
+    ['<label for="">None<input></label>', ''],
     ['<label>Outer <span><input></span></label>', 'Outer'],
     ['<label for="f"></label><input id="f" title=" Title ">', 'Title'],
     ['<label for="f"><svg></svg></label><input id="f">', ''],
@@ -84,6 +90,12 @@ describe('buttonsOf', () => {
     ['<input type="checkbox" role="button" aria-label="On">', 'On'],
   ])('names %s', (html, expected) => {
     expect(names(html)).toEqual([expected]);
+  });
+
+  it('gives a label to no element that cannot have one', () => {
+    expect(names('<label>Wrap <div role="button"></div></label>')).toEqual(['']);
+    expect(names('<label for="d">For</label><div id="d" role="button"></div>')).toEqual(['']);
+    expect(names('<label>Wrap <div role="button"></div><button></button></label>')).toEqual(['', 'Wrap']);
   });
 
   it('leaves out what no one sees or can use', () => {

@@ -33,12 +33,13 @@ export function isLocalHost(hostname: string): boolean {
 
 // The hosts that a public site has no cause to send the scanner to: those
 // above, and more that no public server has.
-const PRIVATE_NAME = /\.(lan|localdomain)$|(^|\.)home\.arpa$/;
+const PRIVATE_NAME = /\.(lan|localdomain|corp|home|intranet)$|(^|\.)home\.arpa$/;
 const PRIVATE = new BlockList();
 for (const [network, prefix] of [
   ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
   ['192.0.0.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15],
-  ['224.0.0.0', 4], ['255.255.255.255', 32],       // multicast and broadcast
+  ['224.0.0.0', 4], ['240.0.0.0', 4],             // multicast, and reserved with broadcast
+  ['168.63.129.16', 32],                           // a cloud's host, reachable from its machines
 ] as const) {
   PRIVATE.addSubnet(network, prefix);
   // the IPv6 addresses that hold one: compatible, mapped, translated and NAT64
@@ -50,7 +51,10 @@ for (const [network, prefix] of [
   PRIVATE.addSubnet(`2002:${(a * 256 + b).toString(16)}:${(c * 256 + d).toString(16)}::`, 16 + prefix, 'ipv6');
 }
 PRIVATE.addAddress('::1', 'ipv6');
-for (const [network, prefix] of [['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8]] as const) {
+// 64:ff9b:1::/48 is NAT64 of a network's own, and 2001::/32 is Teredo, which hides the IPv4 it holds
+for (const [network, prefix] of [
+  ['fc00::', 7], ['fe80::', 10], ['fec0::', 10], ['ff00::', 8], ['64:ff9b:1::', 48], ['2001::', 32],
+] as const) {
   PRIVATE.addSubnet(network, prefix, 'ipv6');
 }
 

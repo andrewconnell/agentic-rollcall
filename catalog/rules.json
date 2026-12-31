@@ -1410,7 +1410,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://webmachinelearning.github.io/webmcp/"],
-      "judging": "Rollcall's own check reads the form attributes in the HTML as served. A field's visible label counts as its description.",
+      "judging": "Rollcall's own check reads the form attributes in the HTML as served. A field's label, its `aria-label` and its `title` count as a description. It also warns on a tool name that is not valid or that says nothing: form, tool, submit, action, test, mytool or untitled, with or without digits.",
       "checks": {
         "isagentready": ["ia.webmcp-form-quality"]
       }

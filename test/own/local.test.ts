@@ -18,11 +18,14 @@ describe('isPrivateHost', () => {
     '224.0.0.1', '239.1.1.1', '255.255.255.255', '[64:ff9b::a00:1]', '[2002:a00:1::1]', '[2002:c0a8:101::]',
     '[::ffff:a9fe:a9fe]', '[::ffff:0:a00:1]', '[::6440:1]', '[::1]', '[fd00::1]', '[fe80::1]', '[fec0::1]', '[ff02::1]',
     'intranet', 'intranet.', 'router.lan', 'pi.home.arpa', 'home.arpa', 'x.localdomain',
+    'wiki.corp', 'nas.home', 'git.intranet.', '240.0.0.1', '254.1.2.3', '168.63.129.16', '[::ffff:168.63.129.16]',
+    '[64:ff9b:1::808:808]', '[2001::1]', '[2001:0:4136:e378::1]',
   ])('is true for %s', (host) => expect(isPrivateHost(host)).toBe(true));
 
   it.each([
     'a.test', 'lan.a.test', 'a.arpa', 'myhome.arpa', '8.8.8.8', '100.63.0.1', '100.128.0.1', '192.0.1.1', '198.20.0.1',
     '223.255.255.255', '[64:ff9b::808:808]', '[2002:808:808::1]', '[::ffff:808:808]', '[2606:4700::1]',
+    'corp.test', 'home.test', '168.63.129.17', '[64:ff9b:2::1]', '[2001:1::1]',
   ])('is false for %s', (host) => expect(isPrivateHost(host)).toBe(false));
 
   it('does not change what the hosted scanners may be sent', () => {

@@ -32,8 +32,11 @@ export const webmcpSafeSubmit: Check = {
   rule: 'webmcp-safe-submit',
   judges: 'page',
   async run(page) {
-    const forms = toolForms(pageHtml(page));
-    if (forms.length === 0) return { status: 'skip', message: 'the page as served has no form with WebMCP attributes' };
+    // without a toolname a form is offered as no tool
+    const forms = toolForms(pageHtml(page)).filter(({ tool }) => tool !== '');
+    if (forms.length === 0) {
+      return { status: 'skip', message: 'the page as served has no form with WebMCP attributes and a toolname' };
+    }
     const found = forms.map(judge).filter((finding) => finding !== null);
     return found.find(({ status }) => status === 'fail') ?? found[0]
       ?? { status: 'pass', message: 'no sensitive WebMCP form submits by itself' };

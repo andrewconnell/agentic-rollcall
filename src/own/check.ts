@@ -37,7 +37,9 @@ export const isEarly = (before: number, all: number): boolean => before <= 5_000
 /** What went wrong. `fetch failed` alone says nothing; its cause does. */
 export function reasonOf(error: unknown): string {
   if (!(error instanceof Error)) return String(error);
-  return error.cause instanceof Error ? `${error.message}: ${error.cause.message}` : error.message;
+  // an error made with another's reason has its cause's words already
+  return error.cause instanceof Error && !error.message.startsWith(error.cause.message)
+    ? `${error.message}: ${error.cause.message}` : error.message;
 }
 
 /** Throws when the server was too busy or failed: that says nothing about what the site serves. */
@@ -223,9 +225,9 @@ export const tagOf = (element: HTMLElement): string => element.rawTagName?.toLow
 
 export const isBlock = (element: HTMLElement): boolean => BLOCKS.has(tagOf(element));
 
-/** True for an element that is hidden from every reader, with all under it. */
-export const isHidden = (element: HTMLElement): boolean =>
-  element.hasAttribute('hidden') || element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
+/** True for an element that no reader can use, with all under it: a hidden or an inert one. */
+export const isHidden = (element: HTMLElement): boolean => element.hasAttribute('hidden')
+  || element.hasAttribute('inert') || element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
 
 const UNSHOWN = /(?:^|;)\s*display\s*:\s*none/i;
 
@@ -300,6 +302,11 @@ export interface Reading {
   standsFor?: (element: HTMLElement) => string | undefined;  // text in place of its content
   around?: (element: HTMLElement) => [start: string, end: string] | undefined;   // text put before and after its content
   apart?: boolean;                                           // every element sets its text apart, not only a block
+  /**
+   * Stops the walk once it has `characters` of text, or `left` is spent. `left` is what
+   * several walks may still cost together: one for each node, and one for each character.
+   */
+  bound?: { characters: number; left: number };
 }
 
 /** The text under `root` in document order, entities decoded, blocks set apart by a space. */
@@ -307,6 +314,8 @@ export function visibleText(root: HTMLElement, reading: Reading = {}): string {
   const {
     skips = () => false, ends = () => false, standsFor = () => undefined, around = () => undefined, apart: allApart = false,
   } = reading;
+  const { bound } = reading;
+  let characters = 0;           // of `text`, without the white space around each part
   let text = '';
   let apart = false;            // a block began or ended since the last text
   let spaced = true;            // `text` is empty or ends in white space
@@ -314,16 +323,22 @@ export function visibleText(root: HTMLElement, reading: Reading = {}): string {
   // null marks the end of a block
   const left: Array<Node | string | null> = [root];
   for (let node = left.pop(); node !== undefined; node = left.pop()) {
+    if (bound !== undefined && (characters >= bound.characters || bound.left <= 0)) break;
     if (node === null) {
       apart = true;
     } else if (typeof node === 'string' || node instanceof TextNode) {
       const next = typeof node === 'string' ? node : node.text.replaceAll(SET_APART, '/>');
       if (apart && !spaced && !/^\s/.test(next)) text += ' ';
       text += next;
+      if (bound !== undefined) {
+        characters += next.trim().length;
+        bound.left -= next.length;
+      }
       spaced = /\s$/.test(next);
       apart = false;
     } else {
       const element = node as HTMLElement;
+      if (bound !== undefined) bound.left -= 1 + element.childNodes.length;
       if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
       if (element !== root && ends(element)) break;
       if (allApart || isBlock(element)) {
