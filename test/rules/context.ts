@@ -1,6 +1,6 @@
 // A SiteContext over canned responses, and a way to run one check on it.
 import { parseHtml, type Finding, type SiteContext } from '../../src/own/check.ts';
-import { createFetcher } from '../../src/own/fetcher.ts';
+import { createFetcher, type Fetched } from '../../src/own/fetcher.ts';
 import { CHECKS } from '../../src/rules/index.ts';
 import type { Deps } from '../../src/types.ts';
 
@@ -9,19 +9,20 @@ export const SITE = 'https://a.test/';
 export interface Answer {
   body?: string; type?: string; status?: number; to?: string; headers?: Record<string, string>;
 }
-type Canned = Answer | Error | ((agent: string) => Answer | Error);
+export type Canned = Answer | Error | ((agent: string, headers: Headers) => Answer | Error);
 
 export const MB = 1024 * 1024;
 export const HUGE: Answer = { body: 'x'.repeat(5 * MB + 1), type: 'text/plain' };
 
 // `files` is keyed by path or by whole URL; any other URL answers 404
-export function context(files: Record<string, Canned>): { ctx: SiteContext; asked: string[] } {
+export function context(files: Record<string, Canned>, pages: string[] = [SITE]): { ctx: SiteContext; asked: string[] } {
   const asked: string[] = [];
   const answers = new Map(Object.entries(files).map(([key, value]) => [new URL(key, SITE).href, value]));
   const fetch = (async (url: string, init: RequestInit) => {
     asked.push(url);
     const canned = answers.get(url) ?? { status: 404 };
-    const answer = typeof canned === 'function' ? canned(new Headers(init.headers).get('user-agent')!) : canned;
+    const headers = new Headers(init.headers);
+    const answer = typeof canned === 'function' ? canned(headers.get('user-agent')!, headers) : canned;
     if (answer instanceof Error) throw answer;
     if (answer.to !== undefined) return new Response(null, { status: 302, headers: { location: answer.to } });
     return new Response(answer.body ?? '', {
@@ -29,22 +30,48 @@ export function context(files: Record<string, Canned>): { ctx: SiteContext; aske
     });
   }) as typeof globalThis.fetch;
   const deps: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {} };
-  return { asked, ctx: { site: SITE, fetcher: createFetcher(deps, '1.0.0'), pages: [SITE] } };
+  return { asked, ctx: { site: SITE, fetcher: createFetcher(deps, '1.0.0'), pages } };
 }
 
-export function judge(id: string, files: Record<string, Canned>, site = SITE): Promise<Finding> {
+export function judge(
+  id: string, files: Record<string, Canned>, site = SITE, pages: string[] = [SITE],
+): Promise<Finding> {
   const check = CHECKS.get(id);
   if (check?.judges !== 'site') throw new Error(`no site check ${id}`);
-  return check.run({ ...context(files).ctx, site });
+  return check.run({ ...context(files, pages).ctx, site });
 }
 
-// runs a page check on `html`, served from SITE with `headers`
-export function judgePage(id: string, html: string, headers: Record<string, string> = {}): Promise<Finding> {
+// a response of 200 from `url`, or SITE, with what `over` changes
+function fetched(over: Partial<Fetched>): Fetched {
+  const { url = SITE, body = '' } = over;
+  return {
+    url, finalUrl: url, status: 200, headers: new Headers(), body, bytes: Buffer.byteLength(body),
+    truncated: false, redirects: [], ...over,
+  };
+}
+
+// Runs a page check on `html`, served from `url` with `headers`. `files` is what the check can
+// fetch, `response` changes the page's response, and `pages` are those of the run.
+export function judgePage(
+  id: string, html: string, headers: Record<string, string> = {},
+  { files = {}, response = {}, url = SITE, pages = [url] }: {
+    files?: Record<string, Canned>; response?: Partial<Fetched>; pages?: string[]; url?: string;
+  } = {},
+): Promise<Finding> {
   const check = CHECKS.get(id);
   if (check?.judges !== 'page') throw new Error(`no page check ${id}`);
-  const response = {
-    url: SITE, finalUrl: SITE, status: 200, headers: new Headers(headers), body: html, truncated: false,
-    redirects: [],
+  const page = {
+    url, response: fetched({ url, headers: new Headers(headers), body: html, ...response }), html: parseHtml(html),
   };
-  return check.run({ url: SITE, response, html: parseHtml(html) }, context({}).ctx);
+  return check.run(page, context(files, pages).ctx);
+}
+
+// asks a page check about a response that is no readable page
+export async function judgeUnread(
+  id: string, response: Partial<Fetched>, files: Record<string, Canned> = {},
+): Promise<Finding | null> {
+  const check = CHECKS.get(id);
+  if (check?.judges !== 'page' || check.judgeUnread === undefined) throw new Error(`${id} judges no unread page`);
+  const answer = fetched(response);
+  return check.judgeUnread(answer, context(files, [answer.url]).ctx);
 }

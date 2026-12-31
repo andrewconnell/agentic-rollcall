@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { parseHtml, visibleText } from '../../src/own/check.ts';
+import { homePage, lengthOf, parseHtml, scriptText, visibleText } from '../../src/own/check.ts';
+import { context, HUGE, SITE } from '../rules/context.ts';
 
 describe('visibleText', () => {
   it('gives the text without what a reader does not see', () => {
@@ -61,5 +62,51 @@ describe('parseHtml', () => {
   it('parses the content of pre, and not that of script', () => {
     const root = parseHtml('<pre><b>x</b></pre><script><b>y</b></script>');
     expect(root.querySelectorAll('b')).toHaveLength(1);
+  });
+});
+
+describe('homePage', () => {
+  const html = (body: string) => ({ body, type: 'text/html' });
+
+  it('gives the page after redirects, parsed', async () => {
+    const { ctx } = context({ [SITE]: { to: '/home' }, '/home': html('<p>Hi</p>') });
+    const { url, response, root } = await homePage(ctx);
+    expect(url).toBe(`${SITE}home`);
+    expect(response).toBe(await ctx.fetcher.get(SITE));
+    expect(visibleText(root)).toBe('Hi');
+  });
+
+  it.each([
+    ['a server error', { status: 503 }, `${SITE} answered 503`],
+    ['too many requests', { status: 429 }, `${SITE} answered 429`],
+    ['an error page', { status: 404, ...html('<p>Gone</p>') }, 'the home page answered 404'],
+    ['a page over 5 MB', { ...HUGE, type: 'text/html' }, 'the home page is larger than 5 MB'],
+    ['a text file', { body: 'Hi' }, 'the home page is not HTML'],
+    ['a rejected request', new Error('reset'), 'reset'],
+  ])('throws for %s', async (_name, answer, reason) => {
+    await expect(homePage(context({ [SITE]: answer }).ctx)).rejects.toThrow(reason);
+  });
+});
+
+describe('lengthOf', () => {
+  it('counts code points, and a run of white space as one', () => {
+    expect(lengthOf('  a \n b ')).toBe(3);
+    expect(lengthOf('𠮷')).toBe(1);
+    expect(lengthOf(' ')).toBe(0);
+  });
+});
+
+describe('scriptText', () => {
+  const source = (html: string): string => scriptText(parseHtml(html).querySelector('script')!);
+
+  it('gives JSON that holds HTML as it was served', () => {
+    const json = '{"a":"<a href=/x/>","b":"<a href=/y/>&amp;"}';
+    const text = source(`<script type="application/ld+json">${json}</script>`);
+    expect(text).toBe(json);
+    expect(JSON.parse(text)).toEqual({ a: '<a href=/x/>', b: '<a href=/y/>&amp;' });
+  });
+
+  it('gives nothing for an empty script', () => {
+    expect(source('<script src="/app.js"></script>')).toBe('');
   });
 });

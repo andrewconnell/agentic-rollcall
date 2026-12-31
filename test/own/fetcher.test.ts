@@ -70,6 +70,12 @@ describe('createFetcher', () => {
     expect((await fetcher.get(URL_A)).body).toBe('héllo');
   });
 
+  it('counts the bytes of the body, not its characters', async () => {
+    const { fetcher } = stub((url) => new Response(url === URL_A ? 'é' : null));
+    expect((await fetcher.get(URL_A)).bytes).toBe(2);
+    expect((await fetcher.get('https://a.test/b')).bytes).toBe(0);
+  });
+
   it('asks once for one URL and variant', async () => {
     const { fetcher, asked } = stub();
     const [first, second] = await Promise.all([fetcher.get(URL_A), fetcher.get(URL_A, {})]);
@@ -87,6 +93,21 @@ describe('createFetcher', () => {
     expect(asked).toHaveLength(4);
     expect(asked[1]!.headers.get('accept')).toBe('text/markdown');
     expect(asked[0]!.headers.has('accept')).toBe(false);
+  });
+
+  it('repeats a request for each number of `again`, and sends the same one', async () => {
+    const { fetcher, asked } = stub();
+    const plain = await fetcher.get(URL_A);
+    const first = await fetcher.get(URL_A, { again: 1 });
+    expect(first).not.toBe(plain);
+    await fetcher.get(URL_A, { again: 2 });
+    expect(asked).toHaveLength(3);
+    expect(await fetcher.get(URL_A, { again: 1 })).toBe(first);
+    expect(await fetcher.get(URL_A)).toBe(plain);
+    expect(asked).toHaveLength(3);
+    for (const { url, headers } of asked) {
+      expect([url, [...headers]]).toEqual([URL_A, [...asked[0]!.headers]]);
+    }
   });
 
   it('names itself unless the variant names another agent', async () => {
@@ -161,7 +182,7 @@ describe('createFetcher', () => {
     const { fetcher } = stub(() => streamed([new Uint8Array(5 * MB).fill(97)]).response);
     const fetched = await fetcher.get(URL_A);
     expect(fetched.body).toHaveLength(5 * MB);
-    expect(fetched.truncated).toBe(false);
+    expect(fetched).toMatchObject({ bytes: 5 * MB, truncated: false });
   });
 
   it('cuts a larger body and stops the download', async () => {
@@ -171,6 +192,7 @@ describe('createFetcher', () => {
     const fetched = await fetcher.get(URL_A);
     expect(fetched.body).toHaveLength(5 * MB);
     expect(fetched.truncated).toBe(true);
+    expect(fetched.bytes).toBeGreaterThan(5 * MB);
     expect(state.cancelled).toBe(true);
   });
 

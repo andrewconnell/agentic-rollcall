@@ -271,6 +271,74 @@ describe('rollcallAdapter', () => {
     expect(run).not.toHaveBeenCalled();
   });
 
+  describe('with a check that judges a response that is no page', () => {
+    type Unread = NonNullable<Extract<Check, { judges: 'page' }>['judgeUnread']>;
+    // `unbuilt` judges such a response, `page-title` does not
+    const withUnread = (judgeUnread: Unread, run: PageRun = titled): Map<string, Check> =>
+      checks().set('unbuilt', { rule: 'unbuilt', judges: 'page', run, judgeUnread });
+    const of = (run: Extract<ScannerRun, { available: true }>, id: string) =>
+      run.checks.find(({ checkId }) => checkId === id)!;
+    const X = at('/x');
+
+    const unread: Array<[string, Answer, Finding]> = [
+      ['a 401 page', { status: 401 }, { status: 'error', message: 'the page answered 401' }],
+      ['a redirect to another origin', { to: 'https://login.test/in' },
+        { status: 'skip', message: 'redirects to https://login.test' }],
+      ['a PDF', { type: 'application/pdf' }, { status: 'skip', message: 'not an HTML page (application/pdf)' }],
+      ['a page over 5 MB', { body: 'a'.repeat(5 * 1024 * 1024 + 1) },
+        { status: 'error', message: 'the page is larger than 5 MB' }],
+    ];
+
+    it.each(unread)('asks it about %s, and no other check', async (_name, answer, old) => {
+      const run = vi.fn(titled);
+      const judgeUnread = vi.fn<Unread>(async ({ url }) => ({ status: 'fail', message: `unread ${url}` }));
+      const site = { [X]: answer, 'https://login.test/in': {} };
+      const result = await scan(site, [X], withUnread(judgeUnread, run));
+      expect(of(result, 'unbuilt')).toMatchObject({
+        status: 'fail', message: `unread ${X}`, pages: [{ url: X, status: 'fail' }], messages: [`unread ${X}`],
+      });
+      expect(of(result, 'page-title')).toMatchObject(old);
+      expect(judgeUnread).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ url: X }), expect.objectContaining({ site: SITE, pages: [X] }),
+      );
+      expect(run).not.toHaveBeenCalled();
+      // no page was read, whatever the check made of it
+      expect(result.raw).toMatchObject({ unjudged: { url: X, reason: old.message } });
+    });
+
+    it.each(unread)('keeps the finding on %s when it answers null', async (_name, answer, old) => {
+      const result = await scan({ [X]: answer }, [X], withUnread(async () => null));
+      expect(of(result, 'unbuilt')).toMatchObject(old);
+    });
+
+    it('gives error when it throws', async () => {
+      const result = await scan({ [X]: { status: 401 } }, [X], withUnread(async () => { throw new Error('broke'); }));
+      expect(of(result, 'unbuilt')).toMatchObject({
+        status: 'error', message: 'broke', pages: [{ url: X, status: 'error', reason: 'broke' }],
+      });
+    });
+
+    it.each([
+      ['status 429', { status: 429 }, 'error', 'the page answered 429'],
+      ['status 503', { status: 503 }, 'error', 'the page answered 503'],
+      ['a rejected request', new Error('reset'), 'error', 'reset'],
+      ['status 503 of another origin', { to: 'https://login.test/in' }, 'skip', 'redirects to https://login.test'],
+    ])('does not ask it about %s', async (_name, answer, status, message) => {
+      const judgeUnread = vi.fn<Unread>();
+      const site = { [X]: answer, 'https://login.test/in': { status: 503 } };
+      const result = await scan(site, [X], withUnread(judgeUnread));
+      expect(of(result, 'unbuilt')).toMatchObject({ status, message });
+      expect(judgeUnread).not.toHaveBeenCalled();
+    });
+
+    it('does not ask it about a page that can be read', async () => {
+      const judgeUnread = vi.fn<Unread>();
+      const result = await scan({ [X]: titledPage }, [X], withUnread(judgeUnread));
+      expect(of(result, 'unbuilt')).toMatchObject({ status: 'pass', message: 'titled' });
+      expect(judgeUnread).not.toHaveBeenCalled();
+    });
+  });
+
   it('judges a page that redirects on its own origin, under the URL asked for', async () => {
     const run = await scan({ [at('/x')]: { to: '/y' }, [at('/y')]: html('<title>Y</title>') }, [at('/x')]);
     expect(run.checks[0]).toMatchObject({ message: 'title Y', pages: [{ url: at('/x'), status: 'warn' }] });

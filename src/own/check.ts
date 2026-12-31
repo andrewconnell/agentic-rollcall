@@ -9,7 +9,16 @@ export interface Page { url: string; response: Fetched; html: HTMLElement | null
 export interface SiteContext { site: string; fetcher: Fetcher; pages: string[] }
 export type Check =
   | { rule: string; judges: 'site'; run(ctx: SiteContext): Promise<Finding> }
-  | { rule: string; judges: 'page'; run(page: Page, ctx: SiteContext): Promise<Finding> };
+  | {
+    rule: string;
+    judges: 'page';
+    run(page: Page, ctx: SiteContext): Promise<Finding>;
+    /**
+     * Judges the answer to a page's request that is no page to read: a redirect to another origin,
+     * an error status except 429 and 5xx, not HTML, or over 5 MB. `null` leaves it to the engine.
+     */
+    judgeUnread?(response: Fetched, ctx: SiteContext): Promise<Finding | null>;
+  };
 
 /** What went wrong. `fetch failed` alone says nothing; its cause does. */
 export function reasonOf(error: unknown): string {
@@ -54,6 +63,16 @@ export async function homeHeaders(ctx: SiteContext): Promise<{ url: string; head
   // an error page's headers say little about the site
   if (status >= 400) throw new Error(`the home page answered ${status}`);
   return { url: finalUrl, headers };
+}
+
+/** The home page after redirects, parsed. Throws when there is no page to judge. */
+export async function homePage(ctx: SiteContext): Promise<{ url: string; response: Fetched; root: HTMLElement }> {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireAnswer(response);
+  if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
+  if (response.truncated) throw new Error('the home page is larger than 5 MB');
+  if (!isHtml(response)) throw new Error('the home page is not HTML');
+  return { url: response.finalUrl, response, root: parseHtml(response.body) };
 }
 
 /** A header as a message names it, a long value cut short. */
@@ -113,6 +132,12 @@ export const roleOf = (element: HTMLElement): string =>
   oneLine(element.getAttribute('role') ?? '').split(' ')[0]!.toLowerCase();
 
 export const oneLine = (text: string): string => text.replace(/\s+/g, ' ').trim();
+
+/** How many characters a text has, by code point, with each run of white space as one. */
+export const lengthOf = (text: string): number => [...oneLine(text)].length;
+
+/** The source of a script as it was served, without what `parseHtml` put in it. */
+export const scriptText = (script: HTMLElement): string => script.rawText.replaceAll(SET_APART, '/>');
 
 /** A value as a message names it, a long one cut short. */
 export const cut = (value: string): string => (value.length > 200 ? `${value.slice(0, 200)}...` : value);

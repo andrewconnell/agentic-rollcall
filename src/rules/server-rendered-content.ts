@@ -1,5 +1,5 @@
 import type { HTMLElement } from 'node-html-parser';
-import { elements, oneLine, pageHtml, tagOf, visibleText, type Check } from '../own/check.ts';
+import { elements, lengthOf, pageHtml, tagOf, visibleText, type Check } from '../own/check.ts';
 
 const ENOUGH = 200;
 const EMPTY = 20;          // fewer is a shell for a script to fill, or its "Loading…"
@@ -22,7 +22,7 @@ export const serverRenderedContent: Check = {
       ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) })
         .replace(/<!doctype[^>]*>/i, '')
       : visibleText(body);
-    const { length } = [...oneLine(text)];   // by code point
+    const length = lengthOf(text);
     const found = `the HTML has ${length} characters of text`;
     if (length >= ENOUGH) return { status: 'pass', message: found };
     // with no script to run, the little text there is was all sent by the server

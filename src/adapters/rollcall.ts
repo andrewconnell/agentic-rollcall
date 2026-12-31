@@ -24,8 +24,9 @@ export interface RollcallRaw {
 
 type PageCheck = Extract<Check, { judges: 'page' }>;
 type SiteCheck = Extract<Check, { judges: 'site' }>;
-// a page for the page checks to judge, or what each of them answers instead
-type Read = { page: Page } | { finding: Finding };
+// A page for the page checks to judge, or what each of them answers instead.
+// `response` is there when a check may judge it although it is no page.
+type Read = { page: Page } | { finding: Finding; response?: Fetched };
 // what the page checks found on a page, by rule, or why there was no page to judge; its tree is not kept
 interface Judged { url: string; findings: Map<string, Finding>; unread: string | null }
 
@@ -54,18 +55,29 @@ async function readPage(url: string, site: string, fetcher: Fetcher): Promise<Re
   try {
     const response = await fetcher.get(url);
     const finding = unjudged(response, site);
-    if (finding !== null) return { finding };
+    if (finding !== null) {
+      // a server that was too busy or failed says nothing about the page
+      const answered = response.status !== 429 && response.status < 500;
+      return { finding, ...(answered && { response }) };
+    }
     return { page: { url, response, html: parseHtml(response.body) } };
   } catch (error) {
     return { finding: { status: 'error', message: reasonOf(error) } };
   }
 }
 
+// what one check finds on what was read
+async function findingOf(check: PageCheck, read: Read, context: SiteContext): Promise<Finding> {
+  if ('page' in read) return check.run(read.page, context);
+  if (read.response === undefined) return read.finding;
+  return await check.judgeUnread?.(read.response, context) ?? read.finding;
+}
+
 async function judgePage(url: string, checks: PageCheck[], context: SiteContext): Promise<Judged> {
   const read = await readPage(url, context.site, context.fetcher);
   const findings = new Map<string, Finding>();
   for (const check of checks) {
-    findings.set(check.rule, 'page' in read ? await attempt(() => check.run(read.page, context)) : read.finding);
+    findings.set(check.rule, await attempt(() => findingOf(check, read, context)));
   }
   return { url, findings, unread: 'page' in read ? null : read.finding.message };
 }

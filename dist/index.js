@@ -55255,6 +55255,7 @@ var isBlock = (element) => BLOCKS.has(tagOf(element));
 var isHidden = (element) => element.hasAttribute("hidden") || element.getAttribute("aria-hidden")?.toLowerCase() === "true";
 var roleOf = (element) => oneLine(element.getAttribute("role") ?? "").split(" ")[0].toLowerCase();
 var oneLine = (text6) => text6.replace(/\s+/g, " ").trim();
+var lengthOf = (text6) => [...oneLine(text6)].length;
 var cut = (value) => value.length > 200 ? `${value.slice(0, 200)}...` : value;
 var UNJUDGED = /* @__PURE__ */ new Set(["template", "noscript"]);
 function elements(root, skips = () => false) {
@@ -55320,14 +55321,14 @@ function target(location, from) {
 }
 async function readBody(response) {
   const chunks = [];
-  let size = 0;
+  let bytes = 0;
   let truncated = false;
   if (response.body !== null) {
     const reader = response.body.getReader();
     for (let part = await reader.read(); !part.done; part = await reader.read()) {
-      const room = MAX_BYTES - size;
+      const room = MAX_BYTES - bytes;
       chunks.push(part.value.subarray(0, room));
-      size += part.value.length;
+      bytes += part.value.length;
       if (part.value.length > room) {
         truncated = true;
         await reader.cancel();
@@ -55335,7 +55336,7 @@ async function readBody(response) {
       }
     }
   }
-  return { body: new TextDecoder().decode(Buffer.concat(chunks)), truncated };
+  return { body: new TextDecoder().decode(Buffer.concat(chunks)), bytes, truncated };
 }
 function createFetcher(deps, version2) {
   const kept = /* @__PURE__ */ new Map();
@@ -55400,8 +55401,8 @@ function createFetcher(deps, version2) {
     }
   };
   return {
-    get(url, { accept, userAgent } = {}) {
-      const key = JSON.stringify([url, accept, userAgent]);
+    get(url, { accept, userAgent, again } = {}) {
+      const key = JSON.stringify([url, accept, userAgent, again]);
       let answer2 = kept.get(key);
       if (answer2 === void 0) {
         const headers = new Headers({ "user-agent": userAgent ?? USER_AGENT2(version2) });
@@ -55565,17 +55566,25 @@ async function readPage(url, site, fetcher) {
   try {
     const response = await fetcher.get(url);
     const finding = unjudged(response, site);
-    if (finding !== null) return { finding };
+    if (finding !== null) {
+      const answered = response.status !== 429 && response.status < 500;
+      return { finding, ...answered && { response } };
+    }
     return { page: { url, response, html: parseHtml(response.body) } };
   } catch (error) {
     return { finding: { status: "error", message: reasonOf(error) } };
   }
 }
+async function findingOf(check24, read, context) {
+  if ("page" in read) return check24.run(read.page, context);
+  if (read.response === void 0) return read.finding;
+  return await check24.judgeUnread?.(read.response, context) ?? read.finding;
+}
 async function judgePage(url, checks, context) {
   const read = await readPage(url, context.site, context.fetcher);
   const findings = /* @__PURE__ */ new Map();
   for (const check24 of checks) {
-    findings.set(check24.rule, "page" in read ? await attempt(() => check24.run(read.page, context)) : read.finding);
+    findings.set(check24.rule, await attempt(() => findingOf(check24, read, context)));
   }
   return { url, findings, unread: "page" in read ? null : read.finding.message };
 }
@@ -57344,7 +57353,7 @@ var serverRenderedContent = {
     const root = pageHtml(page);
     const body = elements(root).find((element) => tagOf(element) === "body");
     const text6 = body === void 0 ? visibleText(root, { skips: (element) => HEAD_ONLY.has(tagOf(element)) }).replace(/<!doctype[^>]*>/i, "") : visibleText(body);
-    const { length } = [...oneLine(text6)];
+    const length = lengthOf(text6);
     const found = `the HTML has ${length} characters of text`;
     if (length >= ENOUGH) return { status: "pass", message: found };
     if (!elements(root).some(runs)) {

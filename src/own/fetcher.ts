@@ -9,13 +9,18 @@ const MAX_BYTES = 5 * 1024 * 1024;
 const MAX_REDIRECTS = 10;
 const REDIRECTS = new Set([301, 302, 303, 307, 308]);
 
-export interface FetchVariant { accept?: string; userAgent?: string }
+export interface FetchVariant {
+  accept?: string;
+  userAgent?: string;
+  again?: number;                   // not sent: each number repeats a request that is kept without it
+}
 export interface Fetched {
   url: string;
   finalUrl: string;
   status: number;
   headers: Headers;                 // of the final response
   body: string;                     // at most 5 MB
+  bytes: number;                    // received, decompressed; above 5 MB when truncated
   truncated: boolean;
   redirects: Array<{ from: string; to: string; status: number }>;
 }
@@ -34,16 +39,16 @@ function target(location: string, from: string): string {
 }
 
 // Stops the download as soon as the body passes the limit.
-async function readBody(response: Response): Promise<{ body: string; truncated: boolean }> {
+async function readBody(response: Response): Promise<Pick<Fetched, 'body' | 'bytes' | 'truncated'>> {
   const chunks: Uint8Array[] = [];
-  let size = 0;
+  let bytes = 0;
   let truncated = false;
   if (response.body !== null) {
     const reader = response.body.getReader();
     for (let part = await reader.read(); !part.done; part = await reader.read()) {
-      const room = MAX_BYTES - size;
+      const room = MAX_BYTES - bytes;
       chunks.push(part.value.subarray(0, room));
-      size += part.value.length;
+      bytes += part.value.length;
       if (part.value.length > room) {
         truncated = true;
         await reader.cancel();
@@ -51,7 +56,7 @@ async function readBody(response: Response): Promise<{ body: string; truncated: 
       }
     }
   }
-  return { body: new TextDecoder().decode(Buffer.concat(chunks)), truncated };
+  return { body: new TextDecoder().decode(Buffer.concat(chunks)), bytes, truncated };
 }
 
 export function createFetcher(deps: Deps, version: string): Fetcher {
@@ -120,8 +125,8 @@ export function createFetcher(deps: Deps, version: string): Fetcher {
   };
 
   return {
-    get(url, { accept, userAgent } = {}) {
-      const key = JSON.stringify([url, accept, userAgent]);
+    get(url, { accept, userAgent, again } = {}) {
+      const key = JSON.stringify([url, accept, userAgent, again]);
       let answer = kept.get(key);
       if (answer === undefined) {
         const headers = new Headers({ 'user-agent': userAgent ?? USER_AGENT(version) });
