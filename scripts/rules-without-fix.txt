@@ -4,15 +4,9 @@ agent-task-access
 ap2
 api-errors
 api-rate-limits
-author-attribution
-button-names
-content-dates
 cors-policy
 developer-docs-linked
 dns-aid
-form-autocomplete
-form-labels
-keyboard-access
 mcp-apps
 mcp-server-card-complete
 mcp-server-responds
@@ -29,5 +23,4 @@ webmcp-coverage
 webmcp-form-descriptions
 webmcp-safe-submit
 webmcp-tool-safety
-widget-state
 x402
