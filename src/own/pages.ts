@@ -43,6 +43,9 @@ export function webUrl(text: string): URL | null {
   return url.username === '' && url.password === '' ? url : null;
 }
 
+/** Sitemaps that could be read, and that name no page. */
+export class EmptySitemap extends Error {}
+
 /** Every page location of the sitemaps, and of those that an index among them names. */
 export async function sitemapPages(roots: string[], fetcher: Getter): Promise<string[]> {
   const found: string[] = [];
@@ -71,7 +74,7 @@ export async function sitemapPages(roots: string[], fetcher: Getter): Promise<st
     }
   };
   for (const root of new Set(roots)) await read(root, root, 0);
-  if (found.length === 0) throw new Error(`the sitemap ${roots[0]!} lists no pages`);
+  if (found.length === 0) throw new EmptySitemap(`the sitemap ${roots[0]!} lists no pages`);
   return found;
 }
 

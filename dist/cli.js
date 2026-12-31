@@ -33711,7 +33711,7 @@ var rules_default = {
       id: "llms-txt-links-markdown",
       title: "llms.txt leads to markdown, not HTML",
       description: "An agent that opens an entry in llms.txt gets the markdown version of that page.",
-      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either. A link to any other kind of file, or to an error status, is not counted.",
+      judging: "Opens up to 50 of the links on the site. When 90% or more give markdown, it passes. It fails when fewer than half do and the HTML pages behind the others have no markdown version either, at a usual address or at one that the page announces. A link to any other kind of file, or to an error status, is not counted.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33728,7 +33728,7 @@ var rules_default = {
       id: "llms-txt-coverage",
       title: "llms.txt covers the site",
       description: "The pages in the sitemap can also be found through llms.txt.",
-      judging: "Translations and versions of a page count as one, and pages such as blog posts, pricing and legal texts do not count. Files named llms.txt or llms-<name>.txt that the first one links are read as well. 95% passes. Less than 50% fails when at least 10 pages are missing. Pages in a section that llms.txt lists do not count toward a fail, and a site whose llms.txt links an llms-full.txt is not failed.",
+      judging: "Translations and versions of a page count as one. Pages such as blog posts, articles, addresses with a year and month, pricing and legal texts do not count. Only documentation can fail a site: pages with a part of the address such as docs, guides, reference, api, learn, help, kb or tutorials, or on a docs. or developer. host. With 10 or more of them, they alone are judged; with fewer, all counted pages are, and the worst result is a warning. Files named llms.txt or llms-<name>.txt that the first one links are read as well. 95% passes. Less than 50% fails when at least 10 pages are missing. Pages in a section that llms.txt lists do not count toward a fail, and a site whose llms.txt links an llms-full.txt is not failed.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -55554,6 +55554,8 @@ function webUrl2(text6) {
   if (url === null || !["http:", "https:"].includes(url.protocol)) return null;
   return url.username === "" && url.password === "" ? url : null;
 }
+var EmptySitemap = class extends Error {
+};
 async function sitemapPages(roots, fetcher) {
   const found = [];
   const seen = new Set(roots);
@@ -55580,7 +55582,7 @@ async function sitemapPages(roots, fetcher) {
     }
   };
   for (const root of new Set(roots)) await read(root, root, 0);
-  if (found.length === 0) throw new Error(`the sitemap ${roots[0]} lists no pages`);
+  if (found.length === 0) throw new EmptySitemap(`the sitemap ${roots[0]} lists no pages`);
   return found;
 }
 function unique(urls) {
@@ -58918,9 +58920,11 @@ function listsUrls(body) {
 var FILES = 20;
 var COMPARED = 5e4;
 var SECTION_DEPTH = 10;
+var ENOUGH_DOCS = 10;
 var LLMS_FILE = /\/llms(-[^/]*)?\.txt$/i;
 var EXTENSION = /(\.html\.md|\.mdx?|\.html?|\.txt)$/;
-var LANGUAGE = /^[a-z]{2}([-_][a-z]{2,4}){0,2}$/;
+var LANGUAGE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
+var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
 var VERSION = /^(v?\d+(\.(\d+|x))*|latest|stable|next|current)$/;
 var NOT_DOCS = /* @__PURE__ */ new Set([
   "blog",
@@ -58960,8 +58964,30 @@ var NOT_DOCS = /* @__PURE__ */ new Set([
   "release-notes",
   "releases",
   "404",
-  "500"
+  "500",
+  "post",
+  "posts",
+  "article",
+  "articles"
 ]);
+var DOCS = /* @__PURE__ */ new Set([
+  "docs",
+  "doc",
+  "documentation",
+  "guide",
+  "guides",
+  "reference",
+  "api",
+  "manual",
+  "learn",
+  "help",
+  "kb",
+  "tutorial",
+  "tutorials"
+]);
+var DOCS_HOST = /^(www\.)?(docs|developers?)\./;
+var YEAR2 = /^(19|20)\d\d$/;
+var MONTH2 = /^(0[1-9]|1[0-2])$/;
 function decoded(path) {
   try {
     return decodeURIComponent(path);
@@ -58975,7 +59001,8 @@ function segmentsOf({ pathname }) {
   if (last !== void 0 && last !== "" && last !== "index") segments.push(last);
   return segments;
 }
-var keyOf = (segments) => segments.filter((segment, index2) => !(index2 < 2 && LANGUAGE.test(segment)) && !VERSION.test(segment)).join("/");
+var keyOf = (segments) => segments.filter((segment, index2) => !(index2 < 2 && LANGUAGES.has(LANGUAGE.exec(segment)?.[1] ?? "")) && !VERSION.test(segment)).join("/");
+var isDated2 = (segments) => segments.some((segment, index2) => YEAR2.test(segment) && MONTH2.test(segments[index2 + 1] ?? ""));
 var onSite2 = (ctx, url) => sameHostname(url.hostname, new URL(ctx.site).hostname);
 async function sitePages(ctx) {
   const named3 = await namedByRobots(ctx);
@@ -58988,14 +59015,17 @@ async function sitePages(ctx) {
   if (sitemaps.length === 0) return null;
   const listed = await sitemapPages(sitemaps, ctx.fetcher);
   const pages2 = /* @__PURE__ */ new Map();
+  const docs = /* @__PURE__ */ new Set();
   for (const location of evenly(listed, COMPARED)) {
     const url = webUrl2(location);
     if (url === null || !onSite2(ctx, url)) continue;
     const segments = segmentsOf(url);
     const key = keyOf(segments);
-    if (key !== "" && !pages2.has(key) && !segments.some((segment) => NOT_DOCS.has(segment))) pages2.set(key, url.href);
+    if (key === "" || isDated2(segments) || segments.some((segment) => NOT_DOCS.has(segment))) continue;
+    if (!pages2.has(key)) pages2.set(key, url.href);
+    if (DOCS_HOST.test(url.hostname) || segments.some((segment) => DOCS.has(segment))) docs.add(key);
   }
-  return { pages: pages2, listed: listed.length };
+  return { pages: pages2, docs, listed: listed.length };
 }
 async function readLinked(ctx, url) {
   try {
@@ -59040,28 +59070,39 @@ var llmsTxtCoverage = {
   async run(ctx) {
     const llms = await readLlmsTxt(ctx);
     if (llms.why !== null) return { status: "skip", message: `no llms.txt to read: ${llms.url} ${llms.why}` };
-    const found = await sitePages(ctx);
+    let found;
+    try {
+      found = await sitePages(ctx);
+    } catch (error) {
+      if (!(error instanceof EmptySitemap)) throw error;
+      return { status: "skip", message: `no page to count: ${error.message}` };
+    }
     if (found === null) return { status: "skip", message: "no sitemap to compare llms.txt with" };
-    const { pages: pages2, listed } = found;
+    const { pages: pages2, docs, listed } = found;
     if (pages2.size === 0) return { status: "skip", message: "no page of the sitemap is one that llms.txt should list" };
     const { keys, unread, more, full } = await listingOf(ctx, llms);
     if (keys.size === 0) {
       return { status: "warn", message: `${llms.url} has no link on the site, so it lists none of the ${pages2.size} pages of the sitemap` };
     }
-    const missing2 = [...pages2].filter(([key]) => !keys.has(key));
-    const covered = pages2.size - missing2.length;
+    const enough = docs.size >= ENOUGH_DOCS;
+    const judged3 = enough ? [...pages2].filter(([key]) => docs.has(key)) : [...pages2];
+    const total = judged3.length;
+    const missing2 = judged3.filter(([key]) => !keys.has(key));
+    const covered = total - missing2.length;
     const sectioned = missing2.filter(([key]) => inSection(key, keys)).length;
-    let message = `${llms.url}: ${covered} of ${pages2.size} pages of the sitemap are listed`;
+    const noun = total < pages2.size ? "documentation pages" : "pages";
+    let message = `${llms.url}: ${covered} of ${total} ${noun} of the sitemap are listed`;
     if (sectioned > 0) message += `, and ${sectioned} are in sections that it lists`;
     if (missing2.length > 0) message += `; missing: ${missing2.slice(0, 5).map(([, page]) => cut(page)).join(", ")}`;
     if (listed > COMPARED) message += `; compared ${COMPARED} of ${listed} sitemap addresses`;
     if (unread > 0) message += `; ${unread} linked llms ${unread === 1 ? "file" : "files"} could not be read`;
     if (more) message += `; only ${FILES} llms files are read`;
     if (full) message += "; llms-full.txt may hold the text of the others";
-    if (covered * 100 >= pages2.size * 95) return { status: "pass", message };
+    if (covered * 100 >= total * 95) return { status: "pass", message };
     const absent = missing2.length - sectioned;
-    const fails = absent * 2 > pages2.size && absent >= 10 && unread === 0 && !more && !full;
-    return { status: fails ? "fail" : "warn", message };
+    const fails = absent * 2 > total && absent >= 10 && unread === 0 && !more && !full;
+    if (fails && !enough) message += `; fewer than ${ENOUGH_DOCS} are documentation by address, so not failed`;
+    return { status: fails && enough ? "fail" : "warn", message };
   }
 };
 
@@ -59079,16 +59120,27 @@ async function givenBy(ctx, link3) {
   }
   const response = plain2 ? (await markdownFrom(ctx, link3)).response : (await negotiated(ctx, link3)).response;
   if (markdownKind(response) !== null) return { kind: "markdown" };
-  return response.status === 200 && isHtml(response) ? { kind: "html", url: response.finalUrl } : null;
+  return response.status === 200 && isHtml(response) ? { kind: "html", response } : null;
+}
+async function announced(ctx, page) {
+  const url = announcedMarkdown({ url: page.url, response: page, html: parseHtml(page.body) });
+  if (url?.origin !== new URL(ctx.site).origin) return null;
+  return (await markdownFrom(ctx, url.href)).kind === null ? null : url.href;
 }
 async function versionOf(ctx, pages2) {
   let failed;
   for (const page of pages2) {
-    try {
-      const version2 = await markdownAt(ctx, page);
-      if (version2 !== null) return { page, url: version2.url };
-    } catch (error) {
-      failed ??= { error };
+    const places2 = [
+      async () => (await markdownAt(ctx, page.finalUrl))?.url ?? null,
+      () => announced(ctx, page)
+    ];
+    for (const ask2 of places2) {
+      try {
+        const url = await ask2();
+        if (url !== null) return { page: page.finalUrl, url };
+      } catch (error) {
+        failed ??= { error };
+      }
     }
   }
   if (failed !== void 0) throw failed.error;
@@ -59117,12 +59169,12 @@ var llmsTxtLinksMarkdown = {
     if (unread.length > 0) message += `; ${unread.length} could not be read`;
     if (markdown * 10 >= given2.length * 9) return { status: "pass", message };
     if (markdown * 2 >= given2.length) return { status: "warn", message };
-    const pages2 = given2.flatMap((each) => each.kind === "html" ? [each.url] : []);
+    const pages2 = given2.flatMap((each) => each.kind === "html" ? [each.response] : []);
     const version2 = await versionOf(ctx, evenly(pages2, PAGES_TRIED));
     if (version2 !== null) {
       return { status: "warn", message: `${message}, but ${cut(version2.url)} is the markdown version of ${cut(version2.page)}` };
     }
-    return { status: "fail", message: `${message}, and no markdown version was found for the HTML pages, such as ${cut(pages2[0])}` };
+    return { status: "fail", message: `${message}, and no markdown version was found for the HTML pages, such as ${cut(pages2[0].finalUrl)}` };
   }
 };
 
@@ -59240,12 +59292,12 @@ async function missingBody(ctx) {
 }
 async function find(page, ctx) {
   const { finalUrl } = page.response;
-  const announced = announcedMarkdown(page);
+  const announced2 = announcedMarkdown(page);
   const places2 = [
     ...markdownUrls(finalUrl).map((url) => () => markdownFrom(ctx, url)),
     () => negotiated(ctx, finalUrl)
   ];
-  if (announced?.origin === new URL(ctx.site).origin) places2.push(() => markdownFrom(ctx, announced.href));
+  if (announced2?.origin === new URL(ctx.site).origin) places2.push(() => markdownFrom(ctx, announced2.href));
   let failed;
   for (const ask2 of places2) {
     try {

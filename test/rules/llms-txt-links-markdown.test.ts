@@ -56,6 +56,36 @@ describe('llms-txt-links-markdown', () => {
     });
   });
 
+  const announcing = (href: string): Answer => ({
+    body: `<!doctype html><link rel="alternate" type="text/markdown" href="${href}">`, type: 'text/html',
+  });
+
+  it('warns when an HTML page behind a link announces its markdown version', async () => {
+    await expect(run(['/a'], { '/a': announcing('/raw?p=a'), '/raw?p=a': MD })).resolves.toEqual({
+      status: 'warn',
+      message: `${URL_OF}: 0 of 1 links on the site give markdown, `
+        + `but ${SITE}raw?p=a is the markdown version of ${SITE}a`,
+    });
+  });
+
+  it('finds the announced version when a usual address could not be read', async () => {
+    const files = { '/a': announcing('/raw'), '/a.md': { status: 503 }, '/raw': MD };
+    await expect(run(['/a'], files)).resolves.toMatchObject({ status: 'warn' });
+  });
+
+  it('asks no other site for an announced version, and fails one that is no markdown', async () => {
+    const { finding, asked } = await ran(['/a', '/b'], {
+      '/a': announcing('https://b.test/a.md'), '/b': announcing('/raw'), '/raw': HTML,
+    });
+    expect(finding.status).toBe('fail');
+    expect(asked).toContain(`${SITE}raw`);
+    expect(asked).not.toContain('https://b.test/a.md');
+  });
+
+  it('cannot judge when the announced version could not be read', async () => {
+    await expect(run(['/a'], { '/a': announcing('/raw'), '/raw': { status: 503 } })).rejects.toThrow('raw answered 503');
+  });
+
   it('fails a site that answers every address with one HTML shell', async () => {
     const links = ['/a', '/b.md'];
     const files = served(['/a', '/a.md', '/a/index.md', '/b.md', '/b.md.md', '/b.md/index.md'], HTML);

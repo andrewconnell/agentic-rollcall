@@ -178,6 +178,82 @@ describe('llms-txt-coverage', () => {
     await expect(run(numbered(10), ['/'])).resolves.toMatchObject({ status: 'fail' });
   });
 
+  describe('a site that is mostly posts', () => {
+    const key = numbered(20, '/key');
+
+    it.each(['/blog/post-', '/posts/post-', '/articles/a', '/article/a', '/post/p', '/2024/05/post-'])(
+      'counts no page under %s', async (base) => {
+        await expect(run([...key, ...numbered(2_000, base)], key)).resolves.toEqual({
+          status: 'pass', message: `${URL_OF}: 20 of 20 pages of the sitemap are listed`,
+        });
+      });
+
+    it('does not fail posts at the root, which no address tells from documentation', async () => {
+      await expect(run([...key, ...numbered(2_000, '/post-')], key)).resolves.toMatchObject({
+        status: 'warn',
+        message: expect.stringMatching(/20 of 2020 pages.*; fewer than 10 are documentation by address, so not failed$/),
+      });
+    });
+
+    it('takes a year without a month for no date', async () => {
+      await expect(run(numbered(10, '/docs/2024/p'), ['/other'])).resolves.toMatchObject({ status: 'fail' });
+      await expect(run(['/docs/2024'], ['/docs/2024'])).resolves.toMatchObject({ status: 'pass' });
+    });
+  });
+
+  describe('documentation pages', () => {
+    const posts = numbered(200, '/post-');
+
+    it('are judged alone when there are 10 or more', async () => {
+      const docs = numbered(40);
+      await expect(run([...docs, ...posts], docs.slice(21))).resolves.toMatchObject({
+        status: 'fail', message: expect.stringContaining('19 of 40 documentation pages of the sitemap are listed'),
+      });
+      await expect(run([...docs, ...posts], docs)).resolves.toMatchObject({ status: 'pass' });
+      await expect(run([...docs, ...posts], docs.slice(3))).resolves.toMatchObject({ status: 'warn' });
+    });
+
+    it('do not fail the site when there are fewer than 10', async () => {
+      await expect(run([...numbered(9), ...posts], ['/other'])).resolves.toMatchObject({ status: 'warn' });
+      await expect(run([...numbered(10), ...posts], ['/other'])).resolves.toMatchObject({ status: 'fail' });
+    });
+
+    it.each([
+      'docs', 'doc', 'documentation', 'guide', 'guides', 'reference', 'api', 'manual', 'learn', 'help', 'kb',
+      'tutorial', 'tutorials',
+    ])('are those under /%s', async (segment) => {
+      await expect(run(numbered(10, `/x/${segment}/p`), ['/other'])).resolves.toMatchObject({ status: 'fail' });
+    });
+
+    it.each(['docs', 'developer', 'developers'])('are all of a %s. host', async (label) => {
+      const site = `https://${label}.a.test/`;
+      const pages = numbered(10, '/p').map((path) => `${site}${path.slice(1)}`);
+      await expect(judge('llms-txt-coverage', {
+        [`${site}sitemap.xml`]: { body: urlset(pages) }, [`${site}llms.txt`]: { body: list(['/other']) },
+      }, site)).resolves.toMatchObject({ status: 'fail' });
+    });
+  });
+
+  it.each(['go-sdk', 'js-sdk', 'ui-kit', 'on-prem', 'go', 'ai', 'ui-ux'])(
+    'takes %s for a part of the page, not a language', async (segment) => {
+      await expect(run([`/docs/${segment}/a`], ['/docs/a'])).resolves.toMatchObject({
+        message: expect.stringContaining('0 of 1 pages'),
+      });
+    });
+
+  it.each(['fr', 'pt-BR', 'zh_Hans', 'sr-Latn-RS'])('takes %s for a language', async (segment) => {
+    await expect(run([`/${segment}/docs/a`], ['/docs/a'])).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it('skips a sitemap index whose sitemaps list nothing', async () => {
+    await expect(run([], ['/docs/a'], {
+      '/sitemap.xml': { body: `<sitemapindex><sitemap><loc>${SITE}one.xml</loc></sitemap></sitemapindex>` },
+      '/one.xml': { body: '<urlset></urlset>' },
+    })).resolves.toEqual({
+      status: 'skip', message: `no page to count: the sitemap ${SITE}sitemap.xml lists no pages`,
+    });
+  });
+
   it('compares at most 50,000 sitemap addresses, in under 2 seconds', async () => {
     const pages = numbered(50_001);
     const started = performance.now();

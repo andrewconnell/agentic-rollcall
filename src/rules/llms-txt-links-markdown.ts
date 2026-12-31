@@ -1,6 +1,9 @@
-import { cut, isHtml, reasonOf, requireAnswer, typeOf, type Check, type SiteContext } from '../own/check.ts';
+import { cut, isHtml, parseHtml, reasonOf, requireAnswer, typeOf, type Check, type SiteContext } from '../own/check.ts';
+import type { Fetched } from '../own/fetcher.ts';
 import { evenly, webAddresses } from '../own/links.ts';
-import { markdownAt, markdownFrom, markdownKind, markdownLinks, negotiated } from '../own/markdown.ts';
+import {
+  announcedMarkdown, markdownAt, markdownFrom, markdownKind, markdownLinks, negotiated,
+} from '../own/markdown.ts';
 import { readLlmsTxt } from './llms-txt.ts';
 
 const TESTED = 50;
@@ -10,7 +13,7 @@ const PAGES_TRIED = 10;
 const FILE = /\.(md|mdx|txt)$/i;
 
 // what an entry gives; null for what has no markdown version, or what another rule judges
-type Gives = { kind: 'markdown' } | { kind: 'html'; url: string } | null;
+type Gives = { kind: 'markdown' } | { kind: 'html'; response: Fetched } | null;
 
 async function givenBy(ctx: SiteContext, link: string): Promise<Gives> {
   const plain = FILE.test(new URL(link).pathname);
@@ -23,18 +26,31 @@ async function givenBy(ctx: SiteContext, link: string): Promise<Gives> {
   }
   const response = plain ? (await markdownFrom(ctx, link)).response : (await negotiated(ctx, link)).response;
   if (markdownKind(response) !== null) return { kind: 'markdown' };
-  return response.status === 200 && isHtml(response) ? { kind: 'html', url: response.finalUrl } : null;
+  return response.status === 200 && isHtml(response) ? { kind: 'html', response } : null;
+}
+
+// the markdown version that the page's own HTML announces on the site
+async function announced(ctx: SiteContext, page: Fetched): Promise<string | null> {
+  const url = announcedMarkdown({ url: page.url, response: page, html: parseHtml(page.body) });
+  if (url?.origin !== new URL(ctx.site).origin) return null;
+  return (await markdownFrom(ctx, url.href)).kind === null ? null : url.href;
 }
 
 // the first of the pages that has a markdown version, tried one after another
-async function versionOf(ctx: SiteContext, pages: string[]): Promise<{ page: string; url: string } | null> {
+async function versionOf(ctx: SiteContext, pages: Fetched[]): Promise<{ page: string; url: string } | null> {
   let failed: { error: unknown } | undefined;
   for (const page of pages) {
-    try {
-      const version = await markdownAt(ctx, page);
-      if (version !== null) return { page, url: version.url };
-    } catch (error) {
-      failed ??= { error };
+    const places = [
+      async () => (await markdownAt(ctx, page.finalUrl))?.url ?? null,
+      () => announced(ctx, page),
+    ];
+    for (const ask of places) {
+      try {
+        const url = await ask();
+        if (url !== null) return { page: page.finalUrl, url };
+      } catch (error) {
+        failed ??= { error };
+      }
     }
   }
   if (failed !== undefined) throw failed.error;
@@ -69,11 +85,11 @@ export const llmsTxtLinksMarkdown: Check = {
     if (markdown * 10 >= given.length * 9) return { status: 'pass', message };
     if (markdown * 2 >= given.length) return { status: 'warn', message };
 
-    const pages = given.flatMap((each) => (each.kind === 'html' ? [each.url] : []));
+    const pages = given.flatMap((each) => (each.kind === 'html' ? [each.response] : []));
     const version = await versionOf(ctx, evenly(pages, PAGES_TRIED));
     if (version !== null) {
       return { status: 'warn', message: `${message}, but ${cut(version.url)} is the markdown version of ${cut(version.page)}` };
     }
-    return { status: 'fail', message: `${message}, and no markdown version was found for the HTML pages, such as ${cut(pages[0]!)}` };
+    return { status: 'fail', message: `${message}, and no markdown version was found for the HTML pages, such as ${cut(pages[0]!.finalUrl)}` };
   },
 };
