@@ -43,6 +43,22 @@ it('leaves out rules that pass, warn, are skipped or are accepted', () => {
   ]), jobs)).toEqual([]);
 });
 
+it('groups the open warnings in the same way when asked', () => {
+  const rows = [
+    row('b', 'low', { verdict: 'warn' }),
+    row('b', 'high', { verdict: 'warn' }),
+    row('a', 'medium', { verdict: 'warn' }),
+    row('a', 'high'),
+    row('c', 'high', { verdict: 'warn', accepted: { reason: 'On purpose.' } }),
+  ];
+  const ids = (open: ReturnType<typeof jobsOf>) => open.map(({ id, severity, rows: found }) => [id, severity, found.map(({ ruleId }) => ruleId)]);
+  expect(ids(jobsOf(report(rows), jobs, 'warn'))).toEqual([
+    ['b', 'high', ['b-high', 'b-low']],
+    ['a', 'medium', ['a-medium']],
+  ]);
+  expect(ids(jobsOf(report(rows), jobs))).toEqual([['a', 'high', ['a-high']]]);
+});
+
 it('puts every failure of the recorded report in one job', () => {
   const recordedReport = recorded<Report>('report.json');
   const open = jobsOf(recordedReport, loadCatalog().jobs);

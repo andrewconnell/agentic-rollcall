@@ -55865,12 +55865,12 @@ function rank(severity2) {
 function bySeverity(rows) {
   return rows.toSorted((a, b) => rank(a.severity) - rank(b.severity));
 }
-function jobsOf(report, jobs) {
-  const failing = bySeverity(
-    report.rows.filter((row) => row.verdict === "fail" && row.accepted === void 0)
+function jobsOf(report, jobs, verdict2 = "fail") {
+  const open = bySeverity(
+    report.rows.filter((row) => row.verdict === verdict2 && row.accepted === void 0)
   );
   return jobs.flatMap(({ id, title }) => {
-    const rows = failing.filter((row) => row.job === id);
+    const rows = open.filter((row) => row.job === id);
     const [worst] = rows;
     return worst === void 0 ? [] : [{ id, title, severity: worst.severity, rows }];
   }).toSorted((a, b) => rank(a.severity) - rank(b.severity));
@@ -55978,9 +55978,9 @@ details::details-content{content-visibility:visible;block-size:auto}
 // src/render/markdown.ts
 var ENTITIES2 = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
 var MESSAGE_CAP = 1e3;
-function shorten3(text6) {
-  if (text6.length <= MESSAGE_CAP) return text6;
-  return `${text6.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
+function shorten3(text6, cap = MESSAGE_CAP) {
+  if (text6.length <= cap) return text6;
+  return `${text6.slice(0, cap).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
 }
 function inline(text6) {
   return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES2[found2]);

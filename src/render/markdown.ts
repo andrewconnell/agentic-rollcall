@@ -10,10 +10,10 @@ export const MESSAGE_CAP = 1000;
 
 // A scanner's message at a length a person reads. Cut it before it is
 // escaped, so that no escape is cut in two.
-export function shorten(text: string): string {
-  if (text.length <= MESSAGE_CAP) return text;
+export function shorten(text: string, cap = MESSAGE_CAP): string {
+  if (text.length <= cap) return text;
   // nor a character that takes two code units
-  return `${text.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, '')}…`;
+  return `${text.slice(0, cap).replace(/[\uD800-\uDBFF]$/, '')}…`;
 }
 
 // One line of text outside a table. Brackets are escaped so the text
