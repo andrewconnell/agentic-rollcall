@@ -37,9 +37,12 @@ interface Sent { method: string; url: string; agent: string; all: string }
 async function run(rules: string[]): Promise<{ sent: Sent[]; lookups: number }> {
   const sent: Sent[] = [];
   let lookups = 0;
+  let idle = 0;
   const fetch = (async (url: string, init: RequestInit) => {
     const headers = new Headers(init.headers);
     const method = init.method ?? 'GET';
+    // a crawler is answered slowly, so its pages are timed again
+    if (headers.get('user-agent')!.includes('GPTBot')) idle += 2_000;
     sent.push({ method, url, agent: headers.get('user-agent')!, all: JSON.stringify([method, url, [...headers], init.body]) });
     const [type, body] = FILES.get(url) ?? ['text/plain', ''];
     // as an MCP server answers a GET
@@ -47,7 +50,7 @@ async function run(rules: string[]): Promise<{ sent: Sent[]; lookups: number }> 
     return new Response(body, { status: FILES.has(url) ? 200 : none, headers: { 'content-type': type } });
   }) as typeof globalThis.fetch;
   const deps: Deps = {
-    fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {},
+    fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, idle: () => idle,
     resolve: async () => ['93.184.216.34'],
     lookup: async () => {
       lookups += 1;
@@ -78,7 +81,7 @@ const KINDS: Record<string, (made: Awaited<ReturnType<typeof run>>) => number> =
   'Links, sitemaps and skills on other hosts': at(/^https:\/\/(links\.b|docs\.a)\.test\//),
   'The question to `/ask`': at(/\/ask\?/),
   'The search': at(/\/\.well-known\/search\?/),
-  'The request as `GPTBot`': ({ sent }) => sent.filter(({ agent }) => agent.includes('GPTBot')).length,
+  'Every request as `GPTBot`': ({ sent }) => sent.filter(({ agent }) => agent.includes('GPTBot')).length,
   'Repeated requests': ({ sent }) => sent.length - new Set(sent.map(({ all }) => all)).size,
   'DNS questions about agents': ({ lookups }) => lookups,
 };

@@ -215,12 +215,9 @@ describe('ruleFor the own scanner', () => {
 });
 
 describe('the bundled catalog', () => {
-  it.each(['content', 'docs', 'ecommerce', 'app'] as const)('has a check for every rule of the %s profile that can run without a browser or a service', (profile) => {
-    const missing = loadCatalog().rules
-      .filter((entry) => (entry.profiles.includes(profile) || entry.profiles.includes('base'))
-        && ['local', 'public'].includes(entry.reach))
-      .filter((entry) => !CHECKS.has(entry.id));
-    expect(missing.map((entry) => entry.id)).toEqual([]);
+  it('has a check for every rule that can run without a browser or a service', () => {
+    const missing = loadCatalog().rules.filter(({ id, reach }) => ['local', 'public'].includes(reach) && !CHECKS.has(id));
+    expect(missing.map(({ id }) => id)).toEqual([]);
   });
 
   it('has each rule without a check in the table of docs/catalog.md, with its reason', () => {
@@ -229,17 +226,40 @@ describe('the bundled catalog', () => {
     expect(listed).toEqual(loadCatalog().rules.filter(({ id }) => !CHECKS.has(id)).map(({ id, reach }) => `${id} ${reach}`));
   });
 
-  it('has a check for every rule about payments that can run without a browser or a service', () => {
-    const rules = loadCatalog().rules
-      .filter((entry) => entry.job === 'payments' && ['local', 'public'].includes(entry.reach));
-    expect(rules.length).toBeGreaterThan(0);
-    expect(rules.filter((entry) => !CHECKS.has(entry.id)).map((entry) => entry.id)).toEqual([]);
-  });
-
   // the licence rule of docs/catalog.md: a phrase afdocs uses
   it('does not share a run of words with a scanner in its keyboard rule', () => {
     const found = loadCatalog().rules.find((entry) => entry.id === 'keyboard-access');
     expect(found?.description).not.toContain('in the order the');
+  });
+
+  it('has these rules, and only these, that a hosted service would judge', () => {
+    const hosted = loadCatalog().rules.filter((entry) => entry.reach === 'hosted').map((entry) => entry.id);
+    expect(hosted.toSorted()).toEqual([
+      'ai-citations', 'ai-citations-kept', 'content-distinct', 'indexnow-submissions', 'modified-date-accurate',
+    ]);
+  });
+
+  it('has no check for a rule that needs a browser or a service', () => {
+    const checked = loadCatalog().rules
+      .filter((entry) => ['hosted', 'browser'].includes(entry.reach) && CHECKS.has(entry.id));
+    expect(checked.map((entry) => entry.id)).toEqual([]);
+  });
+
+  it('maps no scanner check to the rules about keeping content current', () => {
+    const rules = loadCatalog().rules.filter((entry) => entry.job === 'content-upkeep');
+    expect(rules.length).toBeGreaterThan(0);
+    for (const { id, checks } of rules) expect(Object.keys(checks), id).toEqual([]);
+  });
+
+  it('names no audit vendor in a title or a description', () => {
+    for (const { id, title, description } of loadCatalog().rules) {
+      expect(`${title} ${description}`, id).not.toMatch(/ahrefs/i);
+    }
+  });
+
+  // #52 adds the keys and removes this test
+  it('maps no rule to an audit of another vendor yet', () => {
+    for (const { id, checks } of loadCatalog().rules) expect(Object.keys(checks), id).not.toContain('ahrefs');
   });
 
   it('says how the own check judges only where there is one, and short enough to be shown whole', () => {

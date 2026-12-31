@@ -35,7 +35,8 @@ const DESCRIBING = ['service-desc', 'service-doc', 'service-meta', 'status'];
 export interface ApiCatalog { url: string; type: string; apis: Array<{ address: string; descriptions: string[] }>; shaped: boolean }
 export interface ApiSite {
   document: OpenApi | null;
-  beside: OpenApi | null;                // `/openapi.json` when the document is another: it can say what is paid
+  // `/openapi.json` when the document is another, as it can say what is paid; `unread` when that is not known
+  beside: OpenApi | { unread: string } | null;
   other: string | null;                  // a description that is or may be there but was not read as OpenAPI, and why
   // Addresses of the API, no closing slash. `stated`: the site names it, and it is not only where the
   // document is, which stands for a server that the document leaves out
@@ -153,7 +154,8 @@ async function listedByPoppy(ctx: SiteContext): Promise<string[]> {
 
 // ---- The document ----
 
-interface Read { document: OpenApi | null; other: string | null; large?: true }     // large: too much to read
+// `large`: too much to read; `closed`: that, or it takes a sign-in, so there may be a document
+interface Read { document: OpenApi | null; other: string | null; large?: true; closed?: true }
 
 // how many YAML files each run may still read
 const yamlLeft = new WeakMap<SiteContext, number>();
@@ -162,20 +164,20 @@ const yamlLeft = new WeakMap<SiteContext, number>();
 async function documentAt(ctx: SiteContext, address: string, guessed?: true): Promise<Read> {
   const response = await (guessed ? readFile(ctx, address) : readWhole(ctx, address, { known: NAME }));
   const { status, finalUrl } = response;
-  if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}` };
+  if (status === 401 || status === 403) return { document: null, other: `${address} answered ${status}`, closed: true };
   if (status !== 200) return { document: null, other: null };
   // markup can hold a line that starts as a description in YAML does
   if (isHtml(response) || response.body.trimStart().startsWith('<')) return { document: null, other: isHtml(response) ? null : `${address} is not an OpenAPI document` };
   if (isYaml(response.body)) {
     const left = yamlLeft.get(ctx) ?? YAML;
-    if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true };
+    if (left === 0) return { document: null, other: `${address} was not read: Rollcall reads at most ${YAML} YAML files of a site`, large: true, closed: true };
     yamlLeft.set(ctx, left - 1);
   }
   let document: OpenApi | null;
   try {
     document = parseOpenApi(finalUrl, response.body);
   } catch (error) {
-    return { document: null, other: reasonOf(error), large: true };       // it throws for nothing else
+    return { document: null, other: reasonOf(error), large: true, closed: true };       // it throws for nothing else
   }
   return { document, other: document !== null ? null : `${address} is not an OpenAPI document` };
 }
@@ -331,6 +333,7 @@ export const apiSite = perRun(async (ctx): Promise<ApiSite> => {
   if (sign !== null) failed ??= guessed?.failed ?? null;
   const usual = new URL(GUESSES[0]!, ctx.site).href;
   const beside = document === null || document.url === usual ? null
-    : await documentAt(ctx, usual, true).then((found) => found.document, () => null);
+    : await documentAt(ctx, usual, true).then(
+      ({ document: found, closed, other }) => (closed ? { unread: other! } : found), (error: unknown) => ({ unread: reasonOf(error) }));
   return { document, beside, other: read.other ?? guessed?.large ?? null, bases: basesOf(ctx, document, catalog), sign, catalog, failed };
 });

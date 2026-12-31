@@ -8,7 +8,7 @@ const links = (html: string, base = SITE) => docsLinks(parseHtml(html), new URL(
   .map(({ url, text, hidden }) => [url.href, text, hidden]);
 const page = (html: string | null, url = `${SITE}docs`) => ({
   url,
-  response: { url, finalUrl: url, status: 200, headers: new Headers(), body: html ?? '', bytes: 0, truncated: false, redirects: [] },
+  response: { url, finalUrl: url, status: 200, headers: new Headers(), body: html ?? '', bytes: 0, truncated: false, redirects: [], waited: 0 },
   html: html === null ? null : parseHtml(html),
 });
 

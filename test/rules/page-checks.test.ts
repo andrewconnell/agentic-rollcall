@@ -15,13 +15,14 @@ const MALFORMED = {
 describe('page checks on malformed HTML', () => {
   it('covers each rule that judges a page', () => {
     expect(PAGE_CHECKS).toEqual([
-      'link-headers', 'indexing-allowed', 'server-rendered-content', 'document-title', 'heading-order', 'semantic-landmarks',
-      'page-language', 'image-alt-text', 'link-text', 'form-labels', 'form-autocomplete', 'button-names',
+      'link-headers', 'indexing-allowed', 'pages-open-to-ai-search', 'server-rendered-content', 'document-title',
+      'heading-order', 'semantic-landmarks', 'page-language', 'image-alt-text', 'link-text', 'form-labels', 'form-autocomplete', 'button-names',
       'webmcp-form-descriptions', 'webmcp-safe-submit', 'markdown-negotiation', 'markdown-urls',
       'markdown-size', 'markdown-code-fences', 'markdown-links-portable', 'markdown-complete',
       'markdown-parity', 'bulk-data-kept-out', 'tabbed-content-size', 'tabbed-content-headings',
       'llms-txt-pointer-markdown', 'llms-txt-pointer-html',
-      'structured-data-valid', 'structured-data-page-type', 'structured-data-linked', 'faq-structured-data', 'content-dates', 'docs-pages-structured',
+      'structured-data-valid', 'structured-data-page-type', 'structured-data-linked', 'faq-structured-data',
+      'listing-structured-data', 'content-dates', 'content-refreshed', 'docs-pages-structured',
       'author-attribution',
       'no-login-wall', 'redirects-are-simple', 'cache-headers',
       'html-text-size', 'html-download-size', 'content-starts-early', 'aria-hidden-use',

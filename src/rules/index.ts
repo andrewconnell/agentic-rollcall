@@ -8,6 +8,7 @@ import { aiCrawlerRules } from './ai-crawler-rules.ts';
 import { agentSearch } from './agent-search.ts';
 import { agentSkillsIndex } from './agent-skills-index.ts';
 import { agentTaskAccess } from './agent-task-access.ts';
+import { aiCrawlerResponseTime } from './ai-crawler-response-time.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
 import { apiCatalog } from './api-catalog.ts';
@@ -22,6 +23,7 @@ import { bulkDataKeptOut } from './bulk-data-kept-out.ts';
 import { buttonNames } from './button-names.ts';
 import { cacheHeaders } from './cache-headers.ts';
 import { contentDates } from './content-dates.ts';
+import { contentRefreshed } from './content-refreshed.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
 import { contentStartsEarly } from './content-starts-early.ts';
@@ -44,6 +46,7 @@ import { imageAltText } from './image-alt-text.ts';
 import { indexingAllowed } from './indexing-allowed.ts';
 import { linkHeaders } from './link-headers.ts';
 import { linkText } from './link-text.ts';
+import { listingStructuredData } from './listing-structured-data.ts';
 import { llmsTxtCoverage } from './llms-txt-coverage.ts';
 import { llmsTxtLinksMarkdown } from './llms-txt-links-markdown.ts';
 import { llmsTxtLinksResolve } from './llms-txt-links-resolve.ts';
@@ -76,6 +79,7 @@ import { openapiDetail } from './openapi-detail.ts';
 import { openapiPublished } from './openapi-published.ts';
 import { openapiWorks } from './openapi-works.ts';
 import { pageLanguage } from './page-language.ts';
+import { pagesOpenToAiSearch } from './pages-open-to-ai-search.ts';
 import { personalAgentProtocol } from './personal-agent-protocol.ts';
 import { pricingPage } from './pricing-page.ts';
 import { redirectsAreSimple } from './redirects-are-simple.ts';
@@ -94,6 +98,7 @@ import { tabbedContentHeadings } from './tabbed-content-headings.ts';
 import { tabbedContentSize } from './tabbed-content-size.ts';
 import { tdmrep } from './tdmrep.ts';
 import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
+import { trainingPolicyConsistent } from './training-policy-consistent.ts';
 import { trustPages } from './trust-pages.ts';
 import { ucp } from './ucp.ts';
 import { webBotAuth } from './web-bot-auth.ts';
@@ -104,17 +109,18 @@ import { x402 } from './x402.ts';
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
   robotsTxt, sitemap, llmsTxt, llmsTxtStructure, llmsTxtLinksResolve, llmsTxtLinksMarkdown, llmsTxtCoverage,
   llmsTxtSize, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
-  aiCrawlerRules, trainingCrawlerPolicy, sharedTrainingToken, contentSignals, contentUsage,
-  tdmrep, aiTxt, webBotAuth, agentSearch, nlwebAsk, linkHeaders, agentSkillsIndex,
+  aiCrawlerRules, trainingCrawlerPolicy, trainingPolicyConsistent, sharedTrainingToken, contentSignals,
+  contentUsage, tdmrep, aiTxt, webBotAuth, agentSearch, nlwebAsk, linkHeaders, agentSkillsIndex,
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
-  indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
+  indexingAllowed, pagesOpenToAiSearch, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, formLabels, formAutocomplete, buttonNames,
   webmcpFormDescriptions, webmcpSafeSubmit, markdownNegotiation, markdownUrlsCheck,
   markdownSize, markdownCodeFences, markdownLinksPortable, markdownComplete, markdownParity, bulkDataKeptOut,
   tabbedContentSize, tabbedContentHeadings, llmsTxtPointerMarkdown, llmsTxtPointerHtml, developerDocsLinked,
-  structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, siteIdentity,
-  contentDates, docsPagesStructured, authorAttribution, trustPages, sdkOrCli,
+  structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, listingStructuredData,
+  siteIdentity, contentDates, contentRefreshed, docsPagesStructured, authorAttribution, trustPages, sdkOrCli,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
+  aiCrawlerResponseTime,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
   aiCatalogCheck, personalAgentProtocol, a2aAgentCard, dnsAid, pricingPage,
   apiCatalog, openapiPublished, openapiDetail, openapiWorks, apiErrors, apiRateLimits, corsPolicy,

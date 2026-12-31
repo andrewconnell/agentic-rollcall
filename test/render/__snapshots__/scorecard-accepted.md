@@ -1,6 +1,6 @@
 ## 15 rules fail on https://www.andrewconnell.com/, in 7 jobs
 
-🔴 15 fail · 🟡 10 warn · 🟢 49 pass · ⚪ 31 skipped · ☑️ 1 accepted
+🔴 15 fail · 🟡 10 warn · 🟢 49 pass · ⚪ 41 skipped · ☑️ 1 accepted
 
 Full report: [report.html](report.html)
 
@@ -164,7 +164,7 @@ Full report: [report.html](report.html)
 
 </details>
 
-<details><summary><b>All rules (106)</b></summary>
+<details><summary><b>All rules (116)</b></summary>
 
 Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (does not apply, or no verdict), ⚫ error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. (n/m pages) means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. † means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed. ☑️ accepted by the site owner (not counted).
 
@@ -184,12 +184,16 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 |  | An API catalog is published | 🟢 | 🟢 |  |
 |  | The home page links to developer documentation |  | 🔴 |  |
 |  | Pricing has its own page |  | ⚪ |  |
+|  | AI answers cite the pages |  |  |  |
+|  | Pages stay a source for AI answers |  |  |  |
 |  | An AI catalog is published | 🟢 | 🟡 |  |
 |  | Agent Skills are listed in an index | 🔴 (2/2 pages) | 🔴 |  |
 |  | DNS records announce agent endpoints | 🟢 | 🟢 |  |
+|  | Page changes are announced through IndexNow |  |  |  |
 | access | The site uses HTTPS |  | 🟢 |  |
 |  | Bots get a normal response |  | 🟢 |  |
 |  | robots.txt allows AI crawlers ☑️ |  | 🔴 |  |
+|  | robots.txt opens each public page to AI search |  |  |  |
 |  | Pages open without signing in |  |  | 🟢 |
 |  | Gated content has another way in |  |  | ⚪ |
 |  | Repeated requests are not blocked |  |  | 🟢 |
@@ -197,6 +201,7 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 |  | Missing pages return an error status |  | 🟢 | 🟢 |
 |  | A moved page answers with a simple redirect |  |  | 🟢 |
 |  | Cache headers let updates through |  |  | 🟢 |
+|  | The server answers AI crawlers quickly |  |  |  |
 |  | robots.txt names AI crawlers | 🟢 |  |  |
 | content | Content does not depend on scripts |  | 🟢 | 🟢 |
 |  | Pages are served as markdown on request | 🟢 | 🟢 | 🟢 |
@@ -223,7 +228,11 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 |  | Structured data describes the main content |  | ⚪ |  |
 |  | Structured data entities refer to each other |  | 🟢 |  |
 |  | Visible FAQs have FAQPage markup |  | ⚪ |  |
+|  | Listing pages describe their list |  |  |  |
 |  | Editorial pages state their dates |  | 🔴 |  |
+|  | Articles are kept up to date |  |  |  |
+|  | The modification date follows the content |  |  |  |
+|  | Each page says something of its own |  |  |  |
 |  | Documentation pages are structured text |  | ⚪ |  |
 | interfaces | Agents can do tasks through an interface |  | 🟡 |  |
 |  | An OpenAPI document is published |  | ⚪ |  |
@@ -270,6 +279,7 @@ Each dot is the scanner's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip
 |  | The site says who is behind it |  | 🟢 |  |
 |  | Editorial pages name their author |  | ⚪ |  |
 |  | robots.txt states a policy for training crawlers |  | ⚪ |  |
+|  | robots.txt treats training crawlers alike |  |  |  |
 |  | robots.txt states how content may be used | 🟢 |  |  |
 |  | Content-Usage preferences are stated |  | ⚪ |  |
 |  | robots.txt uses the shared training token |  | ⚪ |  |

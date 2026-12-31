@@ -94,7 +94,7 @@ export function stubEnv(
 ): RunEnv {
   return {
     adapters: stubs(),
-    deps: { fetch: async () => new Response(), sleep: async () => {}, log, startTimer, lookup: async () => [], resolve: async () => ['93.184.216.34'] },
+    deps: { fetch: async () => new Response(), sleep: async () => {}, log, startTimer, lookup: async () => [], idle: () => 0, resolve: async () => ['93.184.216.34'] },
     catalog: loadCatalog(),
     fixes: {},
     tool: { name: 'agentic-rollcall', version: '0.0.0' },

@@ -26,7 +26,7 @@ function deps(...answers: unknown[]): Deps {
     sleep: async () => {},
     log: () => {},
     startTimer: () => () => {},
-    lookup: async () => [], resolve: async () => ['93.184.216.34'],
+    lookup: async () => [], idle: () => 0, resolve: async () => ['93.184.216.34'],
   };
 }
 
@@ -120,8 +120,7 @@ export const OWN: OwnRun = {
     { rule: 'content-dates', why: 'no-check' },
     { rule: 'https', why: 'public' },
     { rule: 'keyboard-access', why: 'browser' },
-    // no rule of the catalog is `hosted` yet, so this one stands in
-    { rule: 'webmcp-tools', why: 'hosted' },
+    { rule: 'ai-citations', why: 'hosted' },
     { rule: 'agent-checkout', why: 'no-check' },
   ],
   unusedExclusions: ['mcp-server-card'],

@@ -15,7 +15,7 @@ These limits hold for every `GET` and `POST`:
 | Size of one response | 5 MB. The rest is not read. Of a web page in place of a markdown version, only the first 64 KB are kept. |
 | Time for the whole scan | 30 minutes, then the scanner is unavailable |
 
-Checks share answers, so a `GET` for the same address with the same headers is sent once in a run. There are two exceptions. `no-bot-interference` repeats requests on purpose. An address that was asked for its status only is asked again when another rule needs its content.
+Checks share answers, so a `GET` for the same address with the same headers is sent once in a run. There are three exceptions. `no-bot-interference` repeats requests on purpose. So does `ai-crawler-response-time` for a slow page. An address that was asked for its status only is asked again when another rule needs its content.
 
 ## Private addresses
 
@@ -39,7 +39,8 @@ The other requests are for the whole site. Each has a fixed limit, which the `ju
 
 | Rule | What it requests |
 | --- | --- |
-| `bot-http-access` | The home page as `GPTBot`, to see whether the site turns AI crawlers away. The request does not come from an address of the crawler, so a site that admits only the verified crawler fails. |
+| `bot-http-access` | The home page as `GPTBot`, to see whether the site turns AI crawlers away. With up to 10 redirects, that is at most 11 requests. The request does not come from an address of the crawler, so a site that admits only the verified crawler fails. |
+| `ai-crawler-response-time` | Up to 5 pages of the run as `GPTBot`, one after another, to time how soon each answer begins. A page that is slow is asked again, up to 3 times in all, so a run sends at most 15 of these requests. Up to 2 redirects are followed each time, only on the origin of your site, which makes 45 at most. A page that `robots.txt` closes to `GPTBot` is not asked. The first request for the home page is the one that `bot-http-access` sends. Of the others only the headers are read. |
 | `no-bot-interference` | Pages of the run again, up to 10 requests, one after another. It stops when the site turns them away. |
 | `llms-txt-links-resolve` | The links in `llms.txt`, also on other hosts, for their status only |
 | `sitemap`, `llms-txt-coverage` | The sitemaps that `robots.txt` names, also on other hosts |
@@ -51,7 +52,7 @@ The other requests are for the whole site. Each has a fixed limit, which the `ju
 
 ### Redirects
 
-A page of the run is asked as it is, and the scanner follows up to 10 of its redirects, also to another host. For every other page or file, it judges the first address too, and follows up to 5 redirects.
+A page of the run is asked as it is, and the scanner follows up to 10 of its redirects, also to another host. The requests of `ai-crawler-response-time` are the exception, as the table above says. For every other page or file, it judges the first address too, and follows up to 5 redirects.
 
 A redirect of any page is not followed into a sign-in or an act:
 
@@ -88,7 +89,7 @@ An operation qualifies only when all of these hold:
 - It is a `GET`, its path has no template such as `{id}`, and it has no required parameter.
 - It is on the exact origin of your site: the same scheme, host and port. An API on `api.example.com` is not asked in a scan of `www.example.com`.
 - The [word test](#the-word-test) does not hold it back.
-- Outside the paid group: neither the document nor `/openapi.json` describes it as paid. The document asks for no sign-in and no request body, does not mark it as deprecated, and states a success response. All its servers are on that origin, and every part of its description can be read.
+- Outside the paid group: neither the document nor `/openapi.json` describes it as paid. When `/openapi.json` cannot be read, no operation of another document is asked. The document asks for no sign-in and no request body, does not mark it as deprecated, and states a success response. All its servers are on that origin, and every part of its description can be read.
 - In the paid group: it is not under an API address that your ACP or UCP file names, and neither file is there but unreadable.
 
 So only the last three rules ask an operation that is described as paid. A document that names no server stands for the host that it was read from. When that is not your site, no operation is asked. A rule that only other operations could decide is skipped, and the report says why.
@@ -101,10 +102,12 @@ For an operation, an MCP server or a file, an address is not asked when it holds
 | --- | --- |
 | Operations of your API | The address, the `operationId` and the `summary` |
 | MCP servers | The address |
-| Files that your site names: AI catalog, MCP server cards, agent cards, API descriptions, skills, sitemaps and linked `llms` files | The address with its query, which is allowed. The name of the file is not read when it is a usual one of its kind, such as `openapi.json`, `sitemap-orders.xml` or `SKILL.md`. The folders before it are, so `/cart/add/openapi.json` is held back. |
+| Files that your site names: AI catalog, MCP server cards, agent cards, API descriptions, skills, sitemaps and linked `llms` files | The address with its query, which is allowed. The name of the file is not read when it is a usual one of its kind, such as `openapi.json`, `sitemap-orders.xml` or `SKILL.md`. The folders before it are, so `/cart/add/openapi.json` is held back. A sitemap on your own site that `robots.txt` or another sitemap names is always asked when its address ends in `.xml` or `.txt` and has no query, such as `/sitemaps/orders.xml`. |
 | Files at usual addresses, and the question and the search | The same, for the address of a redirect. The first address is the scanner's own. |
-| Pages that the scanner finds by a link, also in `llms.txt` | The start of the last part of the path, for an act on an account: `logout`, `signout`, `delete`, `remove`, `unsubscribe`, `deactivate`, `activate`, `confirm` or `verify`, alone or before `account`, `email`, `user`, `me` or `subscription`. The names of the parameters too, for those of a sign-in. So `/logout`, `/account/delete`, `/verify-email` and `?client_id=1` are held back. `/login`, `/docs/authorization` and `/blog/how-to-verify-email` are not. A [redirect](#redirects) has a stricter test. |
+| Pages that the scanner finds by a link, also in `llms.txt` | The start of the last part of the path, for an act on an account: `logout`, `logoff`, `signout`, `signoff`, `delete`, `remove`, `unsubscribe`, `deactivate`, `activate`, `confirm` or `verify`, alone or before `account`, `email`, `user`, `me` or `subscription`. The names of the parameters too, for those of a sign-in. When the address has a query, also each part of the path and the query, for an act on its own such as `cart`, `add`, `transfer` or `logout`. So `/logout`, `/account/delete`, `/verify-email`, `?client_id=1`, `/cart/add?id=1` and `?action=logout` are held back. `/login`, `/docs/authorization` and `/blog/how-to-verify-email` are not. A [redirect](#redirects) has a stricter test. |
 | The text file that `agent_auth.skill` names in OAuth metadata | The folder of the address |
+
+A sitemap that an index names and that is held back is left out, with a line in the run log. The scanner is unavailable for that only when there is no other page to scan.
 
 A page that is held back is left out and counted with its reason. It never fails a rule. The pages of `urls`, `pages.list` and `pages.sitemap` are not put to this test, as you chose them. Nor are the usual addresses, such as `/docs` and `/about`, which are the scanner's own. Sign-in metadata has a [stricter rule](#sign-in-metadata).
 

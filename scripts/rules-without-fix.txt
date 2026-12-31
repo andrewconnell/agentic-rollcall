@@ -1,0 +1,10 @@
+ai-citations
+ai-citations-kept
+ai-crawler-response-time
+content-distinct
+content-refreshed
+indexnow-submissions
+listing-structured-data
+modified-date-accurate
+pages-open-to-ai-search
+training-policy-consistent

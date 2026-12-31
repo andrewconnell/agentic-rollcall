@@ -51,7 +51,7 @@ Not needed this run:
 - needs a browser (1)
   - Controls work from the keyboard
 - needs a hosted service (1)
-  - The page offers WebMCP tools
+  - AI answers cite the pages
 - not checked yet (2)
   - Editorial pages state their dates
   - Checkout accepts agent payments

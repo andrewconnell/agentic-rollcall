@@ -11,7 +11,7 @@ const LITTLE = `<body><h1>Welcome</h1><form>${PASSWORD}${TEXT}</form></body>`;
 function response(over: Partial<Fetched> = {}, asked = URL_A): Fetched {
   return {
     url: asked, finalUrl: asked, status: 200, headers: new Headers(), body: '', bytes: 0, truncated: false,
-    redirects: [], ...over,
+    redirects: [], waited: 0, ...over,
   };
 }
 const moved = (to: string, from = URL_A): Fetched =>

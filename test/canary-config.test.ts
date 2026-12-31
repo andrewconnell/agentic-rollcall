@@ -38,7 +38,7 @@ async function requests(exclude: Exclusion[]): Promise<string[]> {
     const [type, body] = FILES.get(url) ?? ['text/plain', ''];
     return new Response(body, { status: FILES.has(url) ? 200 : 404, headers: { 'content-type': type } });
   }) as typeof globalThis.fetch;
-  const deps: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [], resolve: async () => ['93.184.216.34'] };
+  const deps: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [], idle: () => 0, resolve: async () => ['93.184.216.34'] };
   const run = await rollcallAdapter(CHECKS, loadCatalog(), '1.0.0').run({
     urls: [SITE],
     afdocsConfig: null,

@@ -53,7 +53,7 @@
     "pass": 49,
     "warn": 10,
     "fail": 16,
-    "skip": 31,
+    "skip": 41,
     "applicable": 75
   },
   "rows": [
@@ -614,6 +614,30 @@
       }
     },
     {
+      "ruleId": "ai-citations",
+      "title": "AI answers cite the pages",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {}
+    },
+    {
+      "ruleId": "ai-citations-kept",
+      "title": "Pages stay a source for AI answers",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {}
+    },
+    {
       "ruleId": "ai-catalog",
       "title": "An AI catalog is published",
       "category": "discovery",
@@ -761,6 +785,20 @@
       }
     },
     {
+      "ruleId": "indexnow-submissions",
+      "title": "Page changes are announced through IndexNow",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "low",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.indexnow.org/documentation"
+      ],
+      "cells": {}
+    },
+    {
       "ruleId": "https",
       "title": "The site uses HTTPS",
       "category": "access",
@@ -838,6 +876,20 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "pages-open-to-ai-search",
+      "title": "robots.txt opens each public page to AI search",
+      "category": "access",
+      "job": "crawler-access",
+      "severity": "high",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9309"
+      ],
+      "cells": {}
     },
     {
       "ruleId": "no-login-wall",
@@ -1205,6 +1257,20 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "ai-crawler-response-time",
+      "title": "The server answers AI crawlers quickly",
+      "category": "access",
+      "job": "server-responses",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://web.dev/articles/ttfb"
+      ],
+      "cells": {}
     },
     {
       "ruleId": "ai-crawler-rules",
@@ -2500,6 +2566,20 @@
       }
     },
     {
+      "ruleId": "listing-structured-data",
+      "title": "Listing pages describe their list",
+      "category": "content",
+      "job": "structured-data",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/ItemList"
+      ],
+      "cells": {}
+    },
+    {
       "ruleId": "content-dates",
       "title": "Editorial pages state their dates",
       "category": "content",
@@ -2525,6 +2605,46 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "content-refreshed",
+      "title": "Articles are kept up to date",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/dateModified"
+      ],
+      "cells": {}
+    },
+    {
+      "ruleId": "modified-date-accurate",
+      "title": "The modification date follows the content",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://schema.org/dateModified"
+      ],
+      "cells": {}
+    },
+    {
+      "ruleId": "content-distinct",
+      "title": "Each page says something of its own",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [],
+      "cells": {}
     },
     {
       "ruleId": "docs-pages-structured",
@@ -3976,6 +4096,20 @@
           "mixed": false
         }
       }
+    },
+    {
+      "ruleId": "training-policy-consistent",
+      "title": "robots.txt treats training crawlers alike",
+      "category": "trust",
+      "job": "crawler-policy",
+      "severity": "medium",
+      "scope": "site",
+      "verdict": "skip",
+      "flag": null,
+      "references": [
+        "https://www.rfc-editor.org/rfc/rfc9309"
+      ],
+      "cells": {}
     },
     {
       "ruleId": "content-signals",

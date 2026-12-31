@@ -36,6 +36,12 @@ export interface Fetched {
   bytes: number;                    // received, decompressed; above 5 MB when truncated
   truncated: boolean;               // the body is larger than 5 MB
   redirects: Array<{ from: string; to: string; status: number }>;
+  /**
+   * Milliseconds that the thread was idle from sending the final request to its headers. The queue,
+   * the pause, the redirects, the body and the scanner's own work are not in it, so it can only be
+   * less than the time that the server took.
+   */
+  waited: number;
   unfollowed?: Unfollowed & { to: string };     // where the last answer leads, when that is not asked
 }
 export interface PostOptions {
@@ -211,10 +217,12 @@ export function createFetcher(deps: Deps, version: string, { local, trusted, sit
   // the answer to one request, without following a redirect
   const send = async (url: string, { init, read, redirect }: Ask, signal: AbortSignal): Promise<Fetched> => {
     await pace(url);
+    const sent = deps.idle();
     const response = await deps.fetch(url, { ...init, redirect: 'manual', signal });
+    const waited = deps.idle() - sent;
     const { status, headers } = response;
     const body = redirect(response, url) === null ? await read(response) : await dropBody(response);
-    return { url, finalUrl: url, status, headers, ...body, redirects: [] };
+    return { url, finalUrl: url, status, headers, ...body, redirects: [], waited };
   };
 
   const follow = async (url: string, ask: Ask, signal: AbortSignal): Promise<Fetched> => {

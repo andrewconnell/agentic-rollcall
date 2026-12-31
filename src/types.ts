@@ -65,6 +65,8 @@ export interface Deps {
   log: (line: string) => void;
   // calls `expire` after `ms`; the result cancels it
   startTimer: (ms: number, expire: () => void) => () => void;
+  // milliseconds that this thread has been idle so far; time spent on work is not in it
+  idle: () => number;
   // [] when the name or the type does not exist; rejects when there was no answer
   lookup: (name: string, type: DnsType) => Promise<DnsRecord[]>;
   // the IP addresses that a connection to the host would use; rejects when it has none

@@ -3,7 +3,7 @@
 import { pageKey } from '../consolidate.ts';
 import type { OwnOptions, SitemapSource } from './config.ts';
 import type { Fetched, Fetcher } from './fetcher.ts';
-import { readSitemap } from './files.ts';
+import { NotReadError, readSitemap } from './files.ts';
 import { compilePattern } from './patterns.ts';
 
 // how sitemapPages asks for a sitemap
@@ -48,8 +48,11 @@ export function webUrl(text: string): URL | null {
 /** Sitemaps that could be read, and that name no page. */
 export class EmptySitemap extends Error {}
 
-/** Every page location of the sitemaps, and of those that an index among them names. */
-export async function sitemapPages(roots: string[], fetcher: Getter): Promise<string[]> {
+/**
+ * Every page location of the sitemaps, and of those that an index among them names. With `held`, one that
+ * an index names and that was not asked is left out, and its reason is added there.
+ */
+export async function sitemapPages(roots: string[], fetcher: Getter, held?: string[]): Promise<string[]> {
   const found: string[] = [];
   const seen = new Set(roots);
   const named = seen.size;
@@ -57,7 +60,15 @@ export async function sitemapPages(roots: string[], fetcher: Getter): Promise<st
     if (/\.gz$/i.test(new URL(url).pathname)) {
       throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
     }
-    const { status, body, truncated } = await fetcher.get(url);
+    let answer: Awaited<ReturnType<Getter['get']>>;
+    try {
+      answer = await fetcher.get(url);
+    } catch (error) {
+      if (held === undefined || !(error instanceof NotReadError)) throw error;
+      held.push(error.message);
+      return;
+    }
+    const { status, body, truncated } = answer;
     if (status !== 200) throw new Error(`the sitemap ${url} answered ${status}`);
     if (truncated) throw new Error(`the sitemap ${url} is larger than 5 MB`);
     const { xml, locs } = sitemapLocations(body);
@@ -76,7 +87,7 @@ export async function sitemapPages(roots: string[], fetcher: Getter): Promise<st
     }
   };
   for (const root of new Set(roots)) await read(root, root, 0);
-  if (found.length === 0) throw new EmptySitemap(`the sitemap ${roots[0]!} lists no pages`);
+  if (found.length === 0 && !held?.length) throw new EmptySitemap(`the sitemap ${roots[0]!} lists no pages`);
   return found;
 }
 
@@ -121,29 +132,32 @@ function spread(urls: string[], size: number): string[] {
 // `alone` is true when there is no list, so that a sitemap which selects
 // nothing would leave nothing to scan
 async function fromSitemap(
-  source: SitemapSource, site: string, fetcher: Pick<Fetcher, 'get'>, alone: boolean,
+  source: SitemapSource, site: string, fetcher: Pick<Fetcher, 'get'>, alone: boolean, held: string[],
 ): Promise<string[]> {
   const { host } = new URL(source.url);
   // the caller chose the first address, and the sitemap those that it names
   const get = (url: string): Promise<Fetched> => (url === source.url ? fetcher.get(url) : readSitemap({ site, fetcher }, url, host));
-  const entries = (await sitemapPages([source.url], { get }))
+  const entries = (await sitemapPages([source.url], { get }, held))
     .map(webUrl)
     .filter((url): url is URL => url !== null && `${url.origin}/` === site);
   const kept = unique(filtered(entries, source).map((url) => url.href));
+  if (alone && entries.length === 0 && held.length > 0) throw new Error(held[0]);
   if (alone && entries.length === 0) throw new Error(`the sitemap ${source.url} lists no page on ${site}`);
   if (alone && kept.length === 0) throw new Error(`no page of the sitemap ${source.url} matches the filters`);
   return source.sample === null ? kept : spread(kept, source.sample);
 }
 
 // the pages of a run, and how many more there were past `maxPages`
-export interface PageChoice { pages: string[]; dropped: number }
+// `held`: why sitemaps that an index names were not asked, left out when all were
+export interface PageChoice { pages: string[]; dropped: number; held?: string[] }
 
 /** Throws Error with a plain reason when a sitemap cannot be used. */
 export async function selectPages(own: OwnOptions, fetcher: Pick<Fetcher, 'get'>): Promise<PageChoice> {
   const { list, sitemap } = own.pages;
   if (list.length === 0 && sitemap === null) return { pages: [own.site], dropped: 0 };
-  const matches = sitemap === null ? [] : await fromSitemap(sitemap, own.site, fetcher, list.length === 0);
+  const held: string[] = [];
+  const matches = sitemap === null ? [] : await fromSitemap(sitemap, own.site, fetcher, list.length === 0, held);
   const found = unique([...list, ...matches]);
   const pages = found.slice(0, own.maxPages);
-  return { pages, dropped: found.length - pages.length };
+  return { pages, dropped: found.length - pages.length, ...(held.length > 0 && { held }) };
 }

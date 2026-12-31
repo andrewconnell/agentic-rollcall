@@ -28,7 +28,7 @@ function config(content: string): NonNullable<ScanInput['afdocsConfig']> {
 }
 
 function deps() {
-  return { fetch: vi.fn(), sleep: vi.fn(), log: vi.fn(), startTimer: vi.fn(() => () => {}), lookup: async () => [], resolve: async () => [] } satisfies Deps;
+  return { fetch: vi.fn(), sleep: vi.fn(), log: vi.fn(), startTimer: vi.fn(() => () => {}), lookup: async () => [], idle: () => 0, resolve: async () => [] } satisfies Deps;
 }
 
 function stub(report: ReportResult = fixture().report) {

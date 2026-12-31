@@ -14,7 +14,7 @@ const negotiates = (body: string): Canned => (_agent, headers) => (headers.get('
 function fetched(url: string, body: string, over: Partial<Fetched> = {}): Fetched {
   return {
     url, finalUrl: url, status: 200, headers: new Headers({ 'content-type': 'text/markdown' }), body,
-    bytes: body.length, truncated: false, redirects: [], ...over,
+    bytes: body.length, truncated: false, redirects: [], waited: 0, ...over,
   };
 }
 const pageOf = (html: string): Page => ({ url: `${SITE}a`, response: fetched(`${SITE}a`, html), html: parseHtml(html) });

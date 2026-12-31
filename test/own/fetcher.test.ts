@@ -27,7 +27,7 @@ function stub(answer: Answer = () => new Response('ok'), allowed: Allowed = { lo
       timers.push(timer);
       return () => { timer.cancelled = true; };
     },
-    lookup: async () => [], resolve: async () => ['93.184.216.34'],
+    lookup: async () => [], idle: () => 0, resolve: async () => ['93.184.216.34'],
   };
   return { asked, timers, sleep, deps, fetcher: createFetcher(deps, '1.2.3', allowed) };
 }
@@ -504,6 +504,42 @@ describe('an address asked in several ways', () => {
     await expect(fetcher.get(URL_A)).rejects.toThrow('reset');
     await expect(fetcher.get(URL_A, { body: false })).rejects.toThrow('reset');
     expect(asked).toHaveLength(1);
+  });
+});
+
+describe('the time a server takes', () => {
+  // the idle clock moves on only when a request is made or the fetcher pauses
+  function timed(times: number[]) {
+    let idle = 1000;
+    const world = stub((url) => {
+      idle += times.shift()!;
+      return url === URL_A ? redirect('/b') : new Response('there');
+    });
+    world.deps.idle = () => idle;
+    world.sleep.mockImplementation(async () => { idle += 500; });
+    return world;
+  }
+
+  it('is that of the final request only, and not of the redirect before it', async () => {
+    const { fetcher, sleep } = timed([300, 40.5]);
+    expect((await fetcher.get(URL_A)).waited).toBe(40.5);
+    expect(sleep).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves out the pause between two requests to one host', async () => {
+    const { fetcher } = timed([7, 20, 30]);
+    await fetcher.get(URL_A);
+    expect((await fetcher.get(`${URL_A}c`)).waited).toBe(30);
+  });
+
+  it('ends when the headers arrive, before the body is read', async () => {
+    let idle = 0;
+    const world = stub(() => new Response(new ReadableStream({
+      pull(controller) { idle += 900; controller.close(); },
+    }, { highWaterMark: 0 })));
+    world.deps.idle = () => idle;
+    expect((await world.fetcher.get(URL_A)).waited).toBe(0);
+    expect(idle).toBe(900);
   });
 });
 

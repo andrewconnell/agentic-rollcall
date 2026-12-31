@@ -40,7 +40,7 @@ function deps(site: Record<string, Answer | Error>) {
     if (type !== null) response.headers.set('content-type', type);
     return response;
   }) as typeof globalThis.fetch;
-  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [], resolve: async () => ['93.184.216.34'] };
+  const stubbed: Deps = { fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [], idle: () => 0, resolve: async () => ['93.184.216.34'] };
   return { asked, agents, deps: stubbed };
 }
 
@@ -90,6 +90,21 @@ describe('rollcallAdapter', () => {
   it('is the local scanner with no detail', () => {
     const adapter = rollcallAdapter(new Map(), CATALOG, '1.2.3');
     expect([adapter.id, adapter.sendsUrlsTo, adapter.detail({}, SITE)]).toEqual(['rollcall', null, []]);
+  });
+
+  it('goes on without a sitemap that is not asked, and says so in the log', async () => {
+    const index = (...urls: string[]) => ({ body: `<sitemapindex>${urls.map((url) => `<loc>${url}</loc>`).join('')}</sitemapindex>` });
+    const given = deps({
+      [SITE]: titledPage, [at('/sitemap.xml')]: index('https://b.test/orders.xml', at('/book-sitemap.xml')),
+      [at('/book-sitemap.xml')]: { body: `<urlset><loc>${SITE}</loc></urlset>` },
+    });
+    const lines: string[] = [];
+    given.deps.log = (line) => lines.push(line);
+    const sitemap = { url: at('/sitemap.xml'), include: [], exclude: [], sample: null };
+    const run = await rollcallAdapter(checks(), CATALOG, '1.2.3').run(input([], { pages: { list: [], sitemap } }), given.deps);
+    expect(run).toMatchObject({ available: true, scopeCount: 1 });
+    expect(lines).toEqual(['rollcall: a sitemap was left out: https://b.test/orders.xml was not asked: its address holds "order", and asking it could change something']);
+    expect(given.asked).not.toContain('https://b.test/orders.xml');
   });
 
   it('gives a check the rules of the run, without those that are excluded', async () => {

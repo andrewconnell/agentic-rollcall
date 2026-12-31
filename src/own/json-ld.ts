@@ -36,7 +36,8 @@ export const PRODUCT_TYPES: ReadonlySet<string> = new Set([
 const MOST_NODES = 10_000;
 
 const SCHEMA = /^(?:schema:|https?:\/\/(?:www\.)?schema\.org\/)/i;
-const typeName = (type: string): string => type.trim().replace(SCHEMA, '');
+/** A type or a property as schema.org names it, without its prefix. */
+export const typeName = (type: string): string => type.trim().replace(SCHEMA, '');
 
 // old habits that hide a script's text from old browsers: a comment or CDATA around it
 const WRAPPED = /^(?:\/\/|\/\*)?\s*(?:<!--|<!\[CDATA\[)\s*(?:\*\/)?/;

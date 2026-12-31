@@ -23,7 +23,7 @@ async function scan(files: Record<string, Page>, elsewhere: (url: string) => Pag
       : new Response(null, { status: 302, headers: { location: to } });
   }) as typeof globalThis.fetch;
   const deps: Deps = {
-    fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, lookup: async () => [], resolve: async () => ['93.184.216.34'],
+    fetch, sleep: async () => {}, log: () => {}, startTimer: () => () => {}, idle: () => 0, lookup: async () => [], resolve: async () => ['93.184.216.34'],
   };
   const run = await rollcallAdapter(CHECKS, loadCatalog(), '1.0.0').run({
     urls: [SITE], afdocsConfig: null,

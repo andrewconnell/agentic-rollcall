@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  AI_CRAWLERS, isAllowed, OTHER_AI_AGENTS, parseRobots, robotsLines, signalsOf, TRAINING_CRAWLERS, TRAINING_TOKEN, usageOf,
+  AI_CRAWLERS, allows, ANSWERING_CRAWLERS, isAllowed, OTHER_AI_AGENTS, rulesFor, parseRobots, robotsLines, signalsOf, TRAINING_CRAWLERS, TRAINING_TOKEN, usageOf,
 } from '../../src/own/robots.ts';
 
 const may = (text: string, agent = 'GPTBot', path = '/'): boolean => isAllowed(parseRobots(text), agent, path);
@@ -148,4 +148,64 @@ it('names the crawlers that collect for training and the other AI agents', () =>
     'meta-externalfetcher',
   ]);
   expect(TRAINING_TOKEN).toBe('__usage_ai-training');
+});
+
+describe('the rules of one crawler', () => {
+  it('are escaped once, when the file is read', () => {
+    const robots = parseRobots(`User-agent: *\n${`Disallow: /${'é'.repeat(100)}\n`.repeat(20_000)}`);
+    expect(robots.groups[0]!.disallow[0]).toBe(`/${'%C3%A9'.repeat(100)}`);
+    const start = performance.now();
+    for (let time = 0; time < 200; time += 1) rulesFor(robots, 'GPTBot');
+    expect(performance.now() - start).toBeLessThan(1000);
+  });
+
+  const robots = parseRobots([
+    'User-agent: GPTBot', 'Disallow: /a', 'User-agent: other', 'Disallow: /o',
+    'User-agent: gptbot/1.0', 'Allow: /a/open', 'User-agent: *', 'Disallow: /all',
+  ].join('\n'));
+
+  it('gathers the rules of every group that names the crawler', () => {
+    expect(rulesFor(robots, 'GPTBot')).toEqual({ allow: ['/a/open'], disallow: ['/a'] });
+  });
+
+  it('takes the groups for * when no group names the crawler', () => {
+    expect(rulesFor(robots, 'ClaudeBot')).toEqual({ allow: [], disallow: ['/all'] });
+  });
+
+  it('has no rules for an empty file', () => {
+    expect(rulesFor(parseRobots(''), 'GPTBot')).toEqual({ allow: [], disallow: [] });
+  });
+
+  it('compares addresses however their characters are escaped', () => {
+    const rules = rulesFor(parseRobots('User-agent: *\nDisallow: /größe\nDisallow: /%c3%a9\nDisallow: /%7eme\nDisallow: /a%2fb'), 'GPTBot');
+    for (const path of ['/gr%C3%B6%C3%9Fe', '/gr%c3%b6%c3%9fe', '/%C3%A9', '/~me', '/a%2Fb']) {
+      expect(allows(rules, path), path).toBe(false);
+    }
+    expect(allows(rules, '/a/b')).toBe(true);
+  });
+
+  it('takes an escaped $ or * in a rule for the character itself', () => {
+    const rules = rulesFor(parseRobots('User-agent: *\nDisallow: /a%24\nDisallow: /b%2a\nDisallow: /c$d\nDisallow: /e$'), 'GPTBot');
+    for (const path of ['/a$', '/a$/more', '/a%24', '/b*', '/b%2A', '/c$d', '/c%24d', '/e']) {
+      expect(allows(rules, path), path).toBe(false);
+    }
+    for (const path of ['/a', '/b', '/bx', '/c', '/e$', '/ex']) expect(allows(rules, path), path).toBe(true);
+  });
+
+  it('lets Allow win a tie, and never keeps robots.txt away', () => {
+    expect(allows({ allow: ['/a'], disallow: ['/a'] }, '/a')).toBe(true);
+    expect(allows({ allow: [], disallow: ['/'] }, '/robots.txt')).toBe(true);
+  });
+
+  it('opens only the root with Allow: /$ and Disallow: /', () => {
+    const rules = { allow: ['/$'], disallow: ['/'] };
+    expect(allows(rules, '/')).toBe(true);
+    expect(allows(rules, '/x')).toBe(false);
+  });
+
+  it('counts the crawlers that do not only collect for training', () => {
+    expect(ANSWERING_CRAWLERS).toEqual(AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent)));
+    expect(ANSWERING_CRAWLERS).toContain('OAI-SearchBot');
+    expect(ANSWERING_CRAWLERS).not.toContain('GPTBot');
+  });
 });

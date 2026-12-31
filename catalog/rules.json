@@ -11,6 +11,7 @@
     { "id": "page-templates", "title": "Fix the page templates" },
     { "id": "structured-data", "title": "Correct the structured data" },
     { "id": "site-pages", "title": "Add the pages agents look for" },
+    { "id": "content-upkeep", "title": "Keep the published content current and useful" },
     { "id": "sign-in", "title": "Publish the sign-in metadata" },
     { "id": "discovery-files", "title": "Publish the agent discovery files" },
     { "id": "mcp-server", "title": "Finish the MCP server" },
@@ -90,7 +91,7 @@
       "id": "llms-txt-links-resolve",
       "title": "Links in llms.txt work",
       "description": "Every link in llms.txt leads to a page that exists.",
-      "judging": "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does. A link with a parameter of a sign-in, or whose address ends in an act such as logout or delete-account, is not asked and not counted.",
+      "judging": "Tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does. A link with a parameter of a sign-in, with a query and a word of an act such as cart, or whose address ends in an act such as logout or delete-account, is not asked and not counted.",
       "category": "discovery",
       "job": "llms-txt",
       "severity": "medium",
@@ -259,6 +260,34 @@
       }
     },
     {
+      "id": "ai-citations",
+      "title": "AI answers cite the pages",
+      "description": "Assistants that look things up on the web name the page as a source in what they answer. Only a service that collects such answers can tell.",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
+    },
+    {
+      "id": "ai-citations-kept",
+      "title": "Pages stay a source for AI answers",
+      "description": "A page that assistants used to name as a source is still named as often, so a drop is noticed while its cause can be found. Only a service that stores earlier answers can compare them.",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
+    },
+    {
       "id": "ai-catalog",
       "title": "An AI catalog is published",
       "description": "The site lists its agent resources, such as MCP servers and skills, in /.well-known/ai-catalog.json and links to that file.",
@@ -322,6 +351,20 @@
       }
     },
     {
+      "id": "indexnow-submissions",
+      "title": "Page changes are announced through IndexNow",
+      "description": "When a page is added, changed or removed, the site sends its address to the search engines that take part in the IndexNow protocol. A visitor cannot see those messages. Only a service that knows both the changes and the messages can compare them.",
+      "category": "discovery",
+      "job": "content-upkeep",
+      "severity": "low",
+      "scope": "site",
+      "references": ["https://www.indexnow.org/documentation"],
+      "profiles": ["content", "docs", "ecommerce"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
+    },
+    {
       "id": "https",
       "title": "The site uses HTTPS",
       "description": "Traffic is encrypted, and ordinary clients accept its certificate without a warning.",
@@ -368,6 +411,21 @@
       "checks": {
         "isagentready": ["ia.ai-crawler-directives"]
       }
+    },
+    {
+      "id": "pages-open-to-ai-search",
+      "title": "robots.txt opens each public page to AI search",
+      "description": "A page that search engines may list can also be fetched by the crawlers that AI search and assistants use.",
+      "judging": "Read are the robots.txt rules for the address of each page, for the search crawlers and the agents that fetch for a user. Some of these agents may not follow robots.txt. A page fails when all are kept from it, at least one by a group that names it, while Googlebot and the rules for every crawler let it be fetched. It warns when only some are kept out, or when the rules for every crawler close it too, as a group that repeats them was not written against AI. A page that Googlebot may not fetch either is not judged, nor is one marked noindex or with another canonical address. Scheme, www., a closing slash and the case of an escape make no other address, but another host does: a local build with the canonical addresses of the live site has every page skipped. Training crawlers are not judged. A crawler that may not fetch the root is left to ai-crawlers-allowed. When none may, this rule is skipped, so one line does not fail two rules.",
+      "category": "access",
+      "job": "crawler-access",
+      "severity": "high",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "page",
+      "checks": {}
     },
     {
       "id": "no-login-wall",
@@ -486,6 +544,21 @@
       "checks": {
         "afdocs": ["cache-header-hygiene"]
       }
+    },
+    {
+      "id": "ai-crawler-response-time",
+      "title": "The server answers AI crawlers quickly",
+      "description": "A crawler that asks for a page soon sees the answer begin, so it does not give up or read fewer pages.",
+      "judging": "Up to 5 pages, evenly spread over those of the run, are asked for with GET as GPTBot, one after another, up to 3 times each until one try is quick. The time runs from sending the final request to its headers, without redirects, the body, or the queue and the work of the scanner. The fastest try counts. A page above 1.8 seconds warns and never fails, because the time also depends on where the scan runs and what else it asks at that moment. The first try for the home page is the request of bot-http-access, sent once for both. At most 2 redirects on the site are followed, and none to another origin, a sign-in or an act. A page behind another redirect is not timed, nor one that robots.txt closes to GPTBot, that refuses it, or whose headers show a bot challenge. A challenge with a success status that only its HTML shows is timed as a page. Pages that could not be read are counted in the message; only when no page gave a time is that an error.",
+      "category": "access",
+      "job": "server-responses",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://web.dev/articles/ttfb"],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "public",
+      "judges": "site",
+      "checks": {}
     },
     {
       "id": "ai-crawler-rules",
@@ -929,6 +1002,21 @@
       }
     },
     {
+      "id": "listing-structured-data",
+      "title": "Listing pages describe their list",
+      "description": "A category, tag or collection page gives its entries as a schema.org ItemList, so a machine gets the set without reading the layout.",
+      "judging": "A listing has a mark and at least 5 like elements side by side, outside sidebars and widgets, each with a heading of level 2 to 6 and a link to another page. A sure mark is the class of a WordPress category, tag or custom taxonomy or post type archive, a Magento category or a Shopify collection. A likely mark is an address part such as /category/ or /collections/ before the last, or og:type product.group, which is sure with /collections/ and no mark with product data or a /product/ or /products/ part. Home, article, product and search pages are none. A page passes with an ItemList or OfferCatalog that has an entry besides navigation, or a CollectionPage, gallery, Blog, Collection or ProductCollection that names 2. Entries are counted in JSON-LD only; in microdata or RDFa a list passes on its type. Breadcrumbs and how-to steps are none. A sure mark without a list fails. A likely mark, a short list, 5 things of one type marked up singly, one main product or a broken block only warn.",
+      "category": "content",
+      "job": "structured-data",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/ItemList"],
+      "profiles": ["content", "ecommerce"],
+      "reach": "local",
+      "judges": "page",
+      "checks": {}
+    },
+    {
       "id": "content-dates",
       "title": "Editorial pages state their dates",
       "description": "An editorial page gives its publication or modification date in a form a machine can read.",
@@ -944,6 +1032,49 @@
       "checks": {
         "isagentready": ["ia.content-freshness"]
       }
+    },
+    {
+      "id": "content-refreshed",
+      "title": "Articles are kept up to date",
+      "description": "An article was published or revised within the last 12 months, so an agent does not repeat what no longer holds. News, scholarly articles and reports belong to their date and need none.",
+      "judging": "An article is recognized as for content-dates. Read are datePublished and dateModified in JSON-LD and microdata, the meta elements article:published_time and article:modified_time, and the time elements in main and article. The newest counts. One in a menu, a sidebar, a widget or a list of related posts is not the article's; a date that only the text mentions is not read, nor one more than 2 days ahead or before 1990. News of any kind, live blogs, satire, advertiser content, scholarly articles, reports and articles without a readable date are not judged. A newest date more than 366 days old warns and never fails, because some texts stay true. The warning asks for a review of the text, not for a new date.",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/dateModified"],
+      "profiles": ["content", "docs"],
+      "reach": "local",
+      "judges": "page",
+      "checks": {}
+    },
+    {
+      "id": "modified-date-accurate",
+      "title": "The modification date follows the content",
+      "description": "A page whose content changes gets a new modification date in a form a machine can read, and the date stays as it is while the content does. Judging that takes an earlier copy of the page, which only a service with stored crawls has.",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://schema.org/dateModified"],
+      "profiles": ["content", "docs"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
+    },
+    {
+      "id": "content-distinct",
+      "title": "Each page says something of its own",
+      "description": "The text of a page is no near copy of another one, also when AI helped to write it. Only a service that has stored the text of many pages and compares them can judge this.",
+      "category": "content",
+      "job": "content-upkeep",
+      "severity": "medium",
+      "scope": "site",
+      "references": [],
+      "profiles": ["content", "ecommerce"],
+      "reach": "hosted",
+      "judges": "page",
+      "checks": {}
     },
     {
       "id": "docs-pages-structured",
@@ -1017,7 +1148,7 @@
       "id": "openapi-works",
       "title": "The API behaves as its OpenAPI document says",
       "description": "A safe read operation from the OpenAPI document returns what the document promises.",
-      "judging": "Rollcall's own check sends a GET without a body or a credential to at most 3 operations, and follows no redirect. It asks an operation only when it is on the exact origin of the site, and needs no parameter, no sign-in and no payment by it or by /openapi.json. As a precaution, not a guarantee, it leaves out one whose address, id or summary has a word of buying or changing something in English or several other European languages. Excluding openapi-works, api-rate-limits and cors-policy stops these requests. It compares the status and the media type with the document, not the body with its schema. It fails when every operation asked is broken: a 404, 405 or 410 that is not documented, or a web page in place of a documented media type. This only warns when the document names no server, as the API may be elsewhere. Any other difference warns, and so does a 401 or 403. Without an operation that is safe to ask, the rule is skipped.",
+      "judging": "Rollcall's own check sends a GET without a body or a credential to at most 3 operations, and follows no redirect. It asks an operation only when it is on the exact origin of the site, and needs no parameter, no sign-in and no payment by it or by /openapi.json, which must be readable if it is there. As a precaution, not a guarantee, it leaves out one whose address, id or summary has a word of buying or changing something in English or several other European languages. Excluding openapi-works, api-rate-limits and cors-policy stops these requests. It compares the status and the media type with the document, not the body with its schema. It fails when every operation asked is broken: a 404, 405 or 410 that is not documented, or a web page in place of a documented media type. This only warns when the document names no server, as the API may be elsewhere. Any other difference warns, and so does a 401 or 403. Without an operation that is safe to ask, the rule is skipped.",
       "category": "interfaces",
       "job": "api",
       "severity": "medium",
@@ -1735,6 +1866,21 @@
       "checks": {
         "isagentready": ["te.2"]
       }
+    },
+    {
+      "id": "training-policy-consistent",
+      "title": "robots.txt treats training crawlers alike",
+      "description": "Each name by which robots.txt can keep content out of model training gets the same answer for the root of the site: all are let in, or none is.",
+      "judging": "Compared are the large training crawlers that Rollcall knows, with Google-Extended and Applebot-Extended. Those two are no crawlers of their own: they are robots.txt names that control how content already crawled is used. Different answers warn and never fail, because an owner can mean them. Letting all in passes, and so does blocking all; whether a policy is stated is left to the rule training-crawler-policy. Search crawlers and agents that fetch for a user are not compared, so blocking training alone passes. A rule for a part of the site is no difference. Usage preferences and the shared training token are not compared either: they state a wish beside these rules and contradict none.",
+      "category": "trust",
+      "job": "crawler-policy",
+      "severity": "medium",
+      "scope": "site",
+      "references": ["https://www.rfc-editor.org/rfc/rfc9309"],
+      "profiles": ["content", "docs", "ecommerce", "app"],
+      "reach": "local",
+      "judges": "site",
+      "checks": {}
     },
     {
       "id": "content-signals",

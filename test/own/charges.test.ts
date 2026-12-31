@@ -11,7 +11,7 @@ const V1 = { x402Version: 1, accepts: [ACCEPT] };
 const V2 = { x402Version: 2, accepts: [{ scheme: 'exact', network: 'eip155:8453', payTo: '0x1', amount: '1' }] };
 
 const wall = (body: string, headers: Record<string, string> = {}, status = 402): ReturnType<typeof paywallOf> => paywallOf({
-  url: SITE, finalUrl: SITE, status, headers: new Headers(headers), body, bytes: 0, truncated: false, redirects: [],
+  url: SITE, finalUrl: SITE, status, headers: new Headers(headers), body, bytes: 0, truncated: false, redirects: [], waited: 0,
 } as Fetched);
 
 describe('paywallOf', () => {

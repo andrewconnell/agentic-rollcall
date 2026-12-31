@@ -24,6 +24,11 @@ describe('sitemap', () => {
     expect(asked).toEqual(['https://a.test/robots.txt', 'https://a.test/none.xml', 'https://a.test/index.xml']);
   });
 
+  it.each(['/book-sitemap.xml', '/download-sitemap.xml', '/address-sitemap.xml', '/sitemaps/orders.xml', '/sitemaps/updates.xml', '/downloads/sitemap.xml'])(
+    'passes a sitemap that robots.txt names, whatever its words: %s', async (path) => {
+      await expect(judge('sitemap', { '/robots.txt': named(path), [path]: { body: urlset } })).resolves.toHaveProperty('status', 'pass');
+    });
+
   it('does not read sitemap lines from an HTML robots.txt', async () => {
     const finding = await judge('sitemap', {
       '/robots.txt': { body: `<html>\n${named('/other.xml').body}`, type: 'text/html' }, '/other.xml': { body: urlset },

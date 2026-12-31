@@ -1,6 +1,6 @@
 import { requireAnswer, type Check } from '../own/check.ts';
 
-const BOT = 'GPTBot';
+export const BOT = 'GPTBot';
 
 export const botHttpAccess: Check = {
   rule: 'bot-http-access',

@@ -233,7 +233,8 @@ describe('refusalOfLink', () => {
   it.each([
     ['/logout', 'logout'], ['/delete-account', 'delete'], ['/verify-email', 'verify'], ['/account/delete', 'delete'], ['/log-out/', 'logout'], ['/logout.action', 'logout'],
     ['/sign_out', 'signout'], ['/deleteaccount', 'deleteaccount'], ['/logout;x=1', 'logout'], ['/remove.user', 'remove'], ['/confirm-email-now', 'confirm'],
-    ['/%6Cogout', 'logout'],
+    ['/%6Cogout', 'logout'], ['/logoff', 'logoff'], ['/sign-off', 'signoff'],
+    ['/cart/add?id=1', 'cart'], ['/?add-to-cart=5', 'addtocart'], ['/transfer?amount=5', 'transfer'], ['/index.php?action=logout', 'logout'],
   ])('refuses %s', (address, word) => expect(link(address)).toBe(`its address holds "${word}", and asking it could change something`));
 
   it('refuses the parameters of a sign-in', () => {
@@ -241,7 +242,7 @@ describe('refusalOfLink', () => {
   });
 
   it.each(['/', '/docs/authorization', '/docs/delete-a-record', '/blog/how-to-verify-email', '/docs/auth', '/login', '/delete/x', '/verify-emails', '/removed',
-    '/x?page=2', '/%zz', '/activate-windows'])('allows %s', (address) => expect(link(address)).toBeNull());
+    '/x?page=2', '/%zz', '/activate-windows', '/docs?version=2', '/a?utm_source=news', '/cart/add', '/docs/authorize'])('allows %s', (address) => expect(link(address)).toBeNull());
 });
 
 describe('plainPath', () => {
