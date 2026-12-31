@@ -53,7 +53,7 @@ export const typeOf = ({ headers }: Pick<Fetched, 'headers'>): string =>
   headers.get('content-type')?.split(';')[0]!.trim().toLowerCase() ?? '';
 
 /** The body's JSON value, or null when the body is not JSON. A byte order mark is allowed. */
-export function readJson({ body }: Fetched): { value: unknown } | null {
+export function readJson({ body }: Pick<Fetched, 'body'>): { value: unknown } | null {
   try {
     return { value: JSON.parse(body.replace(/^\uFEFF/, '')) as unknown };
   } catch {

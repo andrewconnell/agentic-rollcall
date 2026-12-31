@@ -7,6 +7,7 @@ import { agentCheckout } from './agent-checkout.ts';
 import { aiCrawlerRules } from './ai-crawler-rules.ts';
 import { agentSearch } from './agent-search.ts';
 import { agentSkillsIndex } from './agent-skills-index.ts';
+import { agentTaskAccess } from './agent-task-access.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
 import { apiCatalog } from './api-catalog.ts';
@@ -58,6 +59,9 @@ import { markdownSize } from './markdown-size.ts';
 import { markdownNegotiation } from './markdown-negotiation.ts';
 import { markdownParity } from './markdown-parity.ts';
 import { markdownUrlsCheck } from './markdown-urls.ts';
+import { mcpServerCard } from './mcp-server-card.ts';
+import { mcpServerCardComplete } from './mcp-server-card-complete.ts';
+import { mcpServerResponds } from './mcp-server-responds.ts';
 import { missingPagesReturn404 } from './missing-pages-return-404.ts';
 import { mpp } from './mpp.ts';
 import { nlwebAsk } from './nlweb-ask.ts';
@@ -110,5 +114,6 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
   aiCatalogCheck, personalAgentProtocol, a2aAgentCard, dnsAid, pricingPage,
   apiCatalog, openapiPublished, openapiDetail, openapiWorks, apiErrors, apiRateLimits, corsPolicy,
+  mcpServerResponds, mcpServerCard, mcpServerCardComplete, agentTaskAccess,
   agentCheckout, acp, ucp, x402, mpp, ap2,
 ].map((check) => [check.rule, check]));

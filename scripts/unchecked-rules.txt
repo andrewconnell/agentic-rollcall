@@ -1,8 +1,4 @@
-agent-task-access
 auth-md
-mcp-server-card
-mcp-server-card-complete
-mcp-server-responds
 oauth-chain-complete
 oauth-protected-resource
 oauth-server-metadata

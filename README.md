@@ -63,9 +63,9 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It reads the descriptions of your API that your site names, also on other hosts. It asks a few operations of the API that your OpenAPI document describes, on the origin of your site only: see [Requests to your API](#requests-to-your-api). It also asks a few of the operations that your `/openapi.json` describes as paid, on the origin of your site only. It follows redirects, except those of the operations of your API. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It reads the descriptions of your API that your site names, also on other hosts. It sends a few `POST` requests to the MCP servers that your site names, also on other hosts: see [Requests to your MCP servers](#requests-to-your-mcp-servers). It asks a few operations of the API that your OpenAPI document describes, on the origin of your site only: see [Requests to your API](#requests-to-your-api). It also asks a few of the operations that your `/openapi.json` describes as paid, on the origin of your site only. It follows redirects, except those of the operations of your API. |
 
-To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index or a redirect names.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index, an MCP server card or a redirect names.
 
 ## Inputs
 
@@ -354,6 +354,8 @@ These requests need your attention:
 | `x402`, `mpp` | The home page, the pages of the run, `/openapi.json`, and a few of the read operations that it describes as paid, up to the number in the rule's `judging` field and within the conditions above. When there is an operation to ask, also `/.well-known/acp.json` and `/.well-known/ucp`, for the API addresses that they name. Each is a `GET` without a payment, which a server that charges answers with `402`. The requests for the pages are those that the page checks make. The operations past the first 10,000 of the document count as not read: a check that found nothing else then reports `error`, which never fails the run. |
 | `agent-checkout` | What `ucp`, `acp`, `ap2`, `x402` and `mpp` ask, only as far as it takes to find one way to pay. Without one, pages as for `acp` to tell whether the site is a store. |
 | `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |
+| `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete`, `agent-task-access` | The AI catalog, `poppy.json`, the home page, `llms.txt`, server cards, and up to 12 `POST` requests in a run for the four checks together. See [Requests to your MCP servers](#requests-to-your-mcp-servers). |
+| `agent-task-access` | Also what the checks of the API read to find its description, `/auth.md`, and one address that does not exist |
 | `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy` | Your live API: up to 5 `GET` requests in a run for the four checks together. See [Requests to your API](#requests-to-your-api). |
 
 ### Requests to your API
@@ -389,6 +391,30 @@ These hold for the four checks above and for the paid operations that `x402`, `m
 #### Descriptions of your API
 
 To find the description of your API, own mode reads the addresses that your API catalog, a `Link` header, your home page, the AI catalog or `poppy.json` gives, also on other hosts, and follows their redirects. It does not ask for such an address when its path or its query holds one of the words above, unless the file is named like `openapi.json` or `swagger.yaml`.
+
+### Requests to your MCP servers
+
+Four checks of the `app` and `all` profiles look for the MCP servers of your site: `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete` and `agent-task-access`. They are the only checks that send a `POST`. They send the messages with which a client opens a connection and asks for the list of tools:
+
+| Message | Sent |
+| --- | --- |
+| `server/discover` | First, to every server |
+| `tools/list` | To a server of the current revision of the protocol, or as the last message to an older one |
+| `initialize`, then `notifications/initialized` | To a server that does not answer the first message as the current revision has it |
+
+- One server gets at most 4 of these messages, and at most 3 servers are asked, so a run sends at most 12 `POST` requests. A redirect adds a request, and is followed only when it is a `307` or `308` to the same origin.
+- The messages are the same on every run, except for the version of Rollcall. Nothing that your site says becomes a part of them. No tool is called.
+- No credentials, cookies or `Authorization` header are sent. A `401` is read as the answer that the server needs a sign-in.
+- A session id that the server gives is sent back with the next messages of the same exchange. No `DELETE` is sent, so the session ends when your server ends it.
+- An answer that is a stream is closed as soon as it holds the reply, or at the [limits](#requests) of a request.
+
+A server is asked when the AI catalog, a server card, `poppy.json`, or a link of the home page or `llms.txt` names its address. It can be on another host, unless a link names it: then it must be on your site or a subdomain. A linked address first gets a `GET`. When it answers like a web page, it gets no `POST`. These addresses are never asked:
+
+- A private or local address, in a scan of a public site.
+- An address that the [precautions](#precautions) for your API leave out: one with a query, or with a word of buying, signing in or changing something.
+- The address of a server that uses the retired SSE transport.
+
+To send no `POST`, [exclude](#exclude-a-rule) all four rules.
 
 ### Own mode beside other scanners
 

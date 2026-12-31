@@ -1681,9 +1681,9 @@ var require_log = __commonJS({
   "node_modules/yaml/dist/log.js"(exports) {
     "use strict";
     var node_process = __require("process");
-    function debug(logLevel, ...messages) {
+    function debug(logLevel, ...messages2) {
       if (logLevel === "debug")
-        console.log(...messages);
+        console.log(...messages2);
     }
     function warn(logLevel, warning) {
       if (logLevel === "debug" || logLevel === "warn") {
@@ -8088,10 +8088,10 @@ var require_node2 = __commonJS({
       return node2.type === domelementtype_1.ElementType.CDATA;
     }
     exports.isCDATA = isCDATA;
-    function isText8(node2) {
+    function isText10(node2) {
       return node2.type === domelementtype_1.ElementType.Text;
     }
-    exports.isText = isText8;
+    exports.isText = isText10;
     function isComment2(node2) {
       return node2.type === domelementtype_1.ElementType.Comment;
     }
@@ -8113,7 +8113,7 @@ var require_node2 = __commonJS({
         recursive = false;
       }
       var result2;
-      if (isText8(node2)) {
+      if (isText10(node2)) {
         result2 = new Text(node2.data);
       } else if (isComment2(node2)) {
         result2 = new Comment(node2.data);
@@ -34550,6 +34550,7 @@ var rules_default = {
       id: "agent-task-access",
       title: "Agents can do tasks through an interface",
       description: "A site that expects agents to act lets them do its main tasks through MCP or a command-line tool.",
+      judging: "Rollcall's own check passes a site that advertises an MCP server, without a test of whether it answers, or that shows a command-line tool on its home page or in llms.txt: a command that runs or installs one, or a link that says CLI or command line. It never fails. It warns when the site has neither, but has an API, an auth.md file, a poppy.json file or an MCP server whose card or address cannot be read. A site with none of these is skipped. To find an MCP server by a link, it can send the POST requests that the judging of mcp-server-responds describes.",
       category: "interfaces",
       job: "mcp-server",
       severity: "medium",
@@ -34689,6 +34690,7 @@ var rules_default = {
       id: "mcp-server-responds",
       title: "The MCP server answers",
       description: "The advertised MCP endpoint completes the opening exchange and lists its tools.",
+      judging: "Rollcall's own check judges the first 3 servers that the AI catalog, a card under /.well-known/, poppy.json, or a link of the home page or llms.txt to an /mcp address or an mcp. host of the site names. A linked address that answers a GET like a web page is no server. Each endpoint gets at most 4 POST requests, so a run sends at most 12: server/discover, then tools/list, or initialize, notifications/initialized and tools/list of the older revisions. No tool is called, no credential is sent, and no DELETE ends a session. An endpoint is not asked when it is private, or its address has a query or a word of buying or changing something. The rule fails when an endpoint answers initialize with 404, 405, 410 or a web page. It warns when the answer is unclear, no tool is listed, a sign-in is asked for without a WWW-Authenticate header, or the transport is the retired SSE, which is not asked. A server that asks for sign-in with that header is not judged.",
       category: "interfaces",
       job: "mcp-server",
       severity: "medium",
@@ -34805,6 +34807,7 @@ var rules_default = {
       id: "mcp-server-card",
       title: "MCP servers have a published card",
       description: "Each MCP server of the site has a card at a location that clients know to check.",
+      judging: "Rollcall's own check looks for cards in the AI catalog, at /.well-known/mcp/server-card.json, /.well-known/mcp/server-card and /.well-known/mcp.json, and at /server-card below an endpoint that no card names. It judges the first 3 servers. It fails when none has a card, and warns when only some have one. A file that the site also serves at an address that does not exist is no card. To find servers by a link, it can send the POST requests that the judging of mcp-server-responds describes.",
       category: "interfaces",
       job: "mcp-server",
       severity: "low",
@@ -34824,6 +34827,7 @@ var rules_default = {
       id: "mcp-server-card-complete",
       title: "The MCP server card is complete",
       description: "The card tells a client everything it needs before it connects: who the server is, where it answers, what it can do and how to sign in.",
+      judging: "Rollcall's own check takes the description for what the server can do, because the final form of the card leaves tools and capabilities out. It fails a card without a name or an endpoint. It warns when the version or the description is missing, or when the endpoint is a private address or cannot be read. It asks for sign-in details only when the server turns away a caller without credentials and its answer names no resource_metadata, and sends the POST requests that the judging of mcp-server-responds describes to learn that.",
       category: "interfaces",
       job: "mcp-server",
       severity: "low",
@@ -35558,9 +35562,9 @@ function parseCatalog(data) {
     }
   }
   if (jobs.problems.length === 0 && Array.isArray(data.rules) && entries.every(isObject2)) {
-    const named3 = new Set(entries.map((rule) => rule.job));
+    const named4 = new Set(entries.map((rule) => rule.job));
     for (const id of jobs.known) {
-      if (!named3.has(id)) problems.push(`job '${id}': no rule names it`);
+      if (!named4.has(id)) problems.push(`job '${id}': no rule names it`);
     }
   }
   if (problems.length > 0) throw new Error(problems.join("\n"));
@@ -35808,14 +35812,14 @@ function parsePin(value, rule, where) {
         `${where}: no check of '${scanner}' is mapped to rule '${rule.id}', so this pin cannot match`
       );
     }
-    const messages = Array.isArray(pinned) ? pinned : [pinned];
-    if (messages.length === 0 || !messages.every(isText2)) {
+    const messages2 = Array.isArray(pinned) ? pinned : [pinned];
+    if (messages2.length === 0 || !messages2.every(isText2)) {
       throw new Error(`${where}: the pin for '${scanner}' must be a message or a list of messages`);
     }
-    if (new Set(messages.map(collapsed)).size < messages.length) {
+    if (new Set(messages2.map(collapsed)).size < messages2.length) {
       throw new Error(`${where}: the pin for '${scanner}' lists a message twice`);
     }
-    return [scanner, messages];
+    return [scanner, messages2];
   }));
 }
 function parseAcceptFile(path, content3, catalog2) {
@@ -35859,14 +35863,14 @@ function problemMessages(catalog2, runs2) {
   }
   return found2;
 }
-function brokenPins(rule, pin, messages) {
+function brokenPins(rule, pin, messages2) {
   return SCANNER_IDS.flatMap((scanner) => {
     const pinned = pin[scanner] ?? [];
     const covered = new Set(pinned.map(collapsed));
-    return (messages[scanner] ?? []).filter((message) => !covered.has(collapsed(message))).map((current) => ({ rule, scanner, pinned, current }));
+    return (messages2[scanner] ?? []).filter((message) => !covered.has(collapsed(message))).map((current) => ({ rule, scanner, pinned, current }));
   });
 }
-function applyAcceptList(report, entries, messages) {
+function applyAcceptList(report, entries, messages2) {
   const unused = [];
   const unmatchedPins = [];
   const accepted2 = /* @__PURE__ */ new Map();
@@ -35876,7 +35880,7 @@ function applyAcceptList(report, entries, messages) {
       unused.push(rule);
       continue;
     }
-    const said2 = messages.get(rule);
+    const said2 = messages2.get(rule);
     const broken = pin === null ? [] : brokenPins(rule, pin, said2);
     if (broken.length === 0) accepted2.set(rule, { reason, messages: said2 });
     else unmatchedPins.push(...broken);
@@ -36317,10 +36321,10 @@ function isPrivateHost(hostname) {
   return PRIVATE.check(host, family === 4 ? "ipv4" : "ipv6");
 }
 function allowedFor({ site, local, pages: pages2 }) {
-  const named3 = [site, ...pages2.list, ...pages2.sitemap === null ? [] : [pages2.sitemap.url]];
+  const named4 = [site, ...pages2.list, ...pages2.sitemap === null ? [] : [pages2.sitemap.url]];
   return {
     local: local || isPrivateHost(new URL(site).hostname),
-    trusted: [...new Set(named3.map((url) => new URL(url).host))]
+    trusted: [...new Set(named4.map((url) => new URL(url).host))]
   };
 }
 function mayAsk(ctx, url) {
@@ -37453,8 +37457,8 @@ function createContext(baseUrl, options) {
     }
     const validation = validateRunnerOptions(options);
     if (!validation.valid) {
-      const messages = validation.errors.map((e) => `${e.field}: ${e.message}`);
-      throw new Error(`Invalid options: ${messages.join("; ")}`);
+      const messages2 = validation.errors.map((e) => `${e.field}: ${e.message}`);
+      throw new Error(`Invalid options: ${messages2.join("; ")}`);
     }
   }
   const merged2 = { ...DEFAULT_OPTIONS, ...options };
@@ -37759,14 +37763,14 @@ async function checkLlmsTxtExists(ctx) {
     try {
       const response = await ctx.http.fetch(url);
       const contentType = response.headers.get("content-type") ?? "";
-      const isText8 = contentType.includes("text/");
+      const isText10 = contentType.includes("text/");
       checkedUrls.push({
         url,
         status: response.status,
         redirected: response.redirected,
         finalUrl: response.redirected ? response.url : void 0
       });
-      if (response.ok && isText8) {
+      if (response.ok && isText10) {
         const content3 = await response.text();
         const trimmed2 = content3.trimStart().toLowerCase();
         const looksLikeHtml2 = trimmed2.startsWith("<!") || trimmed2.startsWith("<html");
@@ -37814,14 +37818,14 @@ async function checkLlmsTxtExists(ctx) {
       try {
         const response = await ctx.http.fetch(fallbackUrl);
         const contentType = response.headers.get("content-type") ?? "";
-        const isText8 = contentType.includes("text/");
+        const isText10 = contentType.includes("text/");
         checkedUrls.push({
           url: fallbackUrl,
           status: response.status,
           redirected: response.redirected,
           finalUrl: response.redirected ? response.url : void 0
         });
-        if (response.ok && isText8) {
+        if (response.ok && isText10) {
           const content3 = await response.text();
           const trimmed2 = content3.trimStart().toLowerCase();
           const looksLikeHtml2 = trimmed2.startsWith("<!") || trimmed2.startsWith("<html");
@@ -55424,7 +55428,7 @@ function mergeChecks(responses) {
         const check24 = isObject(value) ? value : {};
         const page = { url, status: STATUSES3.get(check24.status) ?? "error" };
         const message = text(check24.message);
-        const messages = isProblem(page.status) ? [message] : [];
+        const messages2 = isProblem(page.status) ? [message] : [];
         const result2 = results.get(checkId);
         if (result2 === void 0) {
           results.set(checkId, {
@@ -55434,12 +55438,12 @@ function mergeChecks(responses) {
             message,
             link: null,
             pages: [page],
-            messages
+            messages: messages2
           });
           continue;
         }
         result2.pages.push(page);
-        result2.messages.push(...messages);
+        result2.messages.push(...messages2);
         if (RANK[page.status] > RANK[result2.status]) {
           result2.status = page.status;
           result2.message = message;
@@ -55943,7 +55947,7 @@ var EmptySitemap = class extends Error {
 async function sitemapPages(roots, fetcher) {
   const found2 = [];
   const seen = new Set(roots);
-  const named3 = seen.size;
+  const named4 = seen.size;
   const read = async (root, url, depth) => {
     if (/\.gz$/i.test(new URL(url).pathname)) {
       throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
@@ -55960,7 +55964,7 @@ async function sitemapPages(roots, fetcher) {
     for (const loc of locs) {
       const next = webUrl2(loc)?.href;
       if (next === void 0 || seen.has(next)) continue;
-      if (seen.size - named3 >= CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
+      if (seen.size - named4 >= CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
       seen.add(next);
       await read(root, next, depth + 1);
     }
@@ -56070,8 +56074,8 @@ async function readPage(url, site, fetcher) {
     const response = await fetcher.get(url);
     const finding = unjudged(response, site);
     if (finding !== null) {
-      const answered = response.status !== 429 && response.status < 500;
-      return { finding, ...answered && { response } };
+      const answered2 = response.status !== 429 && response.status < 500;
+      return { finding, ...answered2 && { response } };
     }
     return { page: { url, response, html: parseHtml(response.body) } };
   } catch (error) {
@@ -56092,16 +56096,16 @@ async function judgePage(url, checks, context) {
   return { url, findings, unread: "page" in read ? null : read.finding.message };
 }
 async function judgePages(checks, context) {
-  const judged4 = [];
+  const judged5 = [];
   const left = context.pages.entries();
   const work = async () => {
     for (const [index2, url] of left) {
-      judged4[index2] = await judgePage(url, checks, context);
+      judged5[index2] = await judgePage(url, checks, context);
       await nextTurn();
     }
   };
   await Promise.all(Array.from({ length: PAGES_AT_ONCE }, work));
-  return judged4;
+  return judged5;
 }
 var result = (check24, finding, pages2) => ({
   scanner: "rollcall",
@@ -56114,16 +56118,16 @@ async function siteResult(check24, context) {
   return result(check24, await attempt(() => check24.run(context)), []);
 }
 function pageResult(check24, all2) {
-  const judged4 = all2.map(({ url, findings }) => ({ url, ...findings.get(check24.rule) }));
-  const { status, message } = judged4.reduce((worst, next) => RANK[next.status] > RANK[worst.status] ? next : worst);
-  const messages = [...new Set(judged4.filter((page) => isProblem(page.status)).map((page) => page.message))];
+  const judged5 = all2.map(({ url, findings }) => ({ url, ...findings.get(check24.rule) }));
+  const { status, message } = judged5.reduce((worst, next) => RANK[next.status] > RANK[worst.status] ? next : worst);
+  const messages2 = [...new Set(judged5.filter((page) => isProblem(page.status)).map((page) => page.message))];
   return {
-    ...result(check24, { status, message }, judged4.map((page) => ({
+    ...result(check24, { status, message }, judged5.map((page) => ({
       url: page.url,
       status: page.status,
       ...page.status === "error" && { reason: page.message }
     }))),
-    ...messages.length > 0 && { messages }
+    ...messages2.length > 0 && { messages: messages2 }
   };
 }
 async function run4(checks, catalog2, version2, input, deps) {
@@ -56144,14 +56148,14 @@ async function run4(checks, catalog2, version2, input, deps) {
     version: version2
   };
   const pageChecks = chosen.filter((check24) => check24.judges === "page");
-  const [siteResults, judged4] = await Promise.all([
+  const [siteResults, judged5] = await Promise.all([
     Promise.all(chosen.filter((check24) => check24.judges === "site").map((check24) => siteResult(check24, context))),
     pageChecks.length === 0 ? [] : judgePages(pageChecks, context)
   ]);
-  const [first] = judged4;
-  const unjudged3 = first !== void 0 && judged4.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
+  const [first] = judged5;
+  const unjudged3 = first !== void 0 && judged5.every(({ unread }) => unread !== null) ? { url: first.url, reason: first.unread } : null;
   const results = new Map(
-    [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged4))].map((each) => [each.checkId, each])
+    [...siteResults, ...pageChecks.map((check24) => pageResult(check24, judged5))].map((each) => [each.checkId, each])
   );
   return {
     scanner: "rollcall",
@@ -56427,11 +56431,11 @@ function judgingOf({ ruleId, cells }, rules) {
 function seeAlso(report, { ruleId }, rules) {
   if (!ownMode(report)) return null;
   const { checks } = rules.find(({ id }) => id === ruleId);
-  const named3 = DEFAULT_SCANNERS.flatMap((id) => {
+  const named4 = DEFAULT_SCANNERS.flatMap((id) => {
     const ids = checks[id] ?? [];
     return ids.length === 0 ? [] : [`${SCANNERS[id].name} (${ids.join(", ")})`];
   });
-  return named3.length === 0 ? null : `See also: ${named3.join(", ")}`;
+  return named4.length === 0 ? null : `See also: ${named4.join(", ")}`;
 }
 function uncheckedWords({ pages: pages2 }, id) {
   const unchecked = id === "rollcall" ? pages2.filter(({ status }) => status === "error").length : 0;
@@ -56499,8 +56503,8 @@ function cellsOf(row) {
 function scopeWords(report, { scanner, scope, scopeCount, headline: headline3 }) {
   if (scope === "url-list") {
     const total = report.target.urls.length;
-    const answered = scopeCount ?? total;
-    const urls = `${answered < total ? `${answered} of ` : ""}${count(total, "URL")}`;
+    const answered2 = scopeCount ?? total;
+    const urls = `${answered2 < total ? `${answered2} of ` : ""}${count(total, "URL")}`;
     return headline3 !== null && total > 1 ? `first URL; ${urls} scanned` : urls;
   }
   if (scope !== "page-list") return "site";
@@ -56648,9 +56652,9 @@ function acceptedScanners(row) {
   return [
     ...cells.flatMap(([id, found2]) => {
       const lead = `${SCANNERS[id].name} ${DOTS[found2.status]}${PROBLEMS[found2.status].pages(found2)}`;
-      const messages = row.accepted?.messages?.[id] ?? [found2.message];
-      if (messages.length === 1) return [messageLine(lead, { message: messages[0] })];
-      return [`  - ${lead}:`, ...messages.map((message) => `    - ${quoted2(message)}`)];
+      const messages2 = row.accepted?.messages?.[id] ?? [found2.message];
+      if (messages2.length === 1) return [messageLine(lead, { message: messages2[0] })];
+      return [`  - ${lead}:`, ...messages2.map((message) => `    - ${quoted2(message)}`)];
     }),
     ...linkLines(row, cells)
   ];
@@ -57091,10 +57095,10 @@ function acceptedItem(row) {
   return item(ACCEPTED, row, [
     `<p>Reason: ${quoted3(row.accepted.reason)}</p>`,
     ...cells.map(([id, found2]) => {
-      const messages = row.accepted.messages?.[id] ?? [found2.message];
+      const messages2 = row.accepted.messages?.[id] ?? [found2.message];
       const counts3 = pageCounts(found2);
-      return messages.length === 1 ? `<p>${dot(found2.status)} ${said(id, messages[0], counts3)}</p>` : `<p>${dot(found2.status)} <b>${SCANNERS[id].name}${counts3}:</b></p>
-${list3(messages.map(quoted3))}`;
+      return messages2.length === 1 ? `<p>${dot(found2.status)} ${said(id, messages2[0], counts3)}</p>` : `<p>${dot(found2.status)} <b>${SCANNERS[id].name}${counts3}:</b></p>
+${list3(messages2.map(quoted3))}`;
     }),
     ...links2(row, cells)
   ]);
@@ -57456,17 +57460,17 @@ var listed = (lacks) => lacks.length < 2 ? lacks[0] : `${lacks.slice(0, -1).join
 function entryOf(value, base) {
   if (!isObject(value)) return { type: "", url: null, data: null, fault: "is not an object" };
   const { identifier, type, mediaType, url, data } = value;
-  const named3 = isText4(type) ? type : isText4(mediaType) ? mediaType : "";
+  const named4 = isText4(type) ? type : isText4(mediaType) ? mediaType : "";
   const address = isText4(url) ? URL.parse(url, base)?.href ?? null : null;
   const inline2 = data !== void 0 && data !== null;
   const lacks = [];
   if (!isText4(identifier)) lacks.push("no identifier");
-  if (named3 === "") lacks.push("no type");
+  if (named4 === "") lacks.push("no type");
   if (!isText4(url) && !inline2) lacks.push("neither url nor data");
   let fault = lacks.length > 0 ? `has ${listed(lacks)}` : null;
   if (isText4(url) && inline2) fault ??= "has both url and data";
   if (isText4(url) && address === null) fault ??= "has a url that cannot be read";
-  return { type: named3, url: address, data: isObject(data) ? data : null, fault };
+  return { type: named4, url: address, data: isObject(data) ? data : null, fault };
 }
 async function catalogAt(ctx, address, wellKnown) {
   const file = await readJsonObject(ctx, address);
@@ -58500,9 +58504,9 @@ function inJsonLd({ entities }) {
     if (!entity.top) continue;
     for (const value of [entity.properties["mainEntity"]].flat()) {
       if (!isObject(value)) continue;
-      const named3 = byId.get(value["@id"]);
-      const under = articleType(named3?.types ?? [value["@type"]].flat());
-      if (under !== void 0) main.set(named3 ?? value, under);
+      const named4 = byId.get(value["@id"]);
+      const under = articleType(named4?.types ?? [value["@type"]].flat());
+      if (under !== void 0) main.set(named4 ?? value, under);
     }
   }
   return { main: [...main.values()], all: entities.filter(({ types }) => articleType(types) !== void 0).length };
@@ -58678,10 +58682,10 @@ function addressOf2(element, name, base) {
   const value = element.getAttribute(name)?.trim();
   return value ? URL.parse(value, base) : null;
 }
-function within(found2, holds2) {
+function within(found2, holds3) {
   const under = /* @__PURE__ */ new Set();
   for (const element of found2) {
-    if (under.has(element) || !holds2(element)) continue;
+    if (under.has(element) || !holds3(element)) continue;
     for (const each of elements(element)) under.add(each);
   }
   return under;
@@ -59135,21 +59139,21 @@ function offerTerms(offers, x4022) {
 }
 function termsIn(info) {
   const list4 = Array.isArray(info["protocols"]) ? info["protocols"] : [];
-  const named3 = /* @__PURE__ */ new Map();
+  const named4 = /* @__PURE__ */ new Map();
   for (const entry of list4) {
-    if (typeof entry === "string") named3.set(entry.toLowerCase(), null);
-    else if (isObject(entry)) for (const [key, value] of Object.entries(entry)) named3.set(key.toLowerCase(), value);
+    if (typeof entry === "string") named4.set(entry.toLowerCase(), null);
+    else if (isObject(entry)) for (const [key, value] of Object.entries(entry)) named4.set(key.toLowerCase(), value);
   }
-  const x4022 = named3.has("x402");
+  const x4022 = named4.has("x402");
   if (Array.isArray(info["offers"])) return offerTerms(info["offers"], x4022);
-  if (named3.has("mpp")) {
-    const mpp2 = named3.get("mpp");
+  if (named4.has("mpp")) {
+    const mpp2 = named4.get("mpp");
     const price = info["price"];
     const lacks = ["method", "intent"].find((key) => !isObject(mpp2) || !hasText(mpp2[key]));
     const fault = lacks !== void 0 ? `the mpp protocol has no ${lacks}` : isObject(price) && (price["amount"] != null || price["mode"] === "dynamic") ? null : "the operation has no price amount";
     return { protocols: { x402: x4022, mpp: fault === null ? "complete" : "incomplete" }, fault, offers: true };
   }
-  if (named3.size > 0) return { protocols: { x402: x4022, mpp: null }, fault: null, offers: false };
+  if (named4.size > 0) return { protocols: { x402: x4022, mpp: null }, fault: null, offers: false };
   if (["intent", "method"].some((key) => key in info)) return offerTerms([info], x4022);
   return { protocols: { x402: x4022, mpp: "incomplete" }, fault: NO_OFFERS, offers: false };
 }
@@ -59441,21 +59445,21 @@ function parseRobots(text6) {
   return { groups, sitemaps };
 }
 function namedAgents(lines) {
-  const named3 = /* @__PURE__ */ new Set();
+  const named4 = /* @__PURE__ */ new Set();
   const ruled = /* @__PURE__ */ new Set();
   const seen = /* @__PURE__ */ new Set();
   const counted = /* @__PURE__ */ new Set();
   for (const { key, agents } of lines) {
     if (!seen.has(agents)) {
       seen.add(agents);
-      for (const agent of agents) named3.add(agent);
+      for (const agent of agents) named4.add(agent);
     }
     if ((key === "allow" || key === "disallow") && !counted.has(agents)) {
       counted.add(agents);
       for (const agent of agents) ruled.add(agent);
     }
   }
-  return { named: named3, ruled };
+  return { named: named4, ruled };
 }
 var listedAgents = (agents) => agents.length > 5 ? `${agents.slice(0, 5).join(", ")} and ${agents.length - 5} more` : agents.join(", ");
 var afterPath = (value) => value.trim().replace(/^\/\S*/, "");
@@ -59497,9 +59501,9 @@ function matches(pattern, path) {
 var productToken = (agent) => /^(\*|[a-z_-]*)/i.exec(agent)[0].toLowerCase();
 function isAllowed(robots, agent, path) {
   if (path === "/robots.txt") return true;
-  const named3 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
-  let groups = named3(agent.toLowerCase());
-  if (groups.length === 0) groups = named3("*");
+  const named4 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
+  let groups = named4(agent.toLowerCase());
+  if (groups.length === 0) groups = named4("*");
   const longest = (patterns) => patterns.reduce(
     (length, pattern) => matches(pattern, path) ? Math.max(length, pattern.length) : length,
     0
@@ -59515,11 +59519,11 @@ var aiCrawlerRules = {
   async run(ctx) {
     const { url, lines, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no rules for AI crawlers: ${url} ${why}` };
-    const { named: named3, ruled } = namedAgents(lines);
+    const { named: named4, ruled } = namedAgents(lines);
     const among = (tokens) => KNOWN.filter((agent) => tokens.has(productToken(agent)));
     const withRules = among(ruled);
     if (withRules.length > 0) return { status: "pass", message: `${url} has rules for ${listedAgents(withRules)}` };
-    const only = among(named3);
+    const only = among(named4);
     return only.length > 0 ? { status: "warn", message: `${url} names ${listedAgents(only)}, but no group that does has an Allow or Disallow line` } : { status: "fail", message: `${url} names no known AI crawler` };
   }
 };
@@ -59642,50 +59646,6 @@ var agentSkillsIndex = {
       status: "warn",
       message: `${at} could not be read (${reasonOf(current.reason)}); ${older.url}, the older address, has a list`
     };
-  }
-};
-
-// src/rules/ai-crawlers-allowed.ts
-var JUDGED = AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent));
-var aiCrawlersAllowed = {
-  rule: "ai-crawlers-allowed",
-  judges: "site",
-  async run(ctx) {
-    const response = await readFile(ctx, "/robots.txt");
-    const { url, body } = response;
-    const why = notTextFile(response);
-    if (why !== null) return { status: "pass", message: `no rule shuts a crawler out: ${url} ${why}` };
-    const robots = parseRobots(body);
-    const shut = JUDGED.filter((agent) => !isAllowed(robots, agent, "/"));
-    return shut.length === 0 ? { status: "pass", message: `${url} allows ${JUDGED.join(", ")} to fetch /` } : { status: "fail", message: `${url} does not allow ${shut.join(", ")} to fetch /` };
-  }
-};
-
-// src/rules/ai-txt.ts
-var PATHS = ["/ai.txt", "/.well-known/ai.txt"];
-var noPolicy = (response) => notTextFile(response) ?? (response.body.trim() === "" ? "is empty" : null);
-var aiTxt = {
-  rule: "ai-txt",
-  judges: "site",
-  async run(ctx) {
-    const asked2 = [];
-    let file;
-    for (const path of PATHS) {
-      const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
-      asked2.push(response);
-      if (noPolicy(response) === null) {
-        file = response;
-        break;
-      }
-    }
-    if (file?.truncated) throw new Error(`${file.url} is larger than 5 MB`);
-    if (file !== void 0 && robotsLines(file.body).some(({ key, value }) => key !== "" && value !== "")) {
-      return { status: "pass", message: `${file.url} states a policy` };
-    }
-    for (const response of asked2) requireAnswer(response);
-    if (file !== void 0) return { status: "warn", message: `${file.url} has no "key: value" line` };
-    const why = asked2.map((response) => `${response.url} ${noPolicy(response)}`);
-    return { status: "fail", message: `no policy: ${why.join("; ")}` };
   }
 };
 
@@ -59828,16 +59788,16 @@ function codeBlocks(root, skips = isHidden) {
       const child = node2;
       const tag = tagOf(child);
       if (tag === "template" || tag === "noscript" || skips(child)) continue;
-      const named3 = next.named || tag !== "html" && tag !== "body" && namesLanguage(child);
+      const named4 = next.named || tag !== "html" && tag !== "body" && namesLanguage(child);
       if (tag !== "pre") {
-        left.push({ element: child, named: named3, highlights: highlighted(child) });
+        left.push({ element: child, named: named4, highlights: highlighted(child) });
         continue;
       }
       const text6 = visibleText(child, { skips, standsFor: (each) => tagOf(each) === "br" ? "\n" : void 0 }).trim();
       found2.push({
         text: text6,
         lines: text6.split("\n").length,
-        named: named3 || highlighted(child) || next.highlights || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
+        named: named4 || highlighted(child) || next.highlights || elements(child, skips).some((inner) => namesLanguage(inner) || tagOf(inner) === "code" && highlighted(inner))
       });
     }
   }
@@ -60177,10 +60137,10 @@ async function documentAt(ctx, address) {
   const document3 = parseOpenApi(finalUrl, response.body);
   return { document: document3, other: document3 !== null || isHtml(response) ? null : `${address} is not an OpenAPI document` };
 }
-async function namedDocument(ctx, named3) {
+async function namedDocument(ctx, named4) {
   let other = null;
   let failed = null;
-  for (const address of named3) {
+  for (const address of named4) {
     const url = mayAsk(ctx, address);
     if (url === null) continue;
     const refused = refusal(url);
@@ -60280,7 +60240,7 @@ var apiSite = perRun(async (ctx) => {
   const { catalog: catalog2, described: described3, documented } = await readCatalog(ctx);
   const [home, entries, listed2] = await Promise.allSettled([readHome(ctx), catalogued(ctx), listedByPoppy(ctx)]);
   const page = settled(home, { described: [], files: [], label: null });
-  const named3 = [.../* @__PURE__ */ new Set([
+  const named4 = [.../* @__PURE__ */ new Set([
     ...described3,
     ...page.described,
     ...settled(entries, []),
@@ -60291,17 +60251,699 @@ var apiSite = perRun(async (ctx) => {
   for (const result2 of [home, entries, listed2]) {
     if (result2.status === "rejected") failed ??= { error: result2.reason };
   }
-  const read = await namedDocument(ctx, named3);
+  const read = await namedDocument(ctx, named4);
   failed ??= read.failed;
   const guessed = read.document === null ? await guessedDocument(ctx) : null;
   const pages2 = [...documented, ...page.label === null ? [] : [page.label]];
   const document3 = read.document ?? guessed.document ?? await documentedDocument(ctx, pages2);
   const why = (text6) => ({ strong: true, why: text6 });
-  const sign = document3 !== null ? why(`${document3.url} is an OpenAPI document`) : !("none" in catalog2) && catalog2.apis.length > 0 ? why(`the API catalog ${catalog2.url} lists an API`) : named3.length > 0 ? why(`${named3[0]} is named as a description of the API`) : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
+  const sign = document3 !== null ? why(`${document3.url} is an OpenAPI document`) : !("none" in catalog2) && catalog2.apis.length > 0 ? why(`the API catalog ${catalog2.url} lists an API`) : named4.length > 0 ? why(`${named4[0]} is named as a description of the API`) : page.label === null ? null : { strong: false, why: `the home page links to ${page.label} as its API` };
   failed ??= guessed?.large ?? null;
   if (sign !== null) failed ??= guessed?.failed ?? null;
   return { document: document3, other: read.other, bases: basesOf(ctx, document3, catalog2), sign, catalog: catalog2, failed };
 });
+
+// src/own/mcp.ts
+var isText7 = (value) => typeof value === "string" && value.trim() !== "";
+var CURRENT2 = "2026-07-28";
+var OLDER3 = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
+var ACCEPT = "application/json, text/event-stream";
+var UNSUPPORTED = -32022;
+var LONGEST_SESSION = 1e3;
+var META = "io.modelcontextprotocol";
+function messages(version2) {
+  const clientInfo = { name: "agentic-rollcall", version: version2 };
+  const params = {
+    _meta: { [`${META}/protocolVersion`]: CURRENT2, [`${META}/clientInfo`]: clientInfo, [`${META}/clientCapabilities`]: {} }
+  };
+  return {
+    discover: { jsonrpc: "2.0", id: 1, method: "server/discover", params },
+    list: { jsonrpc: "2.0", id: 2, method: "tools/list", params },
+    initialize: { jsonrpc: "2.0", id: 3, method: "initialize", params: { protocolVersion: OLDER3[0], capabilities: {}, clientInfo } },
+    initialized: { jsonrpc: "2.0", method: "notifications/initialized" },
+    olderList: { jsonrpc: "2.0", id: 4, method: "tools/list" }
+  };
+}
+function eventReader(id) {
+  let data = [];
+  let found2 = null;
+  const line = (text6) => {
+    if (text6 !== "") {
+      if (/^data(:|$)/.test(text6)) data.push(text6.slice(5).replace(/^ /, ""));
+      return false;
+    }
+    const value = readJson2({ body: data.join("\n") })?.value;
+    data = [];
+    if (isObject(value) && value["id"] === id && (value["result"] ?? value["error"]) !== void 0) found2 = value;
+    return found2 !== null;
+  };
+  const last = (body) => {
+    if (found2 === null) {
+      line(body.slice(body.lastIndexOf("\n") + 1));
+      line("");
+    }
+    return found2;
+  };
+  return { line, last };
+}
+async function send(ctx, endpoint, message, headers = {}) {
+  const events = eventReader(message.id);
+  const response = await ctx.fetcher.post(endpoint, message, {
+    headers: { accept: ACCEPT, ...headers },
+    // nothing answers a notification
+    ends: message.id === void 0 ? () => true : events.line
+  });
+  if (response.truncated) throw new Error(`${endpoint} answered with more than 5 MB`);
+  const value = typeOf(response) === "text/event-stream" ? events.last(response.body) : readJson2(response)?.value;
+  const { result: result2, error } = isObject(value) ? value : {};
+  return { method: message.method, response, result: isObject(result2) ? result2 : null, error: isObject(error) ? error : null };
+}
+var signIn = ({ response: { status, headers } }) => status === 401 ? { kind: "sign-in", challenge: headers.get("www-authenticate") ?? "" } : null;
+function answered({ method, response: { status }, error }, lacking) {
+  const what = error !== null ? ` and the error "${cut(String(error["message"] ?? error["code"]))}"` : status === 200 ? ` and ${lacking}` : "";
+  return `answered ${method} with ${status}${what}`;
+}
+var lacksTools = ({ result: result2 }) => {
+  const capabilities = result2?.["capabilities"];
+  return isObject(capabilities) && capabilities["tools"] === void 0;
+};
+var NO_TOOLS = { kind: "no-tools", why: "does not say that it has tools" };
+async function listTools(ctx, endpoint, message, headers, version2) {
+  const reply = await send(ctx, endpoint, message, headers);
+  requireAnswer(reply.response);
+  const tools = reply.result?.["tools"];
+  if (Array.isArray(tools)) return { kind: "tools", count: tools.length, version: version2 };
+  return signIn(reply) ?? { kind: "no-tools", why: answered(reply, "no list of tools") };
+}
+function versionsOf({ result: result2, error }) {
+  const data = error?.["code"] === UNSUPPORTED ? error["data"] : void 0;
+  const listed2 = result2?.["supportedVersions"] ?? (isObject(data) ? data["supported"] : void 0);
+  return Array.isArray(listed2) ? listed2.filter(isText7) : [];
+}
+async function currentExchange(ctx, endpoint) {
+  const { discover, list: list4 } = messages(ctx.version);
+  const headers = (method) => ({ "mcp-protocol-version": CURRENT2, "mcp-method": method });
+  let first;
+  try {
+    first = await send(ctx, endpoint, discover, headers(discover.method));
+  } catch {
+    return null;
+  }
+  if (first.response.status === 429) requireAnswer(first.response);
+  const versions = versionsOf(first);
+  if (first.result !== null && versions.includes(CURRENT2)) {
+    return lacksTools(first) ? NO_TOOLS : listTools(ctx, endpoint, list4, headers(list4.method), CURRENT2);
+  }
+  if (versions.length > 0 && !versions.some((version2) => version2 === CURRENT2 || OLDER3.includes(version2))) {
+    return { kind: "unclear", why: `speaks only versions of the protocol that are not known here: ${cut(versions.join(", "))}` };
+  }
+  return signIn(first);
+}
+var ABSENT = /* @__PURE__ */ new Set([404, 405, 410]);
+async function olderExchange(ctx, endpoint) {
+  const { initialize, initialized, olderList } = messages(ctx.version);
+  const opened = await send(ctx, endpoint, initialize);
+  requireAnswer(opened.response);
+  const denied = signIn(opened);
+  if (denied !== null) return denied;
+  const { status, headers } = opened.response;
+  const version2 = opened.result?.["protocolVersion"];
+  if (!isText7(version2)) {
+    if (opened.error === null && ABSENT.has(status)) return { kind: "no-server", why: answered(opened, "") };
+    if (status === 200 && isHtml(opened.response)) return { kind: "no-server", why: "answered initialize with a web page" };
+    return { kind: "unclear", why: answered(opened, "no result of the protocol") };
+  }
+  if (!/^\d{4}-\d\d-\d\d$/.test(version2)) {
+    return { kind: "unclear", why: `answered initialize with a version that is no date: ${cut(version2)}` };
+  }
+  const session = headers.get("mcp-session-id");
+  const next = {
+    "mcp-protocol-version": version2,
+    ...session !== null && session.length <= LONGEST_SESSION ? { "mcp-session-id": session } : {}
+  };
+  try {
+    await send(ctx, endpoint, initialized, next);
+  } catch {
+  }
+  return lacksTools(opened) ? NO_TOOLS : listTools(ctx, endpoint, olderList, next, version2);
+}
+var askMcp = perRun(async (ctx, endpoint) => await currentExchange(ctx, endpoint) ?? olderExchange(ctx, endpoint));
+var CARD_TYPE = "application/mcp-server-card+json";
+var CARDS = ["/.well-known/mcp/server-card.json", "/.well-known/mcp/server-card", "/.well-known/mcp.json"];
+var REMOTES = 20;
+var REACHED = ["remotes", "transport", "url", "endpoint", "serverUrl"];
+function nameOf2({ name, serverInfo }) {
+  if (isText7(name)) return name;
+  return isObject(serverInfo) && isText7(serverInfo["name"]) ? serverInfo["name"] : null;
+}
+var isCard2 = (value) => typeof value["$schema"] === "string" && value["$schema"].includes("server-card") || nameOf2(value) !== null && REACHED.some((member) => value[member] !== void 0);
+function placeAt(ctx, address, base, type) {
+  const kind = isText7(type) ? type.toLowerCase() : "";
+  const resolved2 = URL.parse(address, base);
+  const transport = kind === "sse" || kind === "" && /\/sse\/?$/i.test(resolved2?.pathname ?? "") ? "sse" : "http";
+  const held2 = (why, fault) => ({ endpoint: null, transport, held: { why, fault } });
+  const url = resolved2 === null ? null : mayAsk(ctx, resolved2);
+  if (url === null) return held2(`${cut(address)} is not a public http(s) address`, true);
+  url.hash = "";
+  const refused = refusalOf(url);
+  return refused === null ? { endpoint: url.href, transport, held: null } : held2(`${cut(url.href)} was not asked: ${refused}`, false);
+}
+function remotePlace(ctx, { url, type, variables }, base) {
+  let lacks = false;
+  const address = url.replace(/\{([^{}]*)\}/g, (whole, name) => {
+    const variable = isObject(variables) ? variables[name] : void 0;
+    const value = isObject(variable) ? variable["default"] : void 0;
+    lacks ||= typeof value !== "string";
+    return typeof value === "string" ? value : whole;
+  });
+  return lacks ? { endpoint: null, transport: "http", held: { why: `${cut(url)} needs a value that only a user can give`, fault: false } } : placeAt(ctx, address, base, type);
+}
+function placeOfCard(ctx, { url: base, value }) {
+  const { remotes, transport, packages } = value;
+  const listed2 = Array.isArray(remotes) ? remotes.slice(0, REMOTES) : [];
+  const places2 = listed2.flatMap((remote) => isObject(remote) && isText7(remote["url"]) ? [remotePlace(ctx, { ...remote, url: remote["url"] }, base)] : []);
+  const older = isObject(transport) ? transport : { type: transport };
+  const address = [older["endpoint"], older["url"], value["endpoint"], value["serverUrl"], value["url"]].find(isText7);
+  if (places2.length === 0 && address !== void 0) places2.push(placeAt(ctx, address, base, older["type"]));
+  const best = places2.find(({ endpoint, transport: by }) => endpoint !== null && by === "http") ?? places2.find(({ endpoint }) => endpoint !== null) ?? places2[0];
+  if (best !== void 0) return best;
+  return older["type"] === "stdio" || Array.isArray(packages) && packages.length > 0 ? { endpoint: null, transport: "http", held: { why: "the server runs on the machine of its caller", fault: false } } : null;
+}
+async function cardAt2(ctx, address) {
+  const file = await readJsonObject(ctx, address, `${CARD_TYPE}, application/json;q=0.9`);
+  if ("none" in file) return { none: `${cut(address)} ${file.none}` };
+  return isCard2(file.value) ? { url: file.response.finalUrl, value: file.value } : { none: `${cut(address)} is not a server card` };
+}
+async function guessedCard(ctx, address) {
+  const found2 = await cardAt2(ctx, address);
+  if ("none" in found2) return found2;
+  try {
+    const beside = await cardAt2(ctx, new URL(MISSING_PATH, address).href);
+    return "none" in beside ? found2 : { none: `${cut(address)} answers as an address that does not exist` };
+  } catch {
+    return found2;
+  }
+}
+var MOST = 3;
+var NOWHERE = { endpoint: null, transport: "http", held: null };
+async function entryServer(ctx, { url, data }, catalog2) {
+  const without = (why, sure = true) => ({ ...NOWHERE, from: "the AI catalog", card: null, noCard: { why, sure } });
+  let card;
+  if (data !== null && isCard2(data)) card = { url: catalog2, value: data };
+  else if (url === null) return without("its entry in the AI catalog holds no card");
+  else {
+    const address = mayAsk(ctx, url);
+    if (address === null) return without(`${cut(url)} is not a public http(s) address`);
+    const refused = refusalOfFile(address);
+    if (refused !== null) return without(`${cut(url)} was not asked: ${refused}`, false);
+    card = await cardAt2(ctx, url);
+  }
+  return "none" in card ? without(card.none) : { ...placeOfCard(ctx, card) ?? NOWHERE, from: "the AI catalog", card, noCard: null };
+}
+var siteLink = (site, { hostname, pathname }) => (bare2(hostname) === site || hostname.endsWith(`.${site}`)) && (/\/mcp\/?$/i.test(pathname) || hostname.startsWith("mcp."));
+var bareAddress = (address) => plainAddress(address).replace(/^https?:/, "");
+async function endpointBehind(ctx, link3) {
+  const get = (url) => ctx.fetcher.get(url, { accept: ACCEPT, body: false, redirects: false });
+  let response = await get(link3);
+  const location = response.status >= 300 && response.status < 400 ? response.headers.get("location") : null;
+  const to = location === null ? null : URL.parse(location, link3)?.href ?? null;
+  if (to !== null && bareAddress(to) === bareAddress(link3)) response = await get(to);
+  requireAnswer(response);
+  const type = typeOf(response);
+  if (type === "text/html") return null;
+  return type === "text/event-stream" || [400, 401, 405, 406].includes(response.status) ? response.url : null;
+}
+var isMcp = (answer2) => answer2.kind === "tools" || answer2.kind === "no-tools" || answer2.kind === "sign-in" && (answer2.challenge === "" || /(^|[\s,])(bearer|dpop)(?![^\s,])/i.test(answer2.challenge));
+var mcpServers = perRun(async (ctx) => {
+  const servers = [];
+  const failures2 = [];
+  const attempt3 = async (work) => {
+    try {
+      await work();
+    } catch (error) {
+      failures2.push(error);
+    }
+  };
+  const isKnown = (address) => servers.some(({ endpoint }) => endpoint !== null && plainAddress(endpoint) === plainAddress(address));
+  const add = (server) => {
+    if (servers.length < MOST && (server.endpoint === null || !isKnown(server.endpoint))) servers.push(server);
+  };
+  const addWithout = async (place, from) => {
+    if (servers.length === MOST || place.endpoint !== null && isKnown(place.endpoint)) return;
+    const server = { ...place, from, card: null, noCard: { why: "its endpoint was not asked", sure: false } };
+    add(server);
+    if (place.endpoint === null) return;
+    const address = `${plainAddress(place.endpoint)}/server-card`;
+    server.noCard = { why: `${cut(address)} could not be read`, sure: false };
+    await attempt3(async () => {
+      const found2 = await guessedCard(ctx, address);
+      if ("none" in found2) server.noCard = { why: `${found2.none}, and no other card names this server`, sure: true };
+      else Object.assign(server, { card: found2, noCard: null });
+    });
+  };
+  await attempt3(async () => {
+    const catalog2 = await aiCatalog(ctx);
+    if ("none" in catalog2) return;
+    for (const entry of catalog2.entries.filter(({ type }) => type.toLowerCase() === CARD_TYPE).slice(0, MOST)) {
+      await attempt3(async () => add(await entryServer(ctx, entry, catalog2.finalUrl)));
+    }
+  });
+  let known = false;
+  for (const path of CARDS) {
+    if (known) break;
+    await attempt3(async () => {
+      const address = new URL(path, ctx.site).href;
+      const card = await guessedCard(ctx, address);
+      if ("none" in card) return;
+      known = true;
+      add({ ...placeOfCard(ctx, card) ?? NOWHERE, from: address, card, noCard: null });
+    });
+  }
+  await attempt3(async () => {
+    const file = await poppy(ctx);
+    if ("none" in file) return;
+    for (const { url } of poppyApis(file.value).filter(({ type }) => type.toLowerCase() === "mcp")) {
+      await addWithout(placeAt(ctx, url, file.finalUrl), "poppy.json");
+    }
+  });
+  const links3 = [];
+  await attempt3(async () => {
+    const { root, url } = await homePage(ctx);
+    links3.push(...pageLinks(root, new URL(url)).pages.map((link3) => link3.url.href));
+  });
+  await attempt3(async () => {
+    const file = await readFile(ctx, "/llms.txt");
+    if (notTextFile(file) === null) links3.push(...webAddresses(markdownLinks(file.body), file.finalUrl));
+  });
+  const site = bare2(new URL(ctx.site).hostname);
+  const candidates2 = [...new Set(links3)].filter((link3) => siteLink(site, new URL(link3)) && !isKnown(link3) && placeAt(ctx, link3, link3).endpoint !== null);
+  for (const link3 of candidates2.slice(0, MOST - servers.length)) {
+    await attempt3(async () => {
+      const endpoint = await endpointBehind(ctx, link3);
+      if (endpoint !== null && isMcp(await askMcp(ctx, endpoint))) {
+        await addWithout({ endpoint, transport: "http", held: null }, "a link of the home page or llms.txt");
+      }
+    });
+  }
+  return { servers, failed: failures2.length === 0 ? null : { error: failures2[0] } };
+});
+
+// src/rules/sdk-or-cli.ts
+var import_node_html_parser11 = __toESM(require_dist2(), 1);
+var LINKED2 = 5;
+var LISTED3 = 20;
+var NAMED_PAGES = 5;
+var NEAR2 = 200;
+var BUILT = 400;
+var GAP = "[\\x20\\t\\xa0]+";
+var command = (words2) => words2.replaceAll(" ", GAP);
+var FLAG = `(?:${GAP}-[\\w-]+)?`;
+var INSTALL = new RegExp("(?<![\\p{L}\\p{N}_-])(?:(?:" + [
+  "npm (?:install|i|add)",
+  "pnpm (?:install|i|add|dlx|create)",
+  "yarn (?:add|global add|dlx|create)",
+  "bun (?:install|add|x|create)",
+  "npx",
+  "bunx",
+  "deno (?:add|install)",
+  "(?:poetry|bundle) add",
+  "(?:pip3?|pipx|gem|brew|winget|choco|scoop|conda|mamba|helm|snap|vcpkg|nuget) install",
+  `(?:apt|apt-get|dnf|yum)${FLAG} install`,
+  "pacman -S[a-z]*",
+  "uv (?:add|tool install)",
+  "composer require",
+  "cargo (?:add|install)",
+  "go (?:get|install)",
+  "dotnet (?:add package|tool install)",
+  "Install-Package",
+  "(?:dart|flutter) pub add",
+  "docker (?:pull|run)"
+].map(command).join("|") + `)${GAP}[\\p{L}\\p{N}@"'-]|${command("npm (?:create|init) ")}[\\p{L}\\p{N}@])`, "u");
+var VERSIONED = String.raw`["'][\w.-]+:[\w.-]+:[^"'\s:]+["']`;
+var ENTRY = new RegExp([
+  // CocoaPods: a line of its own, as `pod "a" deleted` is what kubectl says. The word
+  // comes before the look back, which would else be made from every space
+  String.raw`pod(?<=^[ \t]*pod)[ \t]+(["'])[A-Za-z][^"'\n]*\1[ \t]*(?:$|,[ \t]*["'][ \t~<>=!]*\d)`,
+  String.raw`\.package\([ \t]*url:`,
+  // Swift
+  String.raw`(?<![\w-])mix[ \t]+deps\.get(?!\w)`,
+  String.raw`\{:\w+,[ \t]*"(?:~>|[<>=]=?)[ \t]*\d`,
+  // Elixir
+  String.raw`(?<![\w-])(?:implementation|api|compile)[ \t]*(?:\([ \t]*)?${VERSIONED}`
+  // Gradle
+].join("|"), "m");
+var MAVEN = /<dependency>\s*<(?:groupId|artifactId)>/;
+var DOWNLOADS = /(?<![\w-])(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)[ \t\xa0]/gi;
+var ADDRESS2 = /https?:\/\/|\w\.[a-z]{2}/i;
+var PIPE = /\|[ \t\xa0]*(?:(?:sudo[ \t\xa0]+)?(?:ba)?sh|iex|Invoke-Expression)(?![\w-])/i;
+var PACKAGE = new RegExp("^(?:www\\.)?(?:" + [
+  "npmjs\\.com/package/",
+  "jsr\\.io/@",
+  "pypi\\.org/project/",
+  "rubygems\\.org/gems/",
+  "packagist\\.org/packages/",
+  "crates\\.io/crates/",
+  "pkg\\.go\\.dev/",
+  "nuget\\.org/packages/",
+  "central\\.sonatype\\.com/artifact/",
+  "mvnrepository\\.com/artifact/",
+  "hub\\.docker\\.com/r/",
+  "formulae\\.brew\\.sh/"
+].join("|") + ").|^(?:www\\.)?(?:github\\.com/[^/]+/[^/]+|gitlab\\.com/.+/-)/releases(?:/|$)");
+var NAMED3 = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
+var HEADING = /^h[1-6]$/;
+var INSTALLS = new RegExp("(?<![\\p{Script=Latin}\\p{N}])(?:getting[\\s_-]*started|quick[\\s_-]?start|install|installation|setup|sdks?|libraries|cli|download)(?![\\p{Script=Latin}\\p{N}])", "iu");
+var FILE2 = /\.(pdf|docx?|zip|gz|tgz|dmg|exe|msi|pkg|deb|rpm|apk|png|jpe?g|svg|mp4)$/i;
+var UNREAD = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
+function codeText2(root) {
+  let text6 = "";
+  const left = [root];
+  for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
+    if (node2 === null) text6 += "\n";
+    else if (node2 instanceof import_node_html_parser11.TextNode) text6 += node2.text;
+    else {
+      const element = node2;
+      if (UNREAD.has(tagOf(element))) continue;
+      if (BLOCKS.has(tagOf(element))) {
+        text6 += "\n";
+        left.push(null);
+      }
+      for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) left.push(element.childNodes[index2]);
+    }
+  }
+  return text6;
+}
+var lineAt = (text6, at) => cut(text6.slice(at, at + NEAR2 + 1).split("\n")[0].trim());
+function pipedDownload(text6) {
+  for (const { index: index2 } of text6.matchAll(DOWNLOADS)) {
+    const near = text6.slice(index2, index2 + NEAR2).split("\n")[0];
+    if (PIPE.test(near) && ADDRESS2.test(near)) return lineAt(text6, index2);
+  }
+  return null;
+}
+function commandOf(text6) {
+  const found2 = INSTALL.exec(text6) ?? ENTRY.exec(text6);
+  if (found2 !== null) return lineAt(text6, found2.index);
+  const piped = pipedDownload(text6);
+  if (piped !== null) return piped;
+  for (const { index: index2 } of text6.matchAll(/(?<![\w-])git[ \t]+clone[ \t]/g)) {
+    if (/(?<![\w-])make[ \t]+install(?![\w-])/.test(text6.slice(index2, index2 + BUILT))) return lineAt(text6, index2);
+  }
+  const maven = MAVEN.exec(text6);
+  return maven === null ? null : cut(oneLine(text6.slice(maven.index).split("</dependency>", 1)[0].slice(0, NEAR2)));
+}
+var headingText2 = (element) => textOf2(element, { ends: (inner) => HEADING.test(tagOf(inner)) });
+function fromHtml(url, root) {
+  const found2 = { url, text: codeText2(root), links: [], headings: [] };
+  for (const element of elements(root)) {
+    const tag = tagOf(element);
+    const href = tag === "a" ? element.getAttribute("href") : void 0;
+    if (href !== void 0) found2.links.push({ address: href.trim(), text: linkText2(element) });
+    else if (HEADING.test(tag)) found2.headings.push(headingText2(element));
+  }
+  return found2;
+}
+function fromMarkdown2(url, body) {
+  const markdown = readMarkdown2(body);
+  const headings = markdown.lines.filter(({ kind, text: text6 }) => kind === "text" && /^ {0,3}#/.test(text6));
+  return { url, text: body, links: linksOf2(markdown), headings: headings.map((line) => line.text) };
+}
+function evidenceOf({ url, text: text6, links: links3 }) {
+  const command2 = commandOf(text6);
+  if (command2 !== null) return `${cut(url)} has the install command "${command2}"`;
+  for (const { address } of links3) {
+    const to = URL.parse(address, url);
+    if (to !== null && /^https?:$/.test(to.protocol) && PACKAGE.test(`${to.hostname}${to.pathname}`)) {
+      return `${cut(url)} links to ${cut(to.href)}`;
+    }
+  }
+  return null;
+}
+var lastSegment2 = ({ pathname }) => pathname.split("/").filter(Boolean).at(-1) ?? "";
+var showsInstall = (url, text6) => !postAddress(url) && !FILE2.test(url.pathname) && (INSTALLS.test(text6) || INSTALLS.test(lastSegment2(url)));
+var isWeb = (url) => /^https?:$/.test(url.protocol);
+function linkedPages({ links: links3 }, base, docs) {
+  const named4 = links3.flatMap(({ address, text: text6 }) => {
+    const url = URL.parse(address, base);
+    if (url === null || !showsInstall(url, text6)) return [];
+    url.hash = "";
+    return [url];
+  });
+  const onSite5 = (url) => isWeb(url) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
+  return [...new Set([...named4, ...docs.map((link3) => link3.url)].filter(onSite5).map((url) => url.href))];
+}
+var Coverage = class {
+  pages = /* @__PURE__ */ new Set();
+  // every page read, as a message names it
+  read = /* @__PURE__ */ new Set();
+  // the same to compare, by each address it has
+  linked = /* @__PURE__ */ new Set();
+  // documentation that the documentation read links
+  elsewhere = null;
+  // documentation on another host of the site
+  missed = null;
+  leftOut = null;
+  // by a limit
+  base;
+  constructor(base) {
+    this.base = base;
+  }
+  limit(address) {
+    this.leftOut ??= address ?? null;
+  }
+  other(address) {
+    this.elsewhere ??= address;
+  }
+  miss(address) {
+    this.missed ??= address;
+  }
+  /** Notes a page that was read. The links of `source` count when it is documentation or llms.txt. */
+  page(address, source, isDocs) {
+    this.pages.add(source.url);
+    this.read.add(plainAddress(address)).add(plainAddress(source.url));
+    if (!isDocs || plainAddress(source.url) === plainAddress(this.base.href)) return;
+    for (const link3 of source.links) {
+      const url = URL.parse(link3.address, source.url);
+      if (url === null || !isWeb(url)) continue;
+      const isNamed = docsAddress(url) && !FILE2.test(url.pathname);
+      if (sameHostname(url.hostname, this.base.hostname)) {
+        if (isNamed || showsInstall(url, link3.text)) this.linked.add(plainAddress(url.href));
+      } else if (isNamed && ownSite(url.hostname, this.base.hostname)) {
+        this.other(url.href);
+      }
+    }
+  }
+  /** The pages that were read, some by name. */
+  shown() {
+    const all2 = [...this.pages];
+    const names2 = all2.slice(0, NAMED_PAGES).map(cut).join(", ");
+    return `the ${all2.length} ${all2.length === 1 ? "page" : "pages"} read${all2.length > NAMED_PAGES ? ", such as" : ":"} ${names2}`;
+  }
+  /** What is known to be left unread, to end a message with; '' says nothing, not that all was read. */
+  gap() {
+    if (this.elsewhere !== null) return `; the documentation at ${cut(this.elsewhere)} is on another host and was not read`;
+    if (this.missed !== null) return `; ${cut(this.missed)} could not be read`;
+    if (this.leftOut !== null) return `; not all documentation was read, such as ${cut(this.leftOut)}`;
+    const unread = [...this.linked].find((link3) => !this.read.has(link3) && link3 !== plainAddress(this.base.href));
+    return unread === void 0 ? "" : `; not all documentation was read: the pages read link to ${cut(unread)}`;
+  }
+};
+var sdkOrCli = {
+  rule: "sdk-or-cli",
+  judges: "site",
+  async run(ctx) {
+    const { url, response: home, root } = await homePage(ctx);
+    const base = new URL(url);
+    const site = new URL(ctx.site);
+    if (!sameHostname(base.hostname, site.hostname)) {
+      return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
+    }
+    let named4 = null;
+    let unread = null;
+    const coverage = new Coverage(base);
+    const look = (address, source, isDocs) => {
+      coverage.page(address, source, isDocs);
+      const name = [...source.links.map((link4) => link4.text), ...source.headings].find((each) => NAMED3.test(each));
+      if (name !== void 0) named4 ??= `${cut(source.url)} names "${cut(name.trim())}"`;
+      return evidenceOf(source);
+    };
+    const docsOfHome = docsLinks(root, base);
+    for (const link4 of docsOfHome) {
+      if (!sameHostname(link4.url.hostname, base.hostname)) coverage.other(link4.url.href);
+    }
+    const first = fromHtml(url, root);
+    const linked = linkedPages(first, base, docsOfHome);
+    const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page)));
+    const rest = /* @__PURE__ */ new Set([
+      new URL("/llms.txt", site).href,
+      ...linked.slice(0, LINKED2),
+      ...listed2.slice(0, LISTED3),
+      ...["/docs", "/developers"].map((path) => new URL(path, site).href)
+    ]);
+    rest.delete(url);
+    coverage.limit([...linked.slice(LINKED2), ...listed2.slice(LISTED3)].find((address) => !rest.has(address)));
+    const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed2]);
+    let found2 = look(url, first, false);
+    for (const address of rest) {
+      if (found2 !== null) break;
+      const isDocs = documentation.has(address) || docsAddress(new URL(address));
+      try {
+        const response = await ctx.fetcher.get(address);
+        requireAnswer(response);
+        const { status, truncated, finalUrl, body } = response;
+        const away = !sameHostname(new URL(finalUrl).hostname, site.hostname);
+        if (status !== 200 || truncated || away) {
+          if (isDocs && away) coverage.other(finalUrl);
+          else if (isDocs && status !== 404 && status !== 410) coverage.miss(address);
+          continue;
+        }
+        const markdown = new URL(address).pathname === "/llms.txt";
+        const html = isHtml(response);
+        if (markdown && !html) {
+          found2 = look(address, fromMarkdown2(finalUrl, body), true);
+        } else if (!markdown && html) {
+          const tree = parseHtml(body);
+          const shows = body !== home.body && (docsAddress(new URL(finalUrl)) || docsPage({ url: address, response, html: tree }) !== null);
+          found2 = look(address, fromHtml(finalUrl, tree), shows);
+        } else if (isDocs && !markdown) {
+          coverage.miss(address);
+        }
+      } catch (error) {
+        unread ??= { reason: error };
+      }
+    }
+    if (found2 !== null) return { status: "pass", message: found2 };
+    const nothing = `no install command or package link was found in ${coverage.shown()}`;
+    if (named4 !== null) return { status: "warn", message: `${named4}, but ${nothing}${coverage.gap()}` };
+    if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
+    const docs = await docsSign(ctx);
+    if (docs !== null) {
+      return { status: "warn", message: `${cut(docs)} is developer documentation, but ${nothing}${coverage.gap()}` };
+    }
+    const link3 = docsOfHome.find((each) => !each.hidden);
+    return link3 === void 0 ? { status: "skip", message: `no developer documentation was found, and ${nothing}` } : { status: "warn", message: `${url} links to documentation at ${cut(link3.url.href)}, but ${nothing}${coverage.gap()}` };
+  }
+};
+
+// src/rules/agent-task-access.ts
+var GAP2 = "[ \\t\\xa0]+";
+var FLAGS = `(?:${GAP2}-[\\w-]+)*`;
+var COMMAND = new RegExp("(?<![\\p{L}\\p{N}_-])(?:(?:" + [
+  "npx",
+  "pnpm dlx",
+  "bunx",
+  "uvx",
+  "pipx run",
+  "(?:brew|winget|cargo|pipx) install",
+  "uv tool install"
+].join("|").replaceAll(" ", GAP2) + `)${FLAGS}${GAP2}[\\w@]|go${GAP2}install${GAP2}[\\w-]+\\.[a-z]+/\\S|npm${GAP2}(?:install|i)(?=[^\\n]{0,200}[ \\t\\xa0](?:-g|--global)(?![\\w-]))[ \\t\\xa0])`, "u");
+var NAMED4 = /(?<![\p{L}\p{N}])(?:cli|command[ -]line)(?![\p{L}\p{N}])/iu;
+function toolIn({ url, text: text6, links: links3 }) {
+  const at = COMMAND.exec(text6)?.index;
+  const command2 = at === void 0 ? pipedDownload(text6) : lineAt(text6, at);
+  if (command2 !== null) return `${cut(url)} shows a command-line tool: ${command2}`;
+  const link3 = links3.find((each) => NAMED4.test(each.text));
+  return link3 === void 0 ? null : `${cut(url)} links to a command-line tool: ${cut(link3.address)}`;
+}
+async function homeSource(ctx) {
+  const { url, root } = await homePage(ctx);
+  const links3 = pageLinks(root, new URL(url)).pages.map((link3) => ({ address: link3.url.href, text: link3.text }));
+  return { url, text: codeText2(root), links: links3 };
+}
+async function llmsSource(ctx) {
+  const { finalUrl, body, why } = await readLlmsTxt(ctx);
+  return why === null ? { url: finalUrl, text: body, links: linksOf2(readMarkdown2(body)) } : null;
+}
+async function authFile(ctx) {
+  const file = await readFile(ctx, "/auth.md");
+  if (notTextFile(file) !== null || file.body.trim() === "" || readJson2(file) !== null) return null;
+  try {
+    const missing2 = await readFile(ctx, MISSING_PATH);
+    if (missing2.status === 200 && missing2.body === file.body) return null;
+  } catch {
+  }
+  return file.url;
+}
+var named = ({ from, held: held2, noCard }) => `${from} names an MCP server: ${held2?.why ?? noCard.why}`;
+var agentTaskAccess = {
+  rule: "agent-task-access",
+  judges: "site",
+  async run(ctx) {
+    const { servers, failed: unread } = await mcpServers(ctx);
+    const server = servers.find(({ endpoint, card }) => endpoint !== null || card !== null);
+    if (server !== void 0) {
+      const { endpoint, card } = server;
+      return {
+        status: "pass",
+        message: `the site has an MCP server${endpoint === null ? `, named in ${cut(card.url)}` : ` at ${cut(endpoint)}`}`
+      };
+    }
+    let failed = unread;
+    for (const source of await Promise.allSettled([homeSource(ctx), llmsSource(ctx)])) {
+      if (source.status === "rejected") {
+        failed ??= { error: source.reason };
+        continue;
+      }
+      const tool = source.value === null ? null : toolIn(source.value);
+      if (tool !== null) return { status: "pass", message: tool };
+    }
+    if (failed !== null) throw failed.error;
+    const [api, auth, file] = [await apiSite(ctx), await authFile(ctx), await poppy(ctx)];
+    const sign = servers.length > 0 ? named(servers[0]) : api.sign?.strong ? api.sign.why : auth !== null ? `${auth} is served` : "none" in file ? null : `${file.url} is served`;
+    if (sign !== null) {
+      return { status: "warn", message: `no MCP server and no command-line tool was found on the home page or in llms.txt, but ${sign}` };
+    }
+    if (api.failed !== null) throw api.failed.error;
+    return {
+      status: "skip",
+      message: "the site shows no sign that it expects agents to act: no MCP server, command-line tool, API, auth.md or poppy.json"
+    };
+  }
+};
+
+// src/rules/ai-crawlers-allowed.ts
+var JUDGED = AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent));
+var aiCrawlersAllowed = {
+  rule: "ai-crawlers-allowed",
+  judges: "site",
+  async run(ctx) {
+    const response = await readFile(ctx, "/robots.txt");
+    const { url, body } = response;
+    const why = notTextFile(response);
+    if (why !== null) return { status: "pass", message: `no rule shuts a crawler out: ${url} ${why}` };
+    const robots = parseRobots(body);
+    const shut = JUDGED.filter((agent) => !isAllowed(robots, agent, "/"));
+    return shut.length === 0 ? { status: "pass", message: `${url} allows ${JUDGED.join(", ")} to fetch /` } : { status: "fail", message: `${url} does not allow ${shut.join(", ")} to fetch /` };
+  }
+};
+
+// src/rules/ai-txt.ts
+var PATHS = ["/ai.txt", "/.well-known/ai.txt"];
+var noPolicy = (response) => notTextFile(response) ?? (response.body.trim() === "" ? "is empty" : null);
+var aiTxt = {
+  rule: "ai-txt",
+  judges: "site",
+  async run(ctx) {
+    const asked2 = [];
+    let file;
+    for (const path of PATHS) {
+      const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
+      asked2.push(response);
+      if (noPolicy(response) === null) {
+        file = response;
+        break;
+      }
+    }
+    if (file?.truncated) throw new Error(`${file.url} is larger than 5 MB`);
+    if (file !== void 0 && robotsLines(file.body).some(({ key, value }) => key !== "" && value !== "")) {
+      return { status: "pass", message: `${file.url} states a policy` };
+    }
+    for (const response of asked2) requireAnswer(response);
+    if (file !== void 0) return { status: "warn", message: `${file.url} has no "key: value" line` };
+    const why = asked2.map((response) => `${response.url} ${noPolicy(response)}`);
+    return { status: "fail", message: `no policy: ${why.join("; ")}` };
+  }
+};
 
 // src/rules/api-catalog.ts
 var TYPE2 = "application/linkset+json";
@@ -60598,10 +61240,10 @@ var authorAttribution = {
     const article = editorial(page, data);
     if (article === null) return { status: "skip", message: "the page is not clearly an article" };
     const defined = new Set(data.entities.map(({ id }) => id));
-    const named3 = (entity) => authorsOf(entity).some((author) => namesAuthor(author, data, defined));
+    const named4 = (entity) => authorsOf(entity).some((author) => namesAuthor(author, data, defined));
     const articles = data.entities.filter(isArticle);
     const own3 = ownElements(root);
-    if (articles.some(named3) || AUTHORS.some((name) => microdataValue(root, name, own3) !== null)) {
+    if (articles.some(named4) || AUTHORS.some((name) => microdataValue(root, name, own3) !== null)) {
       return { status: "pass", message: "the article names its author" };
     }
     const byline = bylineOf(own3);
@@ -60609,7 +61251,7 @@ var authorAttribution = {
     if (articles.some((entity) => authorsOf(entity).length > 0)) {
       return { status: "warn", message: "the author of the article has no name" };
     }
-    const place = data.entities.some((entity) => entity.top && named3(entity)) ? "structured data beside the article" : elsewhere2(root);
+    const place = data.entities.some((entity) => entity.top && named4(entity)) ? "structured data beside the article" : elsewhere2(root);
     if (place !== null) {
       return { status: "warn", message: `only ${place} names the author, not the article's structured data` };
     }
@@ -60641,7 +61283,7 @@ function takesFocus(element, disabled) {
   const editable = element.getAttribute("contenteditable");
   return editable !== void 0 && editable.toLowerCase() !== "false";
 }
-function named(element) {
+function named2(element) {
   const name = ["href", "id", "name"].find((each) => element.getAttribute(each) !== void 0);
   return `<${cut(tagOf(element))}${name === void 0 ? "" : ` ${name}="${cut(element.getAttribute(name))}"`}>`;
 }
@@ -60666,7 +61308,7 @@ var ariaHiddenUse = {
         if (off) disabled.add(child);
       }
       if (under && takesFocus(element, off)) {
-        if (count6 === 0) first = named(element);
+        if (count6 === 0) first = named2(element);
         count6 += 1;
       }
     }
@@ -60697,7 +61339,7 @@ var botHttpAccess = {
 };
 
 // src/rules/bulk-data-kept-out.ts
-var import_node_html_parser11 = __toESM(require_dist2(), 1);
+var import_node_html_parser12 = __toESM(require_dist2(), 1);
 var FITS = 5e4;
 var TOO_MANY = 1e5;
 var ROWS = 50;
@@ -60706,7 +61348,7 @@ var BLOCK = 2e3;
 var KEYS = 10;
 var KEY_SPACE = 150;
 var CODE_CLASS = /highlight|code|hljs/i;
-var UNREAD = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
+var UNREAD2 = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
 function candidates(root) {
   const found2 = [];
   const left = [{ element: root }];
@@ -60737,7 +61379,7 @@ function candidates(root) {
     }
     for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
       const child = element.childNodes[index2];
-      if (child instanceof import_node_html_parser11.TextNode || UNREAD.has(tagOf(child))) continue;
+      if (child instanceof import_node_html_parser12.TextNode || UNREAD2.has(tagOf(child))) continue;
       left.push({ element: child, outer, table: table3, row });
     }
   }
@@ -60918,8 +61560,8 @@ function toolForms(root) {
   const names2 = naming(root);
   for (const element of found2) {
     if (!isUsed(element) || !(isField(element) || isSubmit(element))) continue;
-    const named3 = element.getAttribute("form");
-    const form = named3 === void 0 ? owner.get(element) : byId.get(named3);
+    const named4 = element.getAttribute("form");
+    const form = named4 === void 0 ? owner.get(element) : byId.get(named4);
     const tool = form === void 0 ? void 0 : tools.get(form);
     if (tool === void 0) continue;
     if (isField(element)) tool.fields.push(fieldOf(element, names2));
@@ -61156,7 +61798,7 @@ var contentSignals = {
 var FEW = 2e3;
 var SMALL_SHARE = 0.1;
 var MANY = 1e4;
-var MOST = 0.5;
+var MOST2 = 0.5;
 var LATE = 1e5;
 var PARAGRAPH = 80;
 var WIDE = /[\u1100-\u115F\u2E80-\u303E\u3041-\u33FF\u3400-\u4DBF\u4E00-\u9FFF\uA000-\uA4CF\uAC00-\uD7A3\uF900-\uFAFF\uFE30-\uFE4F\uFF00-\uFF60\uFFE0-\uFFE6\u{20000}-\u{3FFFD}]/gu;
@@ -61196,7 +61838,7 @@ var contentStartsEarly = {
     const all2 = lengthOf(pageText(root));
     const before = ["html", "body"].includes(tagOf(start)) ? 0 : lengthOf(pageText(root, void 0, (element) => element === start));
     const message = `${before} of ${all2} characters of text come before the content at <${tagOf(start)}>`;
-    if (before > MANY && before > all2 * MOST) return { status: guessed ? "warn" : "fail", message };
+    if (before > MANY && before > all2 * MOST2) return { status: guessed ? "warn" : "fail", message };
     const [position2] = start.range;
     if (position2 >= LATE) {
       return { status: "warn", message: `${message}, which starts ${position2} characters into the HTML` };
@@ -61277,10 +61919,10 @@ async function recordsOf(ctx, host) {
     for (const label of LABELS3) {
       for (const type of TYPES4) {
         const name = `${label}.${domain}`;
-        const answered = (await ctx.lookup(name, type)).filter(counts);
-        if (answered.length === 0) continue;
+        const answered2 = (await ctx.lookup(name, type)).filter(counts);
+        if (answered2.length === 0) continue;
         const wildcard2 = new Set((await ctx.lookup(`${NO_SUCH_HOST}.${domain}`, type)).map(valueOf2));
-        const records = answered.filter((record2) => !wildcard2.has(valueOf2(record2)));
+        const records = answered2.filter((record2) => !wildcard2.has(valueOf2(record2)));
         if (records.length > 0) return { name, type, records };
       }
     }
@@ -61436,7 +62078,7 @@ var EMPTY = 20;
 var ENOUGH3 = 200;
 var LONG = 2e3;
 var LINE2 = 40;
-var HEADING = /^h[1-6]$/;
+var HEADING2 = /^h[1-6]$/;
 var docsPagesStructured = {
   rule: "docs-pages-structured",
   judges: "page",
@@ -61448,14 +62090,14 @@ var docsPagesStructured = {
     const found2 = `developer documentation by ${why}; ${length} characters of text`;
     const scripted = elements(root).some(runs);
     if (scripted && length < EMPTY) return { status: "fail", message: `${found2}, which a script must add to` };
-    const headed = elements(root, isHidden).some((element) => HEADING.test(tagOf(element)) || roleOf(element) === "heading");
+    const headed = elements(root, isHidden).some((element) => HEADING2.test(tagOf(element)) || roleOf(element) === "heading");
     if (!headed && length >= LONG) return { status: "fail", message: `${found2} and no heading` };
     if (scripted && length < ENOUGH3) return { status: "warn", message: `${found2}, fewer than ${ENOUGH3}, and a script` };
     if (!headed) return { status: "warn", message: `${found2} and no heading` };
     const blocks2 = codeBlocks(root).filter(({ text: text6, lines }) => lines > 1 || lengthOf(text6) >= LINE2);
-    const named3 = blocks2.filter((block2) => block2.named).length;
-    const code = blocks2.length === 0 ? "no code block" : `${named3} of ${blocks2.length} code blocks name a language`;
-    return { status: named3 * 2 >= blocks2.length ? "pass" : "warn", message: `${found2}, headings, ${code}` };
+    const named4 = blocks2.filter((block2) => block2.named).length;
+    const code = blocks2.length === 0 ? "no code block" : `${named4} of ${blocks2.length} code blocks name a language`;
+    return { status: named4 * 2 >= blocks2.length ? "pass" : "warn", message: `${found2}, headings, ${code}` };
   }
 };
 
@@ -62100,7 +62742,7 @@ var linkHeaders = {
 
 // src/rules/link-text.ts
 var VAGUE = /* @__PURE__ */ new Set(["click here", "here", "read more", "more", "link"]);
-function nameOf2(link3, labelledBy) {
+function nameOf3(link3, labelledBy) {
   return labelledBy(link3) || textOf2(link3, { skips: isHidden, ends: (inner) => tagOf(inner) === "a" }) || titled(link3);
 }
 var count4 = (links3) => `${links3} link${links3 === 1 ? "" : "s"}`;
@@ -62110,7 +62752,7 @@ var linkText3 = {
   async run(page) {
     const root = pageHtml(page);
     const labelledBy = labelReader(elements(root));
-    const links3 = elements(root, isHidden).filter((element) => tagOf(element) === "a" && element.hasAttribute("href")).map((element) => ({ href: cut(element.getAttribute("href")), name: nameOf2(element, labelledBy) }));
+    const links3 = elements(root, isHidden).filter((element) => tagOf(element) === "a" && element.hasAttribute("href")).map((element) => ({ href: cut(element.getAttribute("href")), name: nameOf3(element, labelledBy) }));
     const unnamed = links3.filter(({ name: name2 }) => name2 === "");
     if (unnamed.length > 0) {
       const { href: href2 } = unnamed[0];
@@ -62124,10 +62766,10 @@ var linkText3 = {
 };
 
 // src/own/sitemaps.ts
-var NAMED3 = 50;
+var NAMED5 = 50;
 async function namedByRobots(ctx) {
   const robots = await readFile(ctx, "/robots.txt");
-  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl2(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED3);
+  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl2(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED5);
 }
 function listsUrls(body) {
   const { xml, locs } = sitemapLocations(body);
@@ -62208,9 +62850,9 @@ var keyOf2 = (segments) => segments.filter((segment, index2) => !(isLanguage(seg
 var isDated2 = (segments) => segments.some((segment, index2) => YEAR2.test(segment) && MONTH2.test(segments[index2 + 1] ?? ""));
 var onSite3 = (ctx, url) => sameHostname(url.hostname, new URL(ctx.site).hostname);
 async function sitePages(ctx) {
-  const named3 = await namedByRobots(ctx);
+  const named4 = await namedByRobots(ctx);
   const sitemaps = [];
-  for (const url of named3.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named3) {
+  for (const url of named4.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named4) {
     if (/\.gz$/i.test(new URL(url).pathname)) throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
     const response = await readFile(ctx, url);
     if (response.status === 200 && listsUrls(response.body)) sitemaps.push(url);
@@ -62270,12 +62912,12 @@ function inSection(key, listed2) {
   const segments = key.split("/", SECTION_DEPTH + 1);
   return segments.slice(0, -1).some((_, index2) => listed2.has(segments.slice(0, index2 + 1).join("/")));
 }
-function tally(judged4, keys) {
-  const missing2 = judged4.filter(([key]) => !keys.has(key));
+function tally(judged5, keys) {
+  const missing2 = judged5.filter(([key]) => !keys.has(key));
   return {
-    total: judged4.length,
+    total: judged5.length,
     missing: missing2,
-    covered: judged4.length - missing2.length,
+    covered: judged5.length - missing2.length,
     sectioned: missing2.filter(([key]) => inSection(key, keys)).length
   };
 }
@@ -62326,9 +62968,9 @@ var llmsTxtCoverage = {
 // src/rules/llms-txt-links-markdown.ts
 var TESTED2 = 50;
 var PAGES_TRIED = 10;
-var FILE2 = /\.(md|mdx|txt)$/i;
+var FILE3 = /\.(md|mdx|txt)$/i;
 async function givenBy(ctx, link3) {
-  const plain3 = FILE2.test(new URL(link3).pathname);
+  const plain3 = FILE3.test(new URL(link3).pathname);
   if (plain3) {
     const head = await ctx.fetcher.get(link3, { body: false });
     requireAnswer(head);
@@ -62789,18 +63431,18 @@ async function test2(ctx, link3) {
   return { link: link3, state };
 }
 var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, markdown }, ctx) => {
-  const judged4 = [...new Set(linksOf2(markdown).map((link3) => link3.address))].flatMap((address) => {
+  const judged5 = [...new Set(linksOf2(markdown).map((link3) => link3.address))].flatMap((address) => {
     const form = formOf(address);
     return form === null ? [] : [{ address, form }];
   });
-  if (judged4.length === 0) return { status: "pass", message: `${url} has no link to judge` };
+  if (judged5.length === 0) return { status: "pass", message: `${url} has no link to judge` };
   const { origin } = new URL(ctx.site);
-  const candidates2 = webAddresses(judged4.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
+  const candidates2 = webAddresses(judged5.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
   const answers = await Promise.allSettled(evenly(candidates2, TESTED4).map((link3) => test2(ctx, link3)));
   const read = answers.flatMap((answer2) => answer2.status === "fulfilled" ? [answer2.value] : []);
   const broken = read.filter(({ state }) => state === "broken");
   const pages2 = read.filter(({ state }) => state === "page");
-  const of = (wanted) => judged4.filter(({ form }) => form === wanted).map(({ address }) => address);
+  const of = (wanted) => judged5.filter(({ form }) => form === wanted).map(({ address }) => address);
   const [root, path, other] = [of("root"), of("path"), of("other")];
   const found2 = [
     ...path.length > 0 ? [`${path.length} depend on the folder of the page, such as ${cut(path[0])}`] : [],
@@ -62808,13 +63450,13 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
     ...other.length > 0 ? [`${other.length} are no full address, such as ${cut(other[0])}`] : []
   ];
   const allFull = found2.length === 0;
-  let message = `${url}: ${judged4.length} links, ${allFull ? "all with a full address" : found2.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
+  let message = `${url}: ${judged5.length} links, ${allFull ? "all with a full address" : found2.join(", ")}; ${broken.length} of ${read.length} tested on the site are broken`;
   if (broken.length > 0) message += `: ${broken.map(({ link: link3 }) => cut(link3)).join(", ")}`;
   if (pages2.length > 0) {
     message += `; ${pages2.length} markdown addresses lead to a web page, such as ${cut(pages2[0].link)}`;
   }
   if (read.length < answers.length) message += `; ${answers.length - read.length} could not be read`;
-  if (path.length >= 2 && path.length * 10 >= judged4.length || broken.length >= 2 && broken.length * 2 >= read.length) {
+  if (path.length >= 2 && path.length * 10 >= judged5.length || broken.length >= 2 && broken.length * 2 >= read.length) {
     return { status: "fail", message };
   }
   return { status: allFull && broken.length === 0 && pages2.length === 0 ? "pass" : "warn", message };
@@ -63018,6 +63660,119 @@ var markdownUrlsCheck = {
   }
 };
 
+// src/rules/mcp-server-card.ts
+var mcpServerCard = {
+  rule: "mcp-server-card",
+  judges: "site",
+  async run(ctx) {
+    const { servers, failed } = await mcpServers(ctx);
+    const cards = servers.flatMap(({ card }) => card === null ? [] : [card]);
+    const without = servers.flatMap(({ endpoint, from, noCard }) => noCard === null ? [] : [{ sure: noCard.sure, text: `${endpoint === null ? `A server in ${from}` : cut(endpoint)}: ${noCard.why}` }]);
+    const lacking = without.find(({ sure }) => sure);
+    if (cards.length > 0 && lacking === void 0) {
+      const at = cut(cards[0].url);
+      return {
+        status: "pass",
+        message: cards.length === 1 ? `the MCP server has a card at ${at}` : `${cards.length} MCP servers have a card, the first at ${at}`
+      };
+    }
+    if (failed !== null) throw failed.error;
+    if (without.length === 0) return { status: "skip", message: "the site shows no sign of an MCP server" };
+    if (lacking === void 0) return { status: "skip", message: `no card could be judged. ${without[0].text}` };
+    if (cards.length > 0) {
+      return { status: "warn", message: `${cards.length} of ${servers.length} MCP servers ${cards.length === 1 ? "has" : "have"} a card. ${lacking.text}` };
+    }
+    return { status: without.every(({ sure }) => sure) ? "fail" : "warn", message: `no MCP server has a card. ${lacking.text}` };
+  }
+};
+
+// src/rules/mcp-server-card-complete.ts
+var isText8 = (value) => typeof value === "string" && value.trim() !== "";
+var holds2 = (value) => value !== void 0 && value !== null && value !== false && value !== "" && !(typeof value === "object" && Object.keys(value).length === 0);
+var says = (card, member) => isText8(card[member]) || isObject(card["serverInfo"]) && isText8(card["serverInfo"][member]);
+var saysSignIn = (card) => ["authentication", "auth", "securitySchemes"].some((member) => holds2(card[member])) || Array.isArray(card["remotes"]) && card["remotes"].some((remote) => isObject(remote) && (holds2(remote["headers"]) || holds2(remote["variables"])));
+async function hidesSignIn(ctx, { endpoint, transport }, card) {
+  if (endpoint === null || transport === "sse" || saysSignIn(card)) return false;
+  try {
+    const answer2 = await askMcp(ctx, endpoint);
+    return answer2.kind === "sign-in" && !/resource_metadata/i.test(answer2.challenge);
+  } catch {
+    return false;
+  }
+}
+async function gapsOf(ctx, server, card) {
+  const place = placeOfCard(ctx, card);
+  const lacks = [
+    ...nameOf2(card.value) === null ? ["no name"] : [],
+    ...place === null ? ["no endpoint"] : []
+  ];
+  const fails = lacks.length > 0;
+  for (const member of ["version", "description"]) if (!says(card.value, member)) lacks.push(`no ${member}`);
+  const gaps = lacks.length === 0 ? [] : [`has ${lacks.join(" and ")}`];
+  if (place?.held?.fault) gaps.push(`names an endpoint of no use: ${place.held.why}`);
+  if (await hidesSignIn(ctx, server, card.value)) gaps.push("does not say how to sign in, which the server asks for");
+  return { fails, gaps };
+}
+var mcpServerCardComplete = {
+  rule: "mcp-server-card-complete",
+  judges: "site",
+  async run(ctx) {
+    const { servers, failed } = await mcpServers(ctx);
+    const read = await Promise.all(servers.flatMap((server) => server.card === null ? [] : [gapsOf(ctx, server, server.card).then((found2) => ({ ...found2, at: cut(server.card.url) }))]));
+    if (read.length === 0) {
+      if (failed !== null) throw failed.error;
+      return {
+        status: "skip",
+        message: servers.length === 0 ? "the site shows no sign of an MCP server" : "no MCP server of the site has a card"
+      };
+    }
+    const worst = read.find(({ fails }) => fails) ?? read.find(({ gaps }) => gaps.length > 0);
+    if (worst !== void 0) {
+      return { status: worst.fails ? "fail" : "warn", message: `the card at ${worst.at} ${worst.gaps.join("; it ")}` };
+    }
+    const { at } = read[0];
+    return {
+      status: "pass",
+      message: read.length === 1 ? `the card at ${at} is complete` : `the cards of ${read.length} MCP servers are complete, the first at ${at}`
+    };
+  }
+};
+
+// src/rules/mcp-server-responds.ts
+var ORDER = ["fail", "error", "warn", "pass", "skip"];
+async function judged3(ctx, { endpoint, transport, card, noCard, held: held2 }) {
+  if (endpoint === null) {
+    const why = held2?.why ?? noCard?.why ?? `the card at ${cut(card.url)} names none`;
+    return { status: "skip", message: `no endpoint to ask: ${why}` };
+  }
+  const at = cut(endpoint);
+  if (transport === "sse") return { status: "warn", message: `${at} uses the retired SSE transport, which is not asked` };
+  const answer2 = await askMcp(ctx, endpoint);
+  switch (answer2.kind) {
+    case "tools":
+      return answer2.count === 0 ? { status: "warn", message: `${at} lists no tools` } : { status: "pass", message: `${at} lists ${answer2.count} ${answer2.count === 1 ? "tool" : "tools"}` };
+    case "sign-in":
+      return answer2.challenge === "" ? { status: "warn", message: `${at} answered 401 without a WWW-Authenticate header, so a client cannot learn how to sign in` } : { status: "skip", message: `${at} asks for sign-in, so its tools cannot be seen` };
+    default:
+      return { status: answer2.kind === "no-server" ? "fail" : "warn", message: `${at} ${answer2.why}` };
+  }
+}
+var mcpServerResponds = {
+  rule: "mcp-server-responds",
+  judges: "site",
+  async run(ctx) {
+    const { servers, failed } = await mcpServers(ctx);
+    const verdicts = await Promise.all(servers.map((server) => judged3(ctx, server).catch((error) => ({ status: "error", error }))));
+    const worst = ORDER.flatMap((status) => verdicts.filter((verdict2) => verdict2.status === status))[0];
+    if (worst === void 0) {
+      if (failed !== null) throw failed.error;
+      return { status: "skip", message: "the site shows no sign of an MCP server" };
+    }
+    if ("error" in worst) throw worst.error;
+    return worst;
+  }
+};
+
 // src/rules/missing-pages-return-404.ts
 var missingPagesReturn404 = {
   rule: "missing-pages-return-404",
@@ -63027,8 +63782,8 @@ var missingPagesReturn404 = {
     const response = await fetcher.get(url);
     requireAnswer(response);
     const { status, finalUrl } = response;
-    const answered = finalUrl === url ? `${url} answered` : `${url} redirected to ${finalUrl}, which answered`;
-    return status === 404 || status === 410 ? { status: "pass", message: `${answered} ${status}` } : { status: "fail", message: `${answered} ${status}, not 404 or 410` };
+    const answered2 = finalUrl === url ? `${url} answered` : `${url} redirected to ${finalUrl}, which answered`;
+    return status === 404 || status === 410 ? { status: "pass", message: `${answered2} ${status}` } : { status: "fail", message: `${answered2} ${status}, not 404 or 410` };
   }
 };
 
@@ -63175,7 +63930,7 @@ var noBotInterference = {
 
 // src/rules/no-login-wall.ts
 var STATUS = { gated: "fail", maybe: "warn", "sign-in-page": "skip" };
-function judged3(url, response, root) {
+function judged4(url, response, root) {
   const gate = gateOf(url, response, root);
   return gate === null ? null : { status: STATUS[gate.kind], message: gate.why };
 }
@@ -63183,12 +63938,12 @@ var noLoginWall = {
   rule: "no-login-wall",
   judges: "page",
   async run(page) {
-    return judged3(page.url, page.response, pageHtml(page)) ?? { status: "pass", message: `${page.url} opens without a login` };
+    return judged4(page.url, page.response, pageHtml(page)) ?? { status: "pass", message: `${page.url} opens without a login` };
   },
   async judgeUnread(response, ctx) {
     const elsewhere3 = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
     if (!elsewhere3 && response.status !== 401 && response.status !== 403) return null;
-    return judged3(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
+    return judged4(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
   }
 };
 
@@ -63207,7 +63962,7 @@ var nosniff = {
 };
 
 // src/rules/openapi-detail.ts
-var MOST2 = 500;
+var MOST3 = 500;
 var BODILESS = /* @__PURE__ */ new Set(["204", "205"]);
 var STRUCTURED = /^(application|text)\/([\w.-]+\+)?(json|xml)\s*(;|$)|\+(json|xml)\s*(;|$)/i;
 var hasText2 = (value) => typeof value === "string" && value.trim() !== "";
@@ -63259,7 +64014,7 @@ var openapiDetail = {
       return gap === null ? [] : [`${operation.method.toUpperCase()} ${cut(operation.path)} ${gap}`];
     });
     const complete = total - gaps.length;
-    const counted = `${total === MOST2 ? "first " : ""}${total} ${total === 1 ? "operation" : "operations"}`;
+    const counted = `${total === MOST3 ? "first " : ""}${total} ${total === 1 ? "operation" : "operations"}`;
     if (gaps.length === 0) {
       const all2 = total === 1 ? `the ${counted} is` : `all ${counted} are`;
       return { status: "pass", message: `${url}: ${all2} described in full` };
@@ -63299,9 +64054,9 @@ function faultOf3(document3, { operation, response }) {
   if (status === 401 || status === 403) {
     return { broken: false, why: `answered ${status}, as for a sign-in that is not documented` };
   }
-  const named3 = (key) => operation.responses.find((each) => each.status.toUpperCase() === key);
-  const own3 = named3(String(status)) ?? named3(`${Math.floor(status / 100)}XX`);
-  const documented = own3 ?? named3("DEFAULT");
+  const named4 = (key) => operation.responses.find((each) => each.status.toUpperCase() === key);
+  const own3 = named4(String(status)) ?? named4(`${Math.floor(status / 100)}XX`);
+  const documented = own3 ?? named4("DEFAULT");
   if (documented === void 0) return { broken: GONE2.has(status), why: `answered ${status}, which is not documented` };
   if (own3 === void 0 && status >= 400) {
     return { broken: false, why: `answered ${status}, which only the default response covers` };
@@ -63328,25 +64083,25 @@ var openapiWorks = {
     }
     const document3 = (await apiSite(ctx)).document;
     const asked2 = `${called.length} ${called.length === 1 ? "operation" : "operations"} asked`;
-    const says2 = `as ${cut(document3.url)} says`;
-    const nameOf3 = ({ operation }) => `GET ${cut(operation.path)}`;
+    const says3 = `as ${cut(document3.url)} says`;
+    const nameOf4 = ({ operation }) => `GET ${cut(operation.path)}`;
     const faults = called.flatMap((each) => {
       const fault = faultOf3(document3, each);
-      return fault === null ? [] : [{ broken: fault.broken, text: `${nameOf3(each)} ${fault.why}` }];
+      return fault === null ? [] : [{ broken: fault.broken, text: `${nameOf4(each)} ${fault.why}` }];
     });
     if (faults.length === 0) {
       const first = called[0];
-      return { status: "pass", message: `the ${asked2} answered ${says2}, such as ${nameOf3(first)} with ${first.response.status}` };
+      return { status: "pass", message: `the ${asked2} answered ${says3}, such as ${nameOf4(first)} with ${first.response.status}` };
     }
     const broken = faults.filter((fault) => fault.broken);
     if (broken.length === called.length) {
       if (failed !== null) throw failed.error;
       if (redirected2.length === 0) {
-        return { status: "fail", message: `none of the ${asked2} works ${says2}: ${broken[0].text}` };
+        return { status: "fail", message: `none of the ${asked2} works ${says3}: ${broken[0].text}` };
       }
     }
     const { text: text6 } = broken[0] ?? faults[0];
-    return { status: "warn", message: `${faults.length} of the ${asked2} did not answer ${says2}: ${text6}` };
+    return { status: "warn", message: `${faults.length} of the ${asked2} did not answer ${says3}: ${text6}` };
   }
 };
 
@@ -63365,11 +64120,11 @@ var pageLanguage = {
 };
 
 // src/rules/personal-agent-protocol.ts
-var NAMED4 = 3;
+var NAMED6 = 3;
 var WALKED = 1e3;
 var PATH3 = "/.well-known/poppy.json";
-var ADDRESS2 = /(^|_)(endpoint|url)$/;
-var isText7 = (value) => typeof value === "string" && value.trim() !== "";
+var ADDRESS3 = /(^|_)(endpoint|url)$/;
+var isText9 = (value) => typeof value === "string" && value.trim() !== "";
 function addressesOf({ agent, apis, web, tasks }) {
   const left = [isObject(agent) ? agent.protocols : void 0, apis, web, tasks];
   const found2 = [];
@@ -63377,7 +64132,7 @@ function addressesOf({ agent, apis, web, tasks }) {
     const value = left[at];
     if (typeof value !== "object" || value === null) continue;
     for (const [name, inner] of Object.entries(value)) {
-      if (ADDRESS2.test(name) && typeof inner === "string") found2.push(inner);
+      if (ADDRESS3.test(name) && typeof inner === "string") found2.push(inner);
       else left.push(inner);
     }
   }
@@ -63391,7 +64146,7 @@ function faultsOf2(value, finalUrl, local) {
   if (typeof version2 !== "string" || !/^\d+\.\d+$/.test(version2)) {
     faults.push("protocol_version is not of the form major.minor");
   }
-  if (!isText7(name)) faults.push("no organization.name");
+  if (!isText9(name)) faults.push("no organization.name");
   if (typeof domain !== "string" || domain.toLowerCase() !== host) faults.push(`organization.domain is not ${host}`);
   if (agent === void 0 && apis === void 0 && web === void 0) faults.push("none of agent, apis and web");
   const secure = local ? /^https?:\/\//i : /^https:\/\//i;
@@ -63408,8 +64163,8 @@ var personalAgentProtocol = {
     if ("none" in file) return { status: "fail", message: `no discovery file: ${file.none}` };
     const faults = faultsOf2(file.value, file.finalUrl, isPrivateHost(new URL(ctx.site).hostname));
     if (faults.length === 0) return { status: "pass", message: `${file.url} is a complete discovery file` };
-    const more = faults.length > NAMED4 ? `; ${faults.length - NAMED4} more` : "";
-    return { status: "warn", message: `${file.url}: ${faults.slice(0, NAMED4).join("; ")}${more}` };
+    const more = faults.length > NAMED6 ? `; ${faults.length - NAMED6} more` : "";
+    return { status: "warn", message: `${file.url}: ${faults.slice(0, NAMED6).join("; ")}${more}` };
   }
 };
 
@@ -63466,15 +64221,15 @@ var pricingSection = (sections) => sections.find(({ text: text6, name }) => matc
 var statesPrices = (root) => PRICE.test(oneLine(pageText(root, isUnshown)));
 async function ask(ctx, home, links3) {
   const seen = { priced: null, priceless: null, gone: null, other: null, unread: null };
-  const named3 = new Map(links3.map(({ url, exact }) => [url, exact]));
-  const usual = USUAL.map((path) => new URL(path, home.url).href).filter((url) => !named3.has(url));
-  for (const url of [...named3.keys(), ...usual]) {
-    const linked = named3.has(url);
+  const named4 = new Map(links3.map(({ url, exact }) => [url, exact]));
+  const usual = USUAL.map((path) => new URL(path, home.url).href).filter((url) => !named4.has(url));
+  for (const url of [...named4.keys(), ...usual]) {
+    const linked = named4.has(url);
     try {
       const page = await pageBeside(ctx, url, home);
       if ("missing" in page) {
         if (!linked) continue;
-        if (named3.get(url) === true && (page.status === 404 || page.status === 410)) seen.gone ??= page.missing;
+        if (named4.get(url) === true && (page.status === 404 || page.status === 410)) seen.gone ??= page.missing;
         else seen.other ??= page.missing;
         continue;
       }
@@ -63625,278 +64380,6 @@ var robotsTxt = {
   }
 };
 
-// src/rules/sdk-or-cli.ts
-var import_node_html_parser12 = __toESM(require_dist2(), 1);
-var LINKED2 = 5;
-var LISTED3 = 20;
-var NAMED_PAGES = 5;
-var NEAR2 = 200;
-var BUILT = 400;
-var GAP = "[\\x20\\t\\xa0]+";
-var command = (words2) => words2.replaceAll(" ", GAP);
-var FLAG = `(?:${GAP}-[\\w-]+)?`;
-var INSTALL = new RegExp("(?<![\\p{L}\\p{N}_-])(?:(?:" + [
-  "npm (?:install|i|add)",
-  "pnpm (?:install|i|add|dlx|create)",
-  "yarn (?:add|global add|dlx|create)",
-  "bun (?:install|add|x|create)",
-  "npx",
-  "bunx",
-  "deno (?:add|install)",
-  "(?:poetry|bundle) add",
-  "(?:pip3?|pipx|gem|brew|winget|choco|scoop|conda|mamba|helm|snap|vcpkg|nuget) install",
-  `(?:apt|apt-get|dnf|yum)${FLAG} install`,
-  "pacman -S[a-z]*",
-  "uv (?:add|tool install)",
-  "composer require",
-  "cargo (?:add|install)",
-  "go (?:get|install)",
-  "dotnet (?:add package|tool install)",
-  "Install-Package",
-  "(?:dart|flutter) pub add",
-  "docker (?:pull|run)"
-].map(command).join("|") + `)${GAP}[\\p{L}\\p{N}@"'-]|${command("npm (?:create|init) ")}[\\p{L}\\p{N}@])`, "u");
-var VERSIONED = String.raw`["'][\w.-]+:[\w.-]+:[^"'\s:]+["']`;
-var ENTRY = new RegExp([
-  // CocoaPods: a line of its own, as `pod "a" deleted` is what kubectl says. The word
-  // comes before the look back, which would else be made from every space
-  String.raw`pod(?<=^[ \t]*pod)[ \t]+(["'])[A-Za-z][^"'\n]*\1[ \t]*(?:$|,[ \t]*["'][ \t~<>=!]*\d)`,
-  String.raw`\.package\([ \t]*url:`,
-  // Swift
-  String.raw`(?<![\w-])mix[ \t]+deps\.get(?!\w)`,
-  String.raw`\{:\w+,[ \t]*"(?:~>|[<>=]=?)[ \t]*\d`,
-  // Elixir
-  String.raw`(?<![\w-])(?:implementation|api|compile)[ \t]*(?:\([ \t]*)?${VERSIONED}`
-  // Gradle
-].join("|"), "m");
-var MAVEN = /<dependency>\s*<(?:groupId|artifactId)>/;
-var DOWNLOADS = /(?<![\w-])(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)[ \t\xa0]/gi;
-var ADDRESS3 = /https?:\/\/|\w\.[a-z]{2}/i;
-var PIPE = /\|[ \t\xa0]*(?:(?:sudo[ \t\xa0]+)?(?:ba)?sh|iex|Invoke-Expression)(?![\w-])/i;
-var PACKAGE = new RegExp("^(?:www\\.)?(?:" + [
-  "npmjs\\.com/package/",
-  "jsr\\.io/@",
-  "pypi\\.org/project/",
-  "rubygems\\.org/gems/",
-  "packagist\\.org/packages/",
-  "crates\\.io/crates/",
-  "pkg\\.go\\.dev/",
-  "nuget\\.org/packages/",
-  "central\\.sonatype\\.com/artifact/",
-  "mvnrepository\\.com/artifact/",
-  "hub\\.docker\\.com/r/",
-  "formulae\\.brew\\.sh/"
-].join("|") + ").|^(?:www\\.)?(?:github\\.com/[^/]+/[^/]+|gitlab\\.com/.+/-)/releases(?:/|$)");
-var NAMED5 = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
-var HEADING2 = /^h[1-6]$/;
-var INSTALLS = new RegExp("(?<![\\p{Script=Latin}\\p{N}])(?:getting[\\s_-]*started|quick[\\s_-]?start|install|installation|setup|sdks?|libraries|cli|download)(?![\\p{Script=Latin}\\p{N}])", "iu");
-var FILE3 = /\.(pdf|docx?|zip|gz|tgz|dmg|exe|msi|pkg|deb|rpm|apk|png|jpe?g|svg|mp4)$/i;
-var UNREAD2 = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
-function codeText2(root) {
-  let text6 = "";
-  const left = [root];
-  for (let node2 = left.pop(); node2 !== void 0; node2 = left.pop()) {
-    if (node2 === null) text6 += "\n";
-    else if (node2 instanceof import_node_html_parser12.TextNode) text6 += node2.text;
-    else {
-      const element = node2;
-      if (UNREAD2.has(tagOf(element))) continue;
-      if (BLOCKS.has(tagOf(element))) {
-        text6 += "\n";
-        left.push(null);
-      }
-      for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) left.push(element.childNodes[index2]);
-    }
-  }
-  return text6;
-}
-var lineAt = (text6, at) => cut(text6.slice(at, at + NEAR2 + 1).split("\n")[0].trim());
-function commandOf(text6) {
-  const found2 = INSTALL.exec(text6) ?? ENTRY.exec(text6);
-  if (found2 !== null) return lineAt(text6, found2.index);
-  for (const { index: index2 } of text6.matchAll(DOWNLOADS)) {
-    const near = text6.slice(index2, index2 + NEAR2).split("\n")[0];
-    if (PIPE.test(near) && ADDRESS3.test(near)) return lineAt(text6, index2);
-  }
-  for (const { index: index2 } of text6.matchAll(/(?<![\w-])git[ \t]+clone[ \t]/g)) {
-    if (/(?<![\w-])make[ \t]+install(?![\w-])/.test(text6.slice(index2, index2 + BUILT))) return lineAt(text6, index2);
-  }
-  const maven = MAVEN.exec(text6);
-  return maven === null ? null : cut(oneLine(text6.slice(maven.index).split("</dependency>", 1)[0].slice(0, NEAR2)));
-}
-var headingText2 = (element) => textOf2(element, { ends: (inner) => HEADING2.test(tagOf(inner)) });
-function fromHtml(url, root) {
-  const found2 = { url, text: codeText2(root), links: [], headings: [] };
-  for (const element of elements(root)) {
-    const tag = tagOf(element);
-    const href = tag === "a" ? element.getAttribute("href") : void 0;
-    if (href !== void 0) found2.links.push({ address: href.trim(), text: linkText2(element) });
-    else if (HEADING2.test(tag)) found2.headings.push(headingText2(element));
-  }
-  return found2;
-}
-function fromMarkdown2(url, body) {
-  const markdown = readMarkdown2(body);
-  const headings = markdown.lines.filter(({ kind, text: text6 }) => kind === "text" && /^ {0,3}#/.test(text6));
-  return { url, text: body, links: linksOf2(markdown), headings: headings.map((line) => line.text) };
-}
-function evidenceOf({ url, text: text6, links: links3 }) {
-  const command2 = commandOf(text6);
-  if (command2 !== null) return `${cut(url)} has the install command "${command2}"`;
-  for (const { address } of links3) {
-    const to = URL.parse(address, url);
-    if (to !== null && /^https?:$/.test(to.protocol) && PACKAGE.test(`${to.hostname}${to.pathname}`)) {
-      return `${cut(url)} links to ${cut(to.href)}`;
-    }
-  }
-  return null;
-}
-var lastSegment2 = ({ pathname }) => pathname.split("/").filter(Boolean).at(-1) ?? "";
-var showsInstall = (url, text6) => !postAddress(url) && !FILE3.test(url.pathname) && (INSTALLS.test(text6) || INSTALLS.test(lastSegment2(url)));
-var isWeb = (url) => /^https?:$/.test(url.protocol);
-function linkedPages({ links: links3 }, base, docs) {
-  const named3 = links3.flatMap(({ address, text: text6 }) => {
-    const url = URL.parse(address, base);
-    if (url === null || !showsInstall(url, text6)) return [];
-    url.hash = "";
-    return [url];
-  });
-  const onSite5 = (url) => isWeb(url) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE3.test(url.pathname);
-  return [...new Set([...named3, ...docs.map((link3) => link3.url)].filter(onSite5).map((url) => url.href))];
-}
-var Coverage = class {
-  pages = /* @__PURE__ */ new Set();
-  // every page read, as a message names it
-  read = /* @__PURE__ */ new Set();
-  // the same to compare, by each address it has
-  linked = /* @__PURE__ */ new Set();
-  // documentation that the documentation read links
-  elsewhere = null;
-  // documentation on another host of the site
-  missed = null;
-  leftOut = null;
-  // by a limit
-  base;
-  constructor(base) {
-    this.base = base;
-  }
-  limit(address) {
-    this.leftOut ??= address ?? null;
-  }
-  other(address) {
-    this.elsewhere ??= address;
-  }
-  miss(address) {
-    this.missed ??= address;
-  }
-  /** Notes a page that was read. The links of `source` count when it is documentation or llms.txt. */
-  page(address, source, isDocs) {
-    this.pages.add(source.url);
-    this.read.add(plainAddress(address)).add(plainAddress(source.url));
-    if (!isDocs || plainAddress(source.url) === plainAddress(this.base.href)) return;
-    for (const link3 of source.links) {
-      const url = URL.parse(link3.address, source.url);
-      if (url === null || !isWeb(url)) continue;
-      const isNamed = docsAddress(url) && !FILE3.test(url.pathname);
-      if (sameHostname(url.hostname, this.base.hostname)) {
-        if (isNamed || showsInstall(url, link3.text)) this.linked.add(plainAddress(url.href));
-      } else if (isNamed && ownSite(url.hostname, this.base.hostname)) {
-        this.other(url.href);
-      }
-    }
-  }
-  /** The pages that were read, some by name. */
-  shown() {
-    const all2 = [...this.pages];
-    const names2 = all2.slice(0, NAMED_PAGES).map(cut).join(", ");
-    return `the ${all2.length} ${all2.length === 1 ? "page" : "pages"} read${all2.length > NAMED_PAGES ? ", such as" : ":"} ${names2}`;
-  }
-  /** What is known to be left unread, to end a message with; '' says nothing, not that all was read. */
-  gap() {
-    if (this.elsewhere !== null) return `; the documentation at ${cut(this.elsewhere)} is on another host and was not read`;
-    if (this.missed !== null) return `; ${cut(this.missed)} could not be read`;
-    if (this.leftOut !== null) return `; not all documentation was read, such as ${cut(this.leftOut)}`;
-    const unread = [...this.linked].find((link3) => !this.read.has(link3) && link3 !== plainAddress(this.base.href));
-    return unread === void 0 ? "" : `; not all documentation was read: the pages read link to ${cut(unread)}`;
-  }
-};
-var sdkOrCli = {
-  rule: "sdk-or-cli",
-  judges: "site",
-  async run(ctx) {
-    const { url, response: home, root } = await homePage(ctx);
-    const base = new URL(url);
-    const site = new URL(ctx.site);
-    if (!sameHostname(base.hostname, site.hostname)) {
-      return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
-    }
-    let named3 = null;
-    let unread = null;
-    const coverage = new Coverage(base);
-    const look = (address, source, isDocs) => {
-      coverage.page(address, source, isDocs);
-      const name = [...source.links.map((link4) => link4.text), ...source.headings].find((each) => NAMED5.test(each));
-      if (name !== void 0) named3 ??= `${cut(source.url)} names "${cut(name.trim())}"`;
-      return evidenceOf(source);
-    };
-    const docsOfHome = docsLinks(root, base);
-    for (const link4 of docsOfHome) {
-      if (!sameHostname(link4.url.hostname, base.hostname)) coverage.other(link4.url.href);
-    }
-    const first = fromHtml(url, root);
-    const linked = linkedPages(first, base, docsOfHome);
-    const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page)));
-    const rest = /* @__PURE__ */ new Set([
-      new URL("/llms.txt", site).href,
-      ...linked.slice(0, LINKED2),
-      ...listed2.slice(0, LISTED3),
-      ...["/docs", "/developers"].map((path) => new URL(path, site).href)
-    ]);
-    rest.delete(url);
-    coverage.limit([...linked.slice(LINKED2), ...listed2.slice(LISTED3)].find((address) => !rest.has(address)));
-    const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed2]);
-    let found2 = look(url, first, false);
-    for (const address of rest) {
-      if (found2 !== null) break;
-      const isDocs = documentation.has(address) || docsAddress(new URL(address));
-      try {
-        const response = await ctx.fetcher.get(address);
-        requireAnswer(response);
-        const { status, truncated, finalUrl, body } = response;
-        const away = !sameHostname(new URL(finalUrl).hostname, site.hostname);
-        if (status !== 200 || truncated || away) {
-          if (isDocs && away) coverage.other(finalUrl);
-          else if (isDocs && status !== 404 && status !== 410) coverage.miss(address);
-          continue;
-        }
-        const markdown = new URL(address).pathname === "/llms.txt";
-        const html = isHtml(response);
-        if (markdown && !html) {
-          found2 = look(address, fromMarkdown2(finalUrl, body), true);
-        } else if (!markdown && html) {
-          const tree = parseHtml(body);
-          const shows = body !== home.body && (docsAddress(new URL(finalUrl)) || docsPage({ url: address, response, html: tree }) !== null);
-          found2 = look(address, fromHtml(finalUrl, tree), shows);
-        } else if (isDocs && !markdown) {
-          coverage.miss(address);
-        }
-      } catch (error) {
-        unread ??= { reason: error };
-      }
-    }
-    if (found2 !== null) return { status: "pass", message: found2 };
-    const nothing = `no install command or package link was found in ${coverage.shown()}`;
-    if (named3 !== null) return { status: "warn", message: `${named3}, but ${nothing}${coverage.gap()}` };
-    if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
-    const docs = await docsSign(ctx);
-    if (docs !== null) {
-      return { status: "warn", message: `${cut(docs)} is developer documentation, but ${nothing}${coverage.gap()}` };
-    }
-    const link3 = docsOfHome.find((each) => !each.hidden);
-    return link3 === void 0 ? { status: "skip", message: `no developer documentation was found, and ${nothing}` } : { status: "warn", message: `${url} links to documentation at ${cut(link3.url.href)}, but ${nothing}${coverage.gap()}` };
-  }
-};
-
 // src/rules/semantic-landmarks.ts
 var semanticLandmarks = {
   rule: "semantic-landmarks",
@@ -63931,12 +64414,12 @@ var sharedTrainingToken = {
   async run(ctx) {
     const { url, lines, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no group for ${TRAINING_TOKEN}: ${url} ${why}` };
-    const { named: named3, ruled } = namedAgents(lines);
+    const { named: named4, ruled } = namedAgents(lines);
     if (ruled.has(TRAINING_TOKEN)) {
       const allows = isAllowed(robots, TRAINING_TOKEN, "/") ? "allows /" : "does not allow /";
       return { status: "pass", message: `${url} has a group for ${TRAINING_TOKEN} that ${allows}` };
     }
-    return named3.has(TRAINING_TOKEN) ? { status: "warn", message: `${url} names ${TRAINING_TOKEN}, but its group has no Allow or Disallow line` } : { status: "fail", message: `${url} does not name ${TRAINING_TOKEN}` };
+    return named4.has(TRAINING_TOKEN) ? { status: "warn", message: `${url} names ${TRAINING_TOKEN}, but its group has no Allow or Disallow line` } : { status: "fail", message: `${url} does not name ${TRAINING_TOKEN}` };
   }
 };
 
@@ -63988,17 +64471,17 @@ var siteIdentity = {
         return { status: "pass", message: `${url} names the site: the ${cut(type)} ${cut(name)}` };
       }
     }
-    const named3 = data.entities.filter(({ top }) => top).map((entity) => ({ entity, name: nameOf(entity.properties["name"], data) })).filter(({ name }) => name !== null);
-    const says2 = ({ entity, name }) => `the ${cut(entity.types[0] ?? "entity")} ${cut(name)}`;
-    const atHome = named3.find(({ entity }) => isAtHome(entity, new URL(url)));
-    if (atHome !== void 0) return { status: "pass", message: `${url} names the site: ${says2(atHome)}` };
+    const named4 = data.entities.filter(({ top }) => top).map((entity) => ({ entity, name: nameOf(entity.properties["name"], data) })).filter(({ name }) => name !== null);
+    const says3 = ({ entity, name }) => `the ${cut(entity.types[0] ?? "entity")} ${cut(name)}`;
+    const atHome = named4.find(({ entity }) => isAtHome(entity, new URL(url)));
+    if (atHome !== void 0) return { status: "pass", message: `${url} names the site: ${says3(atHome)}` };
     const [nameless] = found2;
     if (nameless !== void 0) {
       return { status: "warn", message: `the ${cut(nameless.types[0] ?? "entity")} that names the site on ${url} has no name` };
     }
-    const other = named3.find(({ entity }) => !isPart(entity.types));
+    const other = named4.find(({ entity }) => !isPart(entity.types));
     if (other !== void 0) {
-      return { status: "warn", message: `${says2(other)} may name the site on ${url}, but its url is not the home page` };
+      return { status: "warn", message: `${says3(other)} may name the site on ${url}, but its url is not the home page` };
     }
     if ([...microdataTypes(root), ...rdfaTypes(root)].some((type) => IDENTITY.has(type))) {
       return { status: "warn", message: `${url} identifies the site in microdata or RDFa, not in JSON-LD` };
@@ -64014,11 +64497,11 @@ var sitemap = {
   async run(ctx) {
     const failed = [];
     let unjudged3;
-    const named3 = await namedByRobots(ctx).catch((error) => {
+    const named4 = await namedByRobots(ctx).catch((error) => {
       unjudged3 = error;
       return [];
     });
-    for (const url of named3.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named3) {
+    for (const url of named4.length === 0 ? [new URL("/sitemap.xml", ctx.site).href] : named4) {
       try {
         if (/\.gz$/i.test(new URL(url).pathname)) {
           throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
@@ -64079,7 +64562,7 @@ var FITS3 = {
   ]),
   product: PRODUCT_TYPES
 };
-var NAMED6 = { article: "an article", product: "a product page" };
+var NAMED7 = { article: "an article", product: "a product page" };
 var structuredDataPageType = {
   rule: "structured-data-page-type",
   judges: "page",
@@ -64095,7 +64578,7 @@ var structuredDataPageType = {
     const fitting = types.find((type) => kind === null ? ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type) : FITS3[kind.kind].has(type));
     if (fitting !== void 0) return { status: "pass", message: `the structured data has the type ${fitting}` };
     if (kind === null) return { status: "skip", message: "no sign that the page is an article or a product page" };
-    const is = `the page is ${NAMED6[kind.kind]} (${kind.why})`;
+    const is = `the page is ${NAMED7[kind.kind]} (${kind.why})`;
     if (types.length > 0) {
       return { status: "warn", message: `${is}, and its structured data has only ${cut(types.join(", "))}` };
     }
@@ -64259,8 +64742,8 @@ function labelled2(walk, { kind, elements: elements2, list: list4 }, textFor, be
   }
   const beside = besideOf(elements2[0]);
   return elements2.map((element, index2) => {
-    const named3 = walk.byId.get(wordsOf(element, "aria-labelledby")[0] ?? "");
-    const label = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named3 !== void 0 && roleOf(named3) === "tab" ? named3 : void 0) || textFor(beside(element, index2)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
+    const named4 = walk.byId.get(wordsOf(element, "aria-labelledby")[0] ?? "");
+    const label = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named4 !== void 0 && roleOf(named4) === "tab" ? named4 : void 0) || textFor(beside(element, index2)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
     return { element, label };
   });
 }
@@ -64292,12 +64775,12 @@ var tabbedContentHeadings = {
   async run(page) {
     let all2 = 0;
     let generic = 0;
-    let judged4 = false;
+    let judged5 = false;
     const repeated = /* @__PURE__ */ new Map();
     for (const group of panelGroups(pageHtml(page))) {
       if (group.kind !== "tabs") continue;
       const panels2 = group.panels.map((panel) => ({ label: panel.label.toLowerCase(), headings: headingsOf(panel) }));
-      judged4 ||= panels2.filter(({ headings }) => headings.length > 0).length > 1;
+      judged5 ||= panels2.filter(({ headings }) => headings.length > 0).length > 1;
       const inPanels = /* @__PURE__ */ new Map();
       for (const { headings } of panels2) {
         for (const text7 of new Set(headings)) inPanels.set(text7, (inPanels.get(text7) ?? 0) + 1);
@@ -64311,7 +64794,7 @@ var tabbedContentHeadings = {
         }
       }
     }
-    if (!judged4) return { status: "skip", message: "no tabs with headings in two or more of their panels" };
+    if (!judged5) return { status: "skip", message: "no tabs with headings in two or more of their panels" };
     const found2 = `${generic} of ${all2} headings in tabs are the same in several tabs and name none`;
     if (generic === 0) return { status: "pass", message: found2 };
     const [text6, panels] = [...repeated].reduce((one2, other) => other[1] > one2[1] ? other : one2);
@@ -64395,9 +64878,9 @@ var trainingCrawlerPolicy = {
     const { url, lines, robots, why } = await readRobots(ctx);
     if (why !== null) return { status: "fail", message: `no policy for training crawlers: ${url} ${why}` };
     const { ruled } = namedAgents(lines);
-    const judged4 = ruled.has(TRAINING_TOKEN) ? [...TRAINING, TRAINING_TOKEN] : TRAINING;
-    if (judged4.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, "*", "/")) {
-      const blocked = judged4.filter((agent) => !isAllowed(robots, productToken(agent), "/"));
+    const judged5 = ruled.has(TRAINING_TOKEN) ? [...TRAINING, TRAINING_TOKEN] : TRAINING;
+    if (judged5.some((agent) => ruled.has(productToken(agent))) || !isAllowed(robots, "*", "/")) {
+      const blocked = judged5.filter((agent) => !isAllowed(robots, productToken(agent), "/"));
       return {
         status: "pass",
         message: blocked.length > 0 ? `${url} does not allow ${listedAgents(blocked)} to fetch /` : `${url} has rules for training crawlers and blocks none from /`
@@ -64519,7 +65002,7 @@ async function askLinks(ctx, kind, links3, base, home) {
   const section2 = home.sections.find(({ text: text6, name }) => matchOf2(kind, text6) !== null || matchOf2(kind, name) !== null);
   return section2 === void 0 ? results[0] : { missing: `the home page has only a section for it, ${cut(section2.hash)}`, instead: "section" };
 }
-var named2 = (entries) => entries.map(([kind, what]) => `${kind.name} (${cut(what)})`).join(", ");
+var named3 = (entries) => entries.map(([kind, what]) => `${kind.name} (${cut(what)})`).join(", ");
 var trustPages = {
   rule: "trust-pages",
   judges: "site",
@@ -64552,7 +65035,7 @@ var trustPages = {
     if (missing2.length > 0 && found2.length > 0) {
       return {
         status: "warn",
-        message: `found ${named2(found2)}; missing or short: ${named2(missing2)}`
+        message: `found ${named3(found2)}; missing or short: ${named3(missing2)}`
       };
     }
     if (instead.includes("section")) {
@@ -64575,7 +65058,7 @@ var trustPages = {
       };
     }
     if (unknown !== null) throw new Error(reasonOf(unknown.reason), { cause: unknown.reason });
-    if (found2.length === KINDS2.length) return { status: "pass", message: `found ${named2(found2)}` };
+    if (found2.length === KINDS2.length) return { status: "pass", message: `found ${named3(found2)}` };
     return { status: "fail", message: `none of the about, contact and privacy pages was found with content: ${why}` };
   }
 };
@@ -64630,28 +65113,28 @@ var webBotAuth = {
 // src/rules/webmcp-form-descriptions.ts
 var VALID = /^[A-Za-z0-9_.-]{1,128}$/;
 var SAYS_NOTHING = /* @__PURE__ */ new Set(["form", "tool", "submit", "action", "test", "mytool", "untitled"]);
-var says = (element, attribute2) => oneLine(element.getAttribute(attribute2) ?? "") !== "";
+var says2 = (element, attribute2) => oneLine(element.getAttribute(attribute2) ?? "") !== "";
 function parametersOf2({ fields }) {
   const parameters = /* @__PURE__ */ new Map();
   for (const { element, type, name, label } of fields) {
     if (name === "") continue;
     const key = type === "radio" ? `radio ${name}` : `${parameters.size} ${name}`;
-    const described3 = label !== "" || says(element, "toolparamdescription") || says(element, "aria-description");
+    const described3 = label !== "" || says2(element, "toolparamdescription") || says2(element, "aria-description");
     parameters.set(key, described3 || parameters.get(key) === true);
   }
   return parameters;
 }
 function judge2(form) {
   const { tool, description } = form;
-  const named3 = tool === "" ? "a form" : `the form "${cut(tool)}"`;
+  const named4 = tool === "" ? "a form" : `the form "${cut(tool)}"`;
   if (tool === "" || description === "") {
-    return { status: "fail", message: `${named3} lacks toolname or tooldescription, so it is offered as no tool` };
+    return { status: "fail", message: `${named4} lacks toolname or tooldescription, so it is offered as no tool` };
   }
   const parameters = [...parametersOf2(form)];
   const bare4 = parameters.filter(([, described3]) => !described3);
   if (parameters.length > 0 && bare4.length === parameters.length) {
     const what = parameters.length === 1 ? "parameter and it is not" : "parameters and none is";
-    return { status: "fail", message: `${named3} has ${parameters.length} ${what} described` };
+    return { status: "fail", message: `${named4} has ${parameters.length} ${what} described` };
   }
   if (!VALID.test(tool) || SAYS_NOTHING.has(tool.toLowerCase().replace(/\d/g, ""))) {
     return { status: "warn", message: `the toolname "${cut(tool)}" is not valid or does not say what the form does` };
@@ -64660,7 +65143,7 @@ function judge2(form) {
   const first = bare4[0][0].slice(bare4[0][0].indexOf(" ") + 1);
   return {
     status: "warn",
-    message: `${named3} does not describe ${bare4.length} of ${parameters.length} parameters, the first "${cut(first)}"`
+    message: `${named4} does not describe ${bare4.length} of ${parameters.length} parameters, the first "${cut(first)}"`
   };
 }
 var webmcpFormDescriptions = {
@@ -64685,15 +65168,15 @@ function otherWords({ form, submits }) {
 }
 function judge3(tool) {
   if (!tool.form.hasAttribute("toolautosubmit")) return null;
-  const named3 = `the form "${cut(tool.tool)}" submits by itself`;
+  const named4 = `the form "${cut(tool.tool)}" submits by itself`;
   if (tool.fields.some(isSecret)) {
-    return { status: "fail", message: `${named3}, and it has a password or payment card field` };
+    return { status: "fail", message: `${named4}, and it has a password or payment card field` };
   }
   if (ACTS2.has(wordsIn(tool.tool)[0] ?? "")) {
-    return { status: "fail", message: `${named3}, and its toolname says that it acts on money or removes something` };
+    return { status: "fail", message: `${named4}, and its toolname says that it acts on money or removes something` };
   }
   const word = otherWords(tool).find((each) => ACTS2.has(each));
-  return word === void 0 ? null : { status: "warn", message: `${named3}, and its button or address says "${word}"` };
+  return word === void 0 ? null : { status: "warn", message: `${named4}, and its button or address says "${word}"` };
 }
 var webmcpSafeSubmit = {
   rule: "webmcp-safe-submit",
@@ -64723,11 +65206,11 @@ var x402 = {
       return { status: "warn", message: `${incomplete.url} answers 402 with x402 payment terms that are incomplete` };
     }
     if (unread !== null) throw new Error(unread);
-    const named3 = operations.filter(({ protocols }) => protocols.x402);
-    if (named3.length > 0) {
-      const asked2 = named3.find(({ answer: answer2 }) => answer2 !== null);
-      const other = named3.find((operation) => operation.leftOut === null);
-      if (other === void 0) return { status: "skip", message: unjudged2(`${named3[0].name} ${named3[0].leftOut}`) };
+    const named4 = operations.filter(({ protocols }) => protocols.x402);
+    if (named4.length > 0) {
+      const asked2 = named4.find(({ answer: answer2 }) => answer2 !== null);
+      const other = named4.find((operation) => operation.leftOut === null);
+      if (other === void 0) return { status: "skip", message: unjudged2(`${named4[0].name} ${named4[0].leftOut}`) };
       if (asked2 === void 0) {
         return {
           status: "pass",
@@ -64839,6 +65322,10 @@ var CHECKS = new Map([
   apiErrors,
   apiRateLimits,
   corsPolicy,
+  mcpServerResponds,
+  mcpServerCard,
+  mcpServerCardComplete,
+  agentTaskAccess,
   agentCheckout,
   acp,
   ucp,
@@ -64948,9 +65435,9 @@ function logAccepted({ rows, tally: tally2, acceptList }, log) {
   const { unused, unmatchedPins } = acceptList;
   const count6 = tally2.accepted;
   const ids = rows.filter((row) => row.accepted !== void 0).map((row) => row.ruleId);
-  const named3 = ids.slice(0, LOGGED_RULES_CAP).join(", ");
+  const named4 = ids.slice(0, LOGGED_RULES_CAP).join(", ");
   const more = count6 > LOGGED_RULES_CAP ? ` and ${count6 - LOGGED_RULES_CAP} more` : "";
-  log(`accept-file: ${count6} ${count6 === 1 ? "rule" : "rules"} accepted${count6 > 0 ? `: ${named3}${more}` : ""}`);
+  log(`accept-file: ${count6} ${count6 === 1 ? "rule" : "rules"} accepted${count6 > 0 ? `: ${named4}${more}` : ""}`);
   for (const rule of unused) {
     log(rows.find(({ ruleId }) => ruleId === rule)?.verdict === "pass" ? `accept-file: '${rule}' passes, so its entry may no longer be needed` : `accept-file: '${rule}' was not judged this run, so its entry was not used`);
   }

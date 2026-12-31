@@ -70,7 +70,7 @@ const UNREAD = new Set(['script', 'style', 'template', 'noscript']);
 // The text with the tags taken out and nothing in their place, as highlighters
 // split a command into elements. A block still ends its line. Text that a tab
 // or a collapsed section hides counts too: a reader can open it.
-function codeText(root: HTMLElement): string {
+export function codeText(root: HTMLElement): string {
   let text = '';
   const left: Array<Node | null> = [root];       // null ends a block
   for (let node = left.pop(); node !== undefined; node = left.pop()) {
@@ -89,16 +89,23 @@ function codeText(root: HTMLElement): string {
   return text;
 }
 
-const lineAt = (text: string, at: number): string => cut(text.slice(at, at + NEAR + 1).split('\n')[0]!.trim());
+export const lineAt = (text: string, at: number): string => cut(text.slice(at, at + NEAR + 1).split('\n')[0]!.trim());
+
+/** The first download that is piped to a shell, as its line has it, or null. */
+export function pipedDownload(text: string): string | null {
+  for (const { index } of text.matchAll(DOWNLOADS)) {
+    const near = text.slice(index, index + NEAR).split('\n')[0]!;
+    if (PIPE.test(near) && ADDRESS.test(near)) return lineAt(text, index);
+  }
+  return null;
+}
 
 /** The first install command of a text, as its line has it, or null. */
 function commandOf(text: string): string | null {
   const found = INSTALL.exec(text) ?? ENTRY.exec(text);
   if (found !== null) return lineAt(text, found.index);
-  for (const { index } of text.matchAll(DOWNLOADS)) {
-    const near = text.slice(index, index + NEAR).split('\n')[0]!;
-    if (PIPE.test(near) && ADDRESS.test(near)) return lineAt(text, index);
-  }
+  const piped = pipedDownload(text);
+  if (piped !== null) return piped;
   for (const { index } of text.matchAll(/(?<![\w-])git[ \t]+clone[ \t]/g)) {
     if (/(?<![\w-])make[ \t]+install(?![\w-])/.test(text.slice(index, index + BUILT))) return lineAt(text, index);
   }
