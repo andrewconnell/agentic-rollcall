@@ -28,4 +28,4 @@ It prints the protocol version and your domain. Then complete one task as an age
 
 ## What we did here
 
-Waiting for a decision ([#35](https://github.com/andrewconnell/agentic-rollcall/issues/35)). The site has no accounts and nothing to order. The steps above are not tested here.
+Accepted. The site has no accounts, orders or bookings that a personal agent could handle. We listed it in our accept file with that reason ([#35](https://github.com/andrewconnell/agentic-rollcall/issues/35)). The steps above are not tested here.
