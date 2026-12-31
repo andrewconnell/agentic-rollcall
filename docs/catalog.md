@@ -109,12 +109,12 @@ Test a merge by reading the scorecard. A row under "Scanners disagree" must be a
 
 1. Find the check id in the report, under "Unmapped checks", or in the recorded responses in [`test/fixtures/`](../test/fixtures/).
 1. Work out what the check tests. Use its result message, the scanner's public pages and the governing standard. Follow the licence rule below.
-1. Add the id to the rule that the same fix satisfies, or write a new rule. A new rule also names the `job` that its fix belongs to.
+1. Add the id to the rule that the same fix satisfies, or write a new rule. A new rule also names the `job` that its fix belongs to, and needs a [fix entry](#fix-entries).
 1. If the recorded response does not have the check yet, record it again with [`scripts/record-fixtures.mts`](../scripts/record-fixtures.mts).
 1. Run `npx vitest run test/catalog-coverage.test.ts`.
 1. Run `npx vitest run -u` twice. The first run writes `test/fixtures/report.json`, and the second renders the scorecard and the badge from it.
 1. Read the changes to the scorecard snapshot in [`test/render/__snapshots__/`](../test/render/__snapshots__/) before you commit them.
-1. Run `npm run build` and commit `dist/`, because the bundles contain the catalog.
+1. Run `npm run build` and commit `dist/`, because the bundles contain the catalog and the fix entries.
 
 ## Add a check of the own scanner
 
@@ -163,13 +163,14 @@ Callers name rule ids, and scanners under `pin`, in their [accept files](../READ
 | Rename or remove a rule | The run stops with an input error | Treat it as a breaking change |
 | Remove the last check that a rule maps for a scanner | The run stops when the caller pins that scanner | Treat it as a breaking change |
 | Map another check to a rule | An acceptance without a pin also covers the new check. A pin breaks when the new check fails or warns with a message that is not pinned. | Say so in the pull request |
+| Change the title of a rule | None. An accept file names the id. | Change the heading of its [fix entry](#fix-entries) too, and run `npm run build` |
 | Move a rule to another job, or rename a job | None. An accept file names rules, never jobs. | Nothing |
 
 - **Breaking change:** give the pull request a title with `!`, such as `feat!: rename a catalog rule`, so that release-please notes it in the changelog as breaking. Name the old and the new rule id in the description.
 
 ## Fix entries
 
-`catalog/fixes/<rule-id>.md` tells an agent how to fix one rule on any site. The report does not use the entries yet. A rule needs no entry; write one when you fix the rule or decide against it.
+`catalog/fixes/<rule-id>.md` tells an agent how to fix one rule on any site. Every rule has one. The **Fix** and **Check it worked** parts go into the [prompts](../README.md#hand-a-fix-to-an-agent) that `fix-prompts.md` and `report.html` hold for each rule that fails or warns.
 
 ```markdown
 ---
@@ -196,14 +197,14 @@ needs: headers
 | `needs` | What the fix takes: `content` (add or change pages), `files` (publish a static file), `headers` (control the responses), `server` (run something) or `decision` (the owner must choose first). |
 | `# heading` | The title of the rule. |
 | **Fix** | Steps for an agent that works on somebody else's site. It names no path of this repo. Where hosts differ, it says what to do on each kind. The standard is in the `references` of the rule, which are the authority when the two differ. |
-| **Check it worked** | A command or an action, and the result to expect. |
+| **Check it worked** | A command or an action, and the result to expect. A command in it changes nothing on the site, and downloads and runs no package. |
 | **What we did here** | The outcome on this project's own site, with a link to the issue or pull request. It says so when the steps are not tested. It is last, so that a tool can cut it off. |
 
 **Fix** and **Check it worked** also go into the bundles, to be read away from this repository:
 
 - A link in them starts with `https://`.
 - They do not name `agentic-rollcall`.
-- Together they are at most `PARTS_CAP` characters ([`scripts/fix-registry.mts`](../scripts/fix-registry.mts)).
+- Together they are at most 3,000 characters (`PARTS_CAP` in [`scripts/fix-registry.mts`](../scripts/fix-registry.mts)). The generated file, with the parts of all entries, is at most 300,000 bytes. When it gets too long, shorten the longest entries.
 
 An entry has no heading of level 3 or deeper, no indented heading and no heading underlined with `=` or `-`. Its code blocks are fenced with three backticks, on a line of their own (not the line of a list marker), and closed.
 
