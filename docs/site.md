@@ -18,7 +18,7 @@ The template comes from the companion projects, [Zonekeeper](https://github.com/
 | `site/src/components/` | One React component per section. No product text lives here. |
 | `site/src/generate/` | The head tags (the analytics tags among them), JSON-LD, `index.md`, `robots.txt`, `sitemap.xml` and discovery file generators. |
 | `site/src/lib/` | Browser code: the theme, copying, and the analytics event dispatcher (`analytics.ts`). |
-| `site/tools/` | Node tooling: `prerender.mts`, `serve.mts`, `social-image.mts`, `report-tour.mts`, `test-visual.mts`, `build-analytics-test.mts`, and `monitor.mts`, the live-site monitor. |
+| `site/tools/` | Node tooling: `prerender.mts`, `serve.mts`, `social-image.mts`, `report-tour.mts`, `test-visual.mts` and `build-analytics-test.mts`. |
 | `site/test/` | Vitest tests. `facts.test.ts` checks the site's claims against this repository. |
 | `site/e2e/` | Playwright specs and the visual baselines. |
 
@@ -126,9 +126,10 @@ The site is built to `site/dist/` and served from GitHub Pages at `https://agent
 | Workflow | Runs on | Jobs |
 | --- | --- | --- |
 | `test-site.yml` | pull requests and pushes to `main` that touch `site/` or a file the page quotes (the root `package.json`, `README.md`, `action.yml` and `examples/`), and by hand | `unit`: `npm ci`, `typecheck`, `test` and `build` in `site/`. `visual`: builds, runs `build:analytics-test`, then `npm run test:visual:linux -- --no-build` in the official Playwright container. |
-| `site-pages.yml` | pushes to `main` that touch `site/`, the root `package.json` (a release changes the version the page shows) or the workflow, and by hand | `build`: the same unit gate, then builds with analytics and uploads `site/dist` as the Pages artifact. `deploy`: publishes it to the `github-pages` environment. `agent-checks`: calls `site-agent-checks.yml` against the live site. |
-| `site-agent-checks.yml` | Mondays 14:00 UTC, by hand (input `url`), and from `site-pages.yml` after each deploy | `scan`: runs this repo's own action against the site ([Agent scan](#agent-scan)). |
-| `site-monitor.yml` | daily 13:17 UTC, and by hand | `check`: runs `site/tools/monitor.mts --issue` against the live site ([Site monitor](#site-monitor)). |
+| `site-pages.yml` | pushes to `main` that touch `site/`, the root `package.json` (a release changes the version the page shows) or the workflow, and by hand | `build`: the same unit gate, then builds with analytics and uploads `site/dist` as the Pages artifact. `deploy`: publishes it to the `github-pages` environment. |
+| `site-scan-monthly.yml` | the 1st of each month, 14:17 UTC, and by hand | `scanners` and `rollcall`: call the two workflows below at the same time. |
+| `site-scan-scanners.yml` | by hand (input `url`), and from `site-scan-monthly.yml` | `scan`: runs this repo's own action against the site with the three scanners ([Agent scans](#agent-scans)). |
+| `site-scan-rollcall.yml` | by hand (inputs `url` and `profile`), and from `site-scan-monthly.yml` | `scan`: the same with Rollcall's own scanner. |
 
 `test-site.yml` is path-filtered, so it is not a required check: a required check that never reports leaves every other pull request pending. `site-pages.yml` runs the unit gate again before it deploys. The facts test compares the page with the README, `action.yml` and the example workflow, so a change to any of them can fail it.
 
@@ -136,10 +137,8 @@ The site is built to `site/dist/` and served from GitHub Pages at `https://agent
 
 - Only the `deploy` job writes. It gets `pages: write` and `id-token: write`, and every other job keeps the workflow's `contents: read`.
 - The `build` job installs without a dependency cache, so a poisoned cache cannot ship in the site.
-- The `pages` concurrency group runs one deployment at a time and never cancels one in progress. The scan after a deploy is part of its run, so the next deployment waits for it; cancel the run if a fix can't wait.
+- The `pages` concurrency group runs one deployment at a time and never cancels one in progress.
 - The custom domain is a repository Pages setting, so `site/dist` carries no `CNAME` file. The one-time Pages setup is in [`build-code-release.md`](build-code-release.md#repository-settings-one-time-bootstrap).
-
-The post-deploy scan is a job in `site-pages.yml` that calls the reusable `site-agent-checks.yml`, not a `workflow_run` trigger. zizmor's `dangerous-triggers` audit reports every `workflow_run` workflow, and the reusable call scans only after a deployment the same run made, with read-only permissions.
 
 ### Visual baselines
 
@@ -153,31 +152,22 @@ To refresh the linux baselines without Docker:
 
 The run uses `--update-snapshots=all`, which also rewrites baselines carrying sub-threshold drift, so review every file before committing. The workflow never commits.
 
-### Agent scan
+### Agent scans
 
-`site-agent-checks.yml` runs the action from the checked-out commit (`uses: ./`) with all three scanners, so the site also tries out the action before a release. The scan sends the site's URL to the two hosted scanners. The scorecard goes to the job summary, and the report files are the `agentic-rollcall` artifact. `report.html` is also uploaded on its own, to open in a browser.
+Both scan workflows run the action from the checked-out commit (`uses: ./`), so the site also tries out the action before a release. No scan follows a deploy: to scan a change, run one of them from the Actions tab.
+
+| Workflow | Judged by | Where the site's URL goes | Artifacts |
+| --- | --- | --- | --- |
+| `site-scan-scanners.yml` | the three scanners | the two hosted scanners | `agentic-rollcall-three-scanners`, `report-three-scanners.html` |
+| `site-scan-rollcall.yml` | Rollcall's own scanner, with the `content` profile unless `profile` names others | no scanning service | `agentic-rollcall-own-scanner`, `report-own-scanner.html` |
+
+The scorecard goes to the job summary. The first artifact holds the report files, and the second is the readable report on its own, to open in a browser. Their names differ because the monthly run holds both.
 
 A failing rule is a finding in the report, not a failed run: the step sets no `fail-on`. The job first waits a few minutes for the site to answer over HTTPS. If it never does, the run shows a warning and scans nothing, because the report would list failures that are not real. To scan from a laptop:
 
 ```bash
 node dist/cli.js scan https://agentic-rollcall.andrewconnell.com/
-```
-
-### Site monitor
-
-GitHub Pages issues and renews the custom domain's TLS certificate itself, and a renewal can fail silently, for example if the CNAME is ever proxied through Cloudflare. `site-monitor.yml` runs `site/tools/monitor.mts` once a day. It checks that:
-
-- `/`, `llms.txt`, `index.md`, `robots.txt`, `sitemap.xml`, `about/`, `contact/`, `privacy/`, `.well-known/ai-catalog.json`, `.well-known/agent-skills/index.json` and the skill it lists each answer 200 directly, not through a redirect
-- `http://` answers with a redirect to the same host on `https://`
-- the certificate is trusted and expires more than 14 days out
-
-Each check gets three attempts, 10 seconds apart. The report goes to the job summary. A failure fails the run and opens an issue titled "Project site check failed", labeled `bug`, or comments on the open one; the next passing run closes it with a comment. The job alone gets `issues: write`.
-
-The script runs straight from the checkout with no install. Its logic is in `site/tools/monitor/lib.mts`, tested by `site/test/monitor.test.ts`. Run it by hand, without touching the issue:
-
-```bash
-node site/tools/monitor.mts                     # the live site
-node site/tools/monitor.mts https://example.com/
+node dist/cli.js scan https://agentic-rollcall.andrewconnell.com/ --scanners rollcall --profile content
 ```
 
 ## Analytics

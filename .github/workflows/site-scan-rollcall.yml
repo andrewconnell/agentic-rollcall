@@ -1,28 +1,30 @@
-name: Site agent checks
+name: Scan site (own scanner)
 
-# Scans the live project site with this repo's own action, built from
-# the same commit: the scorecard goes to the job summary and the report
-# files are kept as an artifact. Runs weekly, by hand, and after every
-# Pages deploy (site-pages.yml calls it).
+# Scans the live project site with Rollcall's own scanner, through this
+# repo's own action, built from the same commit: the scorecard goes to
+# the job summary and the report files are kept as an artifact. Runs by hand, and once a month from site-scan-monthly.yml.
+#
+# It runs on the runner, so no URL goes to a scanning service.
 #
 # Findings are reported, not gated: the step sets no `fail-on`, and an
 # unavailable scanner never fails the action. A site that does not
 # answer is not scanned: the report would list failures that are not
-# real, and the hosted scanners may publish them.
+# real.
 
 defaults:
   run:
     shell: bash
 
 on:
-  schedule:
-    # Mondays 14:00 UTC
-    - cron: '0 14 * * 1'
   workflow_dispatch:
     inputs:
       url:
         description: URL to scan
         default: https://agentic-rollcall.andrewconnell.com/
+        type: string
+      profile:
+        description: Kinds of site to judge it as, separated by commas
+        default: content
         type: string
   workflow_call:
     inputs:
@@ -30,22 +32,25 @@ on:
         description: URL to scan
         default: https://agentic-rollcall.andrewconnell.com/
         type: string
+      profile:
+        description: Kinds of site to judge it as, separated by commas
+        default: content
+        type: string
 
 permissions:
   contents: read
 
 env:
-  # empty on the cron, so fall back to the live site
+  # an emptied input falls back to the live site
   URL: ${{ inputs.url || 'https://agentic-rollcall.andrewconnell.com/' }}
 
 jobs:
   scan:
-    name: Scan with Agentic Rollcall
+    name: Scan with Rollcall's own scanner
     # a fork would scan the original site, not its own
     if: github.repository == 'andrewconnell/agentic-rollcall'
     runs-on: ubuntu-latest
-    # afdocs alone is given 45 minutes
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - name: Checkout repo codebase
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -75,6 +80,8 @@ jobs:
         uses: ./
         with:
           urls: ${{ env.URL }}
+          scanners: rollcall
+          profile: ${{ inputs.profile || 'content' }}
           # the list is about this site only, and a run by hand can name
           # another URL
           accept-file: ${{ env.URL == 'https://agentic-rollcall.andrewconnell.com/' && '.github/agentic-rollcall-accept.yml' || '' }}
@@ -83,15 +90,22 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: agentic-rollcall
+          # site-scan-monthly.yml runs both scans in one run, where two
+          # artifacts cannot share a name
+          name: agentic-rollcall-own-scanner
           path: agentic-rollcall/
           if-no-files-found: warn
+
+      # an artifact without a zip takes the name of its file
+      - name: 🏷️  Name the readable report after the scan
+        if: always() && steps.site.outputs.up == 'true'
+        run: cp agentic-rollcall/report.html report-own-scanner.html
 
       # one file and no zip, so it opens in the browser from the run
       - name: 📄  Keep the readable report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          path: agentic-rollcall/report.html
+          path: report-own-scanner.html
           archive: false
           if-no-files-found: warn

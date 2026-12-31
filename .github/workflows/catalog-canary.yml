@@ -1,10 +1,10 @@
 name: Catalog canary
 
-# Scans one site with all three scanners once a month and opens an issue
-# when the rule catalog no longer matches what they return: a check no
-# rule maps, or a mapped id a scanner that answered did not return. The
-# site is the CANARY_URL repository variable; without it, or the url
-# input, nothing is scanned.
+# Scans one site with all three scanners once a month and opens a bug
+# issue when the rule catalog no longer matches what they return: a
+# check no rule maps, or a mapped id a scanner that answered did not
+# return. The site is the CANARY_URL repository variable; without it, or
+# the url input, nothing is scanned.
 #
 # The own scanner runs beside the three. Where its verdicts differ from
 # theirs goes to the job summary, and into the issue only when there is
@@ -122,5 +122,5 @@ jobs:
           if [ -n "$number" ]; then
             gh issue comment "$number" --body-file "$RUNNER_TEMP/body.md"
           else
-            gh issue create --title "$title" --body-file "$RUNNER_TEMP/body.md"
+            gh issue create --title "$title" --label bug --body-file "$RUNNER_TEMP/body.md"
           fi

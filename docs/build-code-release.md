@@ -59,7 +59,7 @@ Tests gate pull requests. Every PR and every push to `main` runs:
 | `test-scripts.yml` | `Audit workflows with zizmor` | zizmor at medium severity and above |
 | `test-scripts.yml` | `Verify workflow lockfile` | `gh actions-lock --verify` |
 
-`test-site.yml` type-checks, tests and builds the project site in `site/`, then runs its linux visual snapshots. It is path-filtered, so it is not a required check ([`site.md`](site.md#ci-deploy-and-scans)). `site-pages.yml` runs the unit gate again and deploys the site, `site-agent-checks.yml` scans the live site weekly and after each deploy, and `site-monitor.yml` checks it daily.
+`test-site.yml` type-checks, tests and builds the project site in `site/`, then runs its linux visual snapshots. It is path-filtered, so it is not a required check ([`site.md`](site.md#ci-deploy-and-scans)). `site-pages.yml` runs the unit gate again and deploys the site, and `site-scan-monthly.yml` scans the live site once a month in both modes.
 
 `package-tests` is the roll-up of the test jobs in `test-package.yml`, so the required check keeps one name.
 
@@ -91,7 +91,7 @@ When release-please creates a release, `move-major-tag` in `release-please.yml` 
 
 **Rotate the release-please App key.** Generate a new key on the App's settings page, run `gh secret set CI_RELEASE_PLEASE_APP_PRIVATE_KEY < key.pem`, then delete the old key.
 
-**Fix catalog drift.** `catalog-canary.yml` runs on the 3rd of each month at 05:17 UTC, and on demand with an optional `url` input that overrides `CANARY_URL`. It opens the issue `Catalog drift: scanner checks changed`, or comments on the open one, when a scanner returns a check that `catalog/rules.json` does not map, or no longer returns a mapped one. Edit the catalog, then close the issue. A scanner that was unavailable is listed as not checked. With no `url` input and `CANARY_URL` unset, the run ends with a notice and scans nothing.
+**Fix catalog drift.** `catalog-canary.yml` runs on the 3rd of each month at 05:17 UTC, and on demand with an optional `url` input that overrides `CANARY_URL`. It opens the issue `Catalog drift: scanner checks changed`, labeled `bug`, or comments on the open one, when a scanner returns a check that `catalog/rules.json` does not map, or no longer returns a mapped one. Edit the catalog, then close the issue. A scanner that was unavailable is listed as not checked. With no `url` input and `CANARY_URL` unset, the run ends with a notice and scans nothing.
 
 The canary also runs the own scanner (`rollcall`). The job summary lists each rule where its verdict differs from another scanner's, and the issue lists them too when there is drift. A difference opens no issue and needs no fix.
 

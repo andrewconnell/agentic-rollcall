@@ -1,7 +1,7 @@
 # The rules that cannot apply to agentic-rollcall.andrewconnell.com, for
-# the scan in site-agent-checks.yml. A rule that was only put off is not
-# listed: it stays red. How to fix each rule on a site it does apply to
-# is in catalog/fixes/.
+# the scans in site-scan-scanners.yml and site-scan-rollcall.yml. A rule
+# that was only put off is not listed: it stays red. How to fix each rule
+# on a site it does apply to is in catalog/fixes/.
 accept:
   - rule: sdk-or-cli
     reason: The check wants an SDK and a CLI. Rollcall has a CLI and no SDK.

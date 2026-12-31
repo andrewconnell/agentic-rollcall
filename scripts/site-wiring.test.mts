@@ -71,25 +71,58 @@ test('the Pages upload keeps /.well-known/', () => {
   assert.equal(upload.with!['include-hidden-files'], true);
 });
 
-test('the live site is scanned after each deploy', () => {
-  const pages = workflow<Workflow>('site-pages.yml');
-  assert.equal(pages.jobs['agent-checks']!.uses, './.github/workflows/site-agent-checks.yml');
-  assert.equal(pages.jobs['agent-checks']!.needs, 'deploy');
+const SCANS = ['site-scan-scanners.yml', 'site-scan-rollcall.yml'];
+const scanStep = (file: string) => workflow<Workflow>(file).jobs.scan!.steps.find((step) => step.uses === './')!;
+
+test('the only schedule that scans the live site is monthly, in both modes at once', () => {
+  const monthly = workflow<Workflow & { on: { schedule: Array<{ cron: string }> } }>('site-scan-monthly.yml');
+  assert.equal(monthly.on.schedule.length, 1);
+  assert.match(monthly.on.schedule[0]!.cron, /^\d+ \d+ \d+ \* \*$/);
+  const jobs = Object.values(monthly.jobs);
+  assert.deepEqual(jobs.map((job) => job.uses).sort(), SCANS.map((file) => `./.github/workflows/${file}`).sort());
+  assert.ok(jobs.every((job) => job.needs === undefined));
+
+  for (const file of SCANS) {
+    const { on } = workflow<{ on: Record<string, unknown> }>(file);
+    assert.deepEqual(Object.keys(on).sort(), ['workflow_call', 'workflow_dispatch'], file);
+  }
+  assert.deepEqual(Object.keys(workflow<Workflow>('site-pages.yml').jobs), ['build', 'deploy']);
 });
 
-test('the scan of the live site reports findings and never gates', () => {
-  const checks = workflow<Workflow>('site-agent-checks.yml');
+test('each scan of the live site runs its own mode', () => {
+  assert.equal(scanStep('site-scan-scanners.yml').with!.scanners, 'isitagentready,isagentready,afdocs');
+  assert.equal(scanStep('site-scan-rollcall.yml').with!.scanners, 'rollcall');
+});
+
+// the monthly run holds both, and an upload fails on a name that is taken.
+// An artifact without a zip takes the name of its file.
+test('the artifacts of the two scans have different names', () => {
+  const names = SCANS.flatMap((file) => workflow<Workflow>(file).jobs.scan!.steps
+    .filter((step) => step.uses?.startsWith('actions/upload-artifact@'))
+    .map(({ with: input }) => (input!.archive === false ? input!.path : input!.name)));
+  assert.equal(names.length, 4);
+  assert.equal(new Set(names).size, 4);
+});
+
+for (const file of SCANS) test(`${file} reports findings and never gates`, () => {
+  const checks = workflow<Workflow>(file);
   const { scan } = checks.jobs;
-  const action = scan!.steps.find((step) => step.uses === './')!;
-  assert.ok(!('fail-on' in action.with!));
-  // afdocs alone is given 45 minutes
-  assert.equal(scan!['timeout-minutes'], 60);
+  assert.ok(!('fail-on' in scanStep(file).with!));
   assert.equal(scan!.steps.at(-1)!.if, 'always()');
   assert.deepEqual(checks.permissions, { contents: 'read' });
 });
 
-test('a site that does not answer is not scanned', () => {
-  const { scan } = workflow<Workflow>('site-agent-checks.yml').jobs;
+test('the scan with the three scanners outlasts afdocs, which is given 45 minutes', () => {
+  assert.equal(workflow<Workflow>('site-scan-scanners.yml').jobs.scan!['timeout-minutes'], 60);
+});
+
+test('the issue about catalog drift is labeled as a bug', () => {
+  const steps = workflow<Workflow>('catalog-canary.yml').jobs.report!.steps;
+  assert.match(steps.map((step) => step.run ?? '').join('\n'), /gh issue create .*--label bug /);
+});
+
+for (const file of SCANS) test(`${file} does not scan a site that does not answer`, () => {
+  const { scan } = workflow<Workflow>(file).jobs;
   const wait = scan!.steps.findIndex((step) => step.id === 'site');
   const action = scan!.steps.findIndex((step) => step.uses === './');
   assert.ok(wait >= 0 && wait < action);
@@ -128,18 +161,15 @@ test('the accept list of the site holds only the rules that cannot apply to it',
   ]);
 });
 
-// the workflow can scan another URL by hand, and the list is not about that site
-test('the accept list is used only for a scan of this site', () => {
-  const { scan } = workflow<Workflow>('site-agent-checks.yml').jobs;
-  const action = scan!.steps.find((step) => step.uses === './')!;
+// a scan by hand can name another URL, and the list is not about that site
+for (const file of SCANS) test(`${file} uses the accept list only for a scan of this site`, () => {
   assert.equal(
-    action.with!['accept-file'],
+    scanStep(file).with!['accept-file'],
     `\${{ env.URL == 'https://agentic-rollcall.andrewconnell.com/' && '${ACCEPT_LIST}' || '' }}`,
   );
 });
 
-test('a fork neither scans nor monitors the original site', () => {
+test('a fork does not scan the original site', () => {
   const only = "github.repository == 'andrewconnell/agentic-rollcall'";
-  assert.equal(workflow<Workflow>('site-agent-checks.yml').jobs.scan!.if, only);
-  assert.equal(workflow<Workflow>('site-monitor.yml').jobs.check!.if, only);
+  for (const file of SCANS) assert.equal(workflow<Workflow>(file).jobs.scan!.if, only);
 });
