@@ -2,6 +2,7 @@
 import type { Check } from '../own/check.ts';
 import { aiCrawlerRules } from './ai-crawler-rules.ts';
 import { agentSearch } from './agent-search.ts';
+import { agentSkillsIndex } from './agent-skills-index.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
 import { aiTxt } from './ai-txt.ts';
 import { authorAttribution } from './author-attribution.ts';
@@ -26,6 +27,7 @@ import { htmlTextSize } from './html-text-size.ts';
 import { https } from './https.ts';
 import { imageAltText } from './image-alt-text.ts';
 import { indexingAllowed } from './indexing-allowed.ts';
+import { linkHeaders } from './link-headers.ts';
 import { linkText } from './link-text.ts';
 import { llmsTxtCoverage } from './llms-txt-coverage.ts';
 import { llmsTxtLinksMarkdown } from './llms-txt-links-markdown.ts';
@@ -72,7 +74,7 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   robotsTxt, sitemap, llmsTxt, llmsTxtStructure, llmsTxtLinksResolve, llmsTxtLinksMarkdown, llmsTxtCoverage,
   llmsTxtSize, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
   aiCrawlerRules, trainingCrawlerPolicy, sharedTrainingToken, contentSignals, contentUsage,
-  tdmrep, aiTxt, webBotAuth, agentSearch, nlwebAsk,
+  tdmrep, aiTxt, webBotAuth, agentSearch, nlwebAsk, linkHeaders, agentSkillsIndex,
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,

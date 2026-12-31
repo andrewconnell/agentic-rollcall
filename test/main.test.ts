@@ -121,7 +121,7 @@ describe('the action', () => {
 
     expect(await main(io({
       env: env({
-        INPUT_URLS: '', INPUT_SCANNERS: 'rollcall', INPUT_CONFIG: config, INPUT_PROFILE: 'docs',
+        INPUT_URLS: '', INPUT_SCANNERS: 'rollcall', INPUT_CONFIG: config, INPUT_PROFILE: 'app',
       }),
     }))).toBe(0);
 
@@ -129,7 +129,7 @@ describe('the action', () => {
     expect(written.excluded).toBe('1');
     expect(written['not-checked']).toMatch(/^[1-9]\d*$/);
     expect(out).toContain('rollcall: checking https://a.test/ from this machine');
-    expect(await readFile(join(folder, 'summary'), 'utf8')).toContain('Profiles: docs');
+    expect(await readFile(join(folder, 'summary'), 'utf8')).toContain('Profiles: app');
   });
 
   it('writes how many rules the accept file accepted', async () => {

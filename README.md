@@ -299,6 +299,7 @@ A run of 200 pages can therefore make up to 1,200 requests for its pages with th
 | `markdown-complete` | The next part of a markdown version, when it links one |
 | `developer-docs-linked` | A few links of the home page that lead to documentation, also on other hosts, for their status only. When none works, a few pages of the run at documentation addresses, `/docs` and `/developers`. |
 | `sdk-or-cli` | `llms.txt`, a few pages of the site that the home page links to, and documentation pages of the run, until an install command or a package link is found. When none is, `/docs` and `/developers`. |
+| `agent-skills-index` | `/.well-known/agent-skills/index.json`, or `/.well-known/skills/index.json` when the first has no list, and the status of a few of the skills that the list names, also on other hosts. It does not read the skills. |
 | `agent-search` | One search on `/.well-known/search`, for a word from the title of the home page |
 | `nlweb-ask` | One question to `/ask`. The answer can cost money on a site that answers it with a language model. |
 | `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |

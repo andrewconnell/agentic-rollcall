@@ -15,7 +15,7 @@ const MALFORMED = {
 describe('page checks on malformed HTML', () => {
   it('covers each rule that judges a page', () => {
     expect(PAGE_CHECKS).toEqual([
-      'indexing-allowed', 'server-rendered-content', 'document-title', 'heading-order', 'semantic-landmarks',
+      'link-headers', 'indexing-allowed', 'server-rendered-content', 'document-title', 'heading-order', 'semantic-landmarks',
       'page-language', 'image-alt-text', 'link-text', 'markdown-negotiation', 'markdown-urls',
       'markdown-size', 'markdown-code-fences', 'markdown-links-portable', 'markdown-complete',
       'markdown-parity', 'bulk-data-kept-out', 'tabbed-content-size', 'tabbed-content-headings',

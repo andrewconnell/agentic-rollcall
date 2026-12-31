@@ -8087,10 +8087,10 @@ var require_node2 = __commonJS({
       return node2.type === domelementtype_1.ElementType.CDATA;
     }
     exports.isCDATA = isCDATA;
-    function isText4(node2) {
+    function isText5(node2) {
       return node2.type === domelementtype_1.ElementType.Text;
     }
-    exports.isText = isText4;
+    exports.isText = isText5;
     function isComment2(node2) {
       return node2.type === domelementtype_1.ElementType.Comment;
     }
@@ -8112,7 +8112,7 @@ var require_node2 = __commonJS({
         recursive = false;
       }
       var result2;
-      if (isText4(node2)) {
+      if (isText5(node2)) {
         result2 = new Text(node2.data);
       } else if (isComment2(node2)) {
         result2 = new Comment(node2.data);
@@ -33779,6 +33779,7 @@ var rules_default = {
       id: "link-headers",
       title: "Responses carry Link headers for agents",
       description: "Page responses use the HTTP Link header to name related machine-readable resources, such as an API catalog.",
+      judging: "A header that only loads files or orders pages, such as preload or canonical, does not count.",
       category: "discovery",
       job: "server-responses",
       severity: "medium",
@@ -33866,6 +33867,7 @@ var rules_default = {
       id: "agent-skills-index",
       title: "Agent Skills are listed in an index",
       description: "The site lists the skills it offers to agents in /.well-known/agent-skills/index.json.",
+      judging: "Rollcall's own check warns when an entry lacks a part that the draft asks for, when a skill is not found at its address, and when the index is only at the older address /.well-known/skills/index.json.",
       category: "discovery",
       job: "discovery-files",
       severity: "low",
@@ -37442,14 +37444,14 @@ async function checkLlmsTxtExists(ctx) {
     try {
       const response = await ctx.http.fetch(url);
       const contentType = response.headers.get("content-type") ?? "";
-      const isText4 = contentType.includes("text/");
+      const isText5 = contentType.includes("text/");
       checkedUrls.push({
         url,
         status: response.status,
         redirected: response.redirected,
         finalUrl: response.redirected ? response.url : void 0
       });
-      if (response.ok && isText4) {
+      if (response.ok && isText5) {
         const content3 = await response.text();
         const trimmed = content3.trimStart().toLowerCase();
         const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
@@ -37497,14 +37499,14 @@ async function checkLlmsTxtExists(ctx) {
       try {
         const response = await ctx.http.fetch(fallbackUrl);
         const contentType = response.headers.get("content-type") ?? "";
-        const isText4 = contentType.includes("text/");
+        const isText5 = contentType.includes("text/");
         checkedUrls.push({
           url: fallbackUrl,
           status: response.status,
           redirected: response.redirected,
           finalUrl: response.redirected ? response.url : void 0
         });
-        if (response.ok && isText4) {
+        if (response.ok && isText5) {
           const content3 = await response.text();
           const trimmed = content3.trimStart().toLowerCase();
           const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
@@ -57096,6 +57098,94 @@ var agentSearch = {
   }
 };
 
+// src/rules/agent-skills-index.ts
+var CURRENT = "/.well-known/agent-skills/index.json";
+var OLDER = "/.well-known/skills/index.json";
+var TESTED = 3;
+var NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var DIGEST = /^sha256:[0-9a-f]{64}$/i;
+var TYPES = ["skill-md", "archive"];
+var isText4 = (value) => typeof value === "string" && value.trim() !== "";
+function faultOf(skill) {
+  if (!isObject(skill)) return "entry";
+  const { name, description, url, type, digest, files } = skill;
+  if (typeof name !== "string" || name.length > 64 || !NAME.test(name)) return "name";
+  if (!isText4(description)) return "description";
+  if (Array.isArray(files) && files.some((each) => typeof each === "string")) return null;
+  if (!isText4(url)) return url === void 0 && files !== void 0 ? "files" : "url";
+  if (!TYPES.includes(type)) return "type";
+  return typeof digest === "string" && DIGEST.test(digest) ? null : "digest";
+}
+var looksListed = (skill) => isObject(skill) && typeof skill.name === "string" && ["description", "url", "files"].some((field) => skill[field] !== void 0);
+async function readIndex(ctx, path) {
+  const response = await readFile(ctx, path);
+  const { url, finalUrl, status } = response;
+  if (status !== 200) return `${url} answered ${status}`;
+  const value = readJson2(response)?.value;
+  if (isObject(value) && Array.isArray(value.skills)) {
+    return { url, finalUrl, skills: value.skills, bare: false, schema: isText4(value.$schema) };
+  }
+  if (Array.isArray(value) && value.some(looksListed)) {
+    return { url, finalUrl, skills: value, bare: true, schema: false };
+  }
+  return `${url} answered 200 without a list of skills`;
+}
+async function brokenOf(ctx, { finalUrl, skills }) {
+  const addresses = [];
+  for (const skill of skills) {
+    if (addresses.length === TESTED) break;
+    const to = isObject(skill) && isText4(skill.url) ? URL.parse(skill.url, finalUrl) : null;
+    if (to !== null && /^https?:$/.test(to.protocol)) addresses.push(to.href);
+  }
+  const broken = await Promise.all(addresses.map(async (address) => {
+    try {
+      const response = await ctx.fetcher.get(address, { body: false });
+      requireAnswer(response);
+      const { status } = response;
+      return status === 404 || status === 410 ? `${cut(address)} answered ${status}` : null;
+    } catch {
+      return null;
+    }
+  }));
+  return broken.filter((each) => each !== null);
+}
+async function faultsOf(ctx, index2) {
+  const { skills, bare: bare2, schema } = index2;
+  const faults = bare2 ? ["it is a JSON list, not an object"] : [];
+  if (skills.length === 0) faults.push("the list is empty");
+  const at = skills.findIndex((skill) => faultOf(skill) !== null);
+  if (at !== -1) faults.push(`skill ${at + 1} has no valid ${faultOf(skills[at])}`);
+  if (!bare2 && !schema && skills.some((skill) => isObject(skill) && skill.url !== void 0)) {
+    faults.push("it has no $schema");
+  }
+  return [...faults, ...await brokenOf(ctx, index2)];
+}
+var agentSkillsIndex = {
+  rule: "agent-skills-index",
+  judges: "site",
+  async run(ctx) {
+    let unread = null;
+    const current = await readIndex(ctx, CURRENT).catch((reason) => {
+      unread = { reason };
+      return reasonOf(reason);
+    });
+    if (typeof current !== "string") {
+      const faults = await faultsOf(ctx, current);
+      const { length } = current.skills;
+      return faults.length === 0 ? { status: "pass", message: `${current.url} lists ${length} ${length === 1 ? "skill" : "skills"}` } : { status: "warn", message: `${current.url}: ${faults.join("; ")}` };
+    }
+    const failed = unread;
+    const older = await readIndex(ctx, OLDER).catch((reason) => {
+      throw failed === null ? reason : failed.reason;
+    });
+    if (typeof older !== "string") {
+      return { status: "warn", message: `the index is only at ${older.url}; ${current}` };
+    }
+    if (failed !== null) throw failed.reason;
+    return { status: "fail", message: `no skills index: ${current}; ${older}` };
+  }
+};
+
 // src/rules/ai-crawlers-allowed.ts
 var JUDGED = AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent));
 var aiCrawlersAllowed = {
@@ -57434,8 +57524,8 @@ function markOf(element, apart2) {
 }
 var BY = "^(?:[Bb]y|BY|[Ww]ritten by|[Pp]osted by|[Vv]on|VON|[Pp]ar|PAR|[Pp]or|POR|[Dd]i|DI|[Dd]oor|DOOR)(?: ?:)? ";
 var LIKE_LINE = new RegExp(`${BY}\\p{Lu}`, "u");
-var NAME = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
-var LINE = new RegExp(`${BY}${NAME}(?: ${NAME}){0,3}$`, "u");
+var NAME2 = "(?:(?:\\p{Lu}\\.-?)+|\\p{Lu}[\\p{L}\\p{M}'\u2019-]*)";
+var LINE = new RegExp(`${BY}${NAME2}(?: ${NAME2}){0,3}$`, "u");
 var NEAR = 10;
 function places(found) {
   const menu = /* @__PURE__ */ new Set();
@@ -57946,8 +58036,8 @@ var contentDates = {
 };
 
 // src/rules/content-security-policy.ts
-var NAME2 = "Content-Security-Policy";
-var REPORT = `${NAME2}-Report-Only`;
+var NAME3 = "Content-Security-Policy";
+var REPORT = `${NAME3}-Report-Only`;
 var directives2 = (value) => value.split(/[;,]/).map((part) => {
   const [name, ...sources] = part.trim().split(/\s+/);
   return [name.toLowerCase(), ...sources];
@@ -57963,15 +58053,15 @@ var contentSecurityPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const enforced = headers.get(NAME2) ?? "";
+    const enforced = headers.get(NAME3) ?? "";
     if (allowsAnySource(enforced)) {
       return {
         status: "warn",
-        message: `${url} sends ${headerAsFound(NAME2, enforced)}, which restricts nothing`
+        message: `${url} sends ${headerAsFound(NAME3, enforced)}, which restricts nothing`
       };
     }
     if (limitsLoading(enforced)) {
-      return { status: "pass", message: `${url} sends ${headerAsFound(NAME2, enforced)}` };
+      return { status: "pass", message: `${url} sends ${headerAsFound(NAME3, enforced)}` };
     }
     const reported = headers.get(REPORT) ?? "";
     if (limitsLoading(reported)) {
@@ -57982,7 +58072,7 @@ var contentSecurityPolicy = {
     }
     return {
       status: "fail",
-      message: enforced === "" ? `${url} sends no ${NAME2} header` : `${url} sends ${headerAsFound(NAME2, enforced)}, which limits no source of scripts or other resources`
+      message: enforced === "" ? `${url} sends no ${NAME3} header` : `${url} sends ${headerAsFound(NAME3, enforced)}, which limits no source of scripts or other resources`
     };
   }
 };
@@ -58308,7 +58398,7 @@ function codeBlocks(root, skips = isHidden) {
   return found;
 }
 var POSTS = /* @__PURE__ */ new Set(["blog", "news", "posts"]);
-var TYPES = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
+var TYPES2 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
 var postAddress = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => POSTS.has(segment));
 var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
 function docsPage({ response, html }) {
@@ -58320,7 +58410,7 @@ function docsPage({ response, html }) {
   const first = address ? "its address" : `its generator ${cut(platform)}`;
   if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
   if (codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "")) return `${first} and a code block`;
-  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES.has(type))) ? `${first} and its structured data` : null;
+  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES2.has(type))) ? `${first} and its structured data` : null;
 }
 var LISTED = 3;
 async function docsSign(ctx) {
@@ -58566,7 +58656,7 @@ var headingOrder = {
 };
 
 // src/rules/hsts.ts
-var NAME3 = "Strict-Transport-Security";
+var NAME4 = "Strict-Transport-Security";
 var YEAR = 31536e3;
 var hsts = {
   rule: "hsts",
@@ -58579,9 +58669,9 @@ var hsts = {
     if (new URL(url).protocol !== "https:") {
       return { status: "skip", message: `the home page is ${url}, and browsers heed this header only over https:` };
     }
-    const value = headers.get(NAME3);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME3} header` };
-    const found = `${url} sends ${headerAsFound(NAME3, value)}`;
+    const value = headers.get(NAME4);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME4} header` };
+    const found = `${url} sends ${headerAsFound(NAME4, value)}`;
     const age = /(?:^|;)\s*max-age\s*=\s*"?(\d+)"?\s*(?:;|$)/i.exec(value.split(",")[0])?.[1];
     if (age === void 0) return { status: "fail", message: `${found}, with no max-age` };
     return Number(age) >= YEAR ? { status: "pass", message: found } : { status: "warn", message: `${found}, a max-age under ${YEAR}` };
@@ -58710,6 +58800,104 @@ var indexingAllowed = {
       ...bars(header) ? [`X-Robots-Tag says ${cut(header)}`] : []
     ];
     return found.length === 0 ? { status: "pass", message: "no robots directive hides the page or bars quoting it" } : { status: "fail", message: found.join(" and ") };
+  }
+};
+
+// src/own/link-header.ts
+function readLinkHeader(value) {
+  const links3 = [];
+  let at = 0;
+  const take = (pattern) => {
+    pattern.lastIndex = at;
+    const taken = pattern.exec(value)[0];
+    at += taken.length;
+    return taken;
+  };
+  while (at < value.length) {
+    take(/[\s,;]*/y);
+    let target2 = null;
+    if (value[at] === "<") {
+      const end = value.indexOf(">", at);
+      if (end === -1) break;
+      target2 = value.slice(at + 1, end).trim();
+      at = end + 1;
+    }
+    const parameters = /* @__PURE__ */ new Map();
+    while (at < value.length && value[at] !== ",") {
+      const name = take(/[^=;,"]*/y).trim().toLowerCase();
+      let given2 = "";
+      if (value[at] === "=") {
+        at += 1;
+        take(/\s*/y);
+      }
+      if (value[at] === '"') {
+        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
+        take(/[^;,]*/y);
+      } else {
+        given2 = take(/[^;,]*/y).trim();
+      }
+      if (!parameters.has(name)) parameters.set(name, given2);
+      if (value[at] === ";") at += 1;
+    }
+    if (target2 === null) continue;
+    links3.push({
+      target: target2,
+      rels: (parameters.get("rel") ?? "").toLowerCase().split(/\s+/).filter((rel) => rel !== ""),
+      type: (parameters.get("type") ?? "").toLowerCase()
+    });
+  }
+  return links3;
+}
+
+// src/rules/link-headers.ts
+var FOR_AGENTS = /* @__PURE__ */ new Set([
+  "api-catalog",
+  "service-desc",
+  "service-doc",
+  "service-meta",
+  "status",
+  "describedby",
+  "llms-txt",
+  "sitemap",
+  "search",
+  "https://api.w.org/"
+]);
+var LOADS = /* @__PURE__ */ new Set([
+  "preload",
+  "modulepreload",
+  "prefetch",
+  "prerender",
+  "preconnect",
+  "dns-prefetch",
+  "stylesheet",
+  "icon"
+]);
+var ORDERS = /* @__PURE__ */ new Set(["canonical", "shortlink", "next", "prev", "first", "last", "alternate", "amphtml"]);
+var PROGRAM_TYPE = /json|xml|yaml|markdown|linkset|^text\/plain$/;
+var PROGRAM_PATH = /\.(json|yaml|yml|xml|md|txt)$|^\/\.well-known\//i;
+function isForAgents({ target: target2, rels, type }, base) {
+  if (rels.some((rel) => FOR_AGENTS.has(rel))) return true;
+  if (rels.some((rel) => LOADS.has(rel))) return false;
+  if (PROGRAM_TYPE.test(type.split(";")[0].trim())) return true;
+  const path = URL.parse(target2, base)?.pathname;
+  return path !== void 0 && PROGRAM_PATH.test(path);
+}
+var loadsOrOrders = ({ rels }) => rels.length > 0 && rels.every((rel) => LOADS.has(rel) || ORDERS.has(rel));
+var linkHeaders = {
+  rule: "link-headers",
+  judges: "page",
+  async run({ response }) {
+    const { finalUrl, headers } = response;
+    const value = headers.get("link");
+    if (value === null) return { status: "fail", message: `${finalUrl} sends no Link header` };
+    const links3 = readLinkHeader(value);
+    const link3 = links3.find((each) => isForAgents(each, finalUrl));
+    if (link3 !== void 0) {
+      const rel = link3.rels.length === 0 ? "no rel" : `rel="${cut(link3.rels.join(" "))}"`;
+      return { status: "pass", message: `${finalUrl} sends a Link header with ${rel} to ${cut(link3.target)}` };
+    }
+    const found = headerAsFound("link", value);
+    return links3.length > 0 && links3.every(loadsOrOrders) ? { status: "fail", message: `${finalUrl} has only links that load or order pages: ${found}` } : { status: "warn", message: `${finalUrl} has no link for agents that can be told: ${found}` };
   }
 };
 
@@ -59336,7 +59524,7 @@ var llmsTxtCoverage = {
 };
 
 // src/rules/llms-txt-links-markdown.ts
-var TESTED = 50;
+var TESTED2 = 50;
 var PAGES_TRIED = 10;
 var FILE = /\.(md|mdx|txt)$/i;
 async function givenBy(ctx, link3) {
@@ -59384,7 +59572,7 @@ var llmsTxtLinksMarkdown = {
     const { origin } = new URL(ctx.site);
     const links3 = webAddresses(markdownLinks(body), finalUrl).filter((link3) => new URL(link3).origin === origin);
     if (links3.length === 0) return { status: "skip", message: `${url} has no link on the site` };
-    const tested = evenly(links3, TESTED);
+    const tested = evenly(links3, TESTED2);
     const answers = await Promise.allSettled(tested.map((link3) => givenBy(ctx, link3)));
     const given2 = answers.flatMap((answer2) => answer2.status === "fulfilled" && answer2.value !== null ? [answer2.value] : []);
     const unread = answers.flatMap((answer2) => answer2.status === "rejected" ? [reasonOf(answer2.reason)] : []);
@@ -59450,52 +59638,6 @@ var llmsTxtLinksResolve = {
     return { status: broken.length > 0 ? "warn" : "pass", message };
   }
 };
-
-// src/own/link-header.ts
-function readLinkHeader(value) {
-  const links3 = [];
-  let at = 0;
-  const take = (pattern) => {
-    pattern.lastIndex = at;
-    const taken = pattern.exec(value)[0];
-    at += taken.length;
-    return taken;
-  };
-  while (at < value.length) {
-    take(/[\s,;]*/y);
-    let target2 = null;
-    if (value[at] === "<") {
-      const end = value.indexOf(">", at);
-      if (end === -1) break;
-      target2 = value.slice(at + 1, end).trim();
-      at = end + 1;
-    }
-    const parameters = /* @__PURE__ */ new Map();
-    while (at < value.length && value[at] !== ",") {
-      const name = take(/[^=;,"]*/y).trim().toLowerCase();
-      let given2 = "";
-      if (value[at] === "=") {
-        at += 1;
-        take(/\s*/y);
-      }
-      if (value[at] === '"') {
-        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
-        take(/[^;,]*/y);
-      } else {
-        given2 = take(/[^;,]*/y).trim();
-      }
-      if (!parameters.has(name)) parameters.set(name, given2);
-      if (value[at] === ";") at += 1;
-    }
-    if (target2 === null) continue;
-    links3.push({
-      target: target2,
-      rels: (parameters.get("rel") ?? "").toLowerCase().split(/\s+/).filter((rel) => rel !== ""),
-      type: (parameters.get("type") ?? "").toLowerCase()
-    });
-  }
-  return links3;
-}
 
 // src/own/markdown-copy.ts
 var copyOf = (response) => ({
@@ -59565,7 +59707,7 @@ function copyCheck(rule, judge2) {
 
 // src/rules/llms-txt-pointer-markdown.ts
 var PATH = /\/llms\.txt(?![\p{L}\p{N}_-])/iu;
-var NAME4 = /(?<![\p{L}\p{N}_/-])llms\.txt(?![\p{L}\p{N}_-])/iu;
+var NAME5 = /(?<![\p{L}\p{N}_/-])llms\.txt(?![\p{L}\p{N}_-])/iu;
 var pointsToIndex = (address) => /(?:^|\/)llms\.txt$/i.test(address.split(/[?#]/, 1)[0]);
 async function nothingToPointTo(ctx) {
   const { url, why } = await readLlmsTxt(ctx);
@@ -59591,7 +59733,7 @@ var copies2 = copyCheck("llms-txt-pointer-markdown", async ({ url, text: text6, 
     return isEarly(at, text6.length) ? { status: "pass", message: `${url} points to llms.txt near its start` } : { status: "warn", message: `${url} points to llms.txt only after ${at} characters` };
   }
   if (inCode) return { status: "warn", message: `${url} has /llms.txt only in code` };
-  return NAME4.test(text6) ? { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` } : { status: "fail", message: `${url} does not mention llms.txt` };
+  return NAME5.test(text6) ? { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` } : { status: "fail", message: `${url} does not mention llms.txt` };
 });
 var llmsTxtPointerMarkdown = {
   ...copies2,
@@ -59622,7 +59764,7 @@ var llmsTxtPointerHtml = {
     if (before !== null) {
       return isEarly(before, lengthOf(shown)) ? { status: "pass", message: `${url} points to llms.txt near the start of its text` } : { status: "warn", message: `${url} points to llms.txt only after ${before} characters of text` };
     }
-    if (NAME4.test(shown)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
+    if (NAME5.test(shown)) return { status: "warn", message: `${url} names llms.txt, but gives no path or link to it` };
     return inSource(page) ? { status: "warn", message: `${url} has llms.txt only where a reader of the page does not see it` } : { status: "fail", message: `${url} does not mention llms.txt` };
   }
 };
@@ -59679,7 +59821,7 @@ var llmsTxtStructure = {
 };
 
 // src/rules/login-wall-alternative.ts
-var TESTED2 = 10;
+var TESTED3 = 10;
 async function gatedPages(ctx) {
   const gated = [];
   const unread = [];
@@ -59703,7 +59845,7 @@ var loginWallAlternative = {
   async run(ctx) {
     const gated = await gatedPages(ctx);
     if (gated.length === 0) return { status: "skip", message: `none of ${ctx.pages.length} pages is behind a login` };
-    const tested = gated.slice(0, TESTED2);
+    const tested = gated.slice(0, TESTED3);
     let found = 0;
     const unread = [];
     for (const url of tested) {
@@ -59821,7 +59963,7 @@ var markdownComplete = copyCheck("markdown-complete", (copy, ctx, pageUrl) => {
 });
 
 // src/rules/markdown-links-portable.ts
-var TESTED3 = 5;
+var TESTED4 = 5;
 var MARKDOWN_PATH = /\.mdx?$/i;
 function formOf(address) {
   if (address === "" || address.startsWith("#") || /[{}$<>]/.test(address)) return null;
@@ -59851,7 +59993,7 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
   if (judged3.length === 0) return { status: "pass", message: `${url} has no link to judge` };
   const { origin } = new URL(ctx.site);
   const candidates2 = webAddresses(judged3.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
-  const answers = await Promise.allSettled(evenly(candidates2, TESTED3).map((link3) => test2(ctx, link3)));
+  const answers = await Promise.allSettled(evenly(candidates2, TESTED4).map((link3) => test2(ctx, link3)));
   const read = answers.flatMap((answer2) => answer2.status === "fulfilled" ? [answer2.value] : []);
   const broken = read.filter(({ state }) => state === "broken");
   const pages2 = read.filter(({ state }) => state === "page");
@@ -60159,15 +60301,15 @@ var noLoginWall = {
 };
 
 // src/rules/nosniff.ts
-var NAME5 = "X-Content-Type-Options";
+var NAME6 = "X-Content-Type-Options";
 var nosniff = {
   rule: "nosniff",
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME5);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME5} header` };
-    const found = `${url} sends ${headerAsFound(NAME5, value)}`;
+    const value = headers.get(NAME6);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME6} header` };
+    const found = `${url} sends ${headerAsFound(NAME6, value)}`;
     return value.split(",")[0].trim().toLowerCase() === "nosniff" ? { status: "pass", message: found } : { status: "fail", message: `${found}, not nosniff` };
   }
 };
@@ -60252,7 +60394,7 @@ var redirectsAreSimple = {
 };
 
 // src/rules/referrer-policy.ts
-var NAME6 = "Referrer-Policy";
+var NAME7 = "Referrer-Policy";
 var POLICIES = /* @__PURE__ */ new Set([
   "no-referrer",
   "no-referrer-when-downgrade",
@@ -60268,9 +60410,9 @@ var referrerPolicy = {
   judges: "site",
   async run(ctx) {
     const { url, headers } = await homeHeaders(ctx);
-    const value = headers.get(NAME6);
-    if (value === null) return { status: "fail", message: `${url} sends no ${NAME6} header` };
-    const found = `${url} sends ${headerAsFound(NAME6, value)}`;
+    const value = headers.get(NAME7);
+    if (value === null) return { status: "fail", message: `${url} sends no ${NAME7} header` };
+    const found = `${url} sends ${headerAsFound(NAME7, value)}`;
     const policy = value.split(",").map((token) => token.trim().toLowerCase()).findLast((token) => POLICIES.has(token));
     if (policy === void 0) return { status: "fail", message: `${found}, which names no known policy` };
     return policy === "unsafe-url" ? { status: "fail", message: `${found}, which passes on the whole address as unsafe-url` } : { status: "pass", message: found };
@@ -60885,13 +61027,13 @@ var tabbedContentSize = {
 };
 
 // src/rules/tdmrep.ts
-var NAME7 = "tdm-reservation";
+var NAME8 = "tdm-reservation";
 function entryFault(entry) {
   if (!isObject(entry)) return "is not an object";
   if (typeof entry.location !== "string") return "has no string location";
-  const reservation = entry[NAME7];
+  const reservation = entry[NAME8];
   if (reservation === 0 || reservation === 1) return null;
-  return reservation === "0" || reservation === "1" ? `writes ${NAME7} as a string, not a number` : `has no ${NAME7} of 0 or 1`;
+  return reservation === "0" || reservation === "1" ? `writes ${NAME8} as a string, not a number` : `has no ${NAME8} of 0 or 1`;
 }
 function readDeclaration(file) {
   const why = notTextFile(file);
@@ -60919,12 +61061,12 @@ var tdmrep = {
       return { status: "pass", message: `${file.url} declares ${found.locations} ${plural}` };
     }
     const { response, root } = await homePage(ctx);
-    const header = declared(response.headers.get(NAME7));
-    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME7).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
+    const header = declared(response.headers.get(NAME8));
+    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME8).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
     const value = header ?? meta;
     if (value !== void 0) {
       const where = header === void 0 ? "a <meta> element" : "a response header";
-      return { status: "pass", message: `the home page declares ${NAME7} ${value} in ${where}` };
+      return { status: "pass", message: `the home page declares ${NAME8} ${value} in ${where}` };
     }
     return "fault" in found ? { status: "warn", message: `${file.url} ${found.fault}` } : { status: "fail", message: `no reservation: ${file.url} ${found.none}, and the home page declares none` };
   }
@@ -61231,6 +61373,8 @@ var CHECKS = new Map([
   webBotAuth,
   agentSearch,
   nlwebAsk,
+  linkHeaders,
+  agentSkillsIndex,
   https,
   hsts,
   contentSecurityPolicy,

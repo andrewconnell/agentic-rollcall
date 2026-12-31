@@ -1,7 +1,6 @@
 a2a-agent-card
 acp
 agent-checkout
-agent-skills-index
 agent-task-access
 ai-catalog
 ap2
@@ -14,7 +13,6 @@ cors-policy
 dns-aid
 form-autocomplete
 form-labels
-link-headers
 mcp-server-card
 mcp-server-card-complete
 mcp-server-responds
