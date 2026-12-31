@@ -88,15 +88,18 @@ export function notTextFile(response: Fetched): string | null {
 
 export type JsonFile = { url: string; response: Fetched; value: Record<string, unknown> } | { none: string };
 
-/** A file that holds a JSON object, whatever its media type, or why there is none. Throws as `readFile` does. */
-export async function readJsonObject(ctx: SiteContext, url: string, accept?: string): Promise<JsonFile> {
-  const response = await readFile(ctx, url, accept);
+/** The JSON object that a response holds, whatever its media type, or why there is none. */
+export function jsonObjectOf(response: Fetched): JsonFile {
   if (response.status !== 200) return { none: `answered ${response.status}` };
   if (isHtml(response)) return { none: 'is HTML, not JSON' };
   const json = readJson(response);
   if (json === null) return { none: 'is not JSON' };
   return isObject(json.value) ? { url: response.url, response, value: json.value } : { none: 'is not a JSON object' };
 }
+
+/** A file that holds a JSON object, or why there is none. Throws as `readFile` does. */
+export const readJsonObject = async (ctx: SiteContext, url: string, accept?: string): Promise<JsonFile> =>
+  jsonObjectOf(await readFile(ctx, url, accept));
 
 /** The first address that a survey of the site could not read, null for none. */
 export type Failed = { error: unknown } | null;
@@ -113,6 +116,21 @@ export function perRun<T>(
     kept.set(key, result);
     return result;
   };
+}
+
+// the worst first; what could not be read comes after a fail
+const WORST = ['fail', 'error', 'warn', 'pass', 'skip'] as const;
+
+/**
+ * The worst of the verdicts on several things of one kind, the first of its status, or undefined
+ * when there are none. Throws the reason when the worst is that one could not be judged.
+ */
+export async function worstOf(verdicts: Array<Promise<Finding>>): Promise<Finding | undefined> {
+  const settled = await Promise.all(verdicts.map((verdict): Promise<Finding | { status: 'error'; error: unknown }> =>
+    verdict.catch((error: unknown) => ({ status: 'error', error }))));
+  const worst = WORST.flatMap((status) => settled.filter((verdict) => verdict.status === status))[0];
+  if (worst !== undefined && 'error' in worst) throw worst.error;
+  return worst;
 }
 
 /** The home page's headers after redirects, and where they came from. Throws when it answers with an error. */

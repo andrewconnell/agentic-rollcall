@@ -14,6 +14,7 @@ import { apiCatalog } from './api-catalog.ts';
 import { apiErrors } from './api-errors.ts';
 import { apiRateLimits } from './api-rate-limits.ts';
 import { ap2 } from './ap2.ts';
+import { authMd } from './auth-md.ts';
 import { authorAttribution } from './author-attribution.ts';
 import { ariaHiddenUse } from './aria-hidden-use.ts';
 import { botHttpAccess } from './bot-http-access.ts';
@@ -68,6 +69,9 @@ import { nlwebAsk } from './nlweb-ask.ts';
 import { noBotInterference } from './no-bot-interference.ts';
 import { noLoginWall } from './no-login-wall.ts';
 import { nosniff } from './nosniff.ts';
+import { oauthChainComplete } from './oauth-chain-complete.ts';
+import { oauthProtectedResource } from './oauth-protected-resource.ts';
+import { oauthServerMetadata } from './oauth-server-metadata.ts';
 import { openapiDetail } from './openapi-detail.ts';
 import { openapiPublished } from './openapi-published.ts';
 import { openapiWorks } from './openapi-works.ts';
@@ -115,5 +119,6 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   aiCatalogCheck, personalAgentProtocol, a2aAgentCard, dnsAid, pricingPage,
   apiCatalog, openapiPublished, openapiDetail, openapiWorks, apiErrors, apiRateLimits, corsPolicy,
   mcpServerResponds, mcpServerCard, mcpServerCardComplete, agentTaskAccess,
+  oauthServerMetadata, oauthProtectedResource, oauthChainComplete, authMd,
   agentCheckout, acp, ucp, x402, mpp, ap2,
 ].map((check) => [check.rule, check]));

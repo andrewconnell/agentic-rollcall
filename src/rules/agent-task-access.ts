@@ -2,12 +2,11 @@
 // without one never fails.
 import { poppy } from '../own/agent-files.ts';
 import { apiSite } from '../own/api.ts';
-import {
-  cut, homePage, MISSING_PATH, notTextFile, readFile, readJson, type Check, type Failed, type SiteContext,
-} from '../own/check.ts';
+import { cut, homePage, type Check, type Failed, type SiteContext } from '../own/check.ts';
 import { pageLinks } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 import { mcpServers, type McpServer } from '../own/mcp.ts';
+import { authFile } from '../own/oauth.ts';
 import { readLlmsTxt } from './llms-txt.ts';
 import { codeText, lineAt, pipedDownload } from './sdk-or-cli.ts';
 
@@ -42,19 +41,6 @@ async function llmsSource(ctx: SiteContext): Promise<Source | null> {
   return why === null ? { url: finalUrl, text: body, links: linksOf(readMarkdown(body)) } : null;
 }
 
-// the address of an auth.md that is a file of its own, and not what the site answers to any address
-async function authFile(ctx: SiteContext): Promise<string | null> {
-  const file = await readFile(ctx, '/auth.md');
-  if (notTextFile(file) !== null || file.body.trim() === '' || readJson(file) !== null) return null;
-  try {
-    const missing = await readFile(ctx, MISSING_PATH);
-    if (missing.status === 200 && missing.body === file.body) return null;
-  } catch {
-    // nothing to compare with
-  }
-  return file.url;
-}
-
 const named = ({ from, held, noCard }: McpServer): string => `${from} names an MCP server: ${held?.why ?? noCard!.why}`;
 
 export const agentTaskAccess: Check = {
@@ -82,10 +68,10 @@ export const agentTaskAccess: Check = {
     // what follows says that the site has neither
     if (failed !== null) throw failed.error;
 
-    const [api, auth, file] = [await apiSite(ctx), await authFile(ctx), await poppy(ctx)];
+    const [api, auth, file] = [await apiSite(ctx), await authFile(ctx, new URL('/auth.md', ctx.site).href), await poppy(ctx)];
     const sign = servers.length > 0 ? named(servers[0]!)
       : api.sign?.strong ? api.sign.why
-        : auth !== null ? `${auth} is served`
+        : 'url' in auth ? `${auth.url} is served`
           : 'none' in file ? null : `${file.url} is served`;
     if (sign !== null) {
       return { status: 'warn', message: `no MCP server and no command-line tool was found on the home page or in llms.txt, but ${sign}` };

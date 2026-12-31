@@ -1,4 +1,0 @@
-auth-md
-oauth-chain-complete
-oauth-protected-resource
-oauth-server-metadata

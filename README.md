@@ -63,9 +63,9 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It reads the descriptions of your API that your site names, also on other hosts. It sends a few `POST` requests to the MCP servers that your site names, also on other hosts: see [Requests to your MCP servers](#requests-to-your-mcp-servers). It asks a few operations of the API that your OpenAPI document describes, on the origin of your site only: see [Requests to your API](#requests-to-your-api). It also asks a few of the operations that your `/openapi.json` describes as paid, on the origin of your site only. It follows redirects, except those of the operations of your API. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It reads the descriptions of your API that your site names, also on other hosts. It sends a few `POST` requests to the MCP servers that your site names, also on other hosts: see [Requests to your MCP servers](#requests-to-your-mcp-servers). It reads the OAuth metadata of the authorization servers that your site names, also on other hosts: see [Requests for sign-in metadata](#requests-for-sign-in-metadata). It asks a few operations of the API that your OpenAPI document describes, on the origin of your site only: see [Requests to your API](#requests-to-your-api). It also asks a few of the operations that your `/openapi.json` describes as paid, on the origin of your site only. It follows redirects, except those of the operations of your API. |
 
-To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index, an MCP server card or a redirect names.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index, an MCP server card, an OAuth document or a redirect names.
 
 ## Inputs
 
@@ -356,6 +356,7 @@ These requests need your attention:
 | `no-bot-interference` | Pages of the run on the site again: up to 10 more requests, one after another. It stops when the site turns them away or does not answer. |
 | `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete`, `agent-task-access` | The AI catalog, `poppy.json`, the home page, `llms.txt`, server cards, and up to 12 `POST` requests in a run for the four checks together. See [Requests to your MCP servers](#requests-to-your-mcp-servers). |
 | `agent-task-access` | Also what the checks of the API read to find its description, `/auth.md`, and one address that does not exist |
+| `oauth-server-metadata`, `oauth-protected-resource`, `oauth-chain-complete`, `auth-md` | OAuth metadata at well-known addresses, also of a few authorization servers on other hosts, `/auth.md`, and one address that does not exist, to tell a file from a catch-all answer. Also what the checks of the MCP servers and of the API read to find what needs a sign-in, the `POST` requests to MCP servers included. See [Requests for sign-in metadata](#requests-for-sign-in-metadata). |
 | `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy` | Your live API: up to 5 `GET` requests in a run for the four checks together. See [Requests to your API](#requests-to-your-api). |
 
 ### Requests to your API
@@ -394,7 +395,7 @@ To find the description of your API, own mode reads the addresses that your API 
 
 ### Requests to your MCP servers
 
-Four checks of the `app` and `all` profiles look for the MCP servers of your site: `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete` and `agent-task-access`. They are the only checks that send a `POST`. They send the messages with which a client opens a connection and asks for the list of tools:
+Four checks of the `app` and `all` profiles look for the MCP servers of your site: `mcp-server-responds`, `mcp-server-card`, `mcp-server-card-complete` and `agent-task-access`. The four checks of [sign-in](#requests-for-sign-in-metadata) use the same exchange, to learn whether a server asks for a token. It is made once in a run. No other check sends a `POST`. They send the messages with which a client opens a connection and asks for the list of tools:
 
 | Message | Sent |
 | --- | --- |
@@ -414,7 +415,21 @@ A server is asked when the AI catalog, a server card, `poppy.json`, or a link of
 - An address that the [precautions](#precautions) for your API leave out: one with a query, or with a word of buying, signing in or changing something.
 - The address of a server that uses the retired SSE transport.
 
-To send no `POST`, [exclude](#exclude-a-rule) all four rules.
+To send no `POST`, [exclude](#exclude-a-rule) all four rules, and `oauth-server-metadata`, `oauth-protected-resource`, `oauth-chain-complete` and `auth-md`.
+
+### Requests for sign-in metadata
+
+Four checks of the `app` and `all` profiles read how your site lets an agent sign in: `oauth-server-metadata`, `oauth-protected-resource`, `oauth-chain-complete` and `auth-md`. Together they ask only for these documents, with `GET`:
+
+| Document | Of |
+| --- | --- |
+| `/.well-known/oauth-protected-resource`, also with the path of a resource behind it | Your site, and up to 3 MCP servers and 1 API on its host or a subdomain that ask for a token |
+| `/.well-known/oauth-authorization-server` and `/.well-known/openid-configuration`, also with the path of an issuer | Your site, and the first 3 authorization servers that these documents or your OpenAPI document name, also on other hosts |
+| `/auth.md`, or the text file on your site that the metadata names in `agent_auth.skill` | Your site |
+
+- That is at most 20 requests in a run for OAuth documents. A redirect adds a request, and is followed only to another document of the same kind, on the same host or on your site.
+- No sign-in is started. The addresses in the metadata, such as `authorization_endpoint`, `token_endpoint`, `registration_endpoint` and `jwks_uri`, are read as text and never asked. No client is registered, and no credentials are sent.
+- The [precautions](#precautions) hold for the path of an issuer too, except for the usual names in it, such as `/oauth2` or `/auth`. An issuer that they leave out is not judged.
 
 ### Own mode beside other scanners
 
