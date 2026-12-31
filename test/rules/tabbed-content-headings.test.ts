@@ -98,6 +98,18 @@ describe('tabbed-content-headings', () => {
     });
   });
 
+  it('ends the text of a heading where the next one starts within it', async () => {
+    const open = '<h2>Setup <div>of <h3>Usage</h3></div></h2>';
+    await expect(judge(`<div><div role="tabpanel">${open}</div><div role="tabpanel">${open}</div></div>`)).resolves
+      .toMatchObject({ status: 'fail', message: expect.stringMatching(/^4 of 4 .*"setup of" is in 2 panels$/) });
+  });
+
+  it('judges 50,000 headings left open quickly', async () => {
+    const start = Date.now();
+    await judge(`<div><div role="tabpanel"><h2>a</h2></div><div role="tabpanel">${'<h2>a <div>'.repeat(50_000)}</div></div>`);
+    expect(Date.now() - start).toBeLessThan(5000);
+  });
+
   it('judges 50,000 panels quickly', async () => {
     const start = Date.now();
     await judge(`<div>${'<div role="tabpanel"><h3>a</h3></div>'.repeat(50_000)}</div>`);

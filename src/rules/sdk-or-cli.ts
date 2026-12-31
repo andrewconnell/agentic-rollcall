@@ -4,28 +4,52 @@
 import { TextNode, type HTMLElement, type Node } from 'node-html-parser';
 import { sameHostname } from '../own/access.ts';
 import {
-  BLOCKS, cut, elements, homePage, isHtml, parseHtml, reasonOf, requireAnswer, tagOf, type Check, type SiteContext,
+  BLOCKS, cut, elements, homePage, isHtml, oneLine, parseHtml, reasonOf, requireAnswer, tagOf, type Check, type SiteContext,
 } from '../own/check.ts';
-import type { Fetched } from '../own/fetcher.ts';
 import {
   docsAddress, docsLinks, docsPage, docsSign, linkText, ownSite, postAddress, type DocsLink,
 } from '../own/developer.ts';
 import { textOf } from '../own/labels.ts';
+import { plainAddress } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 
 const LINKED = 5;          // pages that the home page links
 const LISTED = 20;         // documentation pages of the run
-const NEAR = 200;          // characters after `curl` in which its pipe to a shell stands
+const NAMED_PAGES = 5;     // of those read, in a message
+const NEAR = 200;          // characters after a download in which its pipe to a shell stands
+const BUILT = 400;         // characters after `git clone` in which `make install` stands
 
-const INSTALL = new RegExp('(?<![\\p{L}\\p{N}_-])(?:' + [
-  'npm[ \\t\\xa0]+(?:install|i|add|create)', '(?:pnpm|yarn|bun|poetry|bundle)[ \\t\\xa0]+add', 'npx',
-  '(?:pip3?|pipx|gem|brew|apt|apt-get|winget|choco|scoop)[ \\t\\xa0]+install',
-  'uv[ \\t\\xa0]+(?:add|tool[ \\t\\xa0]+install)', 'composer[ \\t\\xa0]+require', 'cargo[ \\t\\xa0]+(?:add|install)',
-  'go[ \\t\\xa0]+(?:get|install)', 'dotnet[ \\t\\xa0]+(?:add[ \\t\\xa0]+package|tool[ \\t\\xa0]+install)',
-  'Install-Package', 'docker[ \\t\\xa0]+(?:pull|run)',
-].join('|') + ')[ \\t\\xa0]+[\\p{L}\\p{N}@"\'-]', 'u');
+const GAP = '[\\x20\\t\\xa0]+';
+const command = (words: string): string => words.replaceAll(' ', GAP);
+const FLAG = `(?:${GAP}-[\\w-]+)?`;             // as in `apt-get -y install`
 
-const PIPE = /\|[ \t]*(?:sudo[ \t]+)?(?:ba)?sh(?![\w-])/;
+// each is followed by what it installs
+const INSTALL = new RegExp('(?<![\\p{L}\\p{N}_-])(?:(?:' + [
+  'npm (?:install|i|add)', 'pnpm (?:install|i|add|dlx|create)', 'yarn (?:add|global add|dlx|create)',
+  'bun (?:install|add|x|create)', 'npx', 'bunx', 'deno (?:add|install)', '(?:poetry|bundle) add',
+  '(?:pip3?|pipx|gem|brew|winget|choco|scoop|conda|mamba|helm|snap|vcpkg|nuget) install',
+  `(?:apt|apt-get|dnf|yum)${FLAG} install`, 'pacman -S[a-z]*', 'uv (?:add|tool install)', 'composer require',
+  'cargo (?:add|install)', 'go (?:get|install)', 'dotnet (?:add package|tool install)', 'Install-Package',
+  '(?:dart|flutter) pub add', 'docker (?:pull|run)',
+].map(command).join('|') + `)${GAP}[\\p{L}\\p{N}@"'-]`
+  // `npm init -y` starts a package of one's own
+  + `|${command('npm (?:create|init) ')}[\\p{L}\\p{N}@])`, 'u');
+
+// what a project's file or its manager's own language says
+const VERSIONED = String.raw`["'][\w.-]+:[\w.-]+:[^"'\s:]+["']`;
+const ENTRY = new RegExp([
+  // CocoaPods: a line of its own, as `pod "a" deleted` is what kubectl says. The word
+  // comes before the look back, which would else be made from every space
+  String.raw`pod(?<=^[ \t]*pod)[ \t]+(["'])[A-Za-z][^"'\n]*\1[ \t]*(?:$|,[ \t]*["'][ \t~<>=!]*\d)`,
+  String.raw`\.package\([ \t]*url:`,                                                      // Swift
+  String.raw`(?<![\w-])mix[ \t]+deps\.get(?!\w)`, String.raw`\{:\w+,[ \t]*"(?:~>|[<>=]=?)[ \t]*\d`,   // Elixir
+  String.raw`(?<![\w-])(?:implementation|api|compile)[ \t]*(?:\([ \t]*)?${VERSIONED}`,        // Gradle
+].join('|'), 'm');
+const MAVEN = /<dependency>\s*<(?:groupId|artifactId)>/;
+
+const DOWNLOADS = /(?<![\w-])(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)[ \t\xa0]/gi;
+const ADDRESS = /https?:\/\/|\w\.[a-z]{2}/i;
+const PIPE = /\|[ \t\xa0]*(?:(?:sudo[ \t\xa0]+)?(?:ba)?sh|iex|Invoke-Expression)(?![\w-])/i;
 
 // package registries and releases pages, each with more path after it
 const PACKAGE = new RegExp('^(?:www\\.)?(?:' + [
@@ -36,7 +60,9 @@ const PACKAGE = new RegExp('^(?:www\\.)?(?:' + [
 
 const NAMED = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
 const HEADING = /^h[1-6]$/;
-const LIKELY = new Set(['sdk', 'sdks', 'cli', 'install', 'installation', 'quickstart', 'libraries', 'download']);
+// the texts and addresses of links to where a page says how to install something
+const INSTALLS = new RegExp('(?<![\\p{Script=Latin}\\p{N}])(?:getting[\\s_-]*started|quick[\\s_-]?start|install|installation|setup'
+  + '|sdks?|libraries|cli|download)(?![\\p{Script=Latin}\\p{N}])', 'iu');
 const FILE = /\.(pdf|docx?|zip|gz|tgz|dmg|exe|msi|pkg|deb|rpm|apk|png|jpe?g|svg|mp4)$/i;
 
 const UNREAD = new Set(['script', 'style', 'template', 'noscript']);
@@ -67,47 +93,47 @@ const lineAt = (text: string, at: number): string => cut(text.slice(at, at + NEA
 
 /** The first install command of a text, as its line has it, or null. */
 function commandOf(text: string): string | null {
-  const found = INSTALL.exec(text);
+  const found = INSTALL.exec(text) ?? ENTRY.exec(text);
   if (found !== null) return lineAt(text, found.index);
-  for (const { index } of text.matchAll(/(?<![\w-])(?:curl|wget)[ \t]/g)) {
+  for (const { index } of text.matchAll(DOWNLOADS)) {
     const near = text.slice(index, index + NEAR).split('\n')[0]!;
-    if (PIPE.test(near) && /https?:\/\//.test(near)) return lineAt(text, index);
+    if (PIPE.test(near) && ADDRESS.test(near)) return lineAt(text, index);
   }
-  return null;
+  for (const { index } of text.matchAll(/(?<![\w-])git[ \t]+clone[ \t]/g)) {
+    if (/(?<![\w-])make[ \t]+install(?![\w-])/.test(text.slice(index, index + BUILT))) return lineAt(text, index);
+  }
+  const maven = MAVEN.exec(text);
+  return maven === null ? null : cut(oneLine(text.slice(maven.index).split('</dependency>', 1)[0]!.slice(0, NEAR)));
 }
 
-interface Source { url: string; text: string; links: string[]; names: string[] }   // names: link texts and headings
+interface Link { address: string; text: string }
+interface Source { url: string; text: string; links: Link[]; headings: string[] }
 
 // a heading left open holds the next, whose text is not its own
 const headingText = (element: HTMLElement): string => textOf(element, { ends: (inner) => HEADING.test(tagOf(inner)) });
 
 function fromHtml(url: string, root: HTMLElement): Source {
-  const found: Source = { url, text: codeText(root), links: [], names: [] };
+  const found: Source = { url, text: codeText(root), links: [], headings: [] };
   for (const element of elements(root)) {
     const tag = tagOf(element);
     const href = tag === 'a' ? element.getAttribute('href') : undefined;
-    if (href !== undefined) found.links.push(href.trim());
-    if (tag === 'a') found.names.push(linkText(element));
-    else if (HEADING.test(tag)) found.names.push(headingText(element));
+    if (href !== undefined) found.links.push({ address: href.trim(), text: linkText(element) });
+    else if (HEADING.test(tag)) found.headings.push(headingText(element));
   }
   return found;
 }
 
 function fromMarkdown(url: string, body: string): Source {
   const markdown = readMarkdown(body);
-  const links = linksOf(markdown);
   const headings = markdown.lines.filter(({ kind, text }) => kind === 'text' && /^ {0,3}#/.test(text));
-  return {
-    url, text: body, links: links.map((link) => link.address),
-    names: [...links.map((link) => link.text), ...headings.map((line) => line.text)],
-  };
+  return { url, text: body, links: linksOf(markdown), headings: headings.map((line) => line.text) };
 }
 
 function evidenceOf({ url, text, links }: Source): string | null {
   const command = commandOf(text);
   if (command !== null) return `${cut(url)} has the install command "${command}"`;
-  for (const link of links) {
-    const to = URL.parse(link, url);
+  for (const { address } of links) {
+    const to = URL.parse(address, url);
     if (to !== null && /^https?:$/.test(to.protocol) && PACKAGE.test(`${to.hostname}${to.pathname}`)) {
       return `${cut(url)} links to ${cut(to.href)}`;
     }
@@ -117,44 +143,41 @@ function evidenceOf({ url, text, links }: Source): string | null {
 
 const lastSegment = ({ pathname }: URL): string => pathname.split('/').filter(Boolean).at(-1) ?? '';
 
-const likely = (text: string): boolean => text.toLowerCase().split(/[^\p{Script=Latin}\p{N}]+/u)
-  .some((word) => LIKELY.has(word));
+/** True for a link to a page that by its text or address says how to install something. */
+const showsInstall = (url: URL, text: string): boolean =>
+  !postAddress(url) && !FILE.test(url.pathname) && (INSTALLS.test(text) || INSTALLS.test(lastSegment(url)));
+
+const isWeb = (url: URL): boolean => /^https?:$/.test(url.protocol);
 
 // on-site pages that the home page links: those named for installing, then the documentation
-function linkedPages(root: HTMLElement, base: URL, docs: DocsLink[]): string[] {
-  const onSite = (url: URL): boolean => /^https?:$/.test(url.protocol) && sameHostname(url.hostname, base.hostname)
-    && url.href !== base.href && !postAddress(url) && !FILE.test(url.pathname);
-  const named = elements(root).flatMap((element) => {
-    const url = tagOf(element) === 'a' ? URL.parse(element.getAttribute('href')?.trim() ?? '', base) : null;
-    if (url === null) return [];
+function linkedPages({ links }: Source, base: URL, docs: DocsLink[]): string[] {
+  const named = links.flatMap(({ address, text }) => {
+    const url = URL.parse(address, base);
+    if (url === null || !showsInstall(url, text)) return [];
     url.hash = '';
-    const text = linkText(element);
-    return likely(text) || likely(lastSegment(url)) ? [url] : [];
+    return [url];
   });
-  const all = [...named, ...docs.map((link) => link.url)];
-  return [...new Set(all.filter(onSite).map((url) => url.href))];
+  const onSite = (url: URL): boolean => isWeb(url) && sameHostname(url.hostname, base.hostname)
+    && url.href !== base.href && !postAddress(url) && !FILE.test(url.pathname);
+  return [...new Set([...named, ...docs.map((link) => link.url)].filter(onSite).map((url) => url.href))];
 }
 
-// an address without its fragment and closing slash, to compare two of them
-const plain = (address: string): string => address.replace(/#.*$/, '').replace(/\/$/, '');
-
-// What was read of the site's documentation, and what of it was not. A site is
-// failed only when nothing was left out.
+// What was read of the site's documentation, and the first find of each kind that was not.
 class Coverage {
-  private readonly read = new Set<string>();
-  private readonly linked = new Set<string>();      // documentation that the pages read link
-  private readonly pages = new Set<string>();       // those read that are documentation by two signs
+  private readonly pages = new Set<string>();       // every page read, as a message names it
+  private readonly read = new Set<string>();        // the same to compare, by each address it has
+  private readonly linked = new Set<string>();      // documentation that the documentation read links
   private elsewhere: string | null = null;          // documentation on another host of the site
   private missed: string | null = null;
-  private cutShort: string | null = null;
+  private leftOut: string | null = null;            // by a limit
   private readonly base: URL;
 
   constructor(base: URL) {
     this.base = base;
   }
 
-  cut(address: string | undefined): void {
-    this.cutShort ??= address ?? null;
+  limit(address: string | undefined): void {
+    this.leftOut ??= address ?? null;
   }
 
   other(address: string): void {
@@ -165,30 +188,38 @@ class Coverage {
     this.missed ??= address;
   }
 
-  page(address: string, response: Fetched, html: HTMLElement | null, links: string[]): void {
-    this.read.add(plain(address)).add(plain(response.finalUrl));
-    const sign = html !== null && docsPage({ url: address, response, html }) !== null;
-    if (sign) this.pages.add(plain(response.finalUrl));
+  /** Notes a page that was read. The links of `source` count when it is documentation or llms.txt. */
+  page(address: string, source: Source, isDocs: boolean): void {
+    this.pages.add(source.url);
+    this.read.add(plainAddress(address)).add(plainAddress(source.url));
     // the home page's links are judged by which of them are read
-    const final = new URL(response.finalUrl);
-    if (plain(final.href) === plain(this.base.href) || (!sign && !docsAddress(final) && html !== null)) return;
-    for (const link of links) {
-      const url = URL.parse(link, final);
-      if (url === null || !/^https?:$/.test(url.protocol) || !docsAddress(url) || FILE.test(url.pathname)
-        || !ownSite(url.hostname, this.base.hostname)) continue;
-      url.hash = '';
-      if (sameHostname(url.hostname, this.base.hostname)) this.linked.add(plain(url.href));
-      else this.other(url.href);
+    if (!isDocs || plainAddress(source.url) === plainAddress(this.base.href)) return;
+    for (const link of source.links) {
+      const url = URL.parse(link.address, source.url);
+      if (url === null || !isWeb(url)) continue;
+      const isNamed = docsAddress(url) && !FILE.test(url.pathname);
+      if (sameHostname(url.hostname, this.base.hostname)) {
+        if (isNamed || showsInstall(url, link.text)) this.linked.add(plainAddress(url.href));
+      } else if (isNamed && ownSite(url.hostname, this.base.hostname)) {
+        this.other(url.href);
+      }
     }
   }
 
-  /** Why the evidence is not full, or null when it is. */
-  gap(): string | null {
-    if (this.elsewhere !== null) return `the documentation at ${cut(this.elsewhere)} is on another host and was not read`;
-    if (this.missed !== null) return `${cut(this.missed)} could not be read`;
-    const unread = this.cutShort ?? [...this.linked].find((link) => !this.read.has(link) && link !== plain(this.base.href));
-    if (unread !== undefined) return `not all documentation pages were read, such as ${cut(unread)}`;
-    return this.pages.size < 2 ? 'only one documentation page was read' : null;
+  /** The pages that were read, some by name. */
+  shown(): string {
+    const all = [...this.pages];
+    const names = all.slice(0, NAMED_PAGES).map(cut).join(', ');
+    return `the ${all.length} ${all.length === 1 ? 'page' : 'pages'} read${all.length > NAMED_PAGES ? ', such as' : ':'} ${names}`;
+  }
+
+  /** What is known to be left unread, to end a message with; '' says nothing, not that all was read. */
+  gap(): string {
+    if (this.elsewhere !== null) return `; the documentation at ${cut(this.elsewhere)} is on another host and was not read`;
+    if (this.missed !== null) return `; ${cut(this.missed)} could not be read`;
+    if (this.leftOut !== null) return `; not all documentation was read, such as ${cut(this.leftOut)}`;
+    const unread = [...this.linked].find((link) => !this.read.has(link) && link !== plainAddress(this.base.href));
+    return unread === undefined ? '' : `; not all documentation was read: the pages read link to ${cut(unread)}`;
   }
 }
 
@@ -202,13 +233,12 @@ export const sdkOrCli: Check = {
     if (!sameHostname(base.hostname, site.hostname)) {
       return { status: 'skip', message: `${ctx.site} redirects to ${base.origin}` };
     }
-    let count = 0;
     let named: string | null = null;
     let unread: { reason: unknown } | null = null;
     const coverage = new Coverage(base);
-    const look = (source: Source): string | null => {
-      count += 1;
-      const name = source.names.find((each) => NAMED.test(each));
+    const look = (address: string, source: Source, isDocs: boolean): string | null => {
+      coverage.page(address, source, isDocs);
+      const name = [...source.links.map((link) => link.text), ...source.headings].find((each) => NAMED.test(each));
       if (name !== undefined) named ??= `${cut(source.url)} names "${cut(name.trim())}"`;
       return evidenceOf(source);
     };
@@ -216,7 +246,8 @@ export const sdkOrCli: Check = {
     for (const link of docsOfHome) {
       if (!sameHostname(link.url.hostname, base.hostname)) coverage.other(link.url.href);
     }
-    const linked = linkedPages(root, base, docsOfHome);
+    const first = fromHtml(url, root);
+    const linked = linkedPages(first, base, docsOfHome);
     const listed = ctx.pages.filter((page) => docsAddress(new URL(page)));
     // the home page first, then llms.txt and the pages, each once, to the first find
     const rest = new Set([
@@ -226,13 +257,10 @@ export const sdkOrCli: Check = {
       ...['/docs', '/developers'].map((path) => new URL(path, site).href),
     ]);
     rest.delete(url);
-    const documentation = new Set([...docsOfHome.map((link) => link.url.href), ...listed]);
-    coverage.cut([...linked.slice(LINKED), ...listed.slice(LISTED)]
-      .find((address) => documentation.has(address) && !rest.has(address)));
+    coverage.limit([...linked.slice(LINKED), ...listed.slice(LISTED)].find((address) => !rest.has(address)));
 
-    const first = fromHtml(url, root);
-    coverage.page(url, home, root, first.links);
-    let found = look(first);
+    const documentation = new Set([...docsOfHome.map((link) => link.url.href), ...listed]);
+    let found = look(url, first, false);
     for (const address of rest) {
       if (found !== null) break;
       const isDocs = documentation.has(address) || docsAddress(new URL(address));
@@ -249,15 +277,13 @@ export const sdkOrCli: Check = {
         const markdown = new URL(address).pathname === '/llms.txt';
         const html = isHtml(response);
         if (markdown && !html) {
-          const source = fromMarkdown(finalUrl, body);
-          coverage.page(address, response, null, source.links);
-          found = look(source);
+          found = look(address, fromMarkdown(finalUrl, body), true);
         } else if (!markdown && html) {
           const tree = parseHtml(body);
-          const source = fromHtml(finalUrl, tree);
           // a site that answers every address with one page shows nothing more there
-          coverage.page(address, response, body === home.body ? null : tree, body === home.body ? [] : source.links);
-          found = look(source);
+          const shows = body !== home.body
+            && (docsAddress(new URL(finalUrl)) || docsPage({ url: address, response, html: tree }) !== null);
+          found = look(address, fromHtml(finalUrl, tree), shows);
         } else if (isDocs && !markdown) {
           coverage.miss(address);
         }
@@ -266,18 +292,17 @@ export const sdkOrCli: Check = {
       }
     }
     if (found !== null) return { status: 'pass', message: found };
-    const nothing = `no install command or package link was found in ${count} ${count === 1 ? 'page' : 'pages'} read`;
-    if (named !== null) return { status: 'warn', message: `${named}, but ${nothing}` };
+    const nothing = `no install command or package link was found in ${coverage.shown()}`;
+    // a list of commands is never full, so nothing here is proof that the site offers none
+    if (named !== null) return { status: 'warn', message: `${named}, but ${nothing}${coverage.gap()}` };
     if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
     const docs = await docsSign(ctx);
     if (docs !== null) {
-      const gap = coverage.gap();
-      const message = `${cut(docs)} is developer documentation, and ${nothing}`;
-      return gap === null ? { status: 'fail', message } : { status: 'warn', message: `${message}; ${gap}` };
+      return { status: 'warn', message: `${cut(docs)} is developer documentation, but ${nothing}${coverage.gap()}` };
     }
     const link = docsOfHome.find((each) => !each.hidden);
     return link === undefined
       ? { status: 'skip', message: `no developer documentation was found, and ${nothing}` }
-      : { status: 'warn', message: `${url} links to documentation at ${cut(link.url.href)}, but ${nothing}` };
+      : { status: 'warn', message: `${url} links to documentation at ${cut(link.url.href)}, but ${nothing}${coverage.gap()}` };
   },
 };

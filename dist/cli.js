@@ -33725,7 +33725,7 @@ var rules_default = {
       id: "llms-txt-coverage",
       title: "llms.txt covers the site",
       description: "The pages in the sitemap can also be found through llms.txt.",
-      judging: "Translations and versions of a page count as one. Pages such as blog posts, articles, addresses with a year and month, pricing and legal texts do not count. Only documentation can fail a site: pages with a part of the address such as docs, guides, reference, api, learn, help, kb or tutorials, or on a docs. or developer. host. With 10 or more of them, they alone are judged; with fewer, all counted pages are, and the worst result is a warning. Files named llms.txt or llms-<name>.txt that the first one links are read as well. 95% passes. Less than 50% fails when at least 10 pages are missing. Pages in a section that llms.txt lists do not count toward a fail, and a site whose llms.txt links an llms-full.txt is not failed.",
+      judging: "Translations and versions of a page count as one. Blog posts, articles, dated addresses, pricing and legal texts do not count. When 10 or more pages are likely documentation by address (a part such as docs, api, guides, learn, help, kb, tutorials or developers, or a docs. or developer. host), they alone are judged; otherwise all counted pages are. Files named llms.txt or llms-<name>.txt that the first one links are read as well. 95% passes, and less is a warning. It fails only over pages that are documentation beyond doubt: a part of the address is docs, doc, documentation or reference, or the host starts with docs., developer. or developers. Less than 50% of those must be listed, with at least 10 missing, and the same must hold for all judged pages. Pages in a section that llms.txt lists do not count toward a fail, and a site whose llms.txt links an llms-full.txt is not failed.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33811,7 +33811,7 @@ var rules_default = {
       id: "developer-docs-linked",
       title: "The home page links to developer documentation",
       description: "Someone who starts at the front page can reach the developer documentation through a visible link.",
-      judging: "A home page on a docs. or developer. host, or built by a documentation generator, is documentation itself. Only documentation on the site's registrable domain counts. A link counts when its address is one of documentation (docs or a like word early in the path, not under tags, categories, blog or news), or when its text of 40 characters or fewer names documentation in one of several languages. Up to 3 visible links are asked, the best first; one that answers 404 or 410 does not count. A visible link to a page of the run that redirects to documentation counts too. Then up to 3 hidden links are asked, and one that works gives a warning. The check fails only when it finds developer documentation at one of 3 pages of the run, at /docs or at /developers, and no visible link leads there; with a home page that has no link at all, only scripts, that is a warning. A site that shows no sign of any is not judged.",
+      judging: "A home page on a docs. or developer. host, or built by a documentation generator, is documentation itself. Only the site's registrable domain counts. A link counts when its address has docs or a like word early in the path (not under tags, categories, blog or news), or when its text of 40 characters or fewer names documentation. Up to 3 visible links are asked; an answer of 404 or 410 does not count. A link to a page of the run that redirects to documentation counts too. A working hidden link gives a warning. It fails only when developer documentation is found at one of 3 pages of the run, /docs or /developers, and no visible link leads to any. For that, it also reads the linked pages of the run and up to 5 links with a word such as learn, guide or api in the address: one with such an address or a documentation generator, and code, counts. One of the 5 that cannot be read gives a warning, as does a home page with no links but scripts. A site with no sign of documentation is not judged.",
       category: "discovery",
       job: "site-pages",
       severity: "medium",
@@ -34141,7 +34141,7 @@ var rules_default = {
       id: "markdown-parity",
       title: "Markdown and HTML say the same thing",
       description: "The markdown version of a page contains the same substantive content as the HTML version.",
-      judging: "Rollcall's own check compares the words of the page's main content (the only <main> or else <article> or else the body, without navigation, sidebars, footers, forms, buttons, notices and hidden text) with those of the markdown. Each Chinese or Japanese character counts as a word. Up to 10% of those words may be missing from the markdown, and more than 10% gives a warning. It fails only when two signs hold together: more than 50% of the words are missing, and the markdown's text is less than half as long as the page's content; a markdown version that links a next part warns instead. Text that only the markdown has is not judged, and neither is a page with fewer than 100 words of content.",
+      judging: "The check compares the words of the page's main content with those of the markdown. The content is the only <article> in the only <main>, or else that <main>, the only <article>, or the body. Navigation, footers, forms, buttons, notices, hidden text and elements whose class or id names a sidebar, a table of contents, comments, related posts, share buttons or a newsletter are left out, and words in links do not count. Each Chinese or Japanese character counts as a word. Up to 10% of the words may be missing from the markdown, and more gives a warning. It fails only when the markdown is a stub: more than 90% of the words are missing, and its text is less than a tenth as long as the content. A markdown version that links a next part warns instead. Text that only the markdown has is not judged, and neither is a page with fewer than 100 words of content.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34158,7 +34158,7 @@ var rules_default = {
       id: "markdown-complete",
       title: "Markdown arrives in one piece",
       description: "One request returns the full markdown page, or the response links clearly to the parts that follow.",
-      judging: 'Clearly means a full address within the first 5,000 characters or the first 10% of the text. Any other link that works gives a warning, and so does a count such as "Page 1 of 5" without a link.',
+      judging: 'Clearly means a full address within the first 5,000 characters or the first 10% of the text. Any other link that works gives a warning, and so does a count such as "Page 1 of 5" without a link. A link to a later page of the same address counts when it leads to markdown. When it does not, it counts only when its text calls it a part of the document, such as "Next part" or "Continue", or when the markdown has such a count: the pages of a list are not parts of one document. A link that counts fails when it answers 404, 410 or with an empty body.',
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34780,7 +34780,7 @@ var rules_default = {
       id: "sdk-or-cli",
       title: "An SDK or command-line tool is offered",
       description: "The site shows how to install an SDK or a command-line tool for its product.",
-      judging: "The check looks for an install command, or a link to a package registry or a releases page, on the home page, in llms.txt, on up to 5 pages that the home page links, on up to 20 documentation pages of the run, and at /docs and /developers. A name of an SDK or a command-line tool without either gives a warning. Documentation counts as the site's own only on the site's host or a host under the same registrable domain. It fails only when it finds developer documentation and has read all of it that it found: at least two documentation pages, none on another host, none left out by the limits or unread, and none linked from those pages unread. Otherwise it warns and says what was not read. A link to documentation where none is found gives a warning, and a site with no sign of any is not judged.",
+      judging: "The check never fails, because no list of install commands is complete and it reads a limited number of pages. It looks for an install command of the usual package managers, a dependency entry such as Maven's or Gradle's, or a link to a package registry or a releases page. It reads the home page, llms.txt, up to 5 pages that the home page links, up to 20 documentation pages of the run, /docs and /developers. A name of an SDK or a command-line tool without a command gives a warning, and so does developer documentation, or a link to documentation, without one. The warning names pages that were read, and documentation that was not: on another host of the same registrable domain, unreadable, left out by a limit, or linked from the documentation that was read. A link of that documentation whose text or address says getting started, quickstart, installation, setup, SDK, libraries or CLI counts as documentation too. A site with no sign of any is not judged.",
       category: "interfaces",
       job: "site-pages",
       severity: "medium",
@@ -35670,14 +35670,14 @@ function unmappedRow(scanner, checkId, results) {
   };
 }
 function tallyOf(rows, { countAccepted = false } = {}) {
-  const tally = { pass: 0, warn: 0, fail: 0, skip: 0, applicable: 0 };
+  const tally2 = { pass: 0, warn: 0, fail: 0, skip: 0, applicable: 0 };
   let accepted2 = 0;
   for (const row of rows) {
     if (row.accepted) accepted2 += 1;
-    else tally[row.verdict] += 1;
+    else tally2[row.verdict] += 1;
   }
-  tally.applicable = tally.pass + tally.warn + tally.fail;
-  return countAccepted ? { ...tally, accepted: accepted2 } : tally;
+  tally2.applicable = tally2.pass + tally2.warn + tally2.fail;
+  return countAccepted ? { ...tally2, accepted: accepted2 } : tally2;
 }
 function ownPart(own3, runs2) {
   const { run: run6, profiles, leftOut, pages: pages2, dropped, unjudged: unjudged2, excluded, notChecked, unusedExclusions } = own3;
@@ -50788,11 +50788,11 @@ function pipeCells(line) {
 function uniformity(cellCounts) {
   if (cellCounts.length === 0)
     return 1;
-  const tally = /* @__PURE__ */ new Map();
+  const tally2 = /* @__PURE__ */ new Map();
   for (const n of cellCounts)
-    tally.set(n, (tally.get(n) ?? 0) + 1);
+    tally2.set(n, (tally2.get(n) ?? 0) + 1);
   let modal = 0;
-  for (const count6 of tally.values())
+  for (const count6 of tally2.values())
     if (count6 > modal)
       modal = count6;
   return modal / cellCounts.length;
@@ -55655,7 +55655,13 @@ function elements(root, skips = () => false) {
   return found;
 }
 function visibleText(root, reading = {}) {
-  const { skips = () => false, ends = () => false, standsFor = () => void 0, apart: allApart = false } = reading;
+  const {
+    skips = () => false,
+    ends = () => false,
+    standsFor = () => void 0,
+    around: around2 = () => void 0,
+    apart: allApart = false
+  } = reading;
   let text6 = "";
   let apart2 = false;
   let spaced = true;
@@ -55677,9 +55683,12 @@ function visibleText(root, reading = {}) {
         apart2 = true;
         left.push(null);
       }
+      const marks = around2(element);
+      if (marks !== void 0) left.push(marks[1]);
       const instead = standsFor(element);
       if (instead !== void 0) left.push(` ${instead} `);
       else for (let index2 = node2.childNodes.length - 1; index2 >= 0; index2 -= 1) left.push(node2.childNodes[index2]);
+      if (marks !== void 0) left.push(marks[0]);
     }
   }
   return text6;
@@ -56146,8 +56155,8 @@ function color({ fail, warn, applicable }) {
 function words(text6, left, width) {
   return `<text x="${left + width / 2}" y="14" textLength="${textWidth(text6)}">${text6}</text>`;
 }
-function renderBadge({ tally }) {
-  const value = tally.applicable === 0 ? "n/a" : `${tally.pass}/${tally.applicable}`;
+function renderBadge({ tally: tally2 }) {
+  const value = tally2.applicable === 0 ? "n/a" : `${tally2.pass}/${tally2.applicable}`;
   const label = textWidth(LABEL) + 2 * PADDING;
   const box = textWidth(value) + 2 * PADDING;
   const title = `${LABEL}: ${value}`;
@@ -56155,7 +56164,7 @@ function renderBadge({ tally }) {
     `<svg xmlns="http://www.w3.org/2000/svg" width="${label + box}" height="20" role="img" aria-label="${title}">`,
     `  <title>${title}</title>`,
     `  <rect width="${label}" height="20" fill="#555"/>`,
-    `  <rect x="${label}" width="${box}" height="20" fill="${color(tally)}"/>`,
+    `  <rect x="${label}" width="${box}" height="20" fill="${color(tally2)}"/>`,
     '  <g fill="#fff" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">',
     `    ${words(LABEL, 0, label)}`,
     `    ${words(value, label, box)}`,
@@ -56883,15 +56892,15 @@ ${lines.join("\n")}
 </article>`;
 }
 function summary(report, open) {
-  const { tally, target: target2, own: own3 } = report;
+  const { tally: tally2, target: target2, own: own3 } = report;
   const { what, jobs } = headingWords(report, open);
-  const accepted2 = tally.accepted ?? 0;
-  const parts = ["fail", "warn", "pass", "skip"].filter((status) => tally[status] > 0).map((status) => `<span class="${status}" style="flex-grow:${tally[status]}"></span>`);
+  const accepted2 = tally2.accepted ?? 0;
+  const parts = ["fail", "warn", "pass", "skip"].filter((status) => tally2[status] > 0).map((status) => `<span class="${status}" style="flex-grow:${tally2[status]}"></span>`);
   const legends = [
-    `${dot("fail")} <b>${tally.fail}</b> fail`,
-    `${dot("warn")} <b>${tally.warn}</b> warn`,
-    `${dot("pass")} <b>${tally.pass}</b> pass`,
-    `${dot("skip")} <b>${tally.skip}</b> skipped (does not apply, or no verdict)`,
+    `${dot("fail")} <b>${tally2.fail}</b> fail`,
+    `${dot("warn")} <b>${tally2.warn}</b> warn`,
+    `${dot("pass")} <b>${tally2.pass}</b> pass`,
+    `${dot("skip")} <b>${tally2.skip}</b> skipped (does not apply, or no verdict)`,
     ...accepted2 > 0 ? [`${ACCEPTED} <b>${accepted2}</b> accepted`] : []
   ];
   return [
@@ -58089,10 +58098,10 @@ var botHttpAccess = {
     requireAnswer(answer2, BOT);
     const bot = answer2.status;
     if (bot < 400) return { status: "pass", message: `${site} answered ${BOT} with ${bot}` };
-    const plain5 = (await fetcher.get(site)).status;
-    return plain5 >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain5} to a plain request` } : {
+    const plain3 = (await fetcher.get(site)).status;
+    return plain3 >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain3} to a plain request` } : {
       status: "fail",
-      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain5}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
+      message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain3}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
     };
   }
 };
@@ -58755,23 +58764,48 @@ function challengeOf({ status, headers, body }) {
 
 // src/own/developer.ts
 var import_node_html_parser10 = __toESM(require_dist2(), 1);
-var ADDRESSES = /* @__PURE__ */ new Set([
-  "docs",
-  "doc",
-  "documentation",
+
+// src/own/docs-address.ts
+var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
+var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
   "developer",
   "developers",
   "dev-docs",
   "api-docs",
   "apidocs",
   "api-reference",
-  "reference",
   "sdk",
   "sdks"
 ]);
+var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
+var HOSTS = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
+function wordStrength(segment) {
+  if (UNMISTAKABLE.has(segment)) return "unmistakable";
+  return LIKELY.has(segment) ? "likely" : null;
+}
+var namesDeveloperDocs = (word) => UNMISTAKABLE.has(word) || FOR_DEVELOPERS.has(word);
+var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
+function registrable(hostname) {
+  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
+  const labels = hostname.replace(/\.$/, "").split(".");
+  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
+}
+function subdomainsOf(hostname) {
+  const host = hostname.replace(/\.$/, "");
+  return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
+}
+function docsStrength(segments, hostname) {
+  if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
+  const found = segments.map(wordStrength);
+  return found.find((strength) => strength === "unmistakable") ?? found.find((strength) => strength !== null) ?? null;
+}
+var CODE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
+var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
+var isLanguage = (segment) => LANGUAGES.has(CODE.exec(segment)?.[1] ?? "");
+
+// src/own/developer.ts
 var DOWNLOAD = /\.(pdf|docx?|zip)$/i;
 var STORED = "docs.google.com";
-var LANGUAGE = /^[a-z]{2}([-_][a-z]{2}([a-z]{2})?)?$/;
 var NEVER = /* @__PURE__ */ new Set([
   "tag",
   "tags",
@@ -58794,14 +58828,8 @@ var postAddress = (url) => segmentsOf(url).some((segment) => NEVER.has(segment))
 function docsAddress(url) {
   if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
   const segments = segmentsOf(url);
-  const from = LANGUAGE.test(segments[0] ?? "") ? 1 : 0;
-  return segments.slice(from, from + 2).some((segment) => ADDRESSES.has(segment)) || url.hostname.split(".").slice(0, -2).some((label) => ADDRESSES.has(label));
-}
-var SECOND = /* @__PURE__ */ new Set(["co", "com", "org", "net", "ac", "gov", "edu"]);
-function registrable(hostname) {
-  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;
-  const labels = hostname.replace(/\.$/, "").split(".");
-  return labels.slice(labels.at(-1).length === 2 && SECOND.has(labels.at(-2)) ? -3 : -2).join(".");
+  const from = isLanguage(segments[0] ?? "") ? 1 : 0;
+  return segments.slice(from, from + 2).some(namesDeveloperDocs) || subdomainsOf(url.hostname).some(namesDeveloperDocs);
 }
 var ownSite = (hostname, site) => registrable(hostname) === registrable(site);
 var PLATFORMS = /^(docusaurus|mkdocs|sphinx|mintlify|gitbook|vitepress|vuepress|starlight|antora|docfx|readme)/i;
@@ -58890,6 +58918,7 @@ function codeBlocks(root, skips = isHidden) {
 }
 var TYPES3 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
 var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
+var showsCode = (html) => codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "");
 function docsPage({ response, html }) {
   const url = new URL(response.finalUrl);
   if (html === null || postAddress(url)) return null;
@@ -58898,9 +58927,11 @@ function docsPage({ response, html }) {
   if (!address && platform === null) return null;
   const first = address ? "its address" : `its generator ${cut(platform)}`;
   if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
-  if (codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "")) return `${first} and a code block`;
+  if (showsCode(html)) return `${first} and a code block`;
   return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES3.has(type))) ? `${first} and its structured data` : null;
 }
+var mayBeDocsAddress = (url) => !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf(url), url.hostname) !== null;
+var mayBeDocs = (page) => docsPage(page) !== null || page.html !== null && mayBeDocsAddress(new URL(page.response.finalUrl)) && showsCode(page.html);
 var LISTED = 3;
 async function docsSign(ctx) {
   const site = new URL(ctx.site);
@@ -58924,8 +58955,109 @@ async function docsSign(ctx) {
   return null;
 }
 
+// src/own/link-header.ts
+function readLinkHeader(value) {
+  const links3 = [];
+  let at = 0;
+  const take = (pattern) => {
+    pattern.lastIndex = at;
+    const taken = pattern.exec(value)[0];
+    at += taken.length;
+    return taken;
+  };
+  while (at < value.length) {
+    take(/[\s,;]*/y);
+    let target2 = null;
+    if (value[at] === "<") {
+      const end = value.indexOf(">", at);
+      if (end === -1) break;
+      target2 = value.slice(at + 1, end).trim();
+      at = end + 1;
+    }
+    const parameters = /* @__PURE__ */ new Map();
+    while (at < value.length && value[at] !== ",") {
+      const name = take(/[^=;,"]*/y).trim().toLowerCase();
+      let given2 = "";
+      if (value[at] === "=") {
+        at += 1;
+        take(/\s*/y);
+      }
+      if (value[at] === '"') {
+        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
+        take(/[^;,]*/y);
+      } else {
+        given2 = take(/[^;,]*/y).trim();
+      }
+      if (!parameters.has(name)) parameters.set(name, given2);
+      if (value[at] === ";") at += 1;
+    }
+    if (target2 === null) continue;
+    links3.push({
+      target: target2,
+      rels: (parameters.get("rel") ?? "").toLowerCase().split(/\s+/).filter((rel) => rel !== ""),
+      type: (parameters.get("type") ?? "").toLowerCase()
+    });
+  }
+  return links3;
+}
+
+// src/own/links.ts
+function webAddresses(addresses, base) {
+  const found = addresses.flatMap((address) => {
+    const url = URL.parse(address, base);
+    if (url === null || url.protocol !== "http:" && url.protocol !== "https:") return [];
+    url.hash = "";
+    return [url.href];
+  });
+  return [...new Set(found)];
+}
+var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
+function decoded(text6) {
+  try {
+    return decodeURIComponent(text6);
+  } catch {
+    return text6;
+  }
+}
+var lastSegment = ({ pathname }) => decoded(pathname.split("/").filter(Boolean).at(-1) ?? "");
+var plain2 = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
+var asWords = (text6) => plain2(text6.replace(/[-_]/g, " "));
+function pageLinks(root, base) {
+  const pages2 = [];
+  const sections = [];
+  let direct = false;
+  const all2 = elements(root);
+  const framed = /* @__PURE__ */ new Set();
+  for (const element of all2) {
+    if (!["footer", "nav"].includes(tagOf(element)) || framed.has(element)) continue;
+    for (const under of elements(element)) framed.add(under);
+  }
+  for (const element of all2) {
+    const href = element.getAttribute("href")?.trim();
+    if (tagOf(element) !== "a" || href === void 0) continue;
+    const url = URL.parse(href, base);
+    if (url === null) continue;
+    if (url.protocol === "mailto:" || url.protocol === "tel:") direct = true;
+    if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+    const { hash } = url;
+    url.hash = "";
+    const here = url.href === base.href;
+    if (here && hash === "") continue;
+    const text6 = plain2(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
+    if (here) {
+      sections.push({ text: text6, name: asWords(decoded(hash.replace(/^#[!/]*/, ""))), hash });
+      continue;
+    }
+    const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
+    pages2.push({ url, text: text6, segment, frame: framed.has(element) });
+  }
+  return { pages: pages2, sections, direct };
+}
+var plainAddress = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
+
 // src/rules/developer-docs-linked.ts
 var ASKED = 3;
+var READ = 5;
 var GONE = /* @__PURE__ */ new Set([404, 410]);
 var rank2 = ({ url, text: text6 }) => (docsAddress(url) ? 2 : 0) + (namesDocs(text6) ? 1 : 0);
 async function working(ctx, links3) {
@@ -58940,13 +59072,12 @@ async function working(ctx, links3) {
   }
   return null;
 }
-var plain2 = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
 function visibleLinks(root, base) {
   return elements(root, isHidden).flatMap((element) => {
     const url = tagOf(element) === "a" ? URL.parse(element.getAttribute("href")?.trim() ?? "", base) : null;
     if (url === null) return [];
     url.hash = "";
-    return plain2(url.href) === plain2(base.href) ? [] : [url.href];
+    return plainAddress(url.href) === plainAddress(base.href) ? [] : [url.href];
   });
 }
 async function redirected(ctx, links3, base) {
@@ -58963,11 +59094,31 @@ async function redirected(ctx, links3, base) {
   }
   return null;
 }
+async function throughPages(ctx, links3, base, home) {
+  const pages2 = new Set(ctx.pages);
+  const own3 = [...new Set(links3)].filter((link3) => ownSite(new URL(link3).hostname, base.hostname));
+  const likely = new Set(own3.filter((link3) => mayBeDocsAddress(new URL(link3))).slice(0, READ));
+  let unread = null;
+  for (const url of /* @__PURE__ */ new Set([...likely, ...own3.filter((link3) => pages2.has(link3))])) {
+    let response = null;
+    try {
+      response = await ctx.fetcher.get(url);
+    } catch {
+    }
+    if (response === null || response.truncated || response.status !== 200 && !GONE.has(response.status)) {
+      if (likely.has(url)) unread ??= url;
+      continue;
+    }
+    if (response.status !== 200 || response.body === home || !isHtml(response) || !ownSite(new URL(response.finalUrl).hostname, base.hostname)) continue;
+    if (mayBeDocs({ url, response, html: parseHtml(response.body) })) return { docs: url, unread: null };
+  }
+  return { docs: null, unread };
+}
 var developerDocsLinked = {
   rule: "developer-docs-linked",
   judges: "site",
   async run(ctx) {
-    const { url, root } = await homePage(ctx);
+    const { url, response: home, root } = await homePage(ctx);
     const base = new URL(url);
     if (!sameHostname(base.hostname, new URL(ctx.site).hostname)) {
       return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
@@ -58988,8 +59139,16 @@ var developerDocsLinked = {
       const none = links3.length === 0 ? "links to none" : "has no link to documentation that works";
       return { status: "skip", message: `no developer documentation was found, and ${url} ${none}` };
     }
-    if (shown.some((link3) => plain2(link3) === plain2(found))) {
+    if (shown.some((link3) => plainAddress(link3) === plainAddress(found))) {
       return { status: "pass", message: `${url} links to ${cut(found)}, which is developer documentation` };
+    }
+    const { docs, unread } = await throughPages(ctx, shown, base, home.body);
+    if (docs !== null) return { status: "pass", message: `${url} links to ${cut(docs)}, which is documentation` };
+    if (unread !== null) {
+      return {
+        status: "warn",
+        message: `${cut(found)} is developer documentation, and ${url} links to ${cut(unread)}, which could not be read`
+      };
     }
     const all2 = elements(root);
     if (!all2.some((element) => tagOf(element) === "a" && element.hasAttribute("href")) && all2.some(runs)) {
@@ -59552,21 +59711,21 @@ var https = {
     if (new URL(finalUrl).protocol !== "https:") {
       return { status: "fail", message: `${site} redirected to ${finalUrl}, which is not encrypted` };
     }
-    const plain5 = new URL(site);
-    plain5.protocol = "http:";
+    const plain3 = new URL(site);
+    plain3.protocol = "http:";
     let answer2;
     try {
-      answer2 = await fetcher.get(plain5.href);
+      answer2 = await fetcher.get(plain3.href);
     } catch (error) {
-      return { status: "warn", message: `${plain5.href} did not answer: ${reasonOf(error)}` };
+      return { status: "warn", message: `${plain3.href} did not answer: ${reasonOf(error)}` };
     }
     const end = new URL(answer2.finalUrl);
     if (end.protocol === "https:") {
-      return { status: "pass", message: `${plain5.href} redirected to ${end.href}` };
+      return { status: "pass", message: `${plain3.href} redirected to ${end.href}` };
     }
     return {
       status: "warn",
-      message: answer2.finalUrl === plain5.href ? `${plain5.href} answered ${answer2.status} without redirecting to https:` : `${plain5.href} redirected to ${end.href}, not to https:`
+      message: answer2.finalUrl === plain3.href ? `${plain3.href} answered ${answer2.status} without redirecting to https:` : `${plain3.href} redirected to ${end.href}, not to https:`
     };
   }
 };
@@ -59609,52 +59768,6 @@ var indexingAllowed = {
     return found.length === 0 ? { status: "pass", message: "no robots directive hides the page or bars quoting it" } : { status: "fail", message: found.join(" and ") };
   }
 };
-
-// src/own/link-header.ts
-function readLinkHeader(value) {
-  const links3 = [];
-  let at = 0;
-  const take = (pattern) => {
-    pattern.lastIndex = at;
-    const taken = pattern.exec(value)[0];
-    at += taken.length;
-    return taken;
-  };
-  while (at < value.length) {
-    take(/[\s,;]*/y);
-    let target2 = null;
-    if (value[at] === "<") {
-      const end = value.indexOf(">", at);
-      if (end === -1) break;
-      target2 = value.slice(at + 1, end).trim();
-      at = end + 1;
-    }
-    const parameters = /* @__PURE__ */ new Map();
-    while (at < value.length && value[at] !== ",") {
-      const name = take(/[^=;,"]*/y).trim().toLowerCase();
-      let given2 = "";
-      if (value[at] === "=") {
-        at += 1;
-        take(/\s*/y);
-      }
-      if (value[at] === '"') {
-        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
-        take(/[^;,]*/y);
-      } else {
-        given2 = take(/[^;,]*/y).trim();
-      }
-      if (!parameters.has(name)) parameters.set(name, given2);
-      if (value[at] === ";") at += 1;
-    }
-    if (target2 === null) continue;
-    links3.push({
-      target: target2,
-      rels: (parameters.get("rel") ?? "").toLowerCase().split(/\s+/).filter((rel) => rel !== ""),
-      type: (parameters.get("type") ?? "").toLowerCase()
-    });
-  }
-  return links3;
-}
 
 // src/rules/link-headers.ts
 var FOR_AGENTS = /* @__PURE__ */ new Set([
@@ -59742,59 +59855,6 @@ var linkText3 = {
     return { status: "warn", message: `${count4(vague.length)} with vague text, the first "${name}" on href="${href}"` };
   }
 };
-
-// src/own/links.ts
-function webAddresses(addresses, base) {
-  const found = addresses.flatMap((address) => {
-    const url = URL.parse(address, base);
-    if (url === null || url.protocol !== "http:" && url.protocol !== "https:") return [];
-    url.hash = "";
-    return [url.href];
-  });
-  return [...new Set(found)];
-}
-var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
-function decoded(text6) {
-  try {
-    return decodeURIComponent(text6);
-  } catch {
-    return text6;
-  }
-}
-var lastSegment = ({ pathname }) => decoded(pathname.split("/").filter(Boolean).at(-1) ?? "");
-var plain3 = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
-var asWords = (text6) => plain3(text6.replace(/[-_]/g, " "));
-function pageLinks(root, base) {
-  const pages2 = [];
-  const sections = [];
-  let direct = false;
-  const all2 = elements(root);
-  const framed = /* @__PURE__ */ new Set();
-  for (const element of all2) {
-    if (!["footer", "nav"].includes(tagOf(element)) || framed.has(element)) continue;
-    for (const under of elements(element)) framed.add(under);
-  }
-  for (const element of all2) {
-    const href = element.getAttribute("href")?.trim();
-    if (tagOf(element) !== "a" || href === void 0) continue;
-    const url = URL.parse(href, base);
-    if (url === null) continue;
-    if (url.protocol === "mailto:" || url.protocol === "tel:") direct = true;
-    if (url.protocol !== "http:" && url.protocol !== "https:") continue;
-    const { hash } = url;
-    url.hash = "";
-    const here = url.href === base.href;
-    if (here && hash === "") continue;
-    const text6 = plain3(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
-    if (here) {
-      sections.push({ text: text6, name: asWords(decoded(hash.replace(/^#[!/]*/, ""))), hash });
-      continue;
-    }
-    const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
-    pages2.push({ url, text: text6, segment, frame: framed.has(element) });
-  }
-  return { pages: pages2, sections, direct };
-}
 
 // src/own/markdown.ts
 var import_node_html_parser11 = __toESM(require_dist2(), 1);
@@ -60042,8 +60102,8 @@ function trimmedAddress(address) {
 function linksOfLine({ line, markup: markup2 }) {
   const definition2 = DEFINITION.exec(markup2);
   if (definition2 !== null) {
-    const [, name, bracketed, plain5] = definition2;
-    const address = bracketed ?? plain5;
+    const [, name, bracketed, plain3] = definition2;
+    const address = bracketed ?? plain3;
     return [{ text: name, address, start: line.start + markup2.indexOf("["), form: "reference" }];
   }
   const found = [];
@@ -60108,15 +60168,15 @@ function plainLine(shown, markup2) {
   return [text6 + shown.slice(at), ...labels].join(" ");
 }
 function plainText(markdown) {
-  const plain5 = new Map(seenLines(markdown).map(({ line, shown: shown2, markup: markup2 }) => [line, plainLine(shown2, markup2)]));
+  const plain3 = new Map(seenLines(markdown).map(({ line, shown: shown2, markup: markup2 }) => [line, plainLine(shown2, markup2)]));
   const raw = markdown.lines.filter((line) => line.kind === "raw");
   let html = raw.map((line) => line.text).join("\n");
   for (const hidden of [comments, scripts]) html = blanked(html, hidden(html));
   const shown = html.split("\n");
-  for (const [index2, line] of raw.entries()) plain5.set(line, plainLine(shown[index2], shown[index2]));
+  for (const [index2, line] of raw.entries()) plain3.set(line, plainLine(shown[index2], shown[index2]));
   return markdown.lines.map((line) => {
     if (line.kind === "code") return line.text;
-    return new import_node_html_parser11.TextNode(plain5.get(line) ?? "").text;
+    return new import_node_html_parser11.TextNode(plain3.get(line) ?? "").text;
   }).join("\n");
 }
 function announcedMarkdown(page) {
@@ -60198,8 +60258,6 @@ var SECTION_DEPTH = 10;
 var ENOUGH_DOCS = 10;
 var LLMS_FILE = /\/llms(-[^/]*)?\.txt$/i;
 var EXTENSION = /(\.html\.md|\.mdx?|\.html?|\.txt)$/;
-var LANGUAGE2 = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
-var LANGUAGES = new Set("ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh".split(" "));
 var VERSION = /^(v?\d+(\.(\d+|x))*|latest|stable|next|current)$/;
 var NOT_DOCS = /* @__PURE__ */ new Set([
   "blog",
@@ -60245,22 +60303,6 @@ var NOT_DOCS = /* @__PURE__ */ new Set([
   "article",
   "articles"
 ]);
-var DOCS = /* @__PURE__ */ new Set([
-  "docs",
-  "doc",
-  "documentation",
-  "guide",
-  "guides",
-  "reference",
-  "api",
-  "manual",
-  "learn",
-  "help",
-  "kb",
-  "tutorial",
-  "tutorials"
-]);
-var DOCS_HOST = /^(www\.)?(docs|developers?)\./;
 var YEAR2 = /^(19|20)\d\d$/;
 var MONTH2 = /^(0[1-9]|1[0-2])$/;
 function decoded2(path) {
@@ -60276,7 +60318,9 @@ function segmentsOf2({ pathname }) {
   if (last !== void 0 && last !== "" && last !== "index") segments.push(last);
   return segments;
 }
-var keyOf = (segments) => segments.filter((segment, index2) => !(index2 < 2 && LANGUAGES.has(LANGUAGE2.exec(segment)?.[1] ?? "")) && !VERSION.test(segment)).join("/");
+var LANGUAGE_DEPTH = 3;
+var inLanguagePlace = (segments, index2) => index2 < LANGUAGE_DEPTH || wordStrength(segments[index2 - 1]) !== null;
+var keyOf = (segments) => segments.filter((segment, index2) => !(isLanguage(segment) && inLanguagePlace(segments, index2)) && !VERSION.test(segment)).join("/");
 var isDated2 = (segments) => segments.some((segment, index2) => YEAR2.test(segment) && MONTH2.test(segments[index2 + 1] ?? ""));
 var onSite2 = (ctx, url) => sameHostname(url.hostname, new URL(ctx.site).hostname);
 async function sitePages(ctx) {
@@ -60291,6 +60335,7 @@ async function sitePages(ctx) {
   const listed = await sitemapPages(sitemaps, ctx.fetcher);
   const pages2 = /* @__PURE__ */ new Map();
   const docs = /* @__PURE__ */ new Set();
+  const sure = /* @__PURE__ */ new Set();
   for (const location of evenly(listed, COMPARED)) {
     const url = webUrl2(location);
     if (url === null || !onSite2(ctx, url)) continue;
@@ -60298,9 +60343,11 @@ async function sitePages(ctx) {
     const key = keyOf(segments);
     if (key === "" || isDated2(segments) || segments.some((segment) => NOT_DOCS.has(segment))) continue;
     if (!pages2.has(key)) pages2.set(key, url.href);
-    if (DOCS_HOST.test(url.hostname) || segments.some((segment) => DOCS.has(segment))) docs.add(key);
+    const strength = docsStrength(segments, url.hostname);
+    if (strength !== null) docs.add(key);
+    if (strength === "unmistakable") sure.add(key);
   }
-  return { pages: pages2, docs, listed: listed.length };
+  return { pages: pages2, docs, sure, listed: listed.length };
 }
 async function readLinked(ctx, url) {
   try {
@@ -60339,6 +60386,19 @@ function inSection(key, listed) {
   const segments = key.split("/", SECTION_DEPTH + 1);
   return segments.slice(0, -1).some((_, index2) => listed.has(segments.slice(0, index2 + 1).join("/")));
 }
+function tally(judged4, keys) {
+  const missing2 = judged4.filter(([key]) => !keys.has(key));
+  return {
+    total: judged4.length,
+    missing: missing2,
+    covered: judged4.length - missing2.length,
+    sectioned: missing2.filter(([key]) => inSection(key, keys)).length
+  };
+}
+function isPoor({ total, missing: missing2, sectioned }) {
+  const absent = missing2.length - sectioned;
+  return absent * 2 > total && absent >= ENOUGH_DOCS;
+}
 var llmsTxtCoverage = {
   rule: "llms-txt-coverage",
   judges: "site",
@@ -60353,18 +60413,17 @@ var llmsTxtCoverage = {
       return { status: "skip", message: `no page to count: ${error.message}` };
     }
     if (found === null) return { status: "skip", message: "no sitemap to compare llms.txt with" };
-    const { pages: pages2, docs, listed } = found;
+    const { pages: pages2, docs, sure, listed } = found;
     if (pages2.size === 0) return { status: "skip", message: "no page of the sitemap is one that llms.txt should list" };
     const { keys, unread, more, full } = await listingOf(ctx, llms);
     if (keys.size === 0) {
       return { status: "warn", message: `${llms.url} has no link on the site, so it lists none of the ${pages2.size} pages of the sitemap` };
     }
-    const enough = docs.size >= ENOUGH_DOCS;
-    const judged4 = enough ? [...pages2].filter(([key]) => docs.has(key)) : [...pages2];
-    const total = judged4.length;
-    const missing2 = judged4.filter(([key]) => !keys.has(key));
-    const covered = total - missing2.length;
-    const sectioned = missing2.filter(([key]) => inSection(key, keys)).length;
+    const all2 = tally([...pages2].filter(([key]) => docs.size < ENOUGH_DOCS || docs.has(key)), keys);
+    const poor = isPoor(all2) && unread === 0 && !more && !full;
+    const surest = tally([...pages2].filter(([key]) => sure.has(key)), keys);
+    const fails = poor && isPoor(surest);
+    const { total, missing: missing2, covered, sectioned } = fails ? surest : all2;
     const noun = total < pages2.size ? "documentation pages" : "pages";
     let message = `${llms.url}: ${covered} of ${total} ${noun} of the sitemap are listed`;
     if (sectioned > 0) message += `, and ${sectioned} are in sections that it lists`;
@@ -60374,10 +60433,9 @@ var llmsTxtCoverage = {
     if (more) message += `; only ${FILES} llms files are read`;
     if (full) message += "; llms-full.txt may hold the text of the others";
     if (covered * 100 >= total * 95) return { status: "pass", message };
-    const absent = missing2.length - sectioned;
-    const fails = absent * 2 > total && absent >= 10 && unread === 0 && !more && !full;
-    if (fails && !enough) message += `; fewer than ${ENOUGH_DOCS} are documentation by address, so not failed`;
-    return { status: fails && enough ? "fail" : "warn", message };
+    if (fails) return { status: "fail", message };
+    if (poor) message += "; too few of the missing pages are documentation beyond doubt, so not failed";
+    return { status: "warn", message };
   }
 };
 
@@ -60386,14 +60444,14 @@ var TESTED2 = 50;
 var PAGES_TRIED = 10;
 var FILE = /\.(md|mdx|txt)$/i;
 async function givenBy(ctx, link3) {
-  const plain5 = FILE.test(new URL(link3).pathname);
-  if (plain5) {
+  const plain3 = FILE.test(new URL(link3).pathname);
+  if (plain3) {
     const head = await ctx.fetcher.get(link3, { body: false });
     requireAnswer(head);
     if (head.status !== 200) return null;
     if (/^text\/(x-)?markdown$/.test(typeOf(head))) return { kind: "markdown" };
   }
-  const response = plain5 ? (await markdownFrom(ctx, link3)).response : (await negotiated(ctx, link3)).response;
+  const response = plain3 ? (await markdownFrom(ctx, link3)).response : (await negotiated(ctx, link3)).response;
   if (markdownKind(response) !== null) return { kind: "markdown" };
   return response.status === 200 && isHtml(response) ? { kind: "html", response } : null;
 }
@@ -60758,6 +60816,7 @@ var isFurther = (target2, own3) => pageOf(target2) > pageOf(own3) || offsetOf(ta
   const value = target2.searchParams.get(name);
   return value !== null && value !== own3.searchParams.get(name);
 });
+var PART = /\b(?:next|following|second) part\b|\bpart \d+\b|\bcontinued?\b|\brest of\b/i;
 function nextPart({ url, response, text: text6, markdown }, pageUrl) {
   const own3 = new URL(url);
   const documents = /* @__PURE__ */ new Set([documentOf(own3), documentOf(new URL(pageUrl))]);
@@ -60767,23 +60826,24 @@ function nextPart({ url, response, text: text6, markdown }, pageUrl) {
     target2.hash = "";
     return target2;
   };
-  for (const { address, start } of linksOf2(markdown)) {
+  const found = linksOf2(markdown).flatMap(({ address, start, text: name }) => {
     const target2 = partAt(address);
-    if (target2 !== null) {
-      const early = /^https?:\/\//i.test(address) && isEarly(start, text6.length);
-      return { url: target2, from: early ? "early" : "late" };
-    }
-  }
+    if (target2 === null) return [];
+    const early = /^https?:\/\//i.test(address) && isEarly(start, text6.length);
+    return [{ url: target2, from: early ? "early" : "late", called: PART.test(name) }];
+  });
+  if (found.length > 0) return found.find((next) => next.called) ?? found[0];
   for (const { target: target2, rels } of readLinkHeader(response.headers.get("link") ?? "")) {
     const next = rels.includes("next") ? partAt(target2) : null;
-    if (next !== null) return { url: next, from: "header" };
+    if (next !== null) return { url: next, from: "header", called: false };
   }
   return null;
 }
-async function follow({ url, text: text6 }, next, ctx) {
+async function follow({ url, text: text6 }, next, counted, ctx) {
   const link3 = `${url} links its next part at ${cut(next.url.href)}`;
-  const accept = /\.mdx?$/i.test(next.url.pathname) ? void 0 : "text/markdown";
-  const { response, kind } = await markdownFrom(ctx, next.url.href, accept);
+  const isFile = /\.mdx?$/i.test(next.url.pathname);
+  const { response, kind } = await markdownFrom(ctx, next.url.href, isFile ? void 0 : "text/markdown");
+  if (kind === null && !counted && !isFile) return null;
   const { status, body } = response;
   if (status === 404 || status === 410) return { status: "fail", message: `${link3}, which answers ${status}` };
   if (status === 200 && body.trim() === "") return { status: "fail", message: `${link3}, which answers with an empty body` };
@@ -60810,10 +60870,11 @@ function signOf({ lines }) {
   }
   return null;
 }
-var markdownComplete = copyCheck("markdown-complete", (copy, ctx, pageUrl) => {
+var markdownComplete = copyCheck("markdown-complete", async (copy, ctx, pageUrl) => {
   const next = nextPart(copy, pageUrl);
-  if (next !== null) return follow(copy, next, ctx);
   const sign = signOf(copy.markdown);
+  const followed = next === null ? null : await follow(copy, next, next.called || sign !== null, ctx);
+  if (followed !== null) return followed;
   return sign === null ? { status: "pass", message: `${copy.url} shows no sign that a part is missing` } : {
     status: "warn",
     message: `${copy.url} says at line ${sign.line} that there is more, and links no next part: ${cut(sign.text)}`
@@ -60902,7 +60963,8 @@ var markdownNegotiation = {
 var RUN = 4;
 var LEAST = 100;
 var PASSES = 10;
-var FAILS = 50;
+var STUB = 90;
+var SHORTER = 10;
 var STRETCH = 8;
 var AROUND2 = /* @__PURE__ */ new Set(["nav", "header", "footer", "aside", "form", "button", "select", "svg"]);
 var AROUND_ROLES = /* @__PURE__ */ new Set(["navigation", "banner", "contentinfo", "complementary", "button", "tablist"]);
@@ -60921,18 +60983,42 @@ var AROUND_WORDS = /* @__PURE__ */ new Set([
 ]);
 var UNSELECTABLE = /user-select\s*:\s*none/i;
 var CONTENT = /^(?:section|article|main|h[1-6])$/;
-var isAround = (element) => isUnshown(element) || AROUND2.has(tagOf(element)) || AROUND_ROLES.has(roleOf(element)) || element.hasAttribute("data-markdown-ignore") || AROUND_CLASS.test(element.getAttribute("class") ?? "") || UNSELECTABLE.test(element.getAttribute("style") ?? "") || !CONTENT.test(tagOf(element)) && AROUND_CLASS.test(element.getAttribute("id") ?? "") || wordsOf(element, "class").some((word) => AROUND_WORDS.has(word.toLowerCase()));
-function contentOf(root) {
-  const shown = elements(root, isUnshown);
-  const only = (matches2) => {
-    const found = shown.filter(matches2);
-    return found.length === 1 ? found[0] : void 0;
-  };
-  return only((element) => tagOf(element) === "main" || roleOf(element) === "main") ?? only((element) => tagOf(element) === "article") ?? shown.find((element) => tagOf(element) === "body") ?? root;
+var BESIDE = /(?:^|[^a-z0-9])(?:sidebar|book-summary|toc|comments|related|share|newsletter)(?![a-z0-9])/;
+var HOLDER = /^(?:has|with|no|without)-|:/;
+function namesBeside(word) {
+  const name = word.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  return BESIDE.test(name) && !HOLDER.test(name);
 }
-function readingsOf(content3) {
+var isMain = (element) => tagOf(element) === "main" || roleOf(element) === "main";
+function aroundIn(root) {
+  const holders = /* @__PURE__ */ new Set();
+  for (const element of elements(root)) {
+    if (tagOf(element) !== "h1" && !isMain(element)) continue;
+    for (let each = element; each !== null && !holders.has(each); each = each.parentNode) holders.add(each);
+  }
+  return (element) => {
+    if (isUnshown(element) || AROUND2.has(tagOf(element)) || AROUND_ROLES.has(roleOf(element)) || element.hasAttribute("data-markdown-ignore") || UNSELECTABLE.test(element.getAttribute("style") ?? "") || AROUND_CLASS.test(element.getAttribute("class") ?? "")) return true;
+    const classes = wordsOf(element, "class");
+    if (classes.some((word) => AROUND_WORDS.has(word.toLowerCase()))) return true;
+    const isHolder = holders.has(element);
+    if (!isHolder && classes.some(namesBeside)) return true;
+    if (CONTENT.test(tagOf(element))) return false;
+    const id = element.getAttribute("id") ?? "";
+    return AROUND_CLASS.test(id) || !isHolder && !classes.includes("section") && namesBeside(id);
+  };
+}
+function contentOf(root, isAround) {
+  const shown = elements(root, isUnshown);
+  const only = (found) => found.length === 1 ? found[0] : void 0;
+  const main = only(shown.filter(isMain));
+  return only(elements(main ?? root, isAround).filter((element) => tagOf(element) === "article")) ?? main ?? shown.find((element) => tagOf(element) === "body") ?? root;
+}
+var OPEN = "\uFDD0";
+var CLOSE = "\uFDD1";
+var markLink = (element) => tagOf(element) === "a" && element.hasAttribute("href") ? [OPEN, CLOSE] : void 0;
+function readingsOf(content3, isAround) {
   const skips = (element) => element !== content3 && isAround(element);
-  return [false, true].map((apart2) => visibleText(content3, { skips, apart: apart2 }));
+  return [false, true].map((apart2) => visibleText(content3, { skips, apart: apart2, around: markLink }));
 }
 var SPACELESS = ["Han", "Hiragana", "Katakana", "Thai", "Lao", "Khmer", "Myanmar"].map((name) => `\\p{Script_Extensions=${name}}`).join("");
 var WORD = new RegExp(
@@ -60940,8 +61026,8 @@ var WORD = new RegExp(
   "gu"
 );
 var UNSEEN_MARKS = new RegExp("\\p{Cf}", "gu");
-function wordsIn2(source) {
-  const text6 = source.normalize("NFKC").replace(UNSEEN_MARKS, "");
+var normal = (text6) => text6.normalize("NFKC").replace(UNSEEN_MARKS, "");
+function wordsIn2(text6) {
   const words2 = [];
   const spans = [];
   for (const match of text6.matchAll(WORD)) {
@@ -60950,29 +61036,51 @@ function wordsIn2(source) {
   }
   return { text: text6, words: words2, spans };
 }
+function contentIn(marked3) {
+  let text6 = "";
+  let outside = "";
+  let depth = 0;
+  const links3 = [];
+  for (const part of marked3.split(/([\uFDD0\uFDD1])/)) {
+    if (part === OPEN) depth += 1;
+    else if (part === CLOSE) depth -= 1;
+    else {
+      const own3 = normal(part);
+      if (depth > 0) links3.push([text6.length, text6.length + own3.length]);
+      else outside += own3;
+      text6 += own3;
+    }
+  }
+  const found = wordsIn2(text6);
+  let at = 0;
+  const linked = found.spans.map(([from, to]) => {
+    while (at < links3.length && links3[at][1] <= from) at += 1;
+    return at < links3.length && links3[at][0] < to;
+  });
+  return { ...found, linked, counted: linked.filter((each) => !each).length, length: lengthOf(outside) };
+}
 var runAt = (words2, start) => words2.slice(start, start + RUN).join(" ");
 var REFERENCE = /\]\[[^[\]\n]*\]/g;
 var MARKS2 = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(?:\[[ xX]\]\s+)?/;
-function saidBy(markdown, plain5) {
-  const unmarked = plain5.split("\n").map((line, index2) => markdown.lines[index2]?.kind === "code" ? line : line.replace(MARKS2, ""));
+function saidBy(markdown, plain3) {
+  const unmarked = plain3.split("\n").map((line, index2) => markdown.lines[index2]?.kind === "code" ? line : line.replace(MARKS2, ""));
   const front = markdown.lines.filter((line) => line.kind === "front").map((line) => line.text);
-  return [plain5, unmarked.join("\n"), ...front];
+  return [plain3, unmarked.join("\n"), ...front];
 }
 function runsOf(parts) {
   const runs2 = /* @__PURE__ */ new Set();
   for (const part of parts) {
-    const { words: words2 } = wordsIn2(part);
+    const { words: words2 } = wordsIn2(normal(part));
     for (let start = 0; start + RUN <= words2.length; start += 1) runs2.add(runAt(words2, start));
   }
   return runs2;
 }
-function compare2(text6, runs2) {
-  const content3 = wordsIn2(text6);
-  const missing2 = content3.words.map(() => true);
-  for (let start = 0; start + RUN <= content3.words.length; start += 1) {
-    if (runs2.has(runAt(content3.words, start))) missing2.fill(false, start, start + RUN);
+function compare2({ words: words2, linked, counted }, runs2) {
+  const missing2 = linked.map((each) => !each);
+  for (let start = 0; start + RUN <= words2.length; start += 1) {
+    if (runs2.has(runAt(words2, start))) missing2.fill(false, start, start + RUN);
   }
-  return { content: content3, missing: missing2, share: missing2.filter(Boolean).length / missing2.length * 100 };
+  return { missing: missing2, share: missing2.filter(Boolean).length / counted * 100 };
 }
 function quoteOf({ text: text6, spans }, missing2) {
   let length = 0;
@@ -60989,20 +61097,20 @@ var markdownParity = {
     const { finalUrl } = page.response;
     const copy = await markdownCopy(page, ctx);
     if (copy === null) return { status: "skip", message: `${finalUrl} has no markdown version` };
-    const [written, apart2] = readingsOf(contentOf(pageHtml(page)));
-    const all2 = wordsIn2(written).words.length;
+    const root = pageHtml(page);
+    const isAround = aroundIn(root);
+    const readings = readingsOf(contentOf(root, isAround), isAround).map(contentIn);
+    const all2 = readings[0].counted;
     if (all2 < LEAST) {
-      return { status: "skip", message: `${finalUrl} has fewer than ${LEAST} words of content in its HTML: ${all2}` };
+      return { status: "skip", message: `${finalUrl} has fewer than ${LEAST} words of content outside links in its HTML: ${all2}` };
     }
-    const plain5 = plainText(copy.markdown).replace(REFERENCE, " ");
-    const runs2 = runsOf(saidBy(copy.markdown, plain5));
-    const one2 = compare2(written, runs2);
-    const other = compare2(apart2, runs2);
-    const { content: content3, missing: missing2, share } = other.share < one2.share ? other : one2;
-    const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${content3.words.length} words of the page's content`;
+    const plain3 = plainText(copy.markdown).replace(REFERENCE, " ");
+    const runs2 = runsOf(saidBy(copy.markdown, plain3));
+    const { content: content3, missing: missing2, share } = readings.map((each) => ({ content: each, ...compare2(each, runs2) })).reduce((one2, other) => other.share < one2.share ? other : one2);
+    const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${content3.counted} words of the page's content`;
     if (share <= PASSES) return { status: "pass", message };
     const found = `${message}${quoteOf(content3, missing2)}`;
-    if (share <= FAILS || lengthOf(plain5) * 2 >= lengthOf(written)) return { status: "warn", message: found };
+    if (share <= STUB || lengthOf(plain3) * SHORTER >= content3.length) return { status: "warn", message: found };
     return nextPart(copy, finalUrl) === null ? { status: "fail", message: found } : { status: "warn", message: `${found}; it links a next part` };
   }
 };
@@ -61128,13 +61236,13 @@ var noBotInterference = {
     if (pages2.length === 0) {
       return { status: "skip", message: `no page of ${ctx.pages.length} on ${ctx.site} could be read, and no challenge was seen` };
     }
-    const tally = await repeat(ctx, pages2, seen);
-    const message = counts(tally);
+    const tally2 = await repeat(ctx, pages2, seen);
+    const message = counts(tally2);
     if (seen.length >= ENOUGH3 && seen.some((each) => each.kind !== "rate limited (429)")) {
       return { status: "fail", message };
     }
-    if (seen.length > 0 || tally.silent.length >= SILENCES) return { status: "warn", message };
-    if (tally.silent.length > 0) throw new Error(tally.silent[0]);
+    if (seen.length > 0 || tally2.silent.length >= SILENCES) return { status: "warn", message };
+    if (tally2.silent.length > 0) throw new Error(tally2.silent[0]);
     return { status: "pass", message };
   }
 };
@@ -61173,7 +61281,7 @@ var nosniff = {
 };
 
 // src/rules/page-language.ts
-var CODE = /^([a-z]{2,3}(-[a-z0-9]{1,8})*|[xi](-[a-z0-9]{1,8})+)$/i;
+var CODE2 = /^([a-z]{2,3}(-[a-z0-9]{1,8})*|[xi](-[a-z0-9]{1,8})+)$/i;
 var pageLanguage = {
   rule: "page-language",
   judges: "page",
@@ -61182,7 +61290,7 @@ var pageLanguage = {
     if (root === void 0) return { status: "fail", message: "the page has no <html> element to declare a lang" };
     const lang = root.getAttribute("lang")?.trim() ?? "";
     if (lang === "") return { status: "fail", message: "<html> declares no lang" };
-    return CODE.test(lang) ? { status: "pass", message: `the page declares lang="${cut(lang)}"` } : { status: "fail", message: `lang="${cut(lang)}" is not a language code` };
+    return CODE2.test(lang) ? { status: "pass", message: `the page declares lang="${cut(lang)}"` } : { status: "fail", message: `lang="${cut(lang)}" is not a language code` };
   }
 };
 
@@ -61292,21 +61400,50 @@ var robotsTxt = {
 var import_node_html_parser12 = __toESM(require_dist2(), 1);
 var LINKED = 5;
 var LISTED2 = 20;
+var NAMED_PAGES = 5;
 var NEAR2 = 200;
-var INSTALL = new RegExp("(?<![\\p{L}\\p{N}_-])(?:" + [
-  "npm[ \\t\\xa0]+(?:install|i|add|create)",
-  "(?:pnpm|yarn|bun|poetry|bundle)[ \\t\\xa0]+add",
+var BUILT = 400;
+var GAP = "[\\x20\\t\\xa0]+";
+var command = (words2) => words2.replaceAll(" ", GAP);
+var FLAG = `(?:${GAP}-[\\w-]+)?`;
+var INSTALL = new RegExp("(?<![\\p{L}\\p{N}_-])(?:(?:" + [
+  "npm (?:install|i|add)",
+  "pnpm (?:install|i|add|dlx|create)",
+  "yarn (?:add|global add|dlx|create)",
+  "bun (?:install|add|x|create)",
   "npx",
-  "(?:pip3?|pipx|gem|brew|apt|apt-get|winget|choco|scoop)[ \\t\\xa0]+install",
-  "uv[ \\t\\xa0]+(?:add|tool[ \\t\\xa0]+install)",
-  "composer[ \\t\\xa0]+require",
-  "cargo[ \\t\\xa0]+(?:add|install)",
-  "go[ \\t\\xa0]+(?:get|install)",
-  "dotnet[ \\t\\xa0]+(?:add[ \\t\\xa0]+package|tool[ \\t\\xa0]+install)",
+  "bunx",
+  "deno (?:add|install)",
+  "(?:poetry|bundle) add",
+  "(?:pip3?|pipx|gem|brew|winget|choco|scoop|conda|mamba|helm|snap|vcpkg|nuget) install",
+  `(?:apt|apt-get|dnf|yum)${FLAG} install`,
+  "pacman -S[a-z]*",
+  "uv (?:add|tool install)",
+  "composer require",
+  "cargo (?:add|install)",
+  "go (?:get|install)",
+  "dotnet (?:add package|tool install)",
   "Install-Package",
-  "docker[ \\t\\xa0]+(?:pull|run)"
-].join("|") + `)[ \\t\\xa0]+[\\p{L}\\p{N}@"'-]`, "u");
-var PIPE = /\|[ \t]*(?:sudo[ \t]+)?(?:ba)?sh(?![\w-])/;
+  "(?:dart|flutter) pub add",
+  "docker (?:pull|run)"
+].map(command).join("|") + `)${GAP}[\\p{L}\\p{N}@"'-]|${command("npm (?:create|init) ")}[\\p{L}\\p{N}@])`, "u");
+var VERSIONED = String.raw`["'][\w.-]+:[\w.-]+:[^"'\s:]+["']`;
+var ENTRY = new RegExp([
+  // CocoaPods: a line of its own, as `pod "a" deleted` is what kubectl says. The word
+  // comes before the look back, which would else be made from every space
+  String.raw`pod(?<=^[ \t]*pod)[ \t]+(["'])[A-Za-z][^"'\n]*\1[ \t]*(?:$|,[ \t]*["'][ \t~<>=!]*\d)`,
+  String.raw`\.package\([ \t]*url:`,
+  // Swift
+  String.raw`(?<![\w-])mix[ \t]+deps\.get(?!\w)`,
+  String.raw`\{:\w+,[ \t]*"(?:~>|[<>=]=?)[ \t]*\d`,
+  // Elixir
+  String.raw`(?<![\w-])(?:implementation|api|compile)[ \t]*(?:\([ \t]*)?${VERSIONED}`
+  // Gradle
+].join("|"), "m");
+var MAVEN = /<dependency>\s*<(?:groupId|artifactId)>/;
+var DOWNLOADS = /(?<![\w-])(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)[ \t\xa0]/gi;
+var ADDRESS2 = /https?:\/\/|\w\.[a-z]{2}/i;
+var PIPE = /\|[ \t\xa0]*(?:(?:sudo[ \t\xa0]+)?(?:ba)?sh|iex|Invoke-Expression)(?![\w-])/i;
 var PACKAGE = new RegExp("^(?:www\\.)?(?:" + [
   "npmjs\\.com/package/",
   "jsr\\.io/@",
@@ -61323,7 +61460,7 @@ var PACKAGE = new RegExp("^(?:www\\.)?(?:" + [
 ].join("|") + ").|^(?:www\\.)?(?:github\\.com/[^/]+/[^/]+|gitlab\\.com/.+/-)/releases(?:/|$)");
 var NAMED2 = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
 var HEADING2 = /^h[1-6]$/;
-var LIKELY = /* @__PURE__ */ new Set(["sdk", "sdks", "cli", "install", "installation", "quickstart", "libraries", "download"]);
+var INSTALLS = new RegExp("(?<![\\p{Script=Latin}\\p{N}])(?:getting[\\s_-]*started|quick[\\s_-]?start|install|installation|setup|sdks?|libraries|cli|download)(?![\\p{Script=Latin}\\p{N}])", "iu");
 var FILE2 = /\.(pdf|docx?|zip|gz|tgz|dmg|exe|msi|pkg|deb|rpm|apk|png|jpe?g|svg|mp4)$/i;
 var UNREAD2 = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
 function codeText2(root) {
@@ -61346,42 +61483,39 @@ function codeText2(root) {
 }
 var lineAt = (text6, at) => cut(text6.slice(at, at + NEAR2 + 1).split("\n")[0].trim());
 function commandOf(text6) {
-  const found = INSTALL.exec(text6);
+  const found = INSTALL.exec(text6) ?? ENTRY.exec(text6);
   if (found !== null) return lineAt(text6, found.index);
-  for (const { index: index2 } of text6.matchAll(/(?<![\w-])(?:curl|wget)[ \t]/g)) {
+  for (const { index: index2 } of text6.matchAll(DOWNLOADS)) {
     const near = text6.slice(index2, index2 + NEAR2).split("\n")[0];
-    if (PIPE.test(near) && /https?:\/\//.test(near)) return lineAt(text6, index2);
+    if (PIPE.test(near) && ADDRESS2.test(near)) return lineAt(text6, index2);
   }
-  return null;
+  for (const { index: index2 } of text6.matchAll(/(?<![\w-])git[ \t]+clone[ \t]/g)) {
+    if (/(?<![\w-])make[ \t]+install(?![\w-])/.test(text6.slice(index2, index2 + BUILT))) return lineAt(text6, index2);
+  }
+  const maven = MAVEN.exec(text6);
+  return maven === null ? null : cut(oneLine(text6.slice(maven.index).split("</dependency>", 1)[0].slice(0, NEAR2)));
 }
 var headingText2 = (element) => textOf2(element, { ends: (inner) => HEADING2.test(tagOf(inner)) });
 function fromHtml(url, root) {
-  const found = { url, text: codeText2(root), links: [], names: [] };
+  const found = { url, text: codeText2(root), links: [], headings: [] };
   for (const element of elements(root)) {
     const tag = tagOf(element);
     const href = tag === "a" ? element.getAttribute("href") : void 0;
-    if (href !== void 0) found.links.push(href.trim());
-    if (tag === "a") found.names.push(linkText2(element));
-    else if (HEADING2.test(tag)) found.names.push(headingText2(element));
+    if (href !== void 0) found.links.push({ address: href.trim(), text: linkText2(element) });
+    else if (HEADING2.test(tag)) found.headings.push(headingText2(element));
   }
   return found;
 }
 function fromMarkdown2(url, body) {
   const markdown = readMarkdown2(body);
-  const links3 = linksOf2(markdown);
   const headings = markdown.lines.filter(({ kind, text: text6 }) => kind === "text" && /^ {0,3}#/.test(text6));
-  return {
-    url,
-    text: body,
-    links: links3.map((link3) => link3.address),
-    names: [...links3.map((link3) => link3.text), ...headings.map((line) => line.text)]
-  };
+  return { url, text: body, links: linksOf2(markdown), headings: headings.map((line) => line.text) };
 }
 function evidenceOf({ url, text: text6, links: links3 }) {
-  const command = commandOf(text6);
-  if (command !== null) return `${cut(url)} has the install command "${command}"`;
-  for (const link3 of links3) {
-    const to = URL.parse(link3, url);
+  const command2 = commandOf(text6);
+  if (command2 !== null) return `${cut(url)} has the install command "${command2}"`;
+  for (const { address } of links3) {
+    const to = URL.parse(address, url);
     if (to !== null && /^https?:$/.test(to.protocol) && PACKAGE.test(`${to.hostname}${to.pathname}`)) {
       return `${cut(url)} links to ${cut(to.href)}`;
     }
@@ -61389,36 +61523,36 @@ function evidenceOf({ url, text: text6, links: links3 }) {
   return null;
 }
 var lastSegment2 = ({ pathname }) => pathname.split("/").filter(Boolean).at(-1) ?? "";
-var likely = (text6) => text6.toLowerCase().split(/[^\p{Script=Latin}\p{N}]+/u).some((word) => LIKELY.has(word));
-function linkedPages(root, base, docs) {
-  const onSite4 = (url) => /^https?:$/.test(url.protocol) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
-  const named3 = elements(root).flatMap((element) => {
-    const url = tagOf(element) === "a" ? URL.parse(element.getAttribute("href")?.trim() ?? "", base) : null;
-    if (url === null) return [];
+var showsInstall = (url, text6) => !postAddress(url) && !FILE2.test(url.pathname) && (INSTALLS.test(text6) || INSTALLS.test(lastSegment2(url)));
+var isWeb = (url) => /^https?:$/.test(url.protocol);
+function linkedPages({ links: links3 }, base, docs) {
+  const named3 = links3.flatMap(({ address, text: text6 }) => {
+    const url = URL.parse(address, base);
+    if (url === null || !showsInstall(url, text6)) return [];
     url.hash = "";
-    const text6 = linkText2(element);
-    return likely(text6) || likely(lastSegment2(url)) ? [url] : [];
+    return [url];
   });
-  const all2 = [...named3, ...docs.map((link3) => link3.url)];
-  return [...new Set(all2.filter(onSite4).map((url) => url.href))];
+  const onSite4 = (url) => isWeb(url) && sameHostname(url.hostname, base.hostname) && url.href !== base.href && !postAddress(url) && !FILE2.test(url.pathname);
+  return [...new Set([...named3, ...docs.map((link3) => link3.url)].filter(onSite4).map((url) => url.href))];
 }
-var plain4 = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
 var Coverage = class {
-  read = /* @__PURE__ */ new Set();
-  linked = /* @__PURE__ */ new Set();
-  // documentation that the pages read link
   pages = /* @__PURE__ */ new Set();
-  // those read that are documentation by two signs
+  // every page read, as a message names it
+  read = /* @__PURE__ */ new Set();
+  // the same to compare, by each address it has
+  linked = /* @__PURE__ */ new Set();
+  // documentation that the documentation read links
   elsewhere = null;
   // documentation on another host of the site
   missed = null;
-  cutShort = null;
+  leftOut = null;
+  // by a limit
   base;
   constructor(base) {
     this.base = base;
   }
-  cut(address) {
-    this.cutShort ??= address ?? null;
+  limit(address) {
+    this.leftOut ??= address ?? null;
   }
   other(address) {
     this.elsewhere ??= address;
@@ -61426,27 +61560,35 @@ var Coverage = class {
   miss(address) {
     this.missed ??= address;
   }
-  page(address, response, html, links3) {
-    this.read.add(plain4(address)).add(plain4(response.finalUrl));
-    const sign = html !== null && docsPage({ url: address, response, html }) !== null;
-    if (sign) this.pages.add(plain4(response.finalUrl));
-    const final = new URL(response.finalUrl);
-    if (plain4(final.href) === plain4(this.base.href) || !sign && !docsAddress(final) && html !== null) return;
-    for (const link3 of links3) {
-      const url = URL.parse(link3, final);
-      if (url === null || !/^https?:$/.test(url.protocol) || !docsAddress(url) || FILE2.test(url.pathname) || !ownSite(url.hostname, this.base.hostname)) continue;
-      url.hash = "";
-      if (sameHostname(url.hostname, this.base.hostname)) this.linked.add(plain4(url.href));
-      else this.other(url.href);
+  /** Notes a page that was read. The links of `source` count when it is documentation or llms.txt. */
+  page(address, source, isDocs) {
+    this.pages.add(source.url);
+    this.read.add(plainAddress(address)).add(plainAddress(source.url));
+    if (!isDocs || plainAddress(source.url) === plainAddress(this.base.href)) return;
+    for (const link3 of source.links) {
+      const url = URL.parse(link3.address, source.url);
+      if (url === null || !isWeb(url)) continue;
+      const isNamed = docsAddress(url) && !FILE2.test(url.pathname);
+      if (sameHostname(url.hostname, this.base.hostname)) {
+        if (isNamed || showsInstall(url, link3.text)) this.linked.add(plainAddress(url.href));
+      } else if (isNamed && ownSite(url.hostname, this.base.hostname)) {
+        this.other(url.href);
+      }
     }
   }
-  /** Why the evidence is not full, or null when it is. */
+  /** The pages that were read, some by name. */
+  shown() {
+    const all2 = [...this.pages];
+    const names2 = all2.slice(0, NAMED_PAGES).map(cut).join(", ");
+    return `the ${all2.length} ${all2.length === 1 ? "page" : "pages"} read${all2.length > NAMED_PAGES ? ", such as" : ":"} ${names2}`;
+  }
+  /** What is known to be left unread, to end a message with; '' says nothing, not that all was read. */
   gap() {
-    if (this.elsewhere !== null) return `the documentation at ${cut(this.elsewhere)} is on another host and was not read`;
-    if (this.missed !== null) return `${cut(this.missed)} could not be read`;
-    const unread = this.cutShort ?? [...this.linked].find((link3) => !this.read.has(link3) && link3 !== plain4(this.base.href));
-    if (unread !== void 0) return `not all documentation pages were read, such as ${cut(unread)}`;
-    return this.pages.size < 2 ? "only one documentation page was read" : null;
+    if (this.elsewhere !== null) return `; the documentation at ${cut(this.elsewhere)} is on another host and was not read`;
+    if (this.missed !== null) return `; ${cut(this.missed)} could not be read`;
+    if (this.leftOut !== null) return `; not all documentation was read, such as ${cut(this.leftOut)}`;
+    const unread = [...this.linked].find((link3) => !this.read.has(link3) && link3 !== plainAddress(this.base.href));
+    return unread === void 0 ? "" : `; not all documentation was read: the pages read link to ${cut(unread)}`;
   }
 };
 var sdkOrCli = {
@@ -61459,13 +61601,12 @@ var sdkOrCli = {
     if (!sameHostname(base.hostname, site.hostname)) {
       return { status: "skip", message: `${ctx.site} redirects to ${base.origin}` };
     }
-    let count6 = 0;
     let named3 = null;
     let unread = null;
     const coverage = new Coverage(base);
-    const look = (source) => {
-      count6 += 1;
-      const name = source.names.find((each) => NAMED2.test(each));
+    const look = (address, source, isDocs) => {
+      coverage.page(address, source, isDocs);
+      const name = [...source.links.map((link4) => link4.text), ...source.headings].find((each) => NAMED2.test(each));
       if (name !== void 0) named3 ??= `${cut(source.url)} names "${cut(name.trim())}"`;
       return evidenceOf(source);
     };
@@ -61473,7 +61614,8 @@ var sdkOrCli = {
     for (const link4 of docsOfHome) {
       if (!sameHostname(link4.url.hostname, base.hostname)) coverage.other(link4.url.href);
     }
-    const linked = linkedPages(root, base, docsOfHome);
+    const first = fromHtml(url, root);
+    const linked = linkedPages(first, base, docsOfHome);
     const listed = ctx.pages.filter((page) => docsAddress(new URL(page)));
     const rest = /* @__PURE__ */ new Set([
       new URL("/llms.txt", site).href,
@@ -61482,11 +61624,9 @@ var sdkOrCli = {
       ...["/docs", "/developers"].map((path) => new URL(path, site).href)
     ]);
     rest.delete(url);
+    coverage.limit([...linked.slice(LINKED), ...listed.slice(LISTED2)].find((address) => !rest.has(address)));
     const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed]);
-    coverage.cut([...linked.slice(LINKED), ...listed.slice(LISTED2)].find((address) => documentation.has(address) && !rest.has(address)));
-    const first = fromHtml(url, root);
-    coverage.page(url, home, root, first.links);
-    let found = look(first);
+    let found = look(url, first, false);
     for (const address of rest) {
       if (found !== null) break;
       const isDocs = documentation.has(address) || docsAddress(new URL(address));
@@ -61503,14 +61643,11 @@ var sdkOrCli = {
         const markdown = new URL(address).pathname === "/llms.txt";
         const html = isHtml(response);
         if (markdown && !html) {
-          const source = fromMarkdown2(finalUrl, body);
-          coverage.page(address, response, null, source.links);
-          found = look(source);
+          found = look(address, fromMarkdown2(finalUrl, body), true);
         } else if (!markdown && html) {
           const tree = parseHtml(body);
-          const source = fromHtml(finalUrl, tree);
-          coverage.page(address, response, body === home.body ? null : tree, body === home.body ? [] : source.links);
-          found = look(source);
+          const shows = body !== home.body && (docsAddress(new URL(finalUrl)) || docsPage({ url: address, response, html: tree }) !== null);
+          found = look(address, fromHtml(finalUrl, tree), shows);
         } else if (isDocs && !markdown) {
           coverage.miss(address);
         }
@@ -61519,17 +61656,15 @@ var sdkOrCli = {
       }
     }
     if (found !== null) return { status: "pass", message: found };
-    const nothing = `no install command or package link was found in ${count6} ${count6 === 1 ? "page" : "pages"} read`;
-    if (named3 !== null) return { status: "warn", message: `${named3}, but ${nothing}` };
+    const nothing = `no install command or package link was found in ${coverage.shown()}`;
+    if (named3 !== null) return { status: "warn", message: `${named3}, but ${nothing}${coverage.gap()}` };
     if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
     const docs = await docsSign(ctx);
     if (docs !== null) {
-      const gap = coverage.gap();
-      const message = `${cut(docs)} is developer documentation, and ${nothing}`;
-      return gap === null ? { status: "fail", message } : { status: "warn", message: `${message}; ${gap}` };
+      return { status: "warn", message: `${cut(docs)} is developer documentation, but ${nothing}${coverage.gap()}` };
     }
     const link3 = docsOfHome.find((each) => !each.hidden);
-    return link3 === void 0 ? { status: "skip", message: `no developer documentation was found, and ${nothing}` } : { status: "warn", message: `${url} links to documentation at ${cut(link3.url.href)}, but ${nothing}` };
+    return link3 === void 0 ? { status: "skip", message: `no developer documentation was found, and ${nothing}` } : { status: "warn", message: `${url} links to documentation at ${cut(link3.url.href)}, but ${nothing}${coverage.gap()}` };
   }
 };
 
@@ -61595,8 +61730,8 @@ var IDENTITY = /* @__PURE__ */ new Set([
 ]);
 var CONTACT = ["address", "telephone", "contactPoint", "logo"];
 var identifies = ({ types, properties }) => types.some((type) => IDENTITY.has(type)) || "name" in properties && CONTACT.some((key) => key in properties);
-var PART = /Page$|^(?:WebPageElement|SiteNavigationElement|WP(?:Header|Footer|SideBar|AdBlock)|BreadcrumbList|ItemList|ListItem|ImageObject|SearchAction|ReadAction)$/;
-var isPart = (types) => types.length > 0 && types.every((type) => PART.test(type) || ARTICLE_TYPES.has(type));
+var PART2 = /Page$|^(?:WebPageElement|SiteNavigationElement|WP(?:Header|Footer|SideBar|AdBlock)|BreadcrumbList|ItemList|ListItem|ImageObject|SearchAction|ReadAction)$/;
+var isPart = (types) => types.length > 0 && types.every((type) => PART2.test(type) || ARTICLE_TYPES.has(type));
 function isAtHome({ types, id, properties }, home) {
   const isHome = (value) => {
     const url = typeof value === "string" ? URL.parse(value, home) : null;
@@ -61852,55 +61987,67 @@ function walkPage(root) {
   }
   return walk;
 }
-function besideLabels(elements2) {
-  const found = /* @__PURE__ */ new Map();
-  const parent = elements2[0].parentNode;
-  if (hasClass(elements2[0], "tabbed-block")) {
-    const row = childElements(parent.parentNode ?? parent).find((each) => hasClass(each, "tabbed-labels"));
-    if (row !== void 0) childElements(row).forEach((label, index2) => {
-      const panel = elements2[index2];
-      if (panel !== void 0) found.set(panel, label);
-    });
-  } else if (hasClass(elements2[0], "sd-tab-content")) {
+function once(make) {
+  const made = /* @__PURE__ */ new Map();
+  return (element) => {
+    const value = made.has(element) ? made.get(element) : make(element);
+    made.set(element, value);
+    return value;
+  };
+}
+function besideReader() {
+  const rowIn = once((holder) => {
+    const row = childElements(holder).find((each) => hasClass(each, "tabbed-labels"));
+    return row === void 0 ? [] : childElements(row);
+  });
+  const labelsIn = once((parent) => {
+    const found = /* @__PURE__ */ new Map();
     let label;
     for (const child of childElements(parent)) {
       if (tagOf(child) === "label") label = child;
       else if (label !== void 0) found.set(child, label);
     }
-  }
-  return found;
-}
-function labelled(walk, { kind, elements: elements2, list: list4 }) {
-  if (kind === "accordion") {
-    return elements2.map((element) => {
-      const summary2 = childElements(element).find((each) => tagOf(each) === "summary");
-      return { element, label: summary2 === void 0 ? "" : cut(textOf2(summary2)) };
-    });
-  }
-  const beside = besideLabels(elements2);
-  const read = /* @__PURE__ */ new Map();
-  const textFor = (tab) => {
-    if (tab === void 0) return "";
-    const text6 = read.get(tab) ?? cut(textOf2(tab));
-    read.set(tab, text6);
-    return text6;
+    return found;
+  });
+  return (first) => {
+    const parent = first.parentNode;
+    if (hasClass(first, "tabbed-block")) {
+      const row = rowIn(parent.parentNode ?? parent);
+      return (_, index2) => row[index2];
+    }
+    if (!hasClass(first, "sd-tab-content")) return () => void 0;
+    const labels = labelsIn(parent);
+    return (panel) => labels.get(panel);
   };
+}
+var labelReader2 = () => {
+  const read = once((element) => cut(textOf2(element, { ends: (inner) => roleOf(inner) === "tab" })));
+  return (element) => element === void 0 ? "" : read(element);
+};
+function labelled(walk, { kind, elements: elements2, list: list4 }, textFor, besideOf) {
+  if (kind === "accordion") {
+    return elements2.map((element) => ({ element, label: textFor(childElements(element).find((each) => tagOf(each) === "summary")) }));
+  }
+  const beside = besideOf(elements2[0]);
   return elements2.map((element, index2) => {
     const named3 = walk.byId.get(wordsOf(element, "aria-labelledby")[0] ?? "");
-    const label = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named3 !== void 0 && roleOf(named3) === "tab" ? named3 : void 0) || textFor(beside.get(element)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
+    const label = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named3 !== void 0 && roleOf(named3) === "tab" ? named3 : void 0) || textFor(beside(element, index2)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
     return { element, label };
   });
 }
 function panelGroups(root) {
   const walk = walkPage(root);
-  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group) }));
+  const textFor = labelReader2();
+  const besideOf = besideReader();
+  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group, textFor, besideOf) }));
 }
 
 // src/rules/tabbed-content-headings.ts
 var PASSES2 = 0.25;
-var FAILS2 = 0.5;
+var FAILS = 0.5;
 var isHeading = (element) => /^h[1-6]$/.test(tagOf(element)) || roleOf(element) === "heading";
-var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(textOf2(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
+var headingText3 = (heading) => textOf2(heading, { ends: isHeading });
+var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(headingText3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
 var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]";
 var STARTS = new RegExp(`^${LETTER}`, "u");
 var ENDS = new RegExp(`${LETTER}$`, "u");
@@ -61942,7 +62089,7 @@ var tabbedContentHeadings = {
     const share = generic / all2;
     if (share <= PASSES2) return { status: "pass", message: found };
     const message = `${found}; "${text6}" is in ${panels} panels`;
-    return { status: share > FAILS2 && repeated.size > 1 ? "fail" : "warn", message };
+    return { status: share > FAILS && repeated.size > 1 ? "fail" : "warn", message };
   }
 };
 
@@ -62500,9 +62647,9 @@ function detailOf(adapter, raw, primary, log) {
     return [];
   }
 }
-function logAccepted({ rows, tally, acceptList }, log) {
+function logAccepted({ rows, tally: tally2, acceptList }, log) {
   const { unused, unmatchedPins } = acceptList;
-  const count6 = tally.accepted;
+  const count6 = tally2.accepted;
   const ids = rows.filter((row) => row.accepted !== void 0).map((row) => row.ruleId);
   const named3 = ids.slice(0, LOGGED_RULES_CAP).join(", ");
   const more = count6 > LOGGED_RULES_CAP ? ` and ${count6 - LOGGED_RULES_CAP} more` : "";
@@ -62635,9 +62782,9 @@ function parseCommand(argv, log) {
   });
   if (values.help) return { kind: "help" };
   if (values.version) return { kind: "version" };
-  const [command, ...urls] = positionals;
-  if (command === void 0) throw new Error("give a command");
-  if (command !== "scan") throw new Error(`unknown command '${command}'`);
+  const [command2, ...urls] = positionals;
+  if (command2 === void 0) throw new Error("give a command");
+  if (command2 !== "scan") throw new Error(`unknown command '${command2}'`);
   const options = parseInputs({
     urls: urls.join("\n"),
     scanners: values.scanners,
@@ -62656,24 +62803,24 @@ function errorLine(error) {
 async function cli(argv, io) {
   const log = (line) => io.stderr(`${logLine(line)}
 `);
-  let command;
+  let command2;
   try {
-    command = parseCommand(argv, log);
+    command2 = parseCommand(argv, log);
   } catch (error) {
     io.stderr(`agentic-rollcall: ${errorLine(error)}
 
 ${USAGE}`);
     return 2;
   }
-  if (command.kind !== "scan") {
-    io.stdout(command.kind === "help" ? USAGE : `${TOOL.version}
+  if (command2.kind !== "scan") {
+    io.stdout(command2.kind === "help" ? USAGE : `${TOOL.version}
 `);
     return 0;
   }
   try {
-    const { brief, exitCode, failure } = await run5(command.options, io.runEnv(log));
-    if (!command.quiet) io.stdout(`${brief}
-Files: ${inline(command.options.outputDir)}
+    const { brief, exitCode, failure } = await run5(command2.options, io.runEnv(log));
+    if (!command2.quiet) io.stdout(`${brief}
+Files: ${inline(command2.options.outputDir)}
 `);
     if (failure !== null) io.stderr(`agentic-rollcall: ${errorLine(failure)}
 `);

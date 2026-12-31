@@ -104,3 +104,6 @@ export function relLinks({ url, response, root }: { url: string; response: Fetch
   });
   return [...headerLinks(response.headers.get('link') ?? '', url), ...inPage];
 }
+
+/** An address without its fragment and closing slash, to compare two of them. */
+export const plainAddress = (address: string): string => address.replace(/#.*$/, '').replace(/\/$/, '');

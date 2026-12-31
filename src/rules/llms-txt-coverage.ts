@@ -1,9 +1,11 @@
 // Pages are compared by a key, so that the address of a page in the sitemap
 // and that of its markdown file, translation or other version in llms.txt are
 // one page. Where the site may list its pages in another way, it is not failed:
-// llms.txt is often a choice of pages, so only documentation can fail a site.
+// llms.txt is often a choice of pages, so only what is documentation beyond
+// doubt can fail a site.
 import { sameHostname } from '../own/access.ts';
 import { cut, notTextFile, readFile, requireAnswer, type Check, type SiteContext } from '../own/check.ts';
+import { docsStrength, isLanguage, wordStrength } from '../own/docs-address.ts';
 import { evenly, webAddresses } from '../own/links.ts';
 import { linksOf, readMarkdown } from '../own/markdown.ts';
 import { EmptySitemap, sitemapPages, webUrl } from '../own/pages.ts';
@@ -13,15 +15,10 @@ import { readLlmsTxt } from './llms-txt.ts';
 const FILES = 20;
 const COMPARED = 50_000;
 const SECTION_DEPTH = 10;
-const ENOUGH_DOCS = 10;      // documentation pages that the site is judged over
+const ENOUGH_DOCS = 10;      // documentation pages that are judged alone, and missing pages that can fail a site
 
 const LLMS_FILE = /\/llms(-[^/]*)?\.txt$/i;
 const EXTENSION = /(\.html\.md|\.mdx?|\.html?|\.txt)$/;
-// a language code, with a script, a region or both
-const LANGUAGE = /^([a-z]{2})([-_][a-z]{4})?([-_][a-z]{2})?$/;
-const LANGUAGES = new Set(('ar bg bn ca cs cy da de el en es et eu fa fi fr ga gl gu he hi hr hu hy id is it ja ka kk '
-  + 'km kn ko lt lv mk ml mn mr ms my nb ne nl nn no pa pl pt ro ru sk sl sq sr sv sw ta te th tl tr uk ur uz vi zh')
-  .split(' '));
 const VERSION = /^(v?\d+(\.(\d+|x))*|latest|stable|next|current)$/;
 const NOT_DOCS = new Set([
   'blog', 'news', 'press', 'about', 'about-us', 'company', 'team', 'careers', 'jobs', 'contact', 'pricing', 'legal',
@@ -29,12 +26,6 @@ const NOT_DOCS = new Set([
   'checkout', 'search', 'tag', 'tags', 'category', 'categories', 'author', 'authors', 'archive', 'page', 'changelog',
   'release-notes', 'releases', '404', '500', 'post', 'posts', 'article', 'articles',
 ]);
-// what tells by its address that a page is documentation
-const DOCS = new Set([
-  'docs', 'doc', 'documentation', 'guide', 'guides', 'reference', 'api', 'manual', 'learn', 'help', 'kb', 'tutorial',
-  'tutorials',
-]);
-const DOCS_HOST = /^(www\.)?(docs|developers?)\./;
 const YEAR = /^(19|20)\d\d$/;
 const MONTH = /^(0[1-9]|1[0-2])$/;
 
@@ -54,9 +45,14 @@ function segmentsOf({ pathname }: URL): string[] {
   return segments;
 }
 
+// where a site puts the language: near the start, or right after the part that names the documentation
+const LANGUAGE_DEPTH = 3;
+const inLanguagePlace = (segments: string[], index: number): boolean =>
+  index < LANGUAGE_DEPTH || wordStrength(segments[index - 1]!) !== null;
+
 // without the language and the version, which leaves '' for the home page
 const keyOf = (segments: string[]): string => segments
-  .filter((segment, index) => !(index < 2 && LANGUAGES.has(LANGUAGE.exec(segment)?.[1] ?? '')) && !VERSION.test(segment))
+  .filter((segment, index) => !(isLanguage(segment) && inLanguagePlace(segments, index)) && !VERSION.test(segment))
   .join('/');
 
 const isDated = (segments: string[]): boolean =>
@@ -66,7 +62,8 @@ const onSite = (ctx: SiteContext, url: URL): boolean => sameHostname(url.hostnam
 
 interface SitePages {
   pages: Map<string, string>;    // by key
-  docs: Set<string>;             // the keys of those that are documentation by address
+  docs: Set<string>;             // the keys of those that are likely documentation by address
+  sure: Set<string>;             // of `docs`, those that are so beyond doubt
   listed: number;                // the sitemaps' addresses
 }
 
@@ -83,6 +80,7 @@ async function sitePages(ctx: SiteContext): Promise<SitePages | null> {
   const listed = await sitemapPages(sitemaps, ctx.fetcher);
   const pages = new Map<string, string>();
   const docs = new Set<string>();
+  const sure = new Set<string>();
   for (const location of evenly(listed, COMPARED)) {
     const url = webUrl(location);
     if (url === null || !onSite(ctx, url)) continue;
@@ -90,9 +88,11 @@ async function sitePages(ctx: SiteContext): Promise<SitePages | null> {
     const key = keyOf(segments);
     if (key === '' || isDated(segments) || segments.some((segment) => NOT_DOCS.has(segment))) continue;
     if (!pages.has(key)) pages.set(key, url.href);
-    if (DOCS_HOST.test(url.hostname) || segments.some((segment) => DOCS.has(segment))) docs.add(key);
+    const strength = docsStrength(segments, url.hostname);
+    if (strength !== null) docs.add(key);
+    if (strength === 'unmistakable') sure.add(key);
   }
-  return { pages, docs, listed: listed.length };
+  return { pages, docs, sure, listed: listed.length };
 }
 
 interface Listing {
@@ -144,6 +144,23 @@ function inSection(key: string, listed: Set<string>): boolean {
   return segments.slice(0, -1).some((_, index) => listed.has(segments.slice(0, index + 1).join('/')));
 }
 
+type Entry = [key: string, page: string];
+interface Tally { total: number; missing: Entry[]; covered: number; sectioned: number }
+
+function tally(judged: Entry[], keys: Set<string>): Tally {
+  const missing = judged.filter(([key]) => !keys.has(key));
+  return {
+    total: judged.length, missing, covered: judged.length - missing.length,
+    sectioned: missing.filter(([key]) => inSection(key, keys)).length,
+  };
+}
+
+// fewer than half are listed, or in a section that is
+function isPoor({ total, missing, sectioned }: Tally): boolean {
+  const absent = missing.length - sectioned;
+  return absent * 2 > total && absent >= ENOUGH_DOCS;
+}
+
 export const llmsTxtCoverage: Check = {
   rule: 'llms-txt-coverage',
   judges: 'site',
@@ -158,19 +175,18 @@ export const llmsTxtCoverage: Check = {
       return { status: 'skip', message: `no page to count: ${error.message}` };
     }
     if (found === null) return { status: 'skip', message: 'no sitemap to compare llms.txt with' };
-    const { pages, docs, listed } = found;
+    const { pages, docs, sure, listed } = found;
     if (pages.size === 0) return { status: 'skip', message: 'no page of the sitemap is one that llms.txt should list' };
 
     const { keys, unread, more, full } = await listingOf(ctx, llms);
     if (keys.size === 0) {
       return { status: 'warn', message: `${llms.url} has no link on the site, so it lists none of the ${pages.size} pages of the sitemap` };
     }
-    const enough = docs.size >= ENOUGH_DOCS;
-    const judged = enough ? [...pages].filter(([key]) => docs.has(key)) : [...pages];
-    const total = judged.length;
-    const missing = judged.filter(([key]) => !keys.has(key));
-    const covered = total - missing.length;
-    const sectioned = missing.filter(([key]) => inSection(key, keys)).length;
+    const all = tally([...pages].filter(([key]) => docs.size < ENOUGH_DOCS || docs.has(key)), keys);
+    const poor = isPoor(all) && unread === 0 && !more && !full;
+    const surest = tally([...pages].filter(([key]) => sure.has(key)), keys);
+    const fails = poor && isPoor(surest);
+    const { total, missing, covered, sectioned } = fails ? surest : all;
 
     const noun = total < pages.size ? 'documentation pages' : 'pages';
     let message = `${llms.url}: ${covered} of ${total} ${noun} of the sitemap are listed`;
@@ -183,9 +199,8 @@ export const llmsTxtCoverage: Check = {
 
     // 95% or more, in whole numbers
     if (covered * 100 >= total * 95) return { status: 'pass', message };
-    const absent = missing.length - sectioned;
-    const fails = absent * 2 > total && absent >= 10 && unread === 0 && !more && !full;
-    if (fails && !enough) message += `; fewer than ${ENOUGH_DOCS} are documentation by address, so not failed`;
-    return { status: fails && enough ? 'fail' : 'warn', message };
+    if (fails) return { status: 'fail', message };
+    if (poor) message += '; too few of the missing pages are documentation beyond doubt, so not failed';
+    return { status: 'warn', message };
   },
 };

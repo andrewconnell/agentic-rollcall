@@ -22,7 +22,7 @@ describe('markdown-parity', () => {
   });
 
   it.each([
-    [20, 'pass', 10], [21, 'warn', 11], [100, 'warn', 50], [101, 'fail', 51],
+    [20, 'pass', 10], [21, 'warn', 11], [180, 'warn', 90], [181, 'fail', 91],
   ])('judges %i missing words of 200 as %s', async (missing, status, share) => {
     const result = await judge(asHtml(ALL), asMarkdown(ALL.slice(0, 200 - missing)));
     expect(result.status).toBe(status);
@@ -84,8 +84,8 @@ describe('markdown-parity', () => {
     });
   });
 
-  it('warns, not fails, when most words are missing but the markdown is not much shorter', async () => {
-    await expect(judge(asHtml(ALL), asMarkdown(words(200, 1000)))).resolves.toMatchObject({
+  it('warns, not fails, when nearly all words are missing but the markdown is a tenth as long', async () => {
+    await expect(judge(asHtml(ALL), asMarkdown(words(20, 1000)))).resolves.toMatchObject({
       status: 'warn', message: expect.stringContaining('lacks 100%'),
     });
   });
@@ -95,7 +95,7 @@ describe('markdown-parity', () => {
     await expect(judge(html, asMarkdown(ALL))).resolves.toMatchObject({ status: 'pass' });
   });
 
-  it.each(['section id="pagination"', 'div id="x" class="y"', 'article id="feedback"', 'h2 id="pagination"'])(
+  it.each(['section id="pagination"', 'div id="x" class="y"', 'h3 id="feedback"', 'h2 id="pagination"'])(
     'counts what <%s> holds', async (open) => {
       const html = `<main><p>${words(100).join(' ')}</p><${open}>${words(100, 100).join(' ')}</${open.split(' ')[0]}></main>`;
       await expect(judge(html, asMarkdown(words(100)))).resolves.toMatchObject({
@@ -162,9 +162,9 @@ yarn add client-library
 
   it('does not count reference links, or a title that only the front matter gives, as missing', async () => {
     const html = `<main><h1>Zero one two three four</h1><pre>a b c d</pre>
-      <p>${words(100).map((word) => `<a href="/x">${word}</a>`).join(' ')}</p></main>`;
+      <p>${words(200).map((word, n) => (n % 2 ? `<a href="/x">${word}</a>` : word)).join(' ')}</p></main>`;
     const markdown = `---\ntitle: Zero one two three four\n---\n\n\`\`\`yaml\na b c d\n\`\`\`\n\n${
-      words(100).map((word) => `[${word}][ref]`).join(' ')}\n\n[ref]: /x`;
+      words(200).map((word, n) => (n % 2 ? `[${word}][ref]` : word)).join(' ')}\n\n[ref]: /x`;
     await expect(judge(html, markdown)).resolves.toMatchObject({ message: expect.stringContaining('lacks 0% of') });
   });
 
@@ -187,7 +187,7 @@ yarn add client-library
   });
 
   it('warns, not fails, when the markdown links its next part', async () => {
-    const markdown = `${asMarkdown(ALL.slice(0, 40))}\n\n[Next page](${PAGE}.md?page=2)`;
+    const markdown = `${asMarkdown(ALL.slice(0, 10))}\n\n[Next page](${PAGE}.md?page=2)`;
     await expect(judge(asHtml(ALL), markdown)).resolves.toMatchObject({
       status: 'warn', message: expect.stringContaining('; it links a next part'),
     });
@@ -228,10 +228,60 @@ yarn add client-library
     });
   });
 
+  describe('with the complete markdown of an article', () => {
+    const article = asHtml(ALL).slice(6, -7);
+    const links = (count: number): string =>
+      `<ul>${steps(count, (n) => `<li><a href="/${n}">Entry ${n} of the long menu</a></li>`).join('')}</ul>`;
+    const comments = steps(20, (n) => `<article class="comment"><p>${words(40, 1000 + n * 40).join(' ')}</p></article>`).join('');
+    const teasers = steps(10, (n) => `<div><a href="/${n}">A post</a><p>${words(50, 3000 + n * 50).join(' ')}</p></div>`).join('');
+
+    it.each([
+      ['a sidebar of 300 links and no landmarks', `<body><div class="sidebar">${links(300)}</div><div class="content">${article}</div></body>`],
+      ['a book with its summary', `<body><div class="book with-summary"><div class="book-summary">${links(300)}<p>${words(300, 5000).join(' ')}</p></div><div class="book-body">${article}</div></div></body>`],
+      ['a main with a sidebar and the only article', `<main><div class="sidebar">${links(300)}</div><article>${article}</article></main>`],
+      ['20 comments after the article', `<main><article>${article}</article><div id="comments">${comments}</div></main>`],
+      ['related posts after the article', `<main><article>${article}</article><section class="related-posts">${teasers}</section></main>`],
+      ['related posts in a class of two words', `<main>${article}<div class="postRelated">${teasers}</div></main>`],
+      ['text around the only article', `<main><p>${words(500, 7000).join(' ')}</p><article>${article}</article></main>`],
+      ['a menu that only its links tell', `<main><div class="x1">${links(300)}</div>${article}</main>`],
+    ])('passes %s', async (_, html) => {
+      await expect(judge(html, asMarkdown(ALL))).resolves.toEqual({
+        status: 'pass', message: `${PAGE}.md lacks 0% of the 200 words of the page's content`,
+      });
+    });
+  });
+
+  it.each([
+    'div class="has-sidebar"', 'div class="lg:sidebar:x"', 'div class="stock shared"', 'section id="comments"',
+    'div class="section" id="share-a-file"', 'span class="hljs-comment"',
+  ])('counts what <%s> holds', async (open) => {
+    const html = `<main><p>${words(100).join(' ')}</p><${open}>${words(100, 100).join(' ')}</${open.split(' ')[0]}></main>`;
+    await expect(judge(html, asMarkdown(words(100)))).resolves.toMatchObject({
+      message: expect.stringContaining('of the 200 words'),
+    });
+  });
+
+  it('counts what an element with the page\'s title holds, whatever its class says', async () => {
+    const html = `<body><div class="layout sidebar-left"><h1>Title</h1>${asHtml(ALL).slice(6, -7)}</div></body>`;
+    await expect(judge(html, '# Title')).resolves.toMatchObject({ status: 'fail' });
+  });
+
+  it('leaves the words of links out, but reads their neighbours with them', async () => {
+    const html = `<main><p>${words(120).join(' ')} see <a href="/x">the long guide of it</a> now</p><a name="b">x</a></main>`;
+    await expect(judge(html, `${words(120).join(' ')} see [the long guide of it](/x) now x`)).resolves.toMatchObject({
+      status: 'pass', message: expect.stringContaining('lacks 0% of the 123 words'),
+    });
+    await expect(judge(html, `${words(120).join(' ')} see now`)).resolves.toMatchObject({ status: 'pass' });
+    // a link does not part a word
+    await expect(judge(`<main><p>${words(120).join(' ')} type<a href="/x">s</a> a b c</p></main>`,
+      `${words(120).join(' ')} [types](/x) a b c`)).resolves.toMatchObject({ message: expect.stringContaining('lacks 0%') });
+  });
+
   it('compares large texts quickly', async () => {
     const start = Date.now();
     await judge(asHtml(words(100_000)), asMarkdown(words(100_000)));
     await judge(`<p>${'['.repeat(100_000)}${asHtml(words(100))}`, '['.repeat(100_000) + ']['.repeat(100_000));
+    await judge(`<main>${'<div class="a"><h1>x</h1>'.repeat(20_000)}${'<a href="/x">y '.repeat(20_000)}</main>`, '# a');
     expect(Date.now() - start).toBeLessThan(5000);
   });
 });

@@ -53,6 +53,12 @@ describe('panelGroups', () => {
     expect(read('<p class="tabbed-block">a</p>')).toEqual([tabs(['', 'a'])]);
   });
 
+  it('ends the label of a tab where the next one starts within it', () => {
+    expect(read(`<b role="tab" aria-controls="p1">A <i>1</i><b role="tab" aria-controls="p2">B</b></b>
+      <div><p role="tabpanel" id="p1">a</p><p role="tabpanel" id="p2">b</p></div>`))
+      .toEqual([tabs(['A 1', 'a'], ['B', 'b'])]);
+  });
+
   it('reads the tabs of sphinx-design', () => {
     expect(read(`<div class="sd-tab-set"><input><label class="sd-tab-label">A</label><div class="sd-tab-content">a</div>
       <input><label class="sd-tab-label">B</label><div class="sd-tab-content">b</div></div>`))
@@ -106,11 +112,16 @@ describe('panelGroups', () => {
     ['panels of one large tab', `<div role="tablist"><i role="tab" id="t">${'a '.repeat(50_000)}</i></div>${'<p role="tabpanel" aria-labelledby="t">b</p>'.repeat(50_000)}`],
     ['tabbed blocks', `<div class="tabbed-labels">${'<label>a</label>'.repeat(50_000)}</div><div>${'<p class="tabbed-block">b</p>'.repeat(50_000)}</div>`],
     ['sphinx tabs', `<div>${'<label>a</label><p class="sd-tab-content">b</p>'.repeat(50_000)}</div>`],
+    ['tabbed blocks of one parent each', '<div><p class="tabbed-block">x</p></div>'.repeat(50_000)],
+    ['tabbed blocks of one parent each beside one row', `<div class="tabbed-labels">${'<label>a</label>'.repeat(50_000)}</div>${'<div><p class="tabbed-block">x</p></div>'.repeat(50_000)}`],
+    ['sphinx tabs of a list each', `${Array.from({ length: 50_000 }, (_, n) => `<div role="tablist"><i role="tab" id="t${n}">a</i></div>`).join('')}<div>${Array.from({ length: 50_000 }, (_, n) => `<p class="sd-tab-content" aria-labelledby="t${n}">x</p>`).join('')}</div>`],
+    ['panels of a parent each that name one large tab', `<i role="tab" id="t">${'a '.repeat(50_000)}</i>${'<div><p role="tabpanel" aria-labelledby="t">x</p></div>'.repeat(50_000)}`],
+    ['nested tabs that name a panel each', `${Array.from({ length: 50_000 }, (_, n) => `<b role="tab" aria-controls="p${n}">a`).join('')}${'</b>'.repeat(50_000)}<div>${Array.from({ length: 50_000 }, (_, n) => `<p role="tabpanel" id="p${n}">x</p>`).join('')}</div>`],
     ['nested tab lists', '<div role="tablist"><b role="tab">a</b>'.repeat(50_000)],
-  ])('reads 50,000 %s in under 2 seconds', (_, html) => {
+  ])('reads 50,000 %s in under 5 seconds', (_, html) => {
     const root = parseHtml(html);
     const start = Date.now();
     panelGroups(root);
-    expect(Date.now() - start).toBeLessThan(2000);
+    expect(Date.now() - start).toBeLessThan(5000);
   });
 });

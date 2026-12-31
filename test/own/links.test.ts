@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseHtml } from '../../src/own/check.ts';
-import { evenly, headerLinks, pageLinks, relLinks, webAddresses } from '../../src/own/links.ts';
+import { evenly, headerLinks, pageLinks, plainAddress, relLinks, webAddresses } from '../../src/own/links.ts';
 
 describe('webAddresses', () => {
   it('resolves http(s) addresses, without fragments and repeats', () => {
@@ -68,4 +68,9 @@ describe('relLinks', () => {
   it('passes over an element without an address that can be read', () => {
     expect(read('<link rel="a"><link rel="a" href=" "><link rel="a" href="http://["><a rel="a" href="/x">x</a>')).toEqual([]);
   });
+});
+
+it('compares addresses without their fragment and closing slash', () => {
+  expect(plainAddress('https://a.test/b/#c/d')).toBe('https://a.test/b');
+  expect(plainAddress('https://a.test/b')).toBe('https://a.test/b');
 });

@@ -105,48 +105,69 @@ function walkPage(root: HTMLElement): Walk {
   return walk;
 }
 
-// The labels that stand beside the panels of a group, for the two generators that write them so.
-function besideLabels(elements: HTMLElement[]): Map<HTMLElement, HTMLElement> {
-  const found = new Map<HTMLElement, HTMLElement>();
-  const parent = elements[0]!.parentNode;
-  if (hasClass(elements[0]!, 'tabbed-block')) {
-    // MkDocs Material: a row of labels beside what holds the panels, in the order of the panels
-    const row = childElements(parent.parentNode ?? parent).find((each) => hasClass(each, 'tabbed-labels'));
-    if (row !== undefined) childElements(row).forEach((label, index) => {
-      const panel = elements[index];
-      if (panel !== undefined) found.set(panel, label);
-    });
-  } else if (hasClass(elements[0]!, 'sd-tab-content')) {
-    // sphinx-design: each label before its panel
+type LabelFor = (panel: HTMLElement, index: number) => HTMLElement | undefined;
+
+/** A function of an element that runs once for each. */
+function once<T>(make: (element: HTMLElement) => T): (element: HTMLElement) => T {
+  const made = new Map<HTMLElement, T>();
+  return (element) => {
+    const value = made.has(element) ? made.get(element)! : make(element);
+    made.set(element, value);
+    return value;
+  };
+}
+
+// Finds the labels that stand beside panels, for the two generators that write them so. Many groups can share the
+// element that holds their labels, so each is read once.
+function besideReader(): (first: HTMLElement) => LabelFor {
+  // MkDocs Material: a row of labels beside what holds the panels, in the order of the panels
+  const rowIn = once((holder) => {
+    const row = childElements(holder).find((each) => hasClass(each, 'tabbed-labels'));
+    return row === undefined ? [] : childElements(row);
+  });
+  // sphinx-design: each label before its panel
+  const labelsIn = once((parent) => {
+    const found = new Map<HTMLElement, HTMLElement>();
     let label: HTMLElement | undefined;
     for (const child of childElements(parent)) {
       if (tagOf(child) === 'label') label = child;
       else if (label !== undefined) found.set(child, label);
     }
-  }
-  return found;
+    return found;
+  });
+  return (first) => {
+    const parent = first.parentNode;
+    if (hasClass(first, 'tabbed-block')) {
+      const row = rowIn(parent.parentNode ?? parent);
+      return (_, index) => row[index];
+    }
+    if (!hasClass(first, 'sd-tab-content')) return () => undefined;
+    const labels = labelsIn(parent);
+    return (panel) => labels.get(panel);
+  };
 }
 
-function labelled(walk: Walk, { kind, elements, list }: Found): Panel[] {
+// The text of a tab or another label: a tab can name many panels, and one left open holds the next, whose text is
+// not its own.
+const labelReader = (): (element: HTMLElement | undefined) => string => {
+  const read = once((element) => cut(textOf(element, { ends: (inner) => roleOf(inner) === 'tab' })));
+  return (element) => (element === undefined ? '' : read(element));
+};
+
+function labelled(
+  walk: Walk, { kind, elements, list }: Found, textFor: ReturnType<typeof labelReader>, besideOf: ReturnType<typeof besideReader>,
+): Panel[] {
   if (kind === 'accordion') {
-    return elements.map((element) => {
-      const summary = childElements(element).find((each) => tagOf(each) === 'summary');
-      return { element, label: summary === undefined ? '' : cut(textOf(summary)) };
-    });
+    return elements.map((element) => (
+      { element, label: textFor(childElements(element).find((each) => tagOf(each) === 'summary')) }
+    ));
   }
-  const beside = besideLabels(elements);
-  const read = new Map<HTMLElement, string>();    // a tab can name many panels
-  const textFor = (tab: HTMLElement | undefined): string => {
-    if (tab === undefined) return '';
-    const text = read.get(tab) ?? cut(textOf(tab));
-    read.set(tab, text);
-    return text;
-  };
+  const beside = besideOf(elements[0]!);
   return elements.map((element, index) => {
     const named = walk.byId.get(wordsOf(element, 'aria-labelledby')[0] ?? '');
     const label = textFor(walk.controls.get(element.getAttribute('id') ?? ''))
       || textFor(named !== undefined && roleOf(named) === 'tab' ? named : undefined)
-      || textFor(beside.get(element))
+      || textFor(beside(element, index))
       || textFor(list?.tabs.length === elements.length ? list.tabs[index] : undefined);
     return { element, label };
   });
@@ -155,5 +176,7 @@ function labelled(walk: Walk, { kind, elements, list }: Found): Panel[] {
 /** The outermost groups of tabs and accordions under `root`, in document order. Hidden panels are kept. */
 export function panelGroups(root: HTMLElement): PanelGroup[] {
   const walk = walkPage(root);
-  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group) }));
+  const textFor = labelReader();
+  const besideOf = besideReader();
+  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group, textFor, besideOf) }));
 }

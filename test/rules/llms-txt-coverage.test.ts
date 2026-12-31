@@ -82,6 +82,18 @@ describe('llms-txt-coverage', () => {
     });
   });
 
+  it('takes the language after a product and after the word for documentation', async () => {
+    const under = (base: string): string[] =>
+      ['en', 'fr', 'de', 'ja'].flatMap((language) => numbered(30, `${base}/${language}/page-`));
+    for (const base of ['/product/docs', '/a/b/c/docs']) {
+      await expect(run(under(base), numbered(30, `${base}/en/page-`))).resolves.toEqual({
+        status: 'pass', message: `${URL_OF}: 30 of 30 pages of the sitemap are listed`,
+      });
+    }
+    // deeper down, it is a part of the page
+    await expect(run(['/docs/a/b/fr/x'], ['/docs/a/b/x'])).resolves.toMatchObject({ status: 'warn' });
+  });
+
   it('counts no home page, blog, tag, author, pagination or other page that is no documentation', async () => {
     const others = [
       '/', '/index.html', '/de/', '/blog/x', '/blog.html', '/tags/a', '/category/b', '/author/c', '/page/2', '/pricing',
@@ -191,7 +203,7 @@ describe('llms-txt-coverage', () => {
     it('does not fail posts at the root, which no address tells from documentation', async () => {
       await expect(run([...key, ...numbered(2_000, '/post-')], key)).resolves.toMatchObject({
         status: 'warn',
-        message: expect.stringMatching(/20 of 2020 pages.*; fewer than 10 are documentation by address, so not failed$/),
+        message: expect.stringMatching(/20 of 2020 pages.*; too few of the missing pages are documentation beyond doubt, so not failed$/),
       });
     });
 
@@ -219,10 +231,37 @@ describe('llms-txt-coverage', () => {
     });
 
     it.each([
-      'docs', 'doc', 'documentation', 'guide', 'guides', 'reference', 'api', 'manual', 'learn', 'help', 'kb',
-      'tutorial', 'tutorials',
+      'docs', 'doc', 'documentation', 'reference',
     ])('are those under /%s', async (segment) => {
       await expect(run(numbered(10, `/x/${segment}/p`), ['/other'])).resolves.toMatchObject({ status: 'fail' });
+    });
+
+    it.each(['api', 'manual', 'guide', 'guides', 'learn', 'help', 'kb', 'tutorial', 'tutorials', 'developers'])(
+      'are likely those under /%s, which are judged alone and fail no site', async (segment) => {
+        await expect(run([...numbered(10, `/x/${segment}/p`), ...posts], ['/other'])).resolves.toMatchObject({
+          status: 'warn', message: expect.stringContaining('0 of 10 documentation pages'),
+        });
+      });
+
+    it('do not fail a travel site that lists its key page', async () => {
+      await expect(run(['/travel', ...numbered(30, '/travel/guide/city-')], ['/travel/guide/city-0'])).resolves
+        .toMatchObject({ status: 'warn', message: expect.stringMatching(/1 of 30 .*so not failed$/) });
+    });
+
+    it.each([
+      ['a product with pages under /api', numbered(12, '/api/product-')],
+      ['a shop with the manuals of its goods', numbered(30, '/shop/gearbox/manual/p')],
+    ])('do not fail %s and a short llms.txt', async (_, pages) => {
+      await expect(run(['/start', ...pages], ['/start', pages[0]!])).resolves.toMatchObject({ status: 'warn' });
+    });
+
+    it('fail the site by those beyond doubt alone, and only when all together are poorly listed', async () => {
+      const guides = numbered(30, '/guides/g');
+      await expect(run([...guides, ...numbered(12)], numbered(12))).resolves.toMatchObject({ status: 'warn' });
+      await expect(run([...guides, ...numbered(12)], guides)).resolves.toMatchObject({ status: 'warn' });
+      await expect(run([...guides, ...numbered(12)], ['/other'])).resolves.toMatchObject({
+        status: 'fail', message: expect.stringContaining('0 of 12 documentation pages'),
+      });
     });
 
     it.each(['docs', 'developer', 'developers'])('are all of a %s. host', async (label) => {

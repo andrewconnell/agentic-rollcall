@@ -7,18 +7,13 @@ import {
   cut, elements, homePage, isHidden, isHtml, lengthOf, parseHtml, reasonOf, requireAnswer, tagOf, visibleText,
   wordsOf, type Page, type SiteContext,
 } from './check.ts';
+import { docsStrength, isLanguage, namesDeveloperDocs, registrable, subdomainsOf } from './docs-address.ts';
 import { readJsonLd } from './json-ld.ts';
 import { textOf } from './labels.ts';
 
-const ADDRESSES = new Set([
-  'docs', 'doc', 'documentation', 'developer', 'developers', 'dev-docs', 'api-docs', 'apidocs', 'api-reference',
-  'reference', 'sdk', 'sdks',
-]);
 const DOWNLOAD = /\.(pdf|docx?|zip)$/i;           // `/docs/` is also a common folder for these
 const STORED = 'docs.google.com';                 // where anyone keeps office documents
 
-// a language code, with a script or a region
-const LANGUAGE = /^[a-z]{2}([-_][a-z]{2}([a-z]{2})?)?$/;
 // parts of an address under which a site lists or dates what it writes
 const NEVER = new Set([
   'tag', 'tags', 'category', 'categories', 'topic', 'topics', 'author', 'authors', 'archive', 'archives', 'blog',
@@ -34,18 +29,8 @@ export function docsAddress(url: URL): boolean {
   if (url.hostname === STORED || DOWNLOAD.test(url.pathname) || postAddress(url)) return false;
   // deeper down, such a word is the name of a subject
   const segments = segmentsOf(url);
-  const from = LANGUAGE.test(segments[0] ?? '') ? 1 : 0;
-  return segments.slice(from, from + 2).some((segment) => ADDRESSES.has(segment))
-    || url.hostname.split('.').slice(0, -2).some((label) => ADDRESSES.has(label));
-}
-
-// second-level names under which a country's domains are registered
-const SECOND = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu']);
-
-function registrable(hostname: string): string {
-  if (/^[\d.]+$|^\[/.test(hostname)) return hostname;                    // an IP address
-  const labels = hostname.replace(/\.$/, '').split('.');
-  return labels.slice(labels.at(-1)!.length === 2 && SECOND.has(labels.at(-2)!) ? -3 : -2).join('.');
+  const from = isLanguage(segments[0] ?? '') ? 1 : 0;
+  return segments.slice(from, from + 2).some(namesDeveloperDocs) || subdomainsOf(url.hostname).some(namesDeveloperDocs);
 }
 
 /** True for the site's host, and for a host under the same registrable domain: documentation elsewhere is not its own. */
@@ -146,6 +131,7 @@ export function codeBlocks(root: HTMLElement, skips: (element: HTMLElement) => b
 const TYPES = new Set(['TechArticle', 'APIReference']);
 
 const inMenu = (element: HTMLElement): boolean => isHidden(element) || tagOf(element) === 'nav';
+const showsCode = (html: HTMLElement): boolean => codeBlocks(html, inMenu).some(({ text }) => text !== '');
 
 /** Why a page is developer documentation, or null when fewer than two signs say so. */
 export function docsPage({ response, html }: Page): string | null {
@@ -156,10 +142,18 @@ export function docsPage({ response, html }: Page): string | null {
   if (!address && platform === null) return null;
   const first = address ? 'its address' : `its generator ${cut(platform!)}`;
   if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
-  if (codeBlocks(html, inMenu).some(({ text }) => text !== '')) return `${first} and a code block`;
+  if (showsCode(html)) return `${first} and a code block`;
   return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES.has(type)))
     ? `${first} and its structured data` : null;
 }
+
+/** True for an address that names documentation of any kind, at any depth. */
+export const mayBeDocsAddress = (url: URL): boolean =>
+  !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf(url), url.hostname) !== null;
+
+/** True for a page that may well be documentation: enough to excuse a site, not to hold it to anything. */
+export const mayBeDocs = (page: Page): boolean => docsPage(page) !== null
+  || (page.html !== null && mayBeDocsAddress(new URL(page.response.finalUrl)) && showsCode(page.html));
 
 const LISTED = 3;          // pages of the run that are asked
 
