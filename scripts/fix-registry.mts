@@ -37,9 +37,16 @@ interface Walk {
   /** The numbers of the lines that are in a code block, its fences included. */
   code: Set<number>;
   deeper: boolean;
+  indented: boolean;
+  underlined: boolean;
+  listFence: boolean;
   otherFence: boolean;
   unclosed: boolean;
 }
+
+// Text that a line of = or - under it would turn into a heading: not a
+// blank line, a heading, a list item, a quote or another line of those
+const isParagraph = (line: string) => line.trim() !== '' && !/^\s*(#|>|[-*+]\s|\d{1,9}[.)]\s|(=+|-+)\s*$)/.test(line);
 
 // The one reading of an entry's markdown. It knows fences of three
 // backticks, and checkEntry turns every other kind away.
@@ -49,22 +56,34 @@ function walk(body: string): Walk {
   const code = new Set<number>();
   let fenced = false;
   let deeper = false;
+  let indented = false;
+  let underlined = false;
+  let listFence = false;
   let otherFence = false;
   for (const [index, line] of lines.entries()) {
     if (/^\s*````/.test(line) || (!fenced && /^\s*~~~/.test(line))) otherFence = true;
+    // a fence after a list marker opens a block too
+    const inList = fenced ? null : /^\s*(?:[-*+]|\d{1,9}[.)])\s+(```|~~~)/.exec(line);
+    if (inList) listFence = true;
     // backticks with text after them open a block, but do not close one
-    const fence = (fenced ? /^\s*```+\s*$/ : /^\s*```/).test(line);
+    const fence = inList?.[1] === '```' || (fenced ? /^\s*```+\s*$/ : /^\s*```/).test(line);
     if (fence || fenced) code.add(index);
     if (fence) fenced = !fenced;
     const heading = code.has(index) ? null : /^(#{1,2}) (.+)$/.exec(line);
-    if (!code.has(index) && /^ {0,3}#{3,6}(\s|$)/.test(line)) deeper = true;
+    if (!code.has(index)) {
+      if (/^ {0,3}#{3,6}(\s|$)/.test(line)) deeper = true;
+      if (/^ {1,3}#{1,2}(\s|$)/.test(line)) indented = true;
+      if (/^ {0,3}(=+|-+)\s*$/.test(line) && !code.has(index - 1) && isParagraph(lines[index - 1] ?? '')) underlined = true;
+    }
     if (heading) headings.push({ level: heading[1]!.length, title: heading[2]!.trim(), line: index, empty: true });
     else if (line.trim() && headings.length > 0) headings.at(-1)!.empty = false;
   }
-  return { lines, headings, code, deeper, otherFence, unclosed: fenced };
+  return { lines, headings, code, deeper, indented, underlined, listFence, otherFence, unclosed: fenced };
 }
 
 const FRONT_MATTER = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/;
+// every reader of an entry goes through here, so CRLF line ends change nothing
+const frontAndBody = (text: string) => FRONT_MATTER.exec(text.replaceAll('\r\n', '\n'));
 
 // Of a body whose ## sections are SECTIONS. The numbers are those of the
 // lines of the two parts, the heading between them left out.
@@ -78,7 +97,7 @@ const join = ({ lines }: Walk, numbers: number[]) => numbers.map((number) => lin
 
 /** The two parts of a valid entry that are about somebody else's site. */
 export function entryParts(text: string): { fix: string; check: string } {
-  const read = walk(FRONT_MATTER.exec(text)![2]!);
+  const read = walk(frontAndBody(text)![2]!);
   const { fix, check } = partLines(read);
   return { fix: join(read, fix), check: join(read, check) };
 }
@@ -110,7 +129,7 @@ function partProblems(read: Walk): string[] {
 
 /** The problems of one entry, or an empty list. `titles` maps the id of each rule to its title. */
 export function checkEntry(file: string, text: string, titles: ReadonlyMap<string, string>): string[] {
-  const parts = FRONT_MATTER.exec(text);
+  const parts = frontAndBody(text);
   if (!parts) return [`${file}: must start with front matter between --- lines`];
   const data = frontMatter(parts[1]!);
   if (typeof data === 'string') return [`${file}: ${data}`];
@@ -125,7 +144,10 @@ export function checkEntry(file: string, text: string, titles: ReadonlyMap<strin
   const read = walk(parts[2]!);
   const all = read.headings;
   if (read.deeper) say('a heading of level 3 or deeper is not allowed');
-  if (read.otherFence) say('a code block must be fenced with three backticks');
+  if (read.indented) say('a heading must not be indented');
+  if (read.underlined) say('a heading must start with #, not be underlined with = or -');
+  if (read.listFence) say('a code block must not start on the line of a list marker');
+  if (read.otherFence && !read.listFence) say('a code block must be fenced with three backticks');
   if (read.unclosed) say('a code block is not closed');
   if (!missing.has('rule')) {
     const rule = data.rule as string;

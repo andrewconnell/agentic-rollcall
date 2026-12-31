@@ -62,6 +62,20 @@ test('the file holds the two parts of each entry, with the ids in order', (t) =>
 `);
 });
 
+// '-' sorts before '.', so the order of the file names is not this one
+test('an id comes before a longer id that starts with it', (t) => {
+  const dir = scratch(t, {
+    'llms-txt-size.md': entry('llms-txt-size', title('llms-txt-size')),
+    'llms-txt.md': entry('llms-txt', title('llms-txt')),
+  });
+  assert.deepEqual(Object.keys(JSON.parse(renderFixes(dir)) as object), ['llms-txt', 'llms-txt-size']);
+});
+
+test('an entry with CRLF line ends gives the same text', (t) => {
+  const dir = scratch(t, { 'hsts.md': entry('hsts', title('hsts')).replaceAll('\n', '\r\n') });
+  assert.deepEqual(JSON.parse(renderFixes(dir)), { hsts: { fix: 'Fix hsts.', check: 'Check hsts.' } });
+});
+
 test('a bad entry stops the build, and every problem is named', (t) => {
   const dir = scratch(t, {
     'hsts.md': entry('hsts', 'Another title'),
@@ -104,4 +118,11 @@ test('rules-without-fix.txt lists every rule without an entry', () => {
 test("the file stays out of the action's archive", () => {
   const lines = readFileSync(join(REPO_ROOT, '.gitattributes'), 'utf8').split('\n');
   assert.ok(lines.includes('/catalog/fixes.generated.json export-ignore'));
+});
+
+// the build compares bytes, and a checkout on Windows must not change them
+test('the entries and the file are checked out with LF line ends', () => {
+  const lines = readFileSync(join(REPO_ROOT, '.gitattributes'), 'utf8').split('\n');
+  assert.ok(lines.includes('/catalog/fixes/** eol=lf'));
+  assert.ok(lines.includes('/catalog/fixes.generated.json eol=lf'));
 });

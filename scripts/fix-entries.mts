@@ -13,17 +13,21 @@ const ROOT = resolve(import.meta.dirname, '..');
 const FIXES = join(ROOT, 'catalog', 'fixes');
 export const GENERATED = join(ROOT, 'catalog', 'fixes.generated.json');
 
-// an entry is named by the id of its rule; sorted by code unit
-const entryFiles = (dir: string) => readdirSync(dir).filter((file) => file.endsWith('.md')).sort();
-const ruleOf = (file: string) => file.slice(0, -'.md'.length);
+// An entry is named by the id of its rule. The ids are what is sorted, by
+// code unit: '-' sorts before '.', so the file names would put llms-txt-size
+// before llms-txt
+const ruleIds = (dir: string) => readdirSync(dir)
+  .filter((file) => file.endsWith('.md'))
+  .map((file) => file.slice(0, -'.md'.length))
+  .sort();
 
 /** The content of the generated file. Throws when an entry has a problem. */
 export function renderFixes(dir: string = FIXES): string {
   const titles = new Map(loadCatalog().rules.map((rule) => [rule.id, rule.title]));
-  const entries = entryFiles(dir).map((file) => ({ file, text: readFileSync(join(dir, file), 'utf8') }));
+  const entries = ruleIds(dir).map((rule) => ({ rule, file: `${rule}.md`, text: readFileSync(join(dir, `${rule}.md`), 'utf8') }));
   const problems = entries.flatMap(({ file, text }) => checkEntry(file, text, titles));
   if (problems.length > 0) throw new Error(problems.join('\n'));
-  const parts = Object.fromEntries(entries.map(({ file, text }) => [ruleOf(file), entryParts(text)]));
+  const parts = Object.fromEntries(entries.map(({ rule, text }) => [rule, entryParts(text)]));
   return `${JSON.stringify(parts, null, 2)}\n`;
 }
 
@@ -33,7 +37,7 @@ export function writeFixes(file: string = GENERATED): void {
 }
 
 export function rulesWithoutFix(): string[] {
-  const written = new Set(entryFiles(FIXES).map(ruleOf));
+  const written = new Set(ruleIds(FIXES));
   return loadCatalog().rules.map((rule) => rule.id).filter((id) => !written.has(id)).sort();
 }
 

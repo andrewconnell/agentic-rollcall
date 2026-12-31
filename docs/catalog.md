@@ -183,7 +183,7 @@ needs: headers
 - They do not name `agentic-rollcall`.
 - Together they are at most `PARTS_CAP` characters ([`scripts/fix-registry.mts`](../scripts/fix-registry.mts)).
 
-An entry has no heading of level 3 or deeper, and its code blocks are fenced with three backticks and closed.
+An entry has no heading of level 3 or deeper, no indented heading and no heading underlined with `=` or `-`. Its code blocks are fenced with three backticks, on a line of their own (not the line of a list marker), and closed.
 
 `npm run build` writes the two parts of every entry to [`catalog/fixes.generated.json`](../catalog/fixes.generated.json). Commit it with the entry, and never edit it by hand. A rule without an entry is listed in [`scripts/rules-without-fix.txt`](../scripts/rules-without-fix.txt); after you add or remove an entry, run `node scripts/fix-entries.mts --missing > scripts/rules-without-fix.txt`.
 

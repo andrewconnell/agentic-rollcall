@@ -57,6 +57,20 @@ test('the story of this project may link anywhere and name it', () => {
   assert.deepEqual(check(edit('Added them.', 'Added them in [agentic-rollcall](../x.md).')), []);
 });
 
+test('a line of dashes after a blank line, a list item or a heading is not a heading', () => {
+  assert.deepEqual(check(edit('Add the pages.', 'Add.\n\n---\n\n- more\n---\n\n```\ntext\n---\n # x\n1. ```\n```')), []);
+});
+
+test('rejects a fence of tildes after a list marker', () => {
+  assert.match(check(edit('Add the pages.', '1. ~~~\n   ls\n   ~~~')).join('\n'), /list marker/);
+});
+
+test('CRLF line ends change nothing', () => {
+  const crlf = GOOD.replaceAll('\n', '\r\n');
+  assert.deepEqual(check(crlf), []);
+  assert.deepEqual(entryParts(crlf), entryParts(GOOD));
+});
+
 test('the two parts may hold as many characters as the limit', () => {
   const fix = 'x'.repeat(PARTS_CAP - 'Fetch them.'.length);
   assert.deepEqual(check(edit('Add the pages.', fix)), []);
@@ -81,6 +95,12 @@ const bad: Array<[name: string, text: string, problem: RegExp]> = [
   ['a heading of level 3', edit('Add the pages.', 'Add the pages.\n\n### Then\n\nMore.'), /level 3/],
   ['a heading of level 4, indented', edit('Added them.', '  #### Later\n\nAdded them.'), /level 3/],
   ['a code block that is not closed', edit('Added them.', '```sh\nls'), /not closed/],
+  ['an indented ## heading', edit('Added them.', ' ## Later\n\nAdded them.'), /indented/],
+  ['an indented # heading', edit('Added them.', '   # Later\n\nAdded them.'), /indented/],
+  ['a heading underlined with dashes', edit('Added them.', 'Later\n---\n\nAdded them.'), /underlined/],
+  ['a heading underlined with equals signs', edit('Added them.', 'Later\n  ===\n\nAdded them.'), /underlined/],
+  ['a fence after a list marker', edit('Add the pages.', '1. ```sh\n   ls\n   ```'), /list marker/],
+  ['a longer fence after a bullet', edit('Add the pages.', '- ````sh\n  ls\n  ```'), /list marker/],
   ['a fence of tildes', edit('Add the pages.', '~~~\nls\n~~~'), /three backticks/],
   ['a fence of four backticks', edit('Add the pages.', '````\nls\n````'), /three backticks/],
   ['a link that is relative', edit('Add the pages.', 'See [the docs](../catalog.md).'), /https:\/\//],
