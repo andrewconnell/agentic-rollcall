@@ -21,6 +21,8 @@ const PARTS = ['hasPart', 'blogPost', 'blogPosts', 'mainEntity', 'itemListElemen
 const PART_NAMES = new Set(['hasPart', 'blogPost', 'blogPosts', 'mainEntity', 'includesObject']);
 const OFFERS = new Set(['Offer', 'AggregateOffer']);
 const ONE_PRODUCT = new Set(['Product', 'ProductGroup']);
+// what names products that are not the one the page is about
+const OTHERS = ['hasVariant', 'isRelatedTo', 'isSimilarTo'];
 const MANY = 5;                  // entries marked up one by one
 const FEW = 2;                   // entries that a collection names
 
@@ -31,8 +33,20 @@ const a = (type: string): string => `${/^[AEIOU]/.test(type) ? 'an' : 'a'} ${typ
 const valuesOf = (value: unknown): unknown[] => [value].flat().flatMap((each) =>
   (isObject(each) && ('@list' in each || '@set' in each) ? [each['@list'] ?? each['@set']].flat() : [each]));
 
-const entriesOf = ({ properties }: Entity): number =>
-  valuesOf(properties['itemListElement']).filter((each) => each !== undefined && each !== null && each !== '').length;
+type ById = ReadonlyMap<unknown, Entity>;
+
+const byId = ({ entities }: JsonLd): ById =>
+  new Map(entities.flatMap((entity) => (entity.id === null ? [] : [[entity.id, entity] as const])));
+
+// a link of a menu, as itself or as the item of a list entry
+function isNavigation(value: unknown, ids: ById): boolean {
+  return [value, isObject(value) ? value['item'] : undefined].filter(isObject).some((node) =>
+    [...[node['@type']].flat(), ...ids.get(node['@id'])?.types ?? []]
+      .some((type) => typeof type === 'string' && typeName(type) === 'SiteNavigationElement'));
+}
+
+const entriesOf = ({ properties }: Entity, ids: ById): number => valuesOf(properties['itemListElement'])
+  .filter((each) => each !== undefined && each !== null && each !== '' && !isNavigation(each, ids)).length;
 
 const partsOf = ({ properties }: Entity): number =>
   PARTS.reduce((sum, name) => sum + valuesOf(properties[name]).filter(isObject).length, 0);
@@ -42,9 +56,10 @@ const typeIn = (types: Iterable<string>, of: ReadonlySet<string>): string | unde
 
 // how the page gives a list with entries, or null
 function listOf(root: HTMLElement, data: JsonLd): string | null {
+  const ids = byId(data);
   for (const entity of data.entities) {
     const type = typeIn(entity.types, LISTS);
-    const count = type === undefined ? 0 : entriesOf(entity);
+    const count = type === undefined ? 0 : entriesOf(entity, ids);
     if (count > 0) return `${a(type!)} with ${some(count)}`;
   }
   for (const entity of data.entities) {
@@ -66,28 +81,54 @@ const emptyList = (root: HTMLElement, data: JsonLd): string | undefined => typeI
 
 const isEntry = (type: string): boolean => (ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type)) && !OFFERS.has(type);
 
-// how many entries are marked up one by one, and how many of them are products
-function markedUp(root: HTMLElement, data: JsonLd): { entries: number; products: number } {
-  const found = [data.entities.map(({ types }) => types), elements(root).map(itemTypes)].map((items) => ({
-    entries: items.filter((types) => types.some(isEntry)).length,
-    products: items.filter((types) => types.some((type) => ONE_PRODUCT.has(type))).length,
-  }));
-  return {
-    entries: Math.max(...found.map(({ entries }) => entries)),
-    products: Math.max(...found.map(({ products }) => products)),
-  };
+// how many entries are marked up one by one
+function markedUp(root: HTMLElement, data: JsonLd): number {
+  return Math.max(...[data.entities.map(({ types }) => types), elements(root).map(itemTypes)]
+    .map((items) => items.filter((types) => types.some(isEntry)).length));
+}
+
+const isOneProduct = (types: unknown[]): boolean =>
+  types.some((type) => typeof type === 'string' && ONE_PRODUCT.has(typeName(type)));
+
+// the products of JSON-LD that are at the top or the main entity of what is, and no variant of or relative to another
+function mainInJsonLd(data: JsonLd): number {
+  const ids = byId(data);
+  const others = new Set(data.entities.flatMap(({ properties }) =>
+    OTHERS.flatMap((name) => valuesOf(properties[name]).filter(isObject).map((node) => node['@id']))));
+  const main = new Set<unknown>();
+  for (const entity of data.entities.filter(({ top }) => top)) {
+    if (isOneProduct(entity.types) && !(entity.id !== null && others.has(entity.id))) main.add(entity);
+    for (const value of valuesOf(entity.properties['mainEntity']).filter(isObject)) {
+      const named = ids.get(value['@id']);
+      if (isOneProduct(named?.types ?? [value['@type']].flat())) main.add(named ?? value);
+    }
+  }
+  return main.size;
+}
+
+// those of microdata that are in no other product, and no variant of or relative to one
+function mainInMicrodata(root: HTMLElement): number {
+  const under = new Set<HTMLElement>();
+  let main = 0;
+  for (const element of elements(root)) {
+    if (under.has(element) || !isOneProduct(itemTypes(element))) continue;
+    if (!wordsOf(element, 'itemprop').some((name) => OTHERS.includes(name))) main += 1;
+    // only outermost products are walked, so each element is walked once
+    for (const each of elements(element)) under.add(each);
+  }
+  return main;
 }
 
 function judged(root: HTMLElement, data: JsonLd, is: string, sure: boolean): Finding {
   const warn = (rest: string): Finding => ({ status: 'warn', message: `${is}${rest}` });
   const empty = emptyList(root, data);
   if (empty !== undefined) return warn(`, and its ${empty} gives no list of entries`);
-  const { entries, products } = markedUp(root, data);
+  const entries = markedUp(root, data);
   if (entries >= MANY) return warn(`, and it marks up ${some(entries)} without a list`);
   const none = ' and has no ItemList or other list of its entries';
   if (!sure) return warn(none);
   // a product page can carry the marks of a listing, beside its related products
-  if (products === 1) return warn(', but its structured data describes one product');
+  if (Math.max(mainInJsonLd(data), mainInMicrodata(root)) === 1) return warn(', but its structured data describes one product');
   // the broken block may hold the list
   return data.broken.length > 0
     ? warn(' and no list was read; fix structured-data-valid first, as a block is broken')

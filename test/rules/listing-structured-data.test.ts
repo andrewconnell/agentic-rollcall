@@ -91,13 +91,60 @@ describe('listing-structured-data', () => {
     });
   });
 
-  it('warns where the structured data describes one product, as on a page with related products', async () => {
-    const head = `<meta property="og:type" content="product.group">${ld({ '@type': 'ProductGroup', name: 'Shoe' })}`;
-    await expect(run(marked(head, cards(6), 'x'))).resolves.toEqual({
-      status: 'warn',
-      message: 'the page is a listing (its markup has the og:type product.group, and it shows 6 cards), but its structured data describes one product',
-    });
-    await expect(run(marked('<div itemscope itemtype="https://schema.org/Product"></div>'))).resolves.toHaveProperty('status', 'warn');
+  const group = '<meta property="og:type" content="product.group">';
+  const product = { '@type': 'Product', name: 'P' };
+
+  // the product pages of a shop, each with related products in cards
+  it.each([
+    ['no data', ''],
+    ['a ProductGroup with variants', ld({ '@type': 'ProductGroup', hasVariant: [product, product, product] })],
+    ['a Product with related ones', ld({ ...product, isRelatedTo: [product, product] })],
+    ['two Products', products(2)],
+  ])('does not fail a page of og:type product.group with %s', async (_name, data) => {
+    const html = marked(`${group}${data}`, cards(6), 'page');
+    await expect(run(html)).resolves.toHaveProperty('status', data === '' ? 'warn' : 'skip');
+    await expect(run(html, `${SITE}products/shoe`)).resolves.toHaveProperty('status', 'skip');
+  });
+
+  it('fails a collection that og:type product.group and its address mark', async () => {
+    await expect(run(marked(group, cards(6), 'page'), `${SITE}collections/shoes`)).resolves.toHaveProperty('status', 'fail');
+  });
+
+  it.each([
+    ['a ProductGroup with variants', ld({ '@type': 'ProductGroup', hasVariant: [product, product, product] })],
+    ['variants by @id', ld({ '@type': 'ProductGroup', hasVariant: [{ '@id': '#a' }] }, { ...product, '@id': '#a' })],
+    ['a Product with related and similar ones', ld({ ...product, isRelatedTo: product, isSimilarTo: product })],
+    ['the Product of a page', ld({ '@type': 'WebPage', mainEntity: product })],
+    ['the Product of a page by @id', ld({ '@type': 'WebPage', mainEntity: { '@id': '#a' } }, { ...product, '@id': '#a' })],
+    ['a microdata Product with variants', '<div itemscope itemtype="https://schema.org/Product">'
+      + '<div itemprop="hasVariant" itemscope itemtype="https://schema.org/Product"></div></div>'
+      + '<div itemprop="isRelatedTo" itemscope itemtype="https://schema.org/Product"></div>'],
+  ])('warns a marked listing whose data is about one product: %s', async (_name, data) => {
+    await expect(run(marked(data))).resolves
+      .toEqual({ status: 'warn', message: `${WHY}, but its structured data describes one product` });
+  });
+
+  it('does not take 2 products, or one that another entity only mentions, for the page', async () => {
+    await expect(run(marked(products(2)))).resolves.toHaveProperty('status', 'fail');
+    await expect(run(marked(ld({ '@type': 'WebPage', about: product })))).resolves.toHaveProperty('status', 'fail');
+    await expect(run(marked(ld({ '@type': 'WebPage', mainEntity: { '@type': 'Thing' } })))).resolves
+      .toHaveProperty('status', 'fail');
+  });
+
+  const nav = { '@type': 'SiteNavigationElement', name: 'Home' };
+
+  it.each([
+    ['nodes', ld({ '@type': 'ItemList', itemListElement: [nav, nav] })],
+    ['the items of list entries', ld({ '@type': 'ItemList', itemListElement: [{ '@type': 'ListItem', item: nav }] })],
+    ['references', ld({ '@type': 'ItemList', itemListElement: [{ '@id': '#n' }] }, { ...nav, '@id': '#n' })],
+  ])('takes an ItemList of navigation %s for no list', async (_name, data) => {
+    await expect(run(marked(data))).resolves
+      .toEqual({ status: 'warn', message: `${WHY}, and its ItemList gives no list of entries` });
+  });
+
+  it('counts the other entries of an ItemList with navigation', async () => {
+    await expect(run(marked(ld({ '@type': 'ItemList', itemListElement: [nav, 'https://a.test/1'] })))).resolves
+      .toHaveProperty('message', 'the page has an ItemList with 1 entry');
   });
 
   it('warns in place of fail beside a broken block', async () => {

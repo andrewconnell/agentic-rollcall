@@ -6,7 +6,7 @@ import { isObject } from '../adapters/shared.ts';
 import { bylineOf, ownElements } from './article.ts';
 import { sameUrl } from '../consolidate.ts';
 import { cut, elements, isHidden, isUnshown, pageHtml, roleOf, tagOf, wordsOf, type Page } from './check.ts';
-import { ARTICLE_TYPES, itemTypes, type JsonLd } from './json-ld.ts';
+import { ARTICLE_TYPES, itemTypes, microdataTypes, rdfaTypes, type JsonLd } from './json-ld.ts';
 
 export type PageKind = { kind: 'article' | 'product'; why: string };
 
@@ -128,7 +128,7 @@ export function editorial(page: Page, data: JsonLd): Editorial | null {
   return kind?.kind === 'article' ? { why: kind.why, declared: false } : null;
 }
 
-/** A page that lists entries. `sure` is false when only its address says so. */
+/** A page that lists entries. `sure` is false when only its address or its og:type says so. */
 export interface Listing { why: string; sure: boolean }
 
 // the body classes of WordPress that name an archive of entries, beside `archive`
@@ -136,10 +136,13 @@ const ARCHIVES = new Set(['category', 'tag', 'post-type-archive']);
 // those of a category page in Magento and in Shopify themes
 const CATEGORY_CLASSES = new Set(['catalog-category-view', 'template-collection']);
 const LIST_PARTS = new Set(['category', 'categories', 'collections', 'tag', 'tags', 'product-category', 'product-tag']);
+const PRODUCT_PARTS = new Set(['product', 'products']);
 const CARD_TAGS = new Set(['li', 'article', 'div', 'section']);
 const CARD_HEADINGS = new Set(['h2', 'h3', 'h4', 'h5', 'h6']);
 const BESIDE = new Set(['nav', 'aside']);
 const FRAME = new Set(['header', 'footer']);
+// the classes of a sidebar and of what WordPress puts into one
+const SIDE_CLASSES = new Set(['widget', 'sidebar']);
 const MIN_CARDS = 5;
 
 const bodyClasses = (found: HTMLElement[]): string[] => {
@@ -150,22 +153,50 @@ const bodyClasses = (found: HTMLElement[]): string[] => {
 const isSearch = (found: HTMLElement[]): boolean =>
   bodyClasses(found).some((word) => word === 'search' || word === 'search-results');
 
-// what the content system of the page says it is
-function sureMark(found: HTMLElement[]): string | null {
+// the kind of archive that the content system of the page says it is
+function classMark(found: HTMLElement[]): string | null {
   const classes = bodyClasses(found);
   const kind = classes.includes('archive') ? classes.find((word) => ARCHIVES.has(word) || word.startsWith('tax-')) : undefined;
   const mark = kind ?? classes.find((word) => CATEGORY_CLASSES.has(word));
-  if (mark !== undefined) return `its body has the class ${cut(mark)}`;
-  return metaOf(found).get('og:type') === 'product.group' ? 'its markup has the og:type product.group' : null;
+  return mark === undefined ? null : `its body has the class ${cut(mark)}`;
 }
 
-// as `/category/news` and `/category/news/page/2` do
-function addressMark(address: string): string | null {
-  const parts = new URL(address).pathname.split('/').filter((part) => part !== '');
-  if (parts.at(-2)?.toLowerCase() === 'page' && /^\d+$/.test(parts.at(-1)!)) parts.splice(-2);
-  const before = parts.at(-2)?.toLowerCase();
-  return before !== undefined && LIST_PARTS.has(before) ? `its address has the part /${before}/` : null;
+const partsOf = (address: string): string[] =>
+  new URL(address).pathname.split('/').filter((part) => part !== '').map((part) => part.toLowerCase());
+
+// as `/category/news` and `/category/news/page/2` do: the part that says so
+function listPart(address: string): string | null {
+  const parts = partsOf(address);
+  if (parts.at(-2) === 'page' && /^\d+$/.test(parts.at(-1)!)) parts.splice(-2);
+  const before = parts.at(-2);
+  return before !== undefined && LIST_PARTS.has(before) ? before : null;
 }
+
+// Shops give og:type product.group to a product with variants as well as to a
+// collection, so it is no mark on what is a product page by its address or data.
+function hasGroupType(found: HTMLElement[], address: string, root: HTMLElement, data: JsonLd): boolean {
+  if (metaOf(found).get('og:type') !== 'product.group') return false;
+  if (partsOf(address).some((part) => PRODUCT_PARTS.has(part))) return false;
+  const types = [...data.entities.flatMap((entity) => entity.types), ...microdataTypes(root), ...rdfaTypes(root)];
+  return !types.some((type) => type === 'Product' || type === 'ProductGroup');
+}
+
+function markOfListing(found: HTMLElement[], address: string, root: HTMLElement, data: JsonLd): Listing | null {
+  const archive = classMark(found);
+  if (archive !== null) return { why: archive, sure: true };
+  const part = listPart(address);
+  const inAddress = part === null ? null : `its address has the part /${part}/`;
+  if (hasGroupType(found, address, root, data)) {
+    const why = 'its markup has the og:type product.group';
+    // the two together name a collection
+    return part === 'collections' ? { why: `${why} and ${inAddress!}`, sure: true } : { why, sure: false };
+  }
+  return inAddress === null ? null : { why: inAddress, sure: false };
+}
+
+// what stands beside the content, such as a menu or a list of recent posts
+const isBeside = (element: HTMLElement): boolean => BESIDE.has(tagOf(element)) || roleOf(element) === 'complementary'
+  || wordsOf(element, 'class').some((word) => SIDE_CLASSES.has(word));
 
 // where a link leads when that is another page of the same origin, else ''
 function cardAddress(href: string, page: string): string {
@@ -193,7 +224,7 @@ function cardsOf(root: HTMLElement, page: string): number {
   const main = shown.find((element) => tagOf(element) === 'main' || roleOf(element) === 'main');
   // without a main, the header and footer of the page are not its content
   const scope = main ?? shown.find((element) => tagOf(element) === 'body') ?? root;
-  const content = elements(scope, (element) => isUnshown(element) || BESIDE.has(tagOf(element))
+  const content = elements(scope, (element) => isUnshown(element) || isBeside(element)
     || main === undefined && FRAME.has(tagOf(element)) && tagOf(element.parentNode) !== 'article');
   const held = new Map<HTMLElement, Held>();
   const sets = new Map<HTMLElement, Map<string, { cards: number; addresses: Set<string> }>>();
@@ -249,10 +280,9 @@ export function listing(page: Page, data: JsonLd): Listing | null {
   const found = elements(root, isHidden);
   // WooCommerce gives the results of a product search the classes of its archive too
   if (isSearch(found)) return null;
-  const sure = sureMark(found);
-  const mark = sure ?? addressMark(finalUrl);
+  const mark = markOfListing(found, finalUrl, root, data);
   if (mark === null) return null;
   const cards = cardsOf(root, finalUrl);
   if (cards === 0 || pageKind(page) !== null || editorial(page, data) !== null) return null;
-  return { why: `${mark}, and it shows ${cards} cards`, sure: sure !== null };
+  return { why: `${mark.why}, and it shows ${cards} cards`, sure: mark.sure };
 }

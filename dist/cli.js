@@ -21917,9 +21917,9 @@ var require_Document2 = __commonJS({
       // index goes through here; everything that writes it (addId/delId) leaves it
       // alone while it is absent.
       _idIndex: { value: function _idIndex() {
-        var byId = this._byId;
-        if (byId !== null) return byId;
-        byId = this._byId = /* @__PURE__ */ new Map();
+        var byId2 = this._byId;
+        if (byId2 !== null) return byId2;
+        byId2 = this._byId = /* @__PURE__ */ new Map();
         var nodes = this._nodes;
         for (var nid = 1, end = this._nextnid; nid < end; nid++) {
           var n = nodes[nid];
@@ -21928,7 +21928,7 @@ var require_Document2 = __commonJS({
             if (id) this.addId(id, n);
           }
         }
-        return byId;
+        return byId2;
       } },
       // Just copy this method from the Element prototype
       getElementsByName: { value: Element.prototype.getElementsByName },
@@ -22181,32 +22181,32 @@ var require_Document2 = __commonJS({
       } },
       // Add a mapping from  id to n for n.ownerDocument
       addId: { value: function addId(id, n) {
-        var byId = this._byId;
-        if (byId === null) return;
-        var val = byId.get(id);
+        var byId2 = this._byId;
+        if (byId2 === null) return;
+        var val = byId2.get(id);
         if (!val) {
-          byId.set(id, n);
+          byId2.set(id, n);
         } else {
           if (!(val instanceof MultiId)) {
             val = new MultiId(val);
-            byId.set(id, val);
+            byId2.set(id, val);
           }
           val.add(n);
         }
       } },
       // Delete the mapping from id to n for n.ownerDocument
       delId: { value: function delId(id, n) {
-        var byId = this._byId;
-        if (byId === null) return;
-        var val = byId.get(id);
+        var byId2 = this._byId;
+        if (byId2 === null) return;
+        var val = byId2.get(id);
         utils.assert(val);
         if (val instanceof MultiId) {
           val.del(n);
           if (val.length === 1) {
-            byId.set(id, val.downgrade());
+            byId2.set(id, val.downgrade());
           }
         } else {
-          byId.delete(id);
+          byId2.delete(id);
         }
       } },
       _resolve: { value: function(href) {
@@ -34589,7 +34589,7 @@ var rules_default = {
       id: "listing-structured-data",
       title: "Listing pages describe their list",
       description: "A category, tag or collection page gives its entries as a schema.org ItemList, so a machine gets the set without reading the layout.",
-      judging: "A listing has a mark and at least 5 cards: like elements side by side, each with a heading of level 2 to 6 and a link to another page of the site. A sure mark is the class that WordPress, Magento or Shopify gives the body of a category, tag or collection page, or the og:type product.group. A likely mark is /category/, /tag/, /collections/ or a like part before the last one of the address. The home page, an article, a product page and search results are no listing. Any page passes with an ItemList or OfferCatalog that has an entry, or a CollectionPage, gallery, Blog, Collection or ProductCollection that names 2, in JSON-LD, microdata or RDFa. Breadcrumbs and how-to steps do not count, and only entries that the page shows are asked for. A listing without a list fails when its mark is sure. It warns when the mark is only likely, when a list names too few entries, when 5 entries are marked up one by one, when the data describes one product, or when a JSON-LD block is broken.",
+      judging: "A listing has a mark and at least 5 like elements side by side, outside sidebars and widgets, each with a heading of level 2 to 6 and a link to another page. A sure mark is the body class of a WordPress category, tag or custom taxonomy or post type archive, a Magento category or a Shopify collection. A likely mark is an address part such as /category/ or /collections/ before the last, or og:type product.group, which is sure with /collections/ and no mark with product data or a /product/ or /products/ part. Home, article, product and search pages are no listing. A page passes with an ItemList or OfferCatalog that has an entry besides navigation, or a CollectionPage, gallery, Blog, Collection or ProductCollection that names 2. Entries are counted in JSON-LD only; in microdata or RDFa a list passes on its type. Breadcrumbs and how-to steps are no list. A sure mark without a list fails. A likely mark, a short list, 5 entries marked up singly, one main product or a broken block only warn.",
       category: "content",
       job: "structured-data",
       severity: "medium",
@@ -57505,15 +57505,15 @@ function altOf(element) {
 var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
 var titled = (element) => oneLine(element.getAttribute("title") ?? "");
 function labelReader(all2) {
-  const byId = /* @__PURE__ */ new Map();
+  const byId2 = /* @__PURE__ */ new Map();
   for (const element of all2) {
     const id = element.getAttribute("id");
-    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
+    if (id !== void 0 && id !== "" && !byId2.has(id)) byId2.set(id, element);
   }
   const read = /* @__PURE__ */ new Map();
   const bound = { characters: NAME, left: BUDGET };
   const labelOf = (id) => {
-    const element = byId.get(id);
+    const element = byId2.get(id);
     if (element === void 0) return "";
     const text6 = read.get(id) ?? cut(textOf2(element, { bound }));
     read.set(id, text6);
@@ -58398,7 +58398,7 @@ var isScript = (element) => tagOf(element) === "script" && (element.getAttribute
 function readJsonLd(root, url) {
   const data = { blocks: 0, broken: [], bare: [], entities: [], references: /* @__PURE__ */ new Set() };
   const gathered = [];
-  const byId = /* @__PURE__ */ new Map();
+  const byId2 = /* @__PURE__ */ new Map();
   const atTop = /* @__PURE__ */ new Set();
   const nested = /* @__PURE__ */ new Set();
   const untyped = [];
@@ -58445,11 +58445,11 @@ function readJsonLd(root, url) {
         if (!top) data.references.add(id);
       } else if (types.length > 0 || id !== null) {
         if (id !== null) (top ? atTop : nested).add(id);
-        let entity = id === null ? void 0 : byId.get(id);
+        let entity = id === null ? void 0 : byId2.get(id);
         if (entity === void 0) {
           entity = { types: /* @__PURE__ */ new Set(), id, values: /* @__PURE__ */ new Map(), top };
           gathered.push(entity);
-          if (id !== null) byId.set(id, entity);
+          if (id !== null) byId2.set(id, entity);
         }
         entity.top ||= top;
         for (const type of types) entity.types.add(type);
@@ -58469,7 +58469,7 @@ function readJsonLd(root, url) {
     else if (!typed) untyped.push({ block: block2, ids });
   }
   for (const { block: block2, ids } of untyped) {
-    if (!ids.some((id) => (byId.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
+    if (!ids.some((id) => (byId2.get(id)?.types.size ?? 0) > 0)) data.bare.push(block2);
   }
   data.bare.sort((a2, b) => a2 - b);
   for (const id of nested) if (atTop.has(id)) data.references.add(id);
@@ -58711,7 +58711,7 @@ function pageKind(page) {
 }
 var articleType = (types) => types.find((type) => typeof type === "string" && ARTICLE_TYPES.has(type));
 function inJsonLd({ entities }) {
-  const byId = new Map(entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
+  const byId2 = new Map(entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
   const main = /* @__PURE__ */ new Map();
   for (const entity of entities) {
     const type = articleType(entity.types);
@@ -58719,7 +58719,7 @@ function inJsonLd({ entities }) {
     if (!entity.top) continue;
     for (const value of [entity.properties["mainEntity"]].flat()) {
       if (!isObject(value)) continue;
-      const named4 = byId.get(value["@id"]);
+      const named4 = byId2.get(value["@id"]);
       const under = articleType(named4?.types ?? [value["@type"]].flat());
       if (under !== void 0) main.set(named4 ?? value, under);
     }
@@ -58755,29 +58755,49 @@ function editorial(page, data) {
 var ARCHIVES = /* @__PURE__ */ new Set(["category", "tag", "post-type-archive"]);
 var CATEGORY_CLASSES = /* @__PURE__ */ new Set(["catalog-category-view", "template-collection"]);
 var LIST_PARTS = /* @__PURE__ */ new Set(["category", "categories", "collections", "tag", "tags", "product-category", "product-tag"]);
+var PRODUCT_PARTS = /* @__PURE__ */ new Set(["product", "products"]);
 var CARD_TAGS = /* @__PURE__ */ new Set(["li", "article", "div", "section"]);
 var CARD_HEADINGS = /* @__PURE__ */ new Set(["h2", "h3", "h4", "h5", "h6"]);
 var BESIDE = /* @__PURE__ */ new Set(["nav", "aside"]);
 var FRAME = /* @__PURE__ */ new Set(["header", "footer"]);
+var SIDE_CLASSES = /* @__PURE__ */ new Set(["widget", "sidebar"]);
 var MIN_CARDS = 5;
 var bodyClasses = (found2) => {
   const body = found2.find((element) => tagOf(element) === "body");
   return body === void 0 ? [] : wordsOf(body, "class");
 };
 var isSearch = (found2) => bodyClasses(found2).some((word) => word === "search" || word === "search-results");
-function sureMark(found2) {
+function classMark(found2) {
   const classes = bodyClasses(found2);
   const kind = classes.includes("archive") ? classes.find((word) => ARCHIVES.has(word) || word.startsWith("tax-")) : void 0;
   const mark = kind ?? classes.find((word) => CATEGORY_CLASSES.has(word));
-  if (mark !== void 0) return `its body has the class ${cut(mark)}`;
-  return metaOf(found2).get("og:type") === "product.group" ? "its markup has the og:type product.group" : null;
+  return mark === void 0 ? null : `its body has the class ${cut(mark)}`;
 }
-function addressMark(address) {
-  const parts = new URL(address).pathname.split("/").filter((part) => part !== "");
-  if (parts.at(-2)?.toLowerCase() === "page" && /^\d+$/.test(parts.at(-1))) parts.splice(-2);
-  const before = parts.at(-2)?.toLowerCase();
-  return before !== void 0 && LIST_PARTS.has(before) ? `its address has the part /${before}/` : null;
+var partsOf = (address) => new URL(address).pathname.split("/").filter((part) => part !== "").map((part) => part.toLowerCase());
+function listPart(address) {
+  const parts = partsOf(address);
+  if (parts.at(-2) === "page" && /^\d+$/.test(parts.at(-1))) parts.splice(-2);
+  const before = parts.at(-2);
+  return before !== void 0 && LIST_PARTS.has(before) ? before : null;
 }
+function hasGroupType(found2, address, root, data) {
+  if (metaOf(found2).get("og:type") !== "product.group") return false;
+  if (partsOf(address).some((part) => PRODUCT_PARTS.has(part))) return false;
+  const types = [...data.entities.flatMap((entity) => entity.types), ...microdataTypes(root), ...rdfaTypes(root)];
+  return !types.some((type) => type === "Product" || type === "ProductGroup");
+}
+function markOfListing(found2, address, root, data) {
+  const archive = classMark(found2);
+  if (archive !== null) return { why: archive, sure: true };
+  const part = listPart(address);
+  const inAddress = part === null ? null : `its address has the part /${part}/`;
+  if (hasGroupType(found2, address, root, data)) {
+    const why = "its markup has the og:type product.group";
+    return part === "collections" ? { why: `${why} and ${inAddress}`, sure: true } : { why, sure: false };
+  }
+  return inAddress === null ? null : { why: inAddress, sure: false };
+}
+var isBeside = (element) => BESIDE.has(tagOf(element)) || roleOf(element) === "complementary" || wordsOf(element, "class").some((word) => SIDE_CLASSES.has(word));
 function cardAddress(href, page) {
   const url = URL.parse(href.trim(), page);
   if (url === null || url.origin !== new URL(page).origin) return "";
@@ -58793,7 +58813,7 @@ function cardsOf(root, page) {
   const shown = elements(root, isUnshown);
   const main = shown.find((element) => tagOf(element) === "main" || roleOf(element) === "main");
   const scope = main ?? shown.find((element) => tagOf(element) === "body") ?? root;
-  const content3 = elements(scope, (element) => isUnshown(element) || BESIDE.has(tagOf(element)) || main === void 0 && FRAME.has(tagOf(element)) && tagOf(element.parentNode) !== "article");
+  const content3 = elements(scope, (element) => isUnshown(element) || isBeside(element) || main === void 0 && FRAME.has(tagOf(element)) && tagOf(element.parentNode) !== "article");
   const held3 = /* @__PURE__ */ new Map();
   const sets = /* @__PURE__ */ new Map();
   for (let index2 = content3.length - 1; index2 >= 0; index2 -= 1) {
@@ -58840,12 +58860,11 @@ function listing(page, data) {
   const { finalUrl } = page.response;
   const found2 = elements(root, isHidden);
   if (isSearch(found2)) return null;
-  const sure = sureMark(found2);
-  const mark = sure ?? addressMark(finalUrl);
+  const mark = markOfListing(found2, finalUrl, root, data);
   if (mark === null) return null;
   const cards = cardsOf(root, finalUrl);
   if (cards === 0 || pageKind(page) !== null || editorial(page, data) !== null) return null;
-  return { why: `${mark}, and it shows ${cards} cards`, sure: sure !== null };
+  return { why: `${mark.why}, and it shows ${cards} cards`, sure: mark.sure };
 }
 
 // src/own/commerce.ts
@@ -60922,7 +60941,7 @@ function ownHost(ctx, { hostname }) {
   const site = bare2(new URL(ctx.site).hostname);
   return bare2(hostname) === site || hostname.endsWith(`.${site}`);
 }
-var partsOf = ({ pathname }) => {
+var partsOf2 = ({ pathname }) => {
   const end = pathname.lastIndexOf("/") + 1;
   return { folder: pathname.slice(0, end), name: pathname.slice(end) };
 };
@@ -60962,7 +60981,7 @@ var refusalOfMetadata = ({ href, pathname }) => {
 };
 var refusalOfText = (ctx) => (url) => {
   if (!ownHost(ctx, url)) return "it is not on the site";
-  const { folder, name } = partsOf(url);
+  const { folder, name } = partsOf2(url);
   if (!/^[\w.-]+\.(?:md|markdown|txt)$/i.test(name)) return "its address is not that of a text file";
   return refusalOf(new URL(url.origin + folder + url.search));
 };
@@ -61266,8 +61285,8 @@ async function authFile(ctx, address) {
   const url = mayAsk(ctx, address);
   const refused = url === null ? "it is not a public http(s) address" : refusalOfText(ctx)(url);
   if (refused !== null) return held2(address, refused);
-  const { name } = partsOf(url);
-  const answer2 = await askFor(ctx, url, (next) => next.search === "" && partsOf(next).name === name);
+  const { name } = partsOf2(url);
+  const answer2 = await askFor(ctx, url, (next) => next.search === "" && partsOf2(next).name === name);
   if ("none" in answer2) return answer2;
   const { response } = answer2;
   const { status, body } = response;
@@ -62351,7 +62370,7 @@ function toolForms(root) {
     forms.push(element);
     for (const under of elements(element, isGone)) owner.set(under, element);
   }
-  const byId = new Map(forms.flatMap((form) => {
+  const byId2 = new Map(forms.flatMap((form) => {
     const id = form.getAttribute("id");
     return id ? [[id, form]] : [];
   }));
@@ -62371,7 +62390,7 @@ function toolForms(root) {
   for (const element of found2) {
     if (!isUsed(element) || !(isField(element) || isSubmit(element))) continue;
     const named4 = element.getAttribute("form");
-    const form = named4 === void 0 ? owner.get(element) : byId.get(named4);
+    const form = named4 === void 0 ? owner.get(element) : byId2.get(named4);
     const tool = form === void 0 ? void 0 : tools.get(form);
     if (tool === void 0) continue;
     if (isField(element)) tool.fields.push(fieldOf(element, names2));
@@ -63658,23 +63677,29 @@ var PARTS = ["hasPart", "blogPost", "blogPosts", "mainEntity", "itemListElement"
 var PART_NAMES = /* @__PURE__ */ new Set(["hasPart", "blogPost", "blogPosts", "mainEntity", "includesObject"]);
 var OFFERS = /* @__PURE__ */ new Set(["Offer", "AggregateOffer"]);
 var ONE_PRODUCT = /* @__PURE__ */ new Set(["Product", "ProductGroup"]);
+var OTHERS = ["hasVariant", "isRelatedTo", "isSimilarTo"];
 var MANY2 = 5;
 var FEW2 = 2;
 var some = (count6) => `${count6} ${count6 === 1 ? "entry" : "entries"}`;
 var a = (type) => `${/^[AEIOU]/.test(type) ? "an" : "a"} ${type}`;
 var valuesOf = (value) => [value].flat().flatMap((each) => isObject(each) && ("@list" in each || "@set" in each) ? [each["@list"] ?? each["@set"]].flat() : [each]);
-var entriesOf = ({ properties }) => valuesOf(properties["itemListElement"]).filter((each) => each !== void 0 && each !== null && each !== "").length;
-var partsOf2 = ({ properties }) => PARTS.reduce((sum, name) => sum + valuesOf(properties[name]).filter(isObject).length, 0);
+var byId = ({ entities }) => new Map(entities.flatMap((entity) => entity.id === null ? [] : [[entity.id, entity]]));
+function isNavigation(value, ids) {
+  return [value, isObject(value) ? value["item"] : void 0].filter(isObject).some((node2) => [...[node2["@type"]].flat(), ...ids.get(node2["@id"])?.types ?? []].some((type) => typeof type === "string" && typeName(type) === "SiteNavigationElement"));
+}
+var entriesOf = ({ properties }, ids) => valuesOf(properties["itemListElement"]).filter((each) => each !== void 0 && each !== null && each !== "" && !isNavigation(each, ids)).length;
+var partsOf3 = ({ properties }) => PARTS.reduce((sum, name) => sum + valuesOf(properties[name]).filter(isObject).length, 0);
 var typeIn = (types, of) => [...types].find((type) => of.has(type));
 function listOf4(root, data) {
+  const ids = byId(data);
   for (const entity of data.entities) {
     const type2 = typeIn(entity.types, LISTS);
-    const count6 = type2 === void 0 ? 0 : entriesOf(entity);
+    const count6 = type2 === void 0 ? 0 : entriesOf(entity, ids);
     if (count6 > 0) return `${a(type2)} with ${some(count6)}`;
   }
   for (const entity of data.entities) {
     const type2 = typeIn(entity.types, COLLECTIONS);
-    const count6 = type2 === void 0 ? 0 : partsOf2(entity);
+    const count6 = type2 === void 0 ? 0 : partsOf3(entity);
     if (count6 >= FEW2) return `${a(type2)} that names ${some(count6)}`;
   }
   const written = /* @__PURE__ */ new Set([...microdataTypes(root), ...rdfaTypes(root)]);
@@ -63688,24 +63713,41 @@ var emptyList = (root, data) => typeIn(
 );
 var isEntry = (type) => (ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type)) && !OFFERS.has(type);
 function markedUp(root, data) {
-  const found2 = [data.entities.map(({ types }) => types), elements(root).map(itemTypes)].map((items) => ({
-    entries: items.filter((types) => types.some(isEntry)).length,
-    products: items.filter((types) => types.some((type) => ONE_PRODUCT.has(type))).length
-  }));
-  return {
-    entries: Math.max(...found2.map(({ entries }) => entries)),
-    products: Math.max(...found2.map(({ products }) => products))
-  };
+  return Math.max(...[data.entities.map(({ types }) => types), elements(root).map(itemTypes)].map((items) => items.filter((types) => types.some(isEntry)).length));
+}
+var isOneProduct = (types) => types.some((type) => typeof type === "string" && ONE_PRODUCT.has(typeName(type)));
+function mainInJsonLd(data) {
+  const ids = byId(data);
+  const others = new Set(data.entities.flatMap(({ properties }) => OTHERS.flatMap((name) => valuesOf(properties[name]).filter(isObject).map((node2) => node2["@id"]))));
+  const main = /* @__PURE__ */ new Set();
+  for (const entity of data.entities.filter(({ top }) => top)) {
+    if (isOneProduct(entity.types) && !(entity.id !== null && others.has(entity.id))) main.add(entity);
+    for (const value of valuesOf(entity.properties["mainEntity"]).filter(isObject)) {
+      const named4 = ids.get(value["@id"]);
+      if (isOneProduct(named4?.types ?? [value["@type"]].flat())) main.add(named4 ?? value);
+    }
+  }
+  return main.size;
+}
+function mainInMicrodata(root) {
+  const under = /* @__PURE__ */ new Set();
+  let main = 0;
+  for (const element of elements(root)) {
+    if (under.has(element) || !isOneProduct(itemTypes(element))) continue;
+    if (!wordsOf(element, "itemprop").some((name) => OTHERS.includes(name))) main += 1;
+    for (const each of elements(element)) under.add(each);
+  }
+  return main;
 }
 function judged4(root, data, is, sure) {
   const warn = (rest) => ({ status: "warn", message: `${is}${rest}` });
   const empty = emptyList(root, data);
   if (empty !== void 0) return warn(`, and its ${empty} gives no list of entries`);
-  const { entries, products } = markedUp(root, data);
+  const entries = markedUp(root, data);
   if (entries >= MANY2) return warn(`, and it marks up ${some(entries)} without a list`);
   const none = " and has no ItemList or other list of its entries";
   if (!sure) return warn(none);
-  if (products === 1) return warn(", but its structured data describes one product");
+  if (Math.max(mainInJsonLd(data), mainInMicrodata(root)) === 1) return warn(", but its structured data describes one product");
   return data.broken.length > 0 ? warn(" and no list was read; fix structured-data-valid first, as a block is broken") : { status: "fail", message: `${is}${none}` };
 }
 var listingStructuredData = {

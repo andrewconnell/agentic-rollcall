@@ -133,8 +133,6 @@ describe('listing', () => {
       'its body has the class catalog-category-view, and it shows 5 cards'],
     ['a Shopify class', marked(cards(5), 'template-collection'),
       'its body has the class template-collection, and it shows 5 cards'],
-    ['the og:type product.group', `<meta property="og:type" content=" Product.Group ">${marked(cards(5), 'page')}`,
-      'its markup has the og:type product.group, and it shows 5 cards'],
   ])('is sure of a listing by %s', (_name, html, why) => {
     expect(found(html)).toEqual({ why, sure: true });
   });
@@ -171,6 +169,40 @@ describe('listing', () => {
   ])('is null for %s without a mark', (url) => {
     expect(found(marked(cards(6), 'x'), url)).toBeNull();
   });
+
+  const group = '<meta property="og:type" content=" Product.Group ">';
+  const BY_GROUP = 'its markup has the og:type product.group';
+
+  it.each([LIST, 'https://a.test/category/shoes'])('takes og:type product.group alone as a likely mark at %s', (url) => {
+    expect(found(`${group}${marked(cards(5), 'page')}`, url)).toEqual({ why: `${BY_GROUP}, and it shows 5 cards`, sure: false });
+  });
+
+  it('is sure with og:type product.group and a /collections/ address', () => {
+    expect(found(`${group}${marked(cards(5), 'page')}`, 'https://a.test/collections/shoes')).toEqual({
+      why: `${BY_GROUP} and its address has the part /collections/, and it shows 5 cards`, sure: true,
+    });
+  });
+
+  it.each([
+    ['a /products/ part', '', 'https://a.test/products/shoe'],
+    ['a /product/ part', '', 'https://a.test/en/Product/shoe'],
+    ['a Product', '<script type="application/ld+json">{"@type":"Product"}</script>', LIST],
+    ['a ProductGroup', '<script type="application/ld+json">{"@type":"ProductGroup"}</script>', LIST],
+    ['a microdata Product', '<div itemscope itemtype="https://schema.org/Product"></div>', LIST],
+    ['an RDFa Product', '<div typeof="schema:Product"></div>', LIST],
+  ])('takes og:type product.group for no mark beside %s', (_name, head, url) => {
+    expect(found(`${group}${head}${marked(cards(6), 'page')}`, url)).toBeNull();
+  });
+
+  it('keeps the sure mark of the body class beside product data', () => {
+    const data = '<script type="application/ld+json">{"@type":"Product"}</script>';
+    expect(found(`${group}${data}${marked(cards(6), 'template-collection')}`)?.sure).toBe(true);
+  });
+
+  it.each(['<div class="widget widget_recent_entries">', '<div class="shop sidebar">', '<div role="complementary">'])(
+    'is null for cards in %s', (open_) => {
+      expect(found(marked(`${open_}<ul>${cards(6)}</ul></div>`))).toBeNull();
+    });
 
   it('takes the final address for the mark', () => {
     expect(found(marked(cards(5), 'x'), 'https://a.test/x', 'https://a.test/category/news')).not.toBeNull();
