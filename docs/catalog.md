@@ -46,6 +46,19 @@
 
 A rule with `reach: hosted` needs data that a service stores over time, or an identity that another service has verified. No run on your own machine can judge it. No rule has this value yet. When rules have it, the `hosted` rules in [`catalog/rules.json`](../catalog/rules.json) will be the list of what such a service would check.
 
+## Rules without a check
+
+Every rule with `reach: local` or `reach: public` has a check of Rollcall's own scanner. [`scripts/unchecked-rules.txt`](../scripts/unchecked-rules.txt) lists any that has none. These rules are not checked yet, because a check needs a rendered page:
+
+| Rule | Reason |
+| --- | --- |
+| `keyboard-access` | `reach: browser` |
+| `widget-state` | `reach: browser` |
+| `mcp-apps` | `reach: browser` |
+| `webmcp-tools` | `reach: browser` |
+| `webmcp-coverage` | `reach: browser` |
+| `webmcp-tool-safety` | `reach: browser` |
+
 ## Categories
 
 | Category | What belongs in it |
