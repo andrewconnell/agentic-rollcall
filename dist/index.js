@@ -34878,7 +34878,7 @@ var rules_default = {
     {
       id: "nlweb-ask",
       title: "An NLWeb ask endpoint is offered",
-      description: "The site answers plain-language questions at /ask and through an MCP tool of the same name.",
+      description: "The site answers plain-language questions at /ask and through an MCP tool of the same name. Rollcall's own check asks /ask one question and does not look for the MCP tool.",
       category: "interfaces",
       job: "discovery-files",
       severity: "low",
@@ -35303,7 +35303,7 @@ var rules_default = {
     {
       id: "tdmrep",
       title: "A TDMRep declaration is published",
-      description: "A TDMRep file tells machines whether the site reserves the right to mine its content.",
+      description: "A TDMRep file tells machines whether the site reserves the right to mine its content. The tdm-reservation header or meta element of the home page counts as well.",
       category: "trust",
       job: "crawler-policy",
       severity: "low",
@@ -35319,7 +35319,7 @@ var rules_default = {
     {
       id: "ai-txt",
       title: "An ai.txt policy is published",
-      description: "An ai.txt file says what AI systems may do with the pages.",
+      description: "An ai.txt file says what AI systems may do with the pages. Rollcall's own check looks at /ai.txt and then at /.well-known/ai.txt.",
       category: "trust",
       job: "crawler-policy",
       severity: "low",
@@ -35335,7 +35335,7 @@ var rules_default = {
     {
       id: "web-bot-auth",
       title: "Bots the site runs can be verified",
-      description: "A site that sends bots publishes the keys that let other sites check the signatures on their requests.",
+      description: "A site that sends bots publishes the keys that let other sites check the signatures on their requests. A site without a key directory is not judged, because nobody can see from outside whether it sends bots.",
       category: "trust",
       job: "crawler-policy",
       severity: "low",
@@ -50175,14 +50175,14 @@ async function verifyLink(ctx, link3, resolvedUrl) {
     if (isSoft404Body(body))
       return { outcome: "soft-404", status, ...redirect };
     if (link3.promisesMarkdown) {
-      const declared = (response.headers.get("content-type") ?? "").toLowerCase().split(";")[0].trim();
-      const unspecified = declared === "" || declared === "application/octet-stream";
-      const declaresHtml = declared === "text/html" || declared === "application/xhtml+xml";
+      const declared2 = (response.headers.get("content-type") ?? "").toLowerCase().split(";")[0].trim();
+      const unspecified = declared2 === "" || declared2 === "application/octet-stream";
+      const declaresHtml = declared2 === "text/html" || declared2 === "application/xhtml+xml";
       if (declaresHtml || looksLikeHtml(body)) {
         const minorMismatch = redirected && !promisesMarkdownUrl(finalUrl);
         return { outcome: minorMismatch ? "html-redirect" : "not-markdown", status, ...redirect };
       }
-      const declaresText = declared.startsWith("text/") || declared.includes("markdown");
+      const declaresText = declared2.startsWith("text/") || declared2.includes("markdown");
       if (!declaresText && !(unspecified && looksLikeMarkdown(body))) {
         return { outcome: "not-markdown", status, ...redirect };
       }
@@ -55165,9 +55165,16 @@ function requireAnswer({ finalUrl, status }, client) {
   if (status !== 429 && status < 500) return;
   throw new Error(`${finalUrl} answered ${client === void 0 ? "" : `${client} with `}${status}`);
 }
-function isHtml({ headers, body }) {
-  const type = headers.get("content-type")?.split(";")[0].trim().toLowerCase();
-  return (type === "text/html" ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(body.trimStart());
+var typeOf = ({ headers }) => headers.get("content-type")?.split(";")[0].trim().toLowerCase() ?? "";
+function readJson2({ body }) {
+  try {
+    return { value: JSON.parse(body.replace(/^\uFEFF/, "")) };
+  } catch {
+    return null;
+  }
+}
+function isHtml(response) {
+  return (typeOf(response) === "text/html" ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(response.body.trimStart());
 }
 async function readFile(ctx, path) {
   const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
@@ -55183,6 +55190,14 @@ async function homeHeaders(ctx) {
   const { status, headers, finalUrl } = await ctx.fetcher.get(ctx.site);
   if (status >= 400) throw new Error(`the home page answered ${status}`);
   return { url: finalUrl, headers };
+}
+async function homePage(ctx) {
+  const response = await ctx.fetcher.get(ctx.site);
+  requireAnswer(response);
+  if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
+  if (response.truncated) throw new Error("the home page is larger than 5 MB");
+  if (!isHtml(response)) throw new Error("the home page is not HTML");
+  return { url: response.finalUrl, response, root: parseHtml(response.body) };
 }
 function headerAsFound(name, value) {
   return `${name}: ${cut(value)}`;
@@ -56958,6 +56973,37 @@ var aiCrawlerRules = {
   }
 };
 
+// src/rules/agent-search.ts
+var NAMES_A_PAGE = /https?:(?:\\?\/){2}[^\s"'<>\\/]|\]\([^()\s]+\)/i;
+var GUARDED = [400, 401, 403, 405];
+function searchWord(title) {
+  let longest = "";
+  let length = 3;
+  for (const [word] of title.matchAll(new RegExp("\\p{L}[\\p{L}\\p{M}]*", "gu"))) {
+    const letters = [...word].length;
+    if (letters > length) [longest, length] = [word, letters];
+  }
+  return longest.toLowerCase() || "about";
+}
+var agentSearch = {
+  rule: "agent-search",
+  judges: "site",
+  async run(ctx) {
+    const { root } = await homePage(ctx);
+    const title = elements(root, (element) => tagOf(element) === "svg").find((element) => tagOf(element) === "title");
+    const word = searchWord(title === void 0 ? "" : visibleText(title, { ends: () => true }));
+    const response = await readFile(ctx, `/.well-known/search?q=${encodeURIComponent(word)}`);
+    const { status, body } = response;
+    const url = cut(response.url);
+    if (GUARDED.includes(status)) {
+      return { status: "warn", message: `${url} answered ${status}: something is there, but it gave no results` };
+    }
+    if (status !== 200) return { status: "fail", message: `${url} answered ${status}` };
+    if (isHtml(response)) return { status: "fail", message: `${url} answered with an HTML page` };
+    return NAMES_A_PAGE.test(body) ? { status: "pass", message: `${url} answers with pages` } : { status: "warn", message: `${url} answers, but names no page` };
+  }
+};
+
 // src/rules/ai-crawlers-allowed.ts
 var JUDGED = AI_CRAWLERS.filter((agent) => !TRAINING_CRAWLERS.includes(agent));
 var aiCrawlersAllowed = {
@@ -56971,6 +57017,34 @@ var aiCrawlersAllowed = {
     const robots = parseRobots(body);
     const shut = JUDGED.filter((agent) => !isAllowed(robots, agent, "/"));
     return shut.length === 0 ? { status: "pass", message: `${url} allows ${JUDGED.join(", ")} to fetch /` } : { status: "fail", message: `${url} does not allow ${shut.join(", ")} to fetch /` };
+  }
+};
+
+// src/rules/ai-txt.ts
+var PATHS = ["/ai.txt", "/.well-known/ai.txt"];
+var noPolicy = (response) => notTextFile(response) ?? (response.body.trim() === "" ? "is empty" : null);
+var aiTxt = {
+  rule: "ai-txt",
+  judges: "site",
+  async run(ctx) {
+    const asked = [];
+    let file;
+    for (const path of PATHS) {
+      const response = await ctx.fetcher.get(new URL(path, ctx.site).href);
+      asked.push(response);
+      if (noPolicy(response) === null) {
+        file = response;
+        break;
+      }
+    }
+    if (file?.truncated) throw new Error(`${file.url} is larger than 5 MB`);
+    if (file !== void 0 && robotsLines(file.body).some(({ key, value }) => key !== "" && value !== "")) {
+      return { status: "pass", message: `${file.url} states a policy` };
+    }
+    for (const response of asked) requireAnswer(response);
+    if (file !== void 0) return { status: "warn", message: `${file.url} has no "key: value" line` };
+    const why = asked.map((response) => `${response.url} ${noPolicy(response)}`);
+    return { status: "fail", message: `no policy: ${why.join("; ")}` };
   }
 };
 
@@ -57408,6 +57482,32 @@ var missingPagesReturn404 = {
   }
 };
 
+// src/rules/nlweb-ask.ts
+var PATH2 = `/ask?query=${encodeURIComponent("What is this site about?")}&streaming=false&mode=list`;
+var GUARDED2 = [400, 401, 403, 405];
+var nlwebAsk = {
+  rule: "nlweb-ask",
+  judges: "site",
+  async run(ctx) {
+    const response = await ctx.fetcher.get(new URL(PATH2, ctx.site).href, { accept: "application/json" });
+    requireAnswer(response);
+    const { url, status, body, truncated } = response;
+    if (status === 200 && truncated) throw new Error(`${url} is larger than 5 MB`);
+    const html = isHtml(response);
+    if (GUARDED2.includes(status) && !html) {
+      return { status: "warn", message: `${url} answered ${status}: something is there, but it gave no answer` };
+    }
+    if (html) return { status: "fail", message: `${url} answered ${status} with an HTML page` };
+    if (status !== 200) return { status: "fail", message: `${url} answered ${status}` };
+    const json = readJson2(response);
+    const answer2 = json?.value;
+    if (isObject(answer2) && (Array.isArray(answer2.results) || answer2.query_id !== void 0) || typeOf(response) === "text/event-stream" && /^data:/m.test(body)) {
+      return { status: "pass", message: `${url} answers the question` };
+    }
+    return json === null ? { status: "fail", message: `${url} answered 200 with no NLWeb answer` } : { status: "warn", message: `${url} answered JSON without results or a query_id` };
+  }
+};
+
 // src/rules/nosniff.ts
 var NAME3 = "X-Content-Type-Options";
 var nosniff = {
@@ -57562,6 +57662,52 @@ var sitemap = {
   }
 };
 
+// src/rules/tdmrep.ts
+var NAME5 = "tdm-reservation";
+function entryFault(entry) {
+  if (!isObject(entry)) return "is not an object";
+  if (typeof entry.location !== "string") return "has no string location";
+  const reservation = entry[NAME5];
+  if (reservation === 0 || reservation === 1) return null;
+  return reservation === "0" || reservation === "1" ? `writes ${NAME5} as a string, not a number` : `has no ${NAME5} of 0 or 1`;
+}
+function readDeclaration(file) {
+  const why = notTextFile(file);
+  if (why !== null) return { none: why };
+  const json = readJson2(file);
+  if (json === null) return { none: "is not JSON" };
+  const entries = json.value;
+  if (!Array.isArray(entries)) return { fault: "is not a JSON array" };
+  if (entries.length === 0) return { fault: "is an empty array" };
+  for (const [index2, entry] of entries.entries()) {
+    const fault = entryFault(entry);
+    if (fault !== null) return { fault: `is not a valid declaration: entry ${index2 + 1} ${fault}` };
+  }
+  return { locations: entries.length };
+}
+var declared = (value) => ["0", "1"].find((each) => each === value?.trim());
+var tdmrep = {
+  rule: "tdmrep",
+  judges: "site",
+  async run(ctx) {
+    const file = await readFile(ctx, "/.well-known/tdmrep.json");
+    const found = readDeclaration(file);
+    if ("locations" in found) {
+      const plural = found.locations === 1 ? "location" : "locations";
+      return { status: "pass", message: `${file.url} declares ${found.locations} ${plural}` };
+    }
+    const { response, root } = await homePage(ctx);
+    const header = declared(response.headers.get(NAME5));
+    const meta = header === void 0 ? elements(root).filter((element) => tagOf(element) === "meta" && element.getAttribute("name")?.trim().toLowerCase() === NAME5).map((element) => declared(element.getAttribute("content"))).find((value2) => value2 !== void 0) : void 0;
+    const value = header ?? meta;
+    if (value !== void 0) {
+      const where = header === void 0 ? "a <meta> element" : "a response header";
+      return { status: "pass", message: `the home page declares ${NAME5} ${value} in ${where}` };
+    }
+    return "fault" in found ? { status: "warn", message: `${file.url} ${found.fault}` } : { status: "fail", message: `no reservation: ${file.url} ${found.none}, and the home page declares none` };
+  }
+};
+
 // src/rules/training-crawler-policy.ts
 var TRAINING = [...TRAINING_CRAWLERS, ...OTHER_TRAINING_AGENTS];
 var aboutTraining = ({ key, value }) => key === "content-signal" && signalsOf(value).some(({ use }) => use === "ai-train") || key === "content-usage" && usageOf(value).some(({ use }) => use === "train-ai");
@@ -57590,6 +57736,29 @@ var trainingCrawlerPolicy = {
   }
 };
 
+// src/rules/web-bot-auth.ts
+var TYPE = "application/http-message-signatures-directory+json";
+var webBotAuth = {
+  rule: "web-bot-auth",
+  judges: "site",
+  async run(ctx) {
+    const response = await readFile(ctx, "/.well-known/http-message-signatures-directory");
+    if (notTextFile(response) !== null) {
+      return { status: "skip", message: "no key directory, which only a site that sends bots needs" };
+    }
+    const { url } = response;
+    const directory = readJson2(response)?.value;
+    if (!isObject(directory) || !Array.isArray(directory.keys)) {
+      return { status: "warn", message: `${url} is not a JSON object with a keys array` };
+    }
+    if (!directory.keys.some((key) => isObject(key) && typeof key.kty === "string")) {
+      return { status: "fail", message: `${url} has no key with a string kty` };
+    }
+    const type = typeOf(response);
+    return type === TYPE ? { status: "pass", message: `${url} publishes keys` } : { status: "warn", message: `${url} publishes keys as ${cut(type) || "no media type"}, not as ${TYPE}` };
+  }
+};
+
 // src/rules/index.ts
 var CHECKS = new Map([
   robotsTxt,
@@ -57604,6 +57773,11 @@ var CHECKS = new Map([
   sharedTrainingToken,
   contentSignals,
   contentUsage,
+  tdmrep,
+  aiTxt,
+  webBotAuth,
+  agentSearch,
+  nlwebAsk,
   https,
   hsts,
   contentSecurityPolicy,

@@ -261,7 +261,7 @@ When no page could be judged, the run log and the reports say so, with the reaso
 | Size of one response | 5 MB. The rest is not read. |
 | Time for the whole scan | 30 minutes, then the scanner is unavailable |
 
-Each URL is fetched once for each way of asking, and all checks share the response. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. That request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
+Each URL is fetched once for each way of asking, and all checks share the response. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. That request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. The check `nlweb-ask` asks `/ask` one question, which can cost money on a site that answers it with a language model. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
 
 ### Own mode beside other scanners
 

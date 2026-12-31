@@ -1,7 +1,9 @@
 // The checks of the own scanner, each under the id of its catalog rule.
 import type { Check } from '../own/check.ts';
 import { aiCrawlerRules } from './ai-crawler-rules.ts';
+import { agentSearch } from './agent-search.ts';
 import { aiCrawlersAllowed } from './ai-crawlers-allowed.ts';
+import { aiTxt } from './ai-txt.ts';
 import { botHttpAccess } from './bot-http-access.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
@@ -17,6 +19,7 @@ import { linkText } from './link-text.ts';
 import { llmsTxtStructure } from './llms-txt-structure.ts';
 import { llmsTxt } from './llms-txt.ts';
 import { missingPagesReturn404 } from './missing-pages-return-404.ts';
+import { nlwebAsk } from './nlweb-ask.ts';
 import { nosniff } from './nosniff.ts';
 import { pageLanguage } from './page-language.ts';
 import { referrerPolicy } from './referrer-policy.ts';
@@ -25,11 +28,14 @@ import { semanticLandmarks } from './semantic-landmarks.ts';
 import { serverRenderedContent } from './server-rendered-content.ts';
 import { sharedTrainingToken } from './shared-training-token.ts';
 import { sitemap } from './sitemap.ts';
+import { tdmrep } from './tdmrep.ts';
 import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
+import { webBotAuth } from './web-bot-auth.ts';
 
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
   robotsTxt, sitemap, llmsTxt, llmsTxtStructure, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
   aiCrawlerRules, trainingCrawlerPolicy, sharedTrainingToken, contentSignals, contentUsage,
+  tdmrep, aiTxt, webBotAuth, agentSearch, nlwebAsk,
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText,

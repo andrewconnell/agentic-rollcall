@@ -32,15 +32,28 @@ export function requireAnswer({ finalUrl, status }: Fetched, client?: string): v
   throw new Error(`${finalUrl} answered ${client === undefined ? '' : `${client} with `}${status}`);
 }
 
+/** The media type of the response, in lower case and without parameters; '' for none. */
+export const typeOf = ({ headers }: Fetched): string =>
+  headers.get('content-type')?.split(';')[0]!.trim().toLowerCase() ?? '';
+
+/** The body's JSON value, or null when the body is not JSON. A byte order mark is allowed. */
+export function readJson({ body }: Fetched): { value: unknown } | null {
+  try {
+    return { value: JSON.parse(body.replace(/^\uFEFF/, '')) as unknown };
+  } catch {
+    return null;
+  }
+}
+
 /**
  * True when the response is a web page and not a text file, by how its body
  * starts: a server can label a text file text/html, so the label only makes
  * any tag at the start enough.
  */
-export function isHtml({ headers, body }: Fetched): boolean {
-  const type = headers.get('content-type')?.split(';')[0]!.trim().toLowerCase();
+export function isHtml(response: Fetched): boolean {
   // trimStart takes a byte order mark with the white space
-  return (type === 'text/html' ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i).test(body.trimStart());
+  return (typeOf(response) === 'text/html' ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i)
+    .test(response.body.trimStart());
 }
 
 /** A file of the site. Throws when the server gave no answer to judge, or too large a file to read whole. */

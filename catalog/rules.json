@@ -1291,7 +1291,7 @@
     {
       "id": "nlweb-ask",
       "title": "An NLWeb ask endpoint is offered",
-      "description": "The site answers plain-language questions at /ask and through an MCP tool of the same name.",
+      "description": "The site answers plain-language questions at /ask and through an MCP tool of the same name. Rollcall's own check asks /ask one question and does not look for the MCP tool.",
       "category": "interfaces",
       "job": "discovery-files",
       "severity": "low",
@@ -1716,7 +1716,7 @@
     {
       "id": "tdmrep",
       "title": "A TDMRep declaration is published",
-      "description": "A TDMRep file tells machines whether the site reserves the right to mine its content.",
+      "description": "A TDMRep file tells machines whether the site reserves the right to mine its content. The tdm-reservation header or meta element of the home page counts as well.",
       "category": "trust",
       "job": "crawler-policy",
       "severity": "low",
@@ -1732,7 +1732,7 @@
     {
       "id": "ai-txt",
       "title": "An ai.txt policy is published",
-      "description": "An ai.txt file says what AI systems may do with the pages.",
+      "description": "An ai.txt file says what AI systems may do with the pages. Rollcall's own check looks at /ai.txt and then at /.well-known/ai.txt.",
       "category": "trust",
       "job": "crawler-policy",
       "severity": "low",
@@ -1748,7 +1748,7 @@
     {
       "id": "web-bot-auth",
       "title": "Bots the site runs can be verified",
-      "description": "A site that sends bots publishes the keys that let other sites check the signatures on their requests.",
+      "description": "A site that sends bots publishes the keys that let other sites check the signatures on their requests. A site without a key directory is not judged, because nobody can see from outside whether it sends bots.",
       "category": "trust",
       "job": "crawler-policy",
       "severity": "low",

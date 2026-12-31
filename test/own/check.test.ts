@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { homePage, lengthOf, parseHtml, scriptText, visibleText } from '../../src/own/check.ts';
+import { homePage, lengthOf, parseHtml, readJson, scriptText, typeOf, visibleText } from '../../src/own/check.ts';
 import { context, HUGE, SITE } from '../rules/context.ts';
 
 describe('visibleText', () => {
@@ -108,5 +108,34 @@ describe('scriptText', () => {
 
   it('gives nothing for an empty script', () => {
     expect(source('<script src="/app.js"></script>')).toBe('');
+  });
+});
+
+const answered = (body: string, type?: string) => ({
+  url: SITE, finalUrl: SITE, status: 200, headers: new Headers(type === undefined ? {} : { 'content-type': type }),
+  body, bytes: body.length, truncated: false, redirects: [],
+});
+
+describe('readJson', () => {
+  it.each([
+    ['{"a":1}', { value: { a: 1 } }],
+    ['\uFEFF[1]', { value: [1] }],
+    ['null', { value: null }],
+    ['', null],
+    ['<!doctype html>', null],
+    ['{"a":', null],
+  ])('reads %j', (body, read) => {
+    expect(readJson(answered(body))).toEqual(read);
+  });
+});
+
+describe('typeOf', () => {
+  it.each([
+    ['Application/JSON; charset=utf-8', 'application/json'],
+    ['text/event-stream', 'text/event-stream'],
+    [undefined, ''],
+  ])('reads %j', (type, read) => {
+    expect(typeOf({ ...answered(''), headers: new Headers(type === undefined ? {} : { 'content-type': type }) }))
+      .toBe(read);
   });
 });
