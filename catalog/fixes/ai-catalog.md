@@ -41,8 +41,8 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -sL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url // empty' | xargs -n 1 curl -s -o /dev/null -w '%{http_code} %{url}\n'
-curl -sL https://example.com/ | grep -o '<link rel="ai-catalog"[^>]*>'
+curl -sSfL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url // empty' | xargs -n 1 curl -sS -o /dev/null -w '%{http_code} %{url}\n'
+curl -sSfL https://example.com/ | tr '\r\n' '  ' | grep -oiE '<link[^>]*ai-catalog[^>]*>'
 ```
 
 The first command prints 200 for every resource. The second prints the link.

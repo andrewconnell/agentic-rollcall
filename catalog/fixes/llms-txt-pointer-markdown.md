@@ -25,7 +25,7 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -sL https://example.com/about/index.md | head -n 10 | grep '/llms.txt'
+curl -sSfL https://example.com/about/index.md | sed -n 1,10p | grep '/llms.txt'
 ```
 
 Try one address for each kind of page. The command prints the line with the link.

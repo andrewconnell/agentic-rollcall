@@ -21,7 +21,7 @@ Do not publish a file with endpoints that do not work yet.
 ## Check it worked
 
 ```sh
-curl -s https://example.com/.well-known/poppy.json | jq '.protocol_version, .organization.domain'
+curl -sSfL https://example.com/.well-known/poppy.json | jq '.protocol_version, .organization.domain'
 ```
 
 It prints the protocol version and your domain. Then complete one task as an agent would, with a test account if it needs sign-in.

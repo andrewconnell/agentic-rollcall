@@ -21,10 +21,10 @@ needs: headers
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | grep -i '^content-security-policy:'
+curl -sSfIL https://example.com/ | grep -iE '^(HTTP/|content-security-policy:)'
 ```
 
-It prints the policy. Open each kind of page: the browser console shows no blocked resource, and analytics, fonts and embeds still work.
+It prints the policy after the last `HTTP` line. Open each kind of page: the browser console shows no blocked resource, and analytics, fonts and embeds still work.
 
 ## What we did here
 

@@ -22,10 +22,10 @@ Browsers remember this header. A site that later loses HTTPS stays out of reach 
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | grep -i strict-transport-security
+curl -sSfIL https://example.com/ | grep -iE '^(HTTP/|strict-transport-security:)'
 ```
 
-It prints the header with a `max-age` of at least 31536000.
+After the last `HTTP` line it prints the header, with a `max-age` of at least 31536000.
 
 ## What we did here
 

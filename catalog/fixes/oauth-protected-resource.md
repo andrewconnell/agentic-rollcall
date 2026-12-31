@@ -19,8 +19,8 @@ A mismatch between `resource` and the called address is the usual fault. Check t
 ## Check it worked
 
 ```sh
-curl -s https://api.example.com/.well-known/oauth-protected-resource | jq .resource
-curl -si https://api.example.com/ | grep -i www-authenticate
+curl -sSfL https://api.example.com/.well-known/oauth-protected-resource | jq .resource
+curl -sS -o /dev/null -D - https://api.example.com/ | grep -i '^www-authenticate:'
 ```
 
 The first command prints the address that clients call. The second prints a header with the address of the document.

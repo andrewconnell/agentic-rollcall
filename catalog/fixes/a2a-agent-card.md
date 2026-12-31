@@ -17,7 +17,7 @@ needs: server
 ## Check it worked
 
 ```sh
-curl -s https://example.com/.well-known/agent-card.json | jq '.name, .skills[].id'
+curl -sSfL https://example.com/.well-known/agent-card.json | jq '.name, .skills[].id'
 ```
 
 It prints the name and the skills. Then point an A2A client at the domain and send one task: the agent must answer it.

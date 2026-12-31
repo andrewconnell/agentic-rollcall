@@ -17,8 +17,8 @@ needs: server
 ## Check it worked
 
 ```sh
-curl -s https://example.com/mcp/server-card | jq '.name, .version'
-curl -s https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url'
+curl -sSfL https://example.com/mcp/server-card | jq '.name, .version'
+curl -sSfL https://example.com/.well-known/ai-catalog.json | jq -r '.entries[].url'
 ```
 
 The first command prints the name and version that the running server reports. The second lists the address of the card.

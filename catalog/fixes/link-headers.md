@@ -24,10 +24,10 @@ Link: </index.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="desc
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | grep -i '^link:'
+curl -sSfIL https://example.com/ | grep -iE '^(HTTP/|link:)'
 ```
 
-It prints each link. Every address in it answers 200.
+It prints each link after the last `HTTP` line. Every address in it answers 200.
 
 ## What we did here
 

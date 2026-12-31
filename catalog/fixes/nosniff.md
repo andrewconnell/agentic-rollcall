@@ -18,10 +18,10 @@ needs: headers
 ## Check it worked
 
 ```sh
-curl -sI https://example.com/ | grep -i x-content-type-options
+curl -sSfIL https://example.com/ | grep -iE '^(HTTP/|x-content-type-options:)'
 ```
 
-It prints `nosniff`. Repeat it for one script and one stylesheet, and load a page to see that both still apply.
+It prints `nosniff` after the last `HTTP` line. Repeat it for one script and one stylesheet, and load a page to see that both still apply.
 
 ## What we did here
 

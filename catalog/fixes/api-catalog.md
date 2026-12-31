@@ -31,8 +31,8 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -si https://example.com/.well-known/api-catalog | grep -i content-type
-curl -s https://example.com/.well-known/api-catalog | jq -r '.linkset[]["service-desc"][]?.href' | xargs -n 1 curl -sfo /dev/null -w '%{http_code}\n'
+curl -sSfL -o /dev/null -w '%{content_type}\n' https://example.com/.well-known/api-catalog
+curl -sSfL https://example.com/.well-known/api-catalog | jq -r '.linkset[]["service-desc"][]?.href' | xargs -n 1 curl -sSfL -o /dev/null -w '%{http_code}\n'
 ```
 
 The first command prints `application/linkset+json`. The second prints 200 for each API description.

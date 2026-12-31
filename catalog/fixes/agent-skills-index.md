@@ -36,9 +36,9 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -sL https://example.com/.well-known/agent-skills/index.json | jq -r '.skills[] | .url, .digest'
-curl -sL https://example.com/.well-known/agent-skills/<name>/SKILL.md | shasum -a 256
-curl -sIL https://example.com/.well-known/agent-skills/<name>/SKILL.md | grep -i '^content-type'
+curl -sSfL https://example.com/.well-known/agent-skills/index.json | jq -r '.skills[] | .url, .digest'
+curl -sSfL https://example.com/.well-known/agent-skills/<name>/SKILL.md | shasum -a 256
+curl -sSfIL https://example.com/.well-known/agent-skills/<name>/SKILL.md | grep -i '^content-type'
 ```
 
 The two digests are equal, and the skill is served as text. Then give the address of the skill to an agent and ask for the task: it must finish it.

@@ -19,7 +19,7 @@ needs: server
 ## Check it worked
 
 ```sh
-curl -s 'https://example.com/.well-known/search?q=pricing' | head
+curl -sSfL 'https://example.com/.well-known/search?q=pricing' | sed -n 1,10p
 ```
 
 It prints passages about the word, with links to pages of the site. Repeat it with a word that is on one deep page only.

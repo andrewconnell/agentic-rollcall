@@ -20,11 +20,11 @@ needs: server
 ## Check it worked
 
 ```sh
-curl -si -H 'Accept: text/markdown' https://example.com/ | grep -iE '^(content-type|vary):'
-curl -si https://example.com/ | grep -iE '^(content-type|vary):'
+curl -sSfL -o /dev/null -D - -H 'Accept: text/markdown' https://example.com/ | grep -iE '^(HTTP/|content-type:|vary:)'
+curl -sSfL -o /dev/null -D - https://example.com/ | grep -iE '^(HTTP/|content-type:|vary:)'
 ```
 
-The first command prints `text/markdown` and `Vary: Accept`. The second prints `text/html` and `Vary: Accept`. Run both twice, in both orders, so that a cached answer shows up.
+After the last `HTTP` line, the first command prints `text/markdown` and `Vary: Accept`. The second prints `text/html` and `Vary: Accept`. Run both twice, in both orders, so that a cached answer shows up.
 
 ## What we did here
 
