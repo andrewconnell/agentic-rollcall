@@ -155,9 +155,9 @@ function paidOperations(document: Record<string, unknown>): { found: Found[]; mo
   return { found, more: false };
 }
 
-// whether a parameter must be given, or may have to
-const required = (parameters: unknown): boolean => Array.isArray(parameters)
-  && parameters.some((each) => isObject(each) && ('$ref' in each || each['required'] === true));
+// whether a parameter must be given, or may have to: what cannot be read may say so
+const required = (parameters: unknown): boolean => parameters !== undefined && (!Array.isArray(parameters)
+  || parameters.some((each) => !isObject(each) || '$ref' in each || each['required'] === true || each['in'] === 'path'));
 
 const firstServers = (...levels: Array<Record<string, unknown>>): unknown[] | undefined => levels
   .map((level) => level['servers'])
@@ -224,8 +224,8 @@ async function toAsk(found: Found[], document: Record<string, unknown>, from: st
   const ordered = [...found.filter(({ operation }) => operation.priced), ...found.filter(({ operation }) => !operation.priced)];
   for (const each of ordered) {
     const { operation, method, path, item, body } = each;
-    // never what needs a value to be asked
-    if (method !== 'get' || path.includes('{') || required(item['parameters']) || required(body['parameters'])) continue;
+    // never what needs a value to be asked, or may, by an item that is not read
+    if (method !== 'get' || '$ref' in item || path.includes('{') || required(item['parameters']) || required(body['parameters'])) continue;
     if (asked.length === MOST_ASKED) {
       operation.leftOut = PAST_LIMIT;
       continue;

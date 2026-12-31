@@ -34566,7 +34566,7 @@ var rules_default = {
       id: "openapi-published",
       title: "An OpenAPI document is published",
       description: "An HTTP API has its operations described in an OpenAPI document at a public address.",
-      judging: "Rollcall's own check looks where the site's API catalog, home page and agent files point, then at common addresses such as /openapi.json, then at links on its pages of API documentation. It reads JSON, and YAML up to 1 MB. A site that shows no sign of an API is skipped, and one that only links to API documentation gets a warning, not a failure.",
+      judging: "Rollcall's own check looks where the site's API catalog, home page and agent files point, then at common addresses such as /openapi.json, then at links on its pages of API documentation. The site can name an address on another host. One with a word of buying or changing something is not asked, and gives a warning. It reads JSON, and YAML up to 1 MB. A site that shows no sign of an API is skipped, and one that only links to API documentation gets a warning, not a failure.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -34600,7 +34600,7 @@ var rules_default = {
       id: "openapi-works",
       title: "The API behaves as its OpenAPI document says",
       description: "A safe read operation from the OpenAPI document returns what the document promises.",
-      judging: "Rollcall's own check sends a GET without a body or a credential to at most 3 operations, and follows no redirect. It asks an operation only when all of this holds: it is on the exact origin of the site, needs no parameter and no sign-in, and neither its address nor its id suggests an effect. It compares the status and the media type with the document, not the body with its schema. It fails when every operation asked is broken: a 404, 405 or 410 that is not documented, or a web page in place of a documented media type. Any other difference warns, and so does a 401 or 403. Without an operation that is safe to ask, the rule is skipped.",
+      judging: "Rollcall's own check sends a GET without a body or a credential to at most 3 operations, and follows no redirect. It asks an operation only when it is on the exact origin of the site, and needs no parameter and no sign-in. As a precaution, not a guarantee, it leaves out one whose address, id or summary has a word of buying or changing something in English or several other European languages. Excluding openapi-works, api-rate-limits and cors-policy stops these requests. It compares the status and the media type with the document, not the body with its schema. It fails when every operation asked is broken: a 404, 405 or 410 that is not documented, or a web page in place of a documented media type. Any other difference warns, and so does a 401 or 403. Without an operation that is safe to ask, the rule is skipped.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -34617,7 +34617,7 @@ var rules_default = {
       id: "api-errors",
       title: "API errors are structured",
       description: "The API reports a failure as JSON problem details, not as an HTML page.",
-      judging: "Rollcall's own check asks the API for one address that does not exist, on the exact origin of the site, and follows no redirect. JSON that has two of type, title, status and detail counts as problem details under any media type. Other JSON, plain text or no body warns. An HTML page fails when the API has a path of its own, and warns when the page can be that of the website or of a gate before the API.",
+      judging: "Rollcall's own check asks the API for one address that does not exist, on the exact origin of the site, and follows no redirect. Excluding api-errors, api-rate-limits and cors-policy stops this request. JSON that has two of type, title, status and detail counts as problem details under any media type. Other JSON, plain text or no body warns. An HTML page fails when the API has a path of its own, and warns when the page can be that of the website or of a gate before the API.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -34858,7 +34858,7 @@ var rules_default = {
       id: "api-rate-limits",
       title: "API responses state their rate limits",
       description: "Responses from the API carry headers with the quota and what remains of it.",
-      judging: "The headers of the IETF draft count, and so do the older forms with X-RateLimit. Rollcall's own check reads the answers that openapi-works and api-errors get. It fails only when an operation answered with success and no response states a limit. It warns when a response states only one of the quota and what remains.",
+      judging: "The headers of the IETF draft count, and so do the older forms with X-RateLimit. Rollcall's own check reads the answers to the requests that openapi-works and api-errors describe. It fails only when an operation answered with success, every request was answered and no response states a limit. It warns when a response states only one of the quota and what remains.",
       category: "interfaces",
       job: "api",
       severity: "low",
@@ -35230,7 +35230,7 @@ var rules_default = {
       id: "cors-policy",
       title: "The API states which origins may call it",
       description: "A public API answers browsers with CORS headers chosen on purpose, and never pairs a wildcard origin with credentials.",
-      judging: "Rollcall's own check sends one GET from the origin https://rollcall.example, without credentials and without a preflight, to an operation that worked or else to the address that api-errors asks. Repeating that origin together with credentials counts as a wildcard. No header, or a value that is neither a wildcard nor one origin, warns.",
+      judging: "Rollcall's own check sends one GET from the origin https://rollcall.example, without credentials and without a preflight, to an operation that worked, as openapi-works describes, or else to the address that api-errors asks. Repeating that origin together with credentials counts as a wildcard. No header, or a value that is neither a wildcard nor one origin, warns.",
       category: "trust",
       job: "api",
       severity: "medium",
@@ -58960,6 +58960,12 @@ var STEMS = [
   "apagar",
   "excluir",
   "verwijder",
+  "entfern",
+  "rimuov",
+  "reboot",
+  "rollback",
+  "reindex",
+  "toggle",
   // an account
   "register",
   "signup",
@@ -58976,9 +58982,9 @@ var STEMS = [
   "connexion"
 ];
 var ANY_STEM = new RegExp(STEMS.join("|"));
-var STARTS = new RegExp("(?<!\\p{L})(?:rent|set|tip|bid|edit)", "u");
+var STARTS = new RegExp("(?<!\\p{L})(?:rent|set(?!tings?(?!\\p{L}))|tip|bid|edit)", "u");
 var SPLIT = new RegExp("(?<!\\p{L})(?:check|sign|log|top)\\P{L}+(?:out|up|in)(?!\\p{L})", "u");
-var WHOLE = new RegExp(`(?<!\\p{L})(?:${[
+var THINGS = [
   "bag",
   "new",
   "gift",
@@ -58992,8 +58998,16 @@ var WHOLE = new RegExp(`(?<!\\p{L})(?:${[
   "membership",
   "wishlist",
   "newsletter",
+  "off",
+  "opt",
+  "optin",
+  "optout",
+  "password"
+];
+var ACTS = [
   "accept",
   "apply",
+  "archive",
   "close",
   "deploy",
   "drop",
@@ -59003,24 +59017,29 @@ var WHOLE = new RegExp(`(?<!\\p{L})(?:${[
   "import",
   "increment",
   "insert",
+  "invite",
+  "kill",
+  "leave",
   "like",
+  "lock",
   "message",
   "notify",
-  "off",
-  "opt",
-  "optin",
-  "optout",
-  "password",
   "pause",
+  "process",
+  "refresh",
   "reject",
   "replace",
+  "restore",
+  "rotate",
   "run",
   "suspend",
   "unlock",
   "upload",
   "wipe",
   "write"
-].join("|")})(?!\\p{L})`, "u");
+];
+var WHOLE = new RegExp(`(?<!\\p{L})(?:${[...THINGS, ...ACTS].join("|")})(?!\\p{L})`, "u");
+var THIRD_PERSON = new RegExp(`^\\P{L}*(${ACTS.join("|")})e?s(?!\\p{L})`, "u");
 function decoded2(path) {
   let plain3 = path;
   try {
@@ -59054,14 +59073,22 @@ function refusalOf({ href, pathname }) {
   const word = wordInPath(path);
   return word === null ? null : held("its address", word);
 }
+function refusalOfFile({ origin, pathname, search: search2 }) {
+  if (pathname.length + search2.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const query = decoded2(search2);
+  if (query === null) return "its query cannot be decoded";
+  const word = wordInPath(query.replace(/[?&=+]/g, "/"));
+  return word === null ? refusalOf(new URL(origin + pathname)) : held("its query", word);
+}
 var FOREIGN = /[^\P{L}a-zA-Z]/u;
+var doneBy = (text6) => THIRD_PERSON.exec(apart(text6).replace(new RegExp("^(\\P{L}*\\p{L}+)ies(?!\\p{L})", "u"), "$1ys"))?.[1] ?? null;
 function refusalByName(operation) {
   for (const key of ["operationId", "summary"]) {
     const text6 = operation[key];
     if (typeof text6 !== "string") continue;
     if (text6.length > MOST_LENGTH) return `its ${key} is longer than ${MOST_LENGTH} characters`;
     if (key === "operationId" && FOREIGN.test(apart(text6))) return `its ${key} holds letters that are not Latin`;
-    const word = wordOfChange(text6);
+    const word = wordOfChange(text6) ?? (key === "summary" ? doneBy(text6) : null);
     if (word !== null) return held(`its ${key}`, word);
   }
   return null;
@@ -59147,7 +59174,7 @@ function paidOperations(document3) {
   }
   return { found: found2, more: false };
 }
-var required = (parameters) => Array.isArray(parameters) && parameters.some((each) => isObject(each) && ("$ref" in each || each["required"] === true));
+var required = (parameters) => parameters !== void 0 && (!Array.isArray(parameters) || parameters.some((each) => !isObject(each) || "$ref" in each || each["required"] === true || each["in"] === "path"));
 var firstServers = (...levels) => levels.map((level) => level["servers"]).find((servers) => Array.isArray(servers) && servers.length > 0);
 function serverOf({ item: item2, body }, document3, from) {
   if (typeof document3["openapi"] === "string") {
@@ -59192,7 +59219,7 @@ async function toAsk(found2, document3, from, ctx) {
   const ordered = [...found2.filter(({ operation }) => operation.priced), ...found2.filter(({ operation }) => !operation.priced)];
   for (const each of ordered) {
     const { operation, method, path, item: item2, body } = each;
-    if (method !== "get" || path.includes("{") || required(item2["parameters"]) || required(body["parameters"])) continue;
+    if (method !== "get" || "$ref" in item2 || path.includes("{") || required(item2["parameters"]) || required(body["parameters"])) continue;
     if (asked2.length === MOST_ASKED) {
       operation.leftOut = PAST_LIMIT;
       continue;
@@ -59883,7 +59910,8 @@ function pointed(root, pointer) {
   }
   return value;
 }
-function resolveRef(root, value) {
+function resolveRef(root, value, passed = () => {
+}) {
   let current = value;
   for (let step = 0; step < STEPS; step += 1) {
     if (!isObject(current)) return current;
@@ -59891,6 +59919,7 @@ function resolveRef(root, value) {
     if (typeof $ref !== "string" || !$ref.startsWith("#/") || $ref.length > LONGEST_REF) return current;
     const target2 = pointed(root, $ref.slice(2));
     if (target2 === void 0) return current;
+    passed(current);
     current = target2;
   }
   return current;
@@ -59961,6 +59990,8 @@ function parametersOf(root, value) {
   const listed2 = Array.isArray(value) ? value.slice(0, MOST_LISTED) : [];
   return listed2.map((parameter) => resolveRef(root, parameter)).filter(isObject);
 }
+var hasUnread = (root, value) => value !== void 0 && (!Array.isArray(value) || value.length > MOST_LISTED || value.some((each) => !isObject(resolveRef(root, each))));
+var SIBLINGS = ["parameters", "servers", ...METHODS2];
 var short = (value) => typeof value === "string" ? value.slice(0, LONGEST_NAME) : null;
 function keyReader() {
   const keys = /* @__PURE__ */ new Map();
@@ -59999,11 +60030,16 @@ function operationsOf(root) {
   const responses = once((value) => responsesOf(root, value));
   const open = once(isOpen);
   const parameters = once((value) => parametersOf(root, value));
+  const lost = once((value) => hasUnread(root, value));
   const keyOf3 = keyReader();
   for (const [path, written] of Object.entries(paths)) {
     if (found2.length === MOST_OPERATIONS2) break;
-    const item2 = path.startsWith("/") ? resolveRef(root, written) : null;
+    let beside = false;
+    const item2 = path.startsWith("/") ? resolveRef(root, written, (reference) => {
+      beside ||= SIBLINGS.some((member) => reference[member] !== void 0);
+    }) : null;
     if (!isObject(item2)) continue;
+    const unread = beside || item2["$ref"] !== void 0 || lost(item2["parameters"]);
     const shared3 = parameters(item2["parameters"]);
     for (const method of METHODS2) {
       const value = item2[method];
@@ -60016,7 +60052,8 @@ function operationsOf(root) {
         id: typeof value["operationId"] === "string" ? value["operationId"] : "",
         parameters: merged(shared3, parameters(value["parameters"]), keyOf3),
         responses: responses(value["responses"]),
-        open: open(value["security"] ?? root["security"])
+        open: open(value["security"] ?? root["security"]),
+        unread: unread || value["$ref"] !== void 0 || lost(value["parameters"])
       });
     }
   }
@@ -60041,6 +60078,7 @@ var GUESSES = [
   "/v3/api-docs"
 ];
 var FILE = /(openapi|swagger)\.(json|ya?ml)$/i;
+var refusal = (url) => FILE.test(url.pathname) ? null : refusalOfFile(url);
 var LABELS2 = /* @__PURE__ */ new Set(["api", "api docs", "api reference", "api documentation", "rest api", "public api", "developer api"]);
 var NAMED2 = 5;
 var LISTED2 = 200;
@@ -60143,7 +60181,13 @@ async function namedDocument(ctx, named3) {
   let other = null;
   let failed = null;
   for (const address of named3) {
-    if (mayAsk(ctx, address) === null) continue;
+    const url = mayAsk(ctx, address);
+    if (url === null) continue;
+    const refused = refusal(url);
+    if (refused !== null) {
+      other ??= `${cut(address)} was not asked: ${refused}`;
+      continue;
+    }
     try {
       const read = await documentAt(ctx, address);
       if (read.document !== null) return { document: read.document, other, failed };
@@ -60171,7 +60215,7 @@ async function guessedDocument(ctx) {
 async function documentedDocument(ctx, pages2) {
   const own3 = (address) => {
     const url = mayAsk(ctx, address);
-    return url !== null && ownSite(url.hostname, new URL(ctx.site).hostname) ? url : null;
+    return url !== null && ownSite(url.hostname, new URL(ctx.site).hostname) && refusal(url) === null ? url : null;
   };
   const files = [];
   for (const page of [...new Set(pages2)].filter((each) => own3(each) !== null).slice(0, DOCS)) {
@@ -60284,18 +60328,18 @@ var apiCatalog = {
 // src/own/api-calls.ts
 var MOST_ASKED2 = 3;
 var MOST_SERVERS = 100;
-var MOST_PARAMETERS = 100;
 var LONGEST_SERVER = 2e3;
+var LONGEST_TYPE = 100;
 var PROBLEMS2 = "application/problem+json, application/json";
 var MEDIA_TYPE = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
 var HELD = "held back by its address or name";
-var isRequired = ({ required: required2, $ref }) => required2 !== void 0 && required2 !== false || $ref !== void 0;
+var isRequired = ({ required: required2, $ref, in: place }) => required2 !== void 0 && required2 !== false || $ref !== void 0 || place === "path";
 var isSuccess = ({ status }) => /^(2|default$)/i.test(status);
-function barred({ method, path, value, parameters, responses, open }) {
+function barred({ method, path, value, parameters, responses, open, unread }) {
   if (method !== "get") return "not GET";
   if (path.includes("{")) return "with a path template";
+  if (unread) return "with parts that cannot be read";
   if (parameters.some(isRequired)) return "with a required parameter";
-  if (parameters.length >= MOST_PARAMETERS) return "with too many parameters to read";
   if (value["requestBody"] !== void 0) return "with a request body";
   if (!open) return "with a sign-in";
   if (value["deprecated"] === true) return "deprecated";
@@ -60303,7 +60347,7 @@ function barred({ method, path, value, parameters, responses, open }) {
 }
 function addressOf4(site, path, servers) {
   const urls = servers.slice(0, MOST_SERVERS).map((server) => server === null || server.length > LONGEST_SERVER ? null : new URL(server));
-  const elsewhere3 = urls.length === 0 || servers.length > MOST_SERVERS || urls.some((url) => url === null || url.origin !== site.origin || url.username !== "" || url.password !== "");
+  const elsewhere3 = urls.length === 0 || servers.length > MOST_SERVERS || urls.some((url) => url === null || url.protocol !== site.protocol || url.origin !== site.origin || url.username !== "" || url.password !== "");
   if (elsewhere3) return { why: "not on the origin of the site alone" };
   const { href } = urls[0];
   let end = href.length;
@@ -60320,11 +60364,11 @@ function operationsToAsk(site, document3) {
     let why = barred(operation);
     if (why === null) {
       const address = addressOf4(origin, operation.path, serversOf2(operation));
-      const refusal = "why" in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
+      const refusal2 = "why" in address ? null : refusalByName(operation.value) ?? refusalOf(address.url);
       if ("why" in address) why = address.why;
-      else if (refusal !== null) {
+      else if (refusal2 !== null) {
         why = HELD;
-        held2 ??= `GET ${cut(operation.path)}: ${refusal}`;
+        held2 ??= `GET ${cut(operation.path)}: ${refusal2}`;
       } else if (chosen.length === MOST_ASKED2) why = `beyond the first ${MOST_ASKED2}`;
       else chosen.push({ operation, url: address.url.href });
     }
@@ -60339,7 +60383,7 @@ function typesOf({ root }, operation, response) {
 }
 function acceptOf(document3, operation) {
   const success = operation.responses.find(isSuccess);
-  return typesOf(document3, operation, success.value).find((type) => MEDIA_TYPE.test(type)) ?? "application/json";
+  return typesOf(document3, operation, success.value).find((type) => type.length <= LONGEST_TYPE && MEDIA_TYPE.test(type)) ?? "application/json";
 }
 var isRedirect = ({ status }) => status >= 300 && status < 400;
 var callApi = perRun(async (ctx) => {
@@ -60436,8 +60480,8 @@ var apiErrors = {
 };
 
 // src/rules/api-rate-limits.ts
-var QUOTA_NAME = /^(ratelimit-limit|x-rate-?limit-limit(-[a-z]+)?)$/;
-var LEFT_NAME = /^(ratelimit-remaining|x-rate-?limit-remaining(-[a-z]+)?)$/;
+var QUOTA_NAME = /^(ratelimit-limit|x-rate-?limit-(limit(-[a-z0-9]+)?|[a-z0-9]+-limit))$/;
+var LEFT_NAME = /^(ratelimit-remaining|x-rate-?limit-(remaining(-[a-z0-9]+)?|[a-z0-9]+-remaining))$/;
 var QUOTA_POLICY = /(^|[;,])\s*(q\s*=\s*)?\d/i;
 var QUOTA_VALUE = /(^|[;,])\s*(limit|q)\s*=\s*\d/i;
 var LEFT_VALUE = /(^|[;,])\s*(a|r|remaining)\s*=\s*\d/i;
@@ -60476,6 +60520,7 @@ var apiRateLimits = {
       const what = one2.quota ? "its quota, but not what remains of it" : "what remains of its quota, but not the quota";
       return { status: "warn", message: `${one2.url} states ${what}` };
     }
+    if (unread !== null) throw unread.error;
     const worked = responses.find(({ status }) => status < 300);
     if (called.every(({ response }) => response !== worked)) {
       return { status: "warn", message: "no response of the API states a rate limit, but no operation answered with success" };
@@ -62694,9 +62739,9 @@ async function follow({ url, text: text6 }, next, counted, ctx) {
   return { status: "warn", message: `${link3}, ${where}` };
 }
 var COUNT = "(\\d[\\d,]*)";
-var THINGS = "(?:(?:results|items|entries)\\s+)?";
+var THINGS2 = "(?:(?:results|items|entries)\\s+)?";
 var SIGN = new RegExp(
-  `^[>#*_|\\-\\s]*(?:[^\\s:]{1,30}:[*_\\s]*)?(?:page\\s+${COUNT}\\s+of\\s+${COUNT}|(?:showing|displaying)\\s+${THINGS}(?:the\\s+first\\s+|\\d[\\d,]*\\s*(?:-|\u2013|to)\\s*)?${COUNT}\\s+${THINGS}of\\s+${COUNT})`,
+  `^[>#*_|\\-\\s]*(?:[^\\s:]{1,30}:[*_\\s]*)?(?:page\\s+${COUNT}\\s+of\\s+${COUNT}|(?:showing|displaying)\\s+${THINGS2}(?:the\\s+first\\s+|\\d[\\d,]*\\s*(?:-|\u2013|to)\\s*)?${COUNT}\\s+${THINGS2}of\\s+${COUNT})`,
   "i"
 );
 var count5 = (digits) => Number(digits.replaceAll(",", ""));
@@ -64630,7 +64675,7 @@ var webmcpFormDescriptions = {
 };
 
 // src/rules/webmcp-safe-submit.ts
-var ACTS = /* @__PURE__ */ new Set(["delete", "remove", "pay", "purchase", "buy", "checkout", "transfer", "withdraw"]);
+var ACTS2 = /* @__PURE__ */ new Set(["delete", "remove", "pay", "purchase", "buy", "checkout", "transfer", "withdraw"]);
 function isSecret({ element, type }) {
   return type === "password" || wordsOf(element, "autocomplete").some((word) => word.toLowerCase().startsWith("cc-"));
 }
@@ -64644,10 +64689,10 @@ function judge3(tool) {
   if (tool.fields.some(isSecret)) {
     return { status: "fail", message: `${named3}, and it has a password or payment card field` };
   }
-  if (ACTS.has(wordsIn(tool.tool)[0] ?? "")) {
+  if (ACTS2.has(wordsIn(tool.tool)[0] ?? "")) {
     return { status: "fail", message: `${named3}, and its toolname says that it acts on money or removes something` };
   }
-  const word = otherWords(tool).find((each) => ACTS.has(each));
+  const word = otherWords(tool).find((each) => ACTS2.has(each));
   return word === void 0 ? null : { status: "warn", message: `${named3}, and its button or address says "${word}"` };
 }
 var webmcpSafeSubmit = {

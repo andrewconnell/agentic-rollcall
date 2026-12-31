@@ -10,6 +10,7 @@ export interface Operation {
   parameters: Array<Record<string, unknown>>;           // of the path and the operation, references followed
   responses: Array<{ status: string; value: Record<string, unknown> }>;
   open: boolean;                                        // may be called without signing in, as the document says
+  unread: boolean;                                      // a part of what holds for it was not read, such as its parameters
 }
 export interface OpenApi { url: string; root: Record<string, unknown>; servers: string[]; operations: Operation[] }
 
@@ -46,9 +47,12 @@ function pointed(root: Record<string, unknown>, pointer: string): unknown {
 
 /**
  * What a value stands for when it is a reference within the document (`#/...`), 10 steps at most.
- * A reference to another file, to nothing, or in a loop is given back as it is.
+ * A reference to another file, to nothing, or in a loop is given back as it is. `passed` is told of
+ * each object that was left for what it refers to.
  */
-export function resolveRef(root: Record<string, unknown>, value: unknown): unknown {
+export function resolveRef(
+  root: Record<string, unknown>, value: unknown, passed: (reference: Record<string, unknown>) => void = () => {},
+): unknown {
   let current = value;
   for (let step = 0; step < STEPS; step += 1) {
     if (!isObject(current)) return current;
@@ -56,6 +60,7 @@ export function resolveRef(root: Record<string, unknown>, value: unknown): unkno
     if (typeof $ref !== 'string' || !$ref.startsWith('#/') || $ref.length > LONGEST_REF) return current;
     const target = pointed(root, $ref.slice(2));
     if (target === undefined) return current;
+    passed(current);
     current = target;
   }
   return current;
@@ -147,6 +152,13 @@ function parametersOf(root: Record<string, unknown>, value: unknown): Array<Reco
   return listed.map((parameter) => resolveRef(root, parameter)).filter(isObject);
 }
 
+// whether a list of parameters holds one that `parametersOf` leaves out
+const hasUnread = (root: Record<string, unknown>, value: unknown): boolean => value !== undefined
+  && (!Array.isArray(value) || value.length > MOST_LISTED || value.some((each) => !isObject(resolveRef(root, each))));
+
+// what a path item says beside a reference, and is not read
+const SIBLINGS = ['parameters', 'servers', ...METHODS];
+
 const short = (value: unknown): string | null => (typeof value === 'string' ? value.slice(0, LONGEST_NAME) : null);
 
 // what tells one parameter from another, read once for each
@@ -201,11 +213,16 @@ function operationsOf(root: Record<string, unknown>): Operation[] {
   const responses = once((value) => responsesOf(root, value));
   const open = once(isOpen);
   const parameters = once((value) => parametersOf(root, value));
+  const lost = once((value) => hasUnread(root, value));
   const keyOf = keyReader();
   for (const [path, written] of Object.entries(paths)) {
     if (found.length === MOST_OPERATIONS) break;
-    const item = path.startsWith('/') ? resolveRef(root, written) : null;
+    let beside = false;
+    const item = path.startsWith('/') ? resolveRef(root, written, (reference) => {
+      beside ||= SIBLINGS.some((member) => reference[member] !== undefined);
+    }) : null;
     if (!isObject(item)) continue;
+    const unread = beside || item['$ref'] !== undefined || lost(item['parameters']);
     const shared = parameters(item['parameters']);
     for (const method of METHODS) {
       const value = item[method];
@@ -217,6 +234,7 @@ function operationsOf(root: Record<string, unknown>): Operation[] {
         parameters: merged(shared, parameters(value['parameters']), keyOf),
         responses: responses(value['responses']),
         open: open(value['security'] ?? root['security']),
+        unread: unread || value['$ref'] !== undefined || lost(value['parameters']),
       });
     }
   }

@@ -20,6 +20,13 @@ describe('openapi-published', () => {
     });
   });
 
+  it('warns about a named description that is not asked, as its address names an act', async () => {
+    await expect(run({ '/': { ...HOME, headers: { link: '</cart>; rel=service-desc' } } })).resolves.toEqual({
+      status: 'warn',
+      message: `no OpenAPI document was read: ${SITE}cart was not asked: its address holds "cart", and asking it could change something`,
+    });
+  });
+
   it('warns a site whose only sign of an API is a link', async () => {
     await expect(run({ '/': LABELLED })).resolves.toEqual({
       status: 'warn', message: `no OpenAPI document was found, and the home page links to ${SITE}developers as its API`,

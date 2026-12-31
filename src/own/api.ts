@@ -4,13 +4,14 @@ import { isObject } from '../adapters/shared.ts';
 import { sameHostname } from './access.ts';
 import { aiCatalog, poppy, poppyApis } from './agent-files.ts';
 import {
-  homePage, isHtml, oneLine, parseHtml, perRun, readFile, readJsonObject, requireAnswer, typeOf,
+  cut, homePage, isHtml, oneLine, parseHtml, perRun, readFile, readJsonObject, requireAnswer, typeOf,
   type Failed, type SiteContext,
 } from './check.ts';
 import { ownSite } from './developer.ts';
 import { headerLinks, pageLinks, plainAddress, relLinks, type PageLink } from './links.ts';
 import { mayAsk } from './local.ts';
 import { parseOpenApi, TooLargeError, type OpenApi } from './openapi.ts';
+import { refusalOfFile } from './refusal.ts';
 
 const CATALOG = '/.well-known/api-catalog';
 const GUESSES = [
@@ -18,6 +19,8 @@ const GUESSES = [
   '/docs/openapi.json', '/swagger.json', '/v3/api-docs',
 ];
 const FILE = /(openapi|swagger)\.(json|ya?ml)$/i;
+// the site names these addresses, on any host; a spec file by its name is safe to read
+const refusal = (url: URL): string | null => (FILE.test(url.pathname) ? null : refusalOfFile(url));
 const LABELS = new Set(['api', 'api docs', 'api reference', 'api documentation', 'rest api', 'public api', 'developer api']);
 const NAMED = 5;           // addresses that the site names, read for a document
 const LISTED = 200;        // entries of the catalog, and of one of its relations
@@ -165,7 +168,13 @@ async function namedDocument(ctx: SiteContext, named: string[]): Promise<Read & 
   let other: string | null = null;
   let failed: Failed = null;
   for (const address of named) {
-    if (mayAsk(ctx, address) === null) continue;
+    const url = mayAsk(ctx, address);
+    if (url === null) continue;
+    const refused = refusal(url);
+    if (refused !== null) {
+      other ??= `${cut(address)} was not asked: ${refused}`;
+      continue;
+    }
     try {
       const read = await documentAt(ctx, address);
       if (read.document !== null) return { document: read.document, other, failed };
@@ -199,7 +208,7 @@ async function guessedDocument(ctx: SiteContext): Promise<{ document: OpenApi | 
 async function documentedDocument(ctx: SiteContext, pages: string[]): Promise<OpenApi | null> {
   const own = (address: string): URL | null => {
     const url = mayAsk(ctx, address);
-    return url !== null && ownSite(url.hostname, new URL(ctx.site).hostname) ? url : null;
+    return url !== null && ownSite(url.hostname, new URL(ctx.site).hostname) && refusal(url) === null ? url : null;
   };
   const files: string[] = [];
   for (const page of [...new Set(pages)].filter((each) => own(each) !== null).slice(0, DOCS)) {

@@ -63,7 +63,7 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It asks a few operations of the API that your OpenAPI document describes, on the origin of your site only: see [Requests to your API](#requests-to-your-api). It also asks a few of the operations that your `/openapi.json` describes as paid, on the origin of your site only. It follows redirects, except those of the operations of your API. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It reads the descriptions of your API that your site names, also on other hosts. It asks a few operations of the API that your OpenAPI document describes, on the origin of your site only: see [Requests to your API](#requests-to-your-api). It also asks a few of the operations that your `/openapi.json` describes as paid, on the origin of your site only. It follows redirects, except those of the operations of your API. |
 
 To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index or a redirect names.
 
@@ -326,14 +326,7 @@ The operations come from your own `/openapi.json`. An operation is asked only wh
 
 The request has no body, no credentials and no payment header, and a redirect is not followed. At most 5 operations are asked in a run.
 
-As a precaution, Rollcall also leaves out an operation in these cases:
-
-- Its address, `operationId` or `summary` holds a word of buying, paying, subscribing, signing in or changing something, such as `cart`, `order`, `add` or `cancel`. The words are English and from several other European languages, and most also match within a longer word, such as `/address`. An address with a character outside ASCII is left out too.
-- Its address holds a query, or is longer than 2,000 characters.
-- It is under an API address that the ACP or UCP file names, or one of these files may be there and cannot be read.
-
-> [!IMPORTANT]
-> The word test is not a guarantee. If a `GET` of your API has side effects, [exclude](#exclude-a-rule) `x402`, `mpp` and `agent-checkout`. That stops these requests.
+An operation is also left out by the [precautions for requests to your API](#precautions), and when it is under an API address that the ACP or UCP file names, or one of these files may be there and cannot be read.
 
 When only operations that were left out, or that answered with a redirect, could decide a rule, the rule is skipped with the reason.
 
@@ -373,18 +366,29 @@ Four checks of the `app` and `all` profiles send requests to the API that your O
 | 1 | An address that does not exist: `/rollcall-missing-page-check-7f3a9c` below the address of the API | `api-errors`, `api-rate-limits`, and `cors-policy` when no operation worked |
 | 1 | The first operation that answered with success, or else the address that does not exist, once more with the header `Origin: https://rollcall.example`. No `OPTIONS` preflight is sent. | `cors-policy` |
 
-An operation is never asked when one of these is true:
+These four checks leave out an operation in these cases:
 
 - Its method is not `GET`, or it takes a request body.
-- One of its servers is not the exact origin of your site: the same scheme, host and port. An API on `api.example.com` is not asked in a scan of `www.example.com`.
-- Its path has a template such as `{id}`, a query or a fragment, or it has a required parameter.
-- The document says that it needs a sign-in, or marks it as deprecated, or documents no success response for it.
-- Its address or its `operationId` holds a word of buying, paying, ordering, subscribing, signing in or changing something, such as `cart`, `checkout`, `login`, `delete` or `export`. Encoded addresses are decoded first, and one that cannot be read in full is not asked. The words are looked for inside longer words too, so a harmless `/address` is also left out.
+- One of its servers is not on the exact origin of your site: the same scheme, host and port. An API on `api.example.com` is not asked in a scan of `www.example.com`.
+- Its path has a template such as `{id}`, or it has a required parameter.
+- The document says that it needs a sign-in, marks it as deprecated, or documents no success response for it.
+- A part of what the document says about it cannot be read, such as a path item in another file, or parameters and servers beside a `$ref`.
 
-The address that does not exist follows the same rules for the origin and the words. When nothing is left to ask, the check is skipped, and the report says why.
+The address that does not exist is also asked only on the exact origin of your site. When nothing is left to ask, the check is skipped, and the report says why.
 
-> [!WARNING]
-> The scanner believes the document. An operation that changes something on a `GET`, and whose address and id do not show it, can be asked. Exclude the four rules when your API has one.
+#### Precautions
+
+These hold for the four checks above and for the paid operations that `x402`, `mpp` and `agent-checkout` ask. Rollcall also leaves out an operation in these cases:
+
+- Its address, `operationId` or `summary` holds a word of buying, paying, subscribing, signing in or changing something, such as `cart`, `order`, `add` or `cancel`. The words are English and from several other European languages, and most also match within a longer word, such as `/address`.
+- Its address holds a query, a character outside ASCII or a path template, cannot be decoded, or is longer than 2,000 characters.
+
+> [!IMPORTANT]
+> The word test is not a guarantee. If a `GET` of your API has side effects, [exclude](#exclude-a-rule) `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy`, `x402`, `mpp` and `agent-checkout`. That stops these requests.
+
+#### Descriptions of your API
+
+To find the description of your API, own mode reads the addresses that your API catalog, a `Link` header, your home page, the AI catalog or `poppy.json` gives, also on other hosts, and follows their redirects. It does not ask for such an address when its path or its query holds one of the words above, unless the file is named like `openapi.json` or `swagger.yaml`.
 
 ### Own mode beside other scanners
 

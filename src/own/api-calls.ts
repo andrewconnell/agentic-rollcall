@@ -10,8 +10,8 @@ import { refusalByName, refusalOf } from './refusal.ts';
 
 const MOST_ASKED = 3;
 const MOST_SERVERS = 100;
-const MOST_PARAMETERS = 100;             // the reader keeps no more of a list, so one may be missing
 const LONGEST_SERVER = 2_000;
+const LONGEST_TYPE = 100;
 const PROBLEMS = 'application/problem+json, application/json';
 const MEDIA_TYPE = /^[\w!#$&^.+-]+\/[\w!#$&^.+-]+$/;
 
@@ -24,17 +24,18 @@ export interface Choice {
 
 const HELD = 'held back by its address or name';
 
-const isRequired = ({ required, $ref }: Record<string, unknown>): boolean =>
-  (required !== undefined && required !== false) || $ref !== undefined;    // what another file says is not known
+// one in the path always is, and what another file says is not known
+const isRequired = ({ required, $ref, in: place }: Record<string, unknown>): boolean =>
+  (required !== undefined && required !== false) || $ref !== undefined || place === 'path';
 
 const isSuccess = ({ status }: { status: string }): boolean => /^(2|default$)/i.test(status);
 
 // why an operation is not asked, going by all but its address
-function barred({ method, path, value, parameters, responses, open }: Operation): string | null {
+function barred({ method, path, value, parameters, responses, open, unread }: Operation): string | null {
   if (method !== 'get') return 'not GET';
   if (path.includes('{')) return 'with a path template';
+  if (unread) return 'with parts that cannot be read';
   if (parameters.some(isRequired)) return 'with a required parameter';
-  if (parameters.length >= MOST_PARAMETERS) return 'with too many parameters to read';
   if (value['requestBody'] !== undefined) return 'with a request body';
   if (!open) return 'with a sign-in';
   if (value['deprecated'] === true) return 'deprecated';
@@ -47,7 +48,8 @@ function addressOf(site: URL, path: string, servers: Array<string | null>): { ur
     .map((server) => (server === null || server.length > LONGEST_SERVER ? null : new URL(server)));
   // one server elsewhere is enough: the document does not say which one is meant for a stranger
   const elsewhere = urls.length === 0 || servers.length > MOST_SERVERS
-    || urls.some((url) => url === null || url.origin !== site.origin || url.username !== '' || url.password !== '');
+    // the origin of a `blob:` URL is that of the URL within it
+    || urls.some((url) => url === null || url.protocol !== site.protocol || url.origin !== site.origin || url.username !== '' || url.password !== '');
   if (elsewhere) return { why: 'not on the origin of the site alone' };
   const { href } = urls[0]!;
   let end = href.length;
@@ -90,7 +92,7 @@ export function typesOf({ root }: OpenApi, operation: Operation, response: Recor
 
 function acceptOf(document: OpenApi, operation: Operation): string {
   const success = operation.responses.find(isSuccess)!;       // no operation is asked without one
-  return typesOf(document, operation, success.value).find((type) => MEDIA_TYPE.test(type)) ?? 'application/json';
+  return typesOf(document, operation, success.value).find((type) => type.length <= LONGEST_TYPE && MEDIA_TYPE.test(type)) ?? 'application/json';
 }
 
 /** True for an answer that sends the caller elsewhere. It is not followed, and says nothing of the operation. */

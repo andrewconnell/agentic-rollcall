@@ -4,9 +4,9 @@ import { callApi, isRedirect, missingCall, noAddress, redirectSkip } from '../ow
 import { cut, type Check } from '../own/check.ts';
 import type { Fetched } from '../own/fetcher.ts';
 
-// a suffix such as `-minute` names the window
-const QUOTA_NAME = /^(ratelimit-limit|x-rate-?limit-limit(-[a-z]+)?)$/;
-const LEFT_NAME = /^(ratelimit-remaining|x-rate-?limit-remaining(-[a-z]+)?)$/;
+// a part such as `minute` names the window
+const QUOTA_NAME = /^(ratelimit-limit|x-rate-?limit-(limit(-[a-z0-9]+)?|[a-z0-9]+-limit))$/;
+const LEFT_NAME = /^(ratelimit-remaining|x-rate-?limit-(remaining(-[a-z0-9]+)?|[a-z0-9]+-remaining))$/;
 const QUOTA_POLICY = /(^|[;,])\s*(q\s*=\s*)?\d/i;      // an older draft starts with the number
 const QUOTA_VALUE = /(^|[;,])\s*(limit|q)\s*=\s*\d/i;
 const LEFT_VALUE = /(^|[;,])\s*(a|r|remaining)\s*=\s*\d/i;
@@ -50,6 +50,8 @@ export const apiRateLimits: Check = {
       const what = one.quota ? 'its quota, but not what remains of it' : 'what remains of its quota, but not the quota';
       return { status: 'warn', message: `${one.url} states ${what}` };
     }
+    // an answer that was not read may be the one that states them
+    if (unread !== null) throw unread.error;
     const worked = responses.find(({ status }) => status < 300);
     if (called.every(({ response }) => response !== worked)) {
       return { status: 'warn', message: 'no response of the API states a rate limit, but no operation answered with success' };

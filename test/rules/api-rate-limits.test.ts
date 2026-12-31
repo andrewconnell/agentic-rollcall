@@ -18,6 +18,7 @@ describe('api-rate-limits', () => {
     ['three headers', { 'RateLimit-Limit': '100', 'RateLimit-Remaining': '50' }],
     ['X-RateLimit', { 'X-RateLimit-Limit': '100', 'X-RateLimit-Remaining': '50' }],
     ['X-Rate-Limit', { 'X-Rate-Limit-Limit': '100', 'X-Rate-Limit-Remaining': '50' }],
+    ['X-RateLimit with the window first', { 'X-RateLimit-Minute-Limit': '100', 'X-RateLimit-Minute-Remaining': '50' }],
     ['X-RateLimit for a minute', { 'X-RateLimit-Limit-Minute': '100', 'X-RateLimit-Remaining-Minute': '50' }],
   ])('passes %s', async (_name, headers) => {
     await expect(limits(headers)).resolves.toEqual({
@@ -42,7 +43,7 @@ describe('api-rate-limits', () => {
     await expect(limits({ 'RateLimit-Policy': '"a";w=60', RateLimit: 'reset=5', 'Retry-After': '5' })).resolves.toEqual({
       status: 'fail', message: `none of the 2 responses of the API states a rate limit, such as that of ${SITE}a`,
     });
-    await expect(served({}, new Error('reset'))).resolves.toMatchObject({
+    await expect(served({}, { to: '/x' })).resolves.toMatchObject({
       status: 'fail', message: `the 1 response of the API states no rate limit: ${SITE}a`,
     });
   });
@@ -51,7 +52,17 @@ describe('api-rate-limits', () => {
     await expect(served({ status: 401 })).resolves.toEqual({
       status: 'warn', message: 'no response of the API states a rate limit, but no operation answered with success',
     });
-    await expect(served({ status: 500 })).resolves.toHaveProperty('status', 'warn');
+  });
+
+  it('finds no limit missing when an answer could not be read', async () => {
+    await expect(served({}, new Error('reset'))).rejects.toThrow('reset');
+    await expect(served({ status: 500 })).rejects.toThrow('/a answered 500');
+    const paths = { '/a': DOCUMENT.paths['/a'], '/b': DOCUMENT.paths['/a'] };
+    const two = (a: Canned) => run({
+      '/openapi.json': { body: JSON.stringify({ ...DOCUMENT, paths }) }, '/a': a, '/b': { status: 429 },
+    });
+    await expect(two({})).rejects.toThrow('/b answered 429');
+    await expect(two({ headers: { ratelimit: 'limit=1, remaining=1' } })).resolves.toHaveProperty('status', 'pass');
   });
 
   it('reads no limits off a redirect', async () => {

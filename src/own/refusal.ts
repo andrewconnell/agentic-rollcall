@@ -27,22 +27,30 @@ const STEMS = [
   'loesch', 'losch', 'kuendig', 'kundig', 'create', 'update', 'modify', 'change', 'reset', 'save', 'add', 'toevoeg',
   'ajout', 'aggiung', 'adicion', 'anadir', 'hinzufueg', 'hinzufug', 'submit', 'send', 'publish', 'confirm', 'approve', 'activat', 'enable',
   'disable', 'execute', 'trigger', 'vote', 'start', 'stop', 'verify', 'callback', 'sync', 'export', 'download', 'flush', 'erase',
-  'shutdown', 'install', 'borrar', 'apagar', 'excluir', 'verwijder',
+  'shutdown', 'install', 'borrar', 'apagar', 'excluir', 'verwijder', 'entfern', 'rimuov',
+  'reboot', 'rollback', 'reindex', 'toggle',
   // an account
   'register', 'signup', 'signin', 'signon', 'signout', 'login', 'logout', 'logoff', 'auth', 'join', 'enroll', 'anmeld', 'connexion',
 ];
 const ANY_STEM = new RegExp(STEMS.join('|'));
-// short ones that other words end in or hold, as `current`, `dataset` and `credits`: only at the start of a word
-const STARTS = /(?<!\p{L})(?:rent|set|tip|bid|edit)/u;
+// short ones that other words end in or hold, as `current`, `dataset` and `credits`: only at the start of a word,
+// and never `settings`
+const STARTS = /(?<!\p{L})(?:rent|set(?!tings?(?!\p{L}))|tip|bid|edit)/u;
 // a word that a sentence can write as two, and a `/` can part
 const SPLIT = /(?<!\p{L})(?:check|sign|log|top)\P{L}+(?:out|up|in)(?!\p{L})/u;
 // words that are common within others, such as `new` in `news` and `end` in `trend`: only on their own
-const WHOLE = new RegExp(`(?<!\\p{L})(?:${[
+const THINGS = [
   'bag', 'new', 'gift', 'sale', 'ship', 'credit', 'ticket', 'issue', 'plan', 'now', 'membership', 'wishlist', 'newsletter',
-  'accept', 'apply', 'close', 'deploy', 'drop', 'end', 'follow', 'generate', 'import', 'increment', 'insert', 'like',
-  'message', 'notify', 'off', 'opt', 'optin', 'optout', 'password', 'pause', 'reject', 'replace', 'run',
-  'suspend', 'unlock', 'upload', 'wipe', 'write',
-].join('|')})(?!\\p{L})`, 'u');
+  'off', 'opt', 'optin', 'optout', 'password',
+];
+const ACTS = [
+  'accept', 'apply', 'archive', 'close', 'deploy', 'drop', 'end', 'follow', 'generate', 'import', 'increment', 'insert',
+  'invite', 'kill', 'leave', 'like', 'lock', 'message', 'notify', 'pause', 'process', 'refresh', 'reject', 'replace',
+  'restore', 'rotate', 'run', 'suspend', 'unlock', 'upload', 'wipe', 'write',
+];
+const WHOLE = new RegExp(`(?<!\\p{L})(?:${[...THINGS, ...ACTS].join('|')})(?!\\p{L})`, 'u');
+// `Rejects an item`: what an operation does, in its summary's first word
+const THIRD_PERSON = new RegExp(`^\\P{L}*(${ACTS.join('|')})e?s(?!\\p{L})`, 'u');
 
 // without its percent-encoding, however often it was applied, or null; `;` and `\` part segments as `/` does
 function decoded(path: string): string | null {
@@ -96,8 +104,24 @@ export function refusalOf({ href, pathname }: URL): string | null {
   return word === null ? null : held('its address', word);
 }
 
+/**
+ * Why the address of a file to read, such as a description of the API, is not asked, or null. It may
+ * have a query, whose words are read like those of the path.
+ */
+export function refusalOfFile({ origin, pathname, search }: URL): string | null {
+  if (pathname.length + search.length > MOST_LENGTH) return `its address is longer than ${MOST_LENGTH} characters`;
+  const query = decoded(search);
+  if (query === null) return 'its query cannot be decoded';
+  const word = wordInPath(query.replace(/[?&=+]/g, '/'));
+  return word === null ? refusalOf(new URL(origin + pathname)) : held('its query', word);
+}
+
 // letters that no word of the list has, once accents are off
 const FOREIGN = /[^\P{L}a-zA-Z]/u;
+
+// the act that the first word of a sentence names, as in `Rejects an item` and `Applies a filter`
+const doneBy = (text: string): string | null =>
+  THIRD_PERSON.exec(apart(text).replace(/^(\P{L}*\p{L}+)ies(?!\p{L})/u, '$1ys'))?.[1] ?? null;
 
 /** Why the `operationId` or the `summary` of an operation keeps it from being asked, or null. */
 export function refusalByName(operation: Record<string, unknown>): string | null {
@@ -107,7 +131,7 @@ export function refusalByName(operation: Record<string, unknown>): string | null
     if (text.length > MOST_LENGTH) return `its ${key} is longer than ${MOST_LENGTH} characters`;
     // a summary is a sentence in the site's language; an id in another script is unusual
     if (key === 'operationId' && FOREIGN.test(apart(text))) return `its ${key} holds letters that are not Latin`;
-    const word = wordOfChange(text);
+    const word = wordOfChange(text) ?? (key === 'summary' ? doneBy(text) : null);
     if (word !== null) return held(`its ${key}`, word);
   }
   return null;

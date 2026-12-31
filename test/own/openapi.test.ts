@@ -14,7 +14,7 @@ describe('parseOpenApi', () => {
     expect(found.servers).toEqual(['https://a.test']);
     expect(found.operations).toEqual([{
       method: 'get', path: '/a', id: 'getA', value: { operationId: 'getA', ...ok }, parameters: [],
-      responses: [{ status: '200', value: { description: 'ok' } }], open: true,
+      responses: [{ status: '200', value: { description: 'ok' } }], open: true, unread: false,
     }]);
   });
 
@@ -183,5 +183,29 @@ describe('serverReader', () => {
     expect(read({ openapi: '3.1.0', paths: { '/a': { get: {} } } })).toEqual([['https://a.test']]);
     expect(read({ swagger: '2.0', basePath: '/v2', paths: { '/a': { get: { servers: servers('/x') } } } }))
       .toEqual([['https://a.test/v2']]);
+  });
+});
+
+describe('what holds for an operation and cannot be read', () => {
+  const unread = (item: unknown, components: object = {}) =>
+    read({ openapi: '3.1.0', paths: { '/a': item }, components })!.operations.map((each) => each.unread);
+  const target = { pathItems: { A: { get: ok, summary: 'x' }, B: { $ref: '#/components/pathItems/A', parameters: [] } } };
+  const A = '#/components/pathItems/A';
+
+  it.each<[string, unknown]>([
+    ['parameters beside a reference', { $ref: A, parameters: [] }], ['servers beside a reference', { $ref: A, servers: [] }],
+    ['a method beside a reference', { $ref: A, post: {} }], ['a sibling further along', { $ref: '#/components/pathItems/B' }],
+    ['a reference to nothing', { $ref: '#/components/pathItems/C', get: ok }], ['a reference to a file', { $ref: 'a.json', get: ok }],
+    ['a reference that is no text', { $ref: 1, get: ok }], ['a reference in the operation', { get: { $ref: '#/x', ...ok } }],
+    ['parameters that are no list', { parameters: { name: 'q', required: true }, get: ok }],
+    ['parameters that are null', { get: { ...ok, parameters: null } }],
+    ['a parameter that is no object', { get: { ...ok, parameters: ['q'] } }],
+    ['a parameter that leads to no object', { get: { ...ok, parameters: [{ $ref: '#/openapi' }] } }],
+    ['more parameters than are kept', { get: { ...ok, parameters: Array.from({ length: 101 }, () => ({ name: 'q' })) } }],
+  ])('is said of %s', (_name, item) => expect(unread(item, target)).toEqual([true]));
+
+  it('is not said of a plain reference, with a summary beside it, or of ordinary parameters', () => {
+    expect(unread({ $ref: A, summary: 'x', description: 'y' }, target)).toEqual([false]);
+    expect(unread({ parameters: [{ name: 'q' }], get: { ...ok, parameters: [] } })).toEqual([false]);
   });
 });

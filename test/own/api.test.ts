@@ -62,6 +62,28 @@ describe('apiSite: the document', () => {
     expect(none.asked).not.toContain(`${SITE}5/openapi.json`);
   });
 
+  it.each(['/cart/add', '/spec?action=add-to-cart', 'https://b.test/logout', '/spec?a=%zz'])(
+    'does not ask for %s, which the site names as a description', async (href) => {
+      const address = new URL(href, SITE).href;
+      const naming: Array<Record<string, Canned>> = [
+        { [CATALOG]: linkset({ anchor: '/api', 'service-desc': [{ href }] }) },
+        { '/': { ...page('Hi'), headers: { link: `<${href}>; rel="service-desc"` } } },
+      ];
+      for (const files of naming) {
+        const found = await survey({ ...files, [address]: doc() });
+        expect(found.asked).not.toContain(address);
+        expect(found).toMatchObject({ document: null, failed: null, sign: { strong: true } });
+        expect(found.other).toMatch(/ was not asked: its (address|query) /);
+      }
+    });
+
+  it('asks for a spec file under any address, and for a description on another host', async () => {
+    for (const href of ['/orders/openapi.json?new=1', 'https://b.test/spec?format=json']) {
+      const found = await survey({ [CATALOG]: linkset({ anchor: '/api', 'service-desc': [{ href }] }), [href]: doc() });
+      expect(found.document!.url).toBe(new URL(href, SITE).href);
+    }
+  });
+
   it.each([
     '/openapi.json', '/openapi.yaml', '/.well-known/openapi.json', '/api/openapi.json', '/v1/openapi.json',
     '/docs/openapi.json', '/swagger.json', '/v3/api-docs',
@@ -136,6 +158,12 @@ describe('apiSite: the document', () => {
 
 describe('apiSite: links of documentation pages', () => {
   const docs = page('<a href="/ref/openapi.json">Spec</a><a href="https://other.test/openapi.json">Example</a>');
+
+  it('does not open a page of documentation whose address names an act', async () => {
+    const found = await survey({ '/': page('<a href="/developers/register">API docs</a>'), '/developers/register': docs });
+    expect(found.document).toBeNull();
+    expect(found.asked).not.toContain(`${SITE}developers/register`);
+  });
 
   it('finds the document that the page of the API docs link leads to', async () => {
     const found = await survey({ '/': page('<a href="/developers">API docs</a>'), '/developers': docs, '/ref/openapi.json': doc() });

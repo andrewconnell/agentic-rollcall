@@ -41,9 +41,10 @@ describe('operationsToAsk', () => {
     ['with a required parameter', { '/a': { get: { ...GET, parameters: [{ name: 'q', in: 'query', required: true }] } } }],
     ['with a required parameter', { '/a': { parameters: [{ name: 'q', in: 'query', required: 'yes' }], get: GET } }],
     ['with a required parameter', { '/a': { get: { ...GET, parameters: [{ $ref: 'other.json#/q' }] } } }],
-    ['with too many parameters to read', {
-      '/a': { get: { ...GET, parameters: [...Array.from({ length: 100 }, (_, index) => ({ name: `p${index}` })), { name: 'q', required: true }] } },
-    }],
+    ['with parts that cannot be read', { '/a': { get: { ...GET, parameters: Array.from({ length: 101 }, (_, index) => ({ name: `p${index}` })) } } }],
+    ['with a required parameter', { '/a': { get: { ...GET, parameters: [{ name: 'q', in: 'path' }] } } }],
+    ['not on the origin of the site alone', paths('/a'), { servers: [{ url: 'blob:https://a.test/x' }] }],
+    ['held back by its address or name', { '/a': { get: { ...GET, summary: 'Deletes everything' } } }],
     ['with a request body', { '/a': { get: { ...GET, requestBody: {} } } }],
     ['with a sign-in', { '/a': { get: { ...GET, security: [{ key: [] }] } } }],
     ['with a sign-in', paths('/a'), { security: [{ key: [] }] }],
@@ -145,6 +146,30 @@ describe('callApi', () => {
     const { ctx, calls } = world({ openapi: undefined, swagger: '2.0', paths: { '/a': { get: { responses: { '200': {} } } } } });
     await callApi(ctx);
     expect(calls().map(({ headers }) => headers['accept'])).toEqual(['application/json']);
+  });
+
+  it.each<[string, unknown, object?]>([
+    ['a required parameter beside a reference', { $ref: '#/components/pathItems/A', parameters: [{ name: 'q', in: 'query', required: true }] }],
+    ['a server elsewhere beside a reference', { $ref: '#/components/pathItems/A', servers: [{ url: 'https://b.test' }] }],
+    ['a method beside a reference', { $ref: '#/components/pathItems/A', get: GET }],
+    ['a reference to nothing', { $ref: '#/components/pathItems/B', get: GET }],
+    ['a reference to another file', { $ref: 'paths.json#/a', get: GET }],
+    ['parameters that are no list', { get: { ...GET, parameters: { q: { required: true } } } }],
+    ['a parameter that is no object', { get: { ...GET, parameters: [1] } }],
+    ['a parameter in the path', { get: { ...GET, parameters: [{ name: 'a', in: 'path' }] } }],
+    ['a server that is a blob', { servers: [{ url: 'blob:https://a.test/x' }], get: GET }],
+  ])('sends nothing for %s', async (_name, item) => {
+    const { ctx, calls } = world({ paths: { '/a': item }, components: { pathItems: { A: { get: GET } } } });
+    await expect(callApi(ctx)).resolves.toMatchObject({ called: [], redirected: [], failed: null });
+    expect(calls()).toEqual([]);
+  });
+
+  it('sends no media type of the document that is longer than 100 characters', async () => {
+    const type = (length: number) => `text/${'a'.repeat(length - 5)}`;
+    const answer = (length: number) => ({ get: { responses: { '200': { content: { [type(length)]: {} } } } } });
+    const { ctx, calls } = world({ paths: { '/a': answer(100), '/b': answer(101) } });
+    await callApi(ctx);
+    expect(calls().map(({ headers }) => headers['accept'])).toEqual([type(100), 'application/json']);
   });
 
   it('follows no redirect, and takes none for an answer', async () => {
