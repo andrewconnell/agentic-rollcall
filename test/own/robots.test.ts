@@ -176,6 +176,14 @@ describe('the rules of one crawler', () => {
     expect(allows(rules, '/a/b')).toBe(true);
   });
 
+  it('takes an escaped $ or * in a rule for the character itself', () => {
+    const rules = rulesFor(parseRobots('User-agent: *\nDisallow: /a%24\nDisallow: /b%2a\nDisallow: /c$d\nDisallow: /e$'), 'GPTBot');
+    for (const path of ['/a$', '/a$/more', '/a%24', '/b*', '/b%2A', '/c$d', '/c%24d', '/e']) {
+      expect(allows(rules, path), path).toBe(false);
+    }
+    for (const path of ['/a', '/b', '/bx', '/c', '/e$', '/ex']) expect(allows(rules, path), path).toBe(true);
+  });
+
   it('lets Allow win a tie, and never keeps robots.txt away', () => {
     expect(allows({ allow: ['/a'], disallow: ['/a'] }, '/a')).toBe(true);
     expect(allows({ allow: [], disallow: ['/'] }, '/robots.txt')).toBe(true);

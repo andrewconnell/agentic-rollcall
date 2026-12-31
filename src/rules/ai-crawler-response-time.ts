@@ -1,6 +1,8 @@
 // The time depends on where the scan runs, and the other checks of the run load
 // the same server. So the fastest try counts, and a slow page only warns.
+import { challengeOf } from '../own/access.ts';
 import { reasonOf, requireAnswer, type Check, type SiteContext } from '../own/check.ts';
+import type { FetchVariant } from '../own/fetcher.ts';
 import { evenly } from '../own/links.ts';
 import { BOT } from './bot-http-access.ts';
 
@@ -15,10 +17,13 @@ async function timeOf(url: string, { site, fetcher }: SiteContext): Promise<Time
   let fastest: number | null = null;
   for (let again = 1; again <= TRIES; again += 1) {
     try {
-      const answer = await fetcher.get(url, { userAgent: BOT, again, body: false });
+      // bot-http-access asks for the home page in this way, so the two share that request
+      const variant: FetchVariant = url === site && again === 1
+        ? { userAgent: BOT } : { userAgent: BOT, again, body: false };
+      const answer = await fetcher.get(url, variant);
       requireAnswer(answer, BOT);
-      // a refusal can be quicker than the page, so it is no time
-      if (answer.status >= 400 || new URL(answer.finalUrl).origin !== new URL(site).origin) break;
+      // a refusal or a challenge can be quicker than the page, so it is no time
+      if (answer.status >= 400 || challengeOf(answer) !== null || new URL(answer.finalUrl).origin !== new URL(site).origin) break;
       fastest = Math.min(fastest ?? Infinity, Math.round(answer.waited));
     } catch (error) {
       if (fastest === null) return { error };

@@ -35,6 +35,36 @@ describe(RULE, () => {
     });
   });
 
+  const EVERYONE = 'User-agent: *\nDisallow: /cart\n';
+  it.each([
+    ['other rules', 'User-agent: Googlebot\nDisallow: /ads/\n'],
+    ['an empty rule', 'User-agent: Googlebot\nDisallow:\n'],
+  ])('only warns for a rule for every crawler when the group of Googlebot has %s', async (_name, google) => {
+    for (const body of [EVERYONE + google, google + EVERYONE]) {
+      await expect(run(body, 'https://a.test/cart')).resolves.toEqual({
+        status: 'warn',
+        message: `${ROBOTS} does not allow ${SHOWN} to fetch /cart by its rules for every crawler, and allows Googlebot`,
+      });
+    }
+  });
+
+  // a delay is no rule that ends a list of crawlers, so before `*` it puts them in one group
+  it.each(['Googlebot', 'PerplexityBot'])('only warns when a group for %s has only a delay, in either order', async (agent) => {
+    const delay = `User-agent: ${agent}\nCrawl-delay: 5\n`;
+    const google = agent === 'Googlebot' ? '' : 'User-agent: Googlebot\nDisallow: /ads/\n';
+    for (const body of [EVERYONE + google + delay, delay + EVERYONE + google]) {
+      await expect(run(body, 'https://a.test/cart')).resolves.toMatchObject({ status: 'warn' });
+    }
+  });
+
+  it('fails when a group names one of the crawlers that it keeps out, in either order', async () => {
+    const google = 'User-agent: Googlebot\nDisallow: /ads/\n';
+    const named = groupOf(['PerplexityBot'], 'Disallow: /cart');
+    for (const body of [EVERYONE + google + named, named + google + EVERYONE]) {
+      await expect(run(body, 'https://a.test/cart')).resolves.toMatchObject({ status: 'fail' });
+    }
+  });
+
   it('warns when some may fetch the page', async () => {
     await expect(run(groupOf(['PerplexityBot', 'Claude-User'], 'Disallow: /blog'))).resolves.toEqual({
       status: 'warn',

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Finding } from '../../src/own/check.ts';
 import { CHECKS } from '../../src/rules/index.ts';
-import { context, type Answer, type Canned, type Sent } from './context.ts';
+import { context, SITE, type Answer, type Canned, type Sent } from './context.ts';
 
 const RULE = 'ai-crawler-response-time';
 const A = 'https://a.test/a';
@@ -66,6 +66,28 @@ describe(RULE, () => {
     expect(asked).toEqual([A, B, 'https://b.test/']);
     const mixed = await run({ [A]: { status: 403 }, [B]: {} });
     expect(mixed.finding).toMatchObject({ status: 'pass', message: expect.stringContaining('1 of 1 tested pages') });
+  });
+
+  it('does not time a challenge, whatever its status', async () => {
+    const challenge: Answer = { status: 202, headers: { 'cf-mitigated': 'challenge' } };
+    const { finding, asked } = await run({ [A]: challenge });
+    expect(finding).toEqual({ status: 'skip', message: 'none of the 1 tested pages answered GPTBot with a page' });
+    expect(asked).toHaveLength(1);
+    const later = await run({ [A]: inTurn({ wait: 4000 }, challenge) });
+    expect(later.finding).toMatchObject({ status: 'warn', message: expect.stringContaining('with 4000 ms') });
+  });
+
+  it('shares its first request for the home page with bot-http-access', async () => {
+    const check = CHECKS.get(RULE);
+    const access = CHECKS.get('bot-http-access');
+    if (check?.judges !== 'site' || access?.judges !== 'site') throw new Error('no site check');
+    const { ctx, asked } = context({ '/': inTurn({ wait: 4000 }, { wait: 10 }) });
+    const [, finding] = await Promise.all([access.run(ctx), check.run(ctx)]);
+    expect(finding).toMatchObject({ status: 'pass', message: expect.stringContaining('with 10 ms') });
+    expect(asked).toEqual([SITE, SITE]);
+    const quick = context({ '/': {} });
+    await Promise.all([access.run(quick.ctx), check.run(quick.ctx)]);
+    expect(quick.asked).toEqual([SITE]);
   });
 
   it('does not take a quick refusal for a quick page', async () => {

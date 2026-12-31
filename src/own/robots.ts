@@ -168,7 +168,12 @@ const escaped = (path: string): string => path.replace(/[^\x00-\x7f]+/g, encodeU
     return /[\w.~-]/.test(character) ? character : code.toUpperCase();
   });
 
-/** The `Allow` and `Disallow` values that hold for one crawler, as `escaped` writes them. */
+// `*`, and `$` at the end, are signs in a rule only: elsewhere they are the characters, which a
+// rule can also write as `%2A` and `%24`
+const escapedRule = (rule: string): string => escaped(rule).replace(/\$(?!$)/g, '%24');
+const escapedPath = (path: string): string => escaped(path).replaceAll('$', '%24').replaceAll('*', '%2A');
+
+/** The `Allow` and `Disallow` values that hold for one crawler, as `escapedRule` writes them. */
 export interface AgentRules { allow: string[]; disallow: string[] }
 
 /** The rules of the groups that name the agent, else of those for `*`. */
@@ -177,14 +182,14 @@ export function rulesFor(robots: Robots, agent: string): AgentRules {
     robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
   let groups = named(agent.toLowerCase());
   if (groups.length === 0) groups = named('*');
-  const all = (key: keyof AgentRules): string[] => groups.flatMap((group) => group[key].map(escaped));
+  const all = (key: keyof AgentRules): string[] => groups.flatMap((group) => group[key].map(escapedRule));
   return { allow: all('allow'), disallow: all('disallow') };
 }
 
 /** Whether the rules let the path be fetched: the longest one that matches decides, and Allow wins a tie. */
 export function allows({ allow, disallow }: AgentRules, path: string): boolean {
   if (path === '/robots.txt') return true;
-  const asked = escaped(path);
+  const asked = escapedPath(path);
   const longest = (patterns: string[]): number => patterns.reduce(
     (length, pattern) => (matches(pattern, asked) ? Math.max(length, pattern.length) : length), 0);
   return longest(allow) >= longest(disallow);

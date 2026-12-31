@@ -34000,7 +34000,7 @@ var rules_default = {
       id: "pages-open-to-ai-search",
       title: "robots.txt opens each public page to AI search",
       description: "A page that search engines may list can also be fetched by the crawlers that AI search and assistants use.",
-      judging: "Read are the robots.txt rules for the address of each page, for the search crawlers and the agents that fetch for a user. A page fails when all of them are kept from it while Googlebot is let in. It warns when only some are, or when Googlebot is kept out too, as such a rule was not written against AI. A crawler that collects for training is not judged, so blocking training alone passes. A page marked noindex, or one that names another address as its canonical one, is not judged; an address that differs only by scheme, www., a closing slash or the case of an escape is the same one. A crawler that may not fetch the root of the site is left to the rule ai-crawlers-allowed. When none may, this rule is skipped, so one line that closes the whole site does not fail two rules.",
+      judging: "Read are the robots.txt rules for the address of each page, for the search crawlers and the agents that fetch for a user. Some of these agents may not follow robots.txt. A page fails when all are kept from it, at least one by a group that names it, while Googlebot is let in. It warns when only some are kept out, when Googlebot is too, or when only the group for every crawler does it, as that was not written against AI. Training crawlers are not judged, so blocking training alone passes. A page marked noindex, or with another canonical address, is not judged. Scheme, www., a closing slash and the case of an escape make no other address, but another host does: a local build with the canonical addresses of the live site has every page skipped. A crawler that may not fetch the root is left to ai-crawlers-allowed. When none may, this rule is skipped, so one line does not fail two rules.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -34133,7 +34133,7 @@ var rules_default = {
       id: "ai-crawler-response-time",
       title: "The server answers AI crawlers quickly",
       description: "A crawler that asks for a page soon sees the answer begin, so it does not give up or read fewer pages.",
-      judging: "Up to 5 pages, evenly spread over those of the run, are asked for with GET under the user agent GPTBot, one after another. A page gets up to 3 tries, 15 in all, and no more once one is quick. The time runs from sending the final request to its headers, without redirects, the body, or the queue and the work of the scanner. The fastest try counts. A page above 1.8 seconds warns and never fails, because the time also depends on where the scan runs and on what else it asks the server at that moment. A page that refuses the crawler or leads to another origin is not timed. One that could not be read is left out and counted in the message, and only when no page gave a time is that an error.",
+      judging: "Up to 5 pages, evenly spread over those of the run, are asked for with GET under the user agent GPTBot, one after another. A page gets up to 3 tries, 15 in all, and no more once one is quick. The time runs from sending the final request to its headers, without redirects, the body, or the queue and the work of the scanner. The fastest try counts. A page above 1.8 seconds warns and never fails, because the time also depends on where the scan runs and on what else it asks the server at that moment. The first try for the home page is the request that bot-http-access makes, sent once for both. A page that refuses the crawler, leads to another origin or has the header of a bot challenge is not timed. One that could not be read is left out and counted in the message, and only when no page gave a time is that an error.",
       category: "access",
       job: "server-responses",
       severity: "medium",
@@ -59833,16 +59833,18 @@ var escaped2 = (path) => path.replace(/[^\x00-\x7f]+/g, encodeURIComponent).repl
   const character = String.fromCharCode(Number.parseInt(code.slice(1), 16));
   return /[\w.~-]/.test(character) ? character : code.toUpperCase();
 });
+var escapedRule = (rule) => escaped2(rule).replace(/\$(?!$)/g, "%24");
+var escapedPath = (path) => escaped2(path).replaceAll("$", "%24").replaceAll("*", "%2A");
 function rulesFor(robots, agent) {
   const named4 = (name) => robots.groups.filter((group) => group.agents.some((line) => productToken(line) === name));
   let groups = named4(agent.toLowerCase());
   if (groups.length === 0) groups = named4("*");
-  const all2 = (key) => groups.flatMap((group) => group[key].map(escaped2));
+  const all2 = (key) => groups.flatMap((group) => group[key].map(escapedRule));
   return { allow: all2("allow"), disallow: all2("disallow") };
 }
 function allows({ allow, disallow }, path) {
   if (path === "/robots.txt") return true;
-  const asked2 = escaped2(path);
+  const asked2 = escapedPath(path);
   const longest = (patterns) => patterns.reduce(
     (length, pattern) => matches(pattern, asked2) ? Math.max(length, pattern.length) : length,
     0
@@ -61671,9 +61673,10 @@ async function timeOf(url, { site, fetcher }) {
   let fastest = null;
   for (let again = 1; again <= TRIES; again += 1) {
     try {
-      const answer2 = await fetcher.get(url, { userAgent: BOT, again, body: false });
+      const variant = url === site && again === 1 ? { userAgent: BOT } : { userAgent: BOT, again, body: false };
+      const answer2 = await fetcher.get(url, variant);
       requireAnswer(answer2, BOT);
-      if (answer2.status >= 400 || new URL(answer2.finalUrl).origin !== new URL(site).origin) break;
+      if (answer2.status >= 400 || challengeOf(answer2) !== null || new URL(answer2.finalUrl).origin !== new URL(site).origin) break;
       fastest = Math.min(fastest ?? Infinity, Math.round(answer2.waited));
     } catch (error) {
       if (fastest === null) return { error };
@@ -65253,7 +65256,11 @@ var pageLanguage = {
 // src/rules/pages-open-to-ai-search.ts
 var policyOf = perRun(async (ctx) => {
   const { url, robots, why } = await readRobots(ctx);
-  const judged10 = ANSWERING_CRAWLERS.map((agent) => ({ agent, rules: rulesFor(robots, agent) })).filter(({ rules }) => allows(rules, "/"));
+  const apart3 = {
+    ...robots,
+    groups: robots.groups.filter(({ agents }) => !agents.some((agent) => productToken(agent) === "*"))
+  };
+  const judged10 = ANSWERING_CRAWLERS.map((agent) => ({ agent, rules: rulesFor(robots, agent), own: rulesFor(apart3, agent) })).filter(({ rules }) => allows(rules, "/"));
   return { url, why, judged: judged10, google: rulesFor(robots, "Googlebot") };
 });
 var pagesOpenToAiSearch = {
@@ -65281,7 +65288,8 @@ var pagesOpenToAiSearch = {
     const shut = judged10.map(({ agent }) => agent).filter((agent) => !open.includes(agent));
     const found2 = `${url} does not allow ${listedAgents(shut)} to fetch ${cut(path)}`;
     if (open.length > 0) return { status: "warn", message: `${found2}, and allows ${listedAgents(open)}` };
-    return allows(google, path) ? { status: "fail", message: `${found2}, and allows Googlebot` } : { status: "warn", message: `${found2}, nor Googlebot` };
+    if (!allows(google, path)) return { status: "warn", message: `${found2}, nor Googlebot` };
+    return judged10.some(({ own: own3 }) => !allows(own3, path)) ? { status: "fail", message: `${found2}, and allows Googlebot` } : { status: "warn", message: `${found2} by its rules for every crawler, and allows Googlebot` };
   }
 };
 

@@ -2,13 +2,21 @@
 // may not fetch it is not judged here: one line of robots.txt fails one rule.
 import { cut, perRun, type Check } from '../own/check.ts';
 import { notIndexable } from '../own/indexing.ts';
-import { allows, ANSWERING_CRAWLERS, listedAgents, readRobots, rulesFor, type AgentRules } from '../own/robots.ts';
+import {
+  allows, ANSWERING_CRAWLERS, listedAgents, productToken, readRobots, rulesFor, type AgentRules,
+} from '../own/robots.ts';
 
-interface Policy { url: string; why: string | null; judged: Array<{ agent: string; rules: AgentRules }>; google: AgentRules }
+// `own`: only the rules of groups that name the crawler and not also every crawler
+interface Judged { agent: string; rules: AgentRules; own: AgentRules }
+interface Policy { url: string; why: string | null; judged: Judged[]; google: AgentRules }
 
 const policyOf = perRun(async (ctx): Promise<Policy> => {
   const { url, robots, why } = await readRobots(ctx);
-  const judged = ANSWERING_CRAWLERS.map((agent) => ({ agent, rules: rulesFor(robots, agent) }))
+  const apart = {
+    ...robots, groups: robots.groups.filter(({ agents }) => !agents.some((agent) => productToken(agent) === '*')),
+  };
+  const judged = ANSWERING_CRAWLERS
+    .map((agent) => ({ agent, rules: rulesFor(robots, agent), own: rulesFor(apart, agent) }))
     .filter(({ rules }) => allows(rules, '/'));
   return { url, why, judged, google: rulesFor(robots, 'Googlebot') };
 });
@@ -38,9 +46,10 @@ export const pagesOpenToAiSearch: Check = {
     const shut = judged.map(({ agent }) => agent).filter((agent) => !open.includes(agent));
     const found = `${url} does not allow ${listedAgents(shut)} to fetch ${cut(path)}`;
     if (open.length > 0) return { status: 'warn', message: `${found}, and allows ${listedAgents(open)}` };
-    // a rule that keeps Google out too was not written against AI
-    return allows(google, path)
+    if (!allows(google, path)) return { status: 'warn', message: `${found}, nor Googlebot` };
+    // a rule for every crawler was not written against AI, also where Googlebot has a group of its own
+    return judged.some(({ own }) => !allows(own, path))
       ? { status: 'fail', message: `${found}, and allows Googlebot` }
-      : { status: 'warn', message: `${found}, nor Googlebot` };
+      : { status: 'warn', message: `${found} by its rules for every crawler, and allows Googlebot` };
   },
 };
