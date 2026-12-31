@@ -2,6 +2,8 @@
 // trusted: it must not open an HTML tag, leave its table cell or make a
 // link to anything but a web address.
 
+import { neutralise } from '../neutralise.ts';
+
 const ENTITIES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
 // keeps one long message from filling a page; longer than any that the
@@ -10,10 +12,10 @@ export const MESSAGE_CAP = 1000;
 
 // A scanner's message at a length a person reads. Cut it before it is
 // escaped, so that no escape is cut in two.
-export function shorten(text: string): string {
-  if (text.length <= MESSAGE_CAP) return text;
+export function shorten(text: string, cap = MESSAGE_CAP): string {
+  if (text.length <= cap) return text;
   // nor a character that takes two code units
-  return `${text.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, '')}…`;
+  return `${text.slice(0, cap).replace(/[\uD800-\uDBFF]$/, '')}…`;
 }
 
 // One line of text outside a table. Brackets are escaped so the text
@@ -49,33 +51,30 @@ export function link(text: string, url: string): string {
   return `[${cell(text)}](${href})`;
 }
 
+// what stands for an empty text
+const NONE = '(none)';
+
 // white space, and characters that nobody sees: controls, marks that turn the direction of a
 // text or have no width, and halves of a character
 const UNSEEN = /[\s\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]+/gu;
 
-function seen(text: string): string {
-  return text.replace(UNSEEN, (run) => (/\s/.test(run) ? ' ' : '')).trim();
-}
-
-/** The text of an add-on on one line, at a length a person reads. Not escaped. */
+/** The text of an add-on on one line, at a length a person reads, or '(none)'. Not escaped. */
 export function plain(text: string): string {
-  return seen(shorten(text));
+  return shorten(text).replace(UNSEEN, (run) => (/[\s\p{Cc}]/u.test(run) ? ' ' : '')).trim() || NONE;
 }
-
-// A space without width. GitHub links a name, an address or a number in the
-// text it has rendered, where an escape is gone, so only a character between
-// its parts keeps it from doing so.
-const APART = '\u200B';
 
 /**
- * One line of an add-on's text, in a table cell or outside: it mentions
- * nobody, links nothing, opens no markup and is no command to a workflow
- * runner. Stricter than `inline` and `cell`, which leave all but brackets,
- * HTML and pipes. It cuts nothing: `plain` comes first.
+ * The text of an add-on in markdown, outside a table. In a code span GitHub makes no link, mention,
+ * reference, image or emoji, and only a backtick could end it. An escape would show as typed, so a
+ * runner's `##[` is broken as everywhere else that no bracket is escaped.
  */
-export function inert(text: string): string {
-  return seen(text)
-    .replace(/[@#]|:(?=[:/])|www(?=\.)|\bgh(?=-\d)/gi, `$&${APART}`)
-    .replace(/[\\`*_[\]~|$]/g, '\\$&')
-    .replace(/[&<>]/g, (found) => ENTITIES[found]!);
+export function codeSpan(text: string): string {
+  const line = plain(text);
+  return line === NONE ? line : `\`${neutralise(line.replaceAll('`', 'ʼ'))}\``;
+}
+
+/** The same in a table cell, where a pipe ends the cell also inside a code span. */
+export function codeCell(text: string): string {
+  // a backslash before the escape could take it for its own, so a space parts them
+  return codeSpan(text).replace(/(?<=\\)\|/g, ' |').replaceAll('|', '\\|');
 }

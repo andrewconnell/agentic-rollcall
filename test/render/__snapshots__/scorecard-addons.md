@@ -7,7 +7,7 @@ Profiles: content, ecommerce. 12 rules are outside these profiles and were not r
 Full report: [report.html](report.html)
 
 - [Rollcall's own checks](https://github.com/andrewconnell/agentic-rollcall): 4 pages; local, no URL is sent to a scanning service
-- [Ahrefs](https://ahrefs.com/site-audit): 7 findings, as of Ahrefs' last crawl; in no count
+- [Ahrefs](https://ahrefs.com/site-audit): 7 findings, `as of Ahrefs' last crawl`; in no count
 
 ### Fix first
 
@@ -22,7 +22,7 @@ Full report: [report.html](report.html)
 - 🔴 **Failing: Images have a text alternative** (medium)
   - Goal: Every image carries alternative text, or an empty alt attribute when it is only decoration.
   - rollcall (2/4 pages): 2 of 5 images have no alt attribute.
-  - Ahrefs (as of Ahrefs' last crawl): Images without a text (Error, crawled: 12)
+  - Ahrefs (`as of Ahrefs' last crawl`): `Images without a text` (`Error`, `crawled`: 12)
   - See also: IsAgentReady (ia.image-alt)
   - Links: [reference](https://www.w3.org/WAI/WCAG22/Understanding/non-text-content.html)
 
@@ -33,7 +33,7 @@ Full report: [report.html](report.html)
 - 🟡 **Warning: llms.txt is laid out so a parser can read it** (medium)
   - Goal: The file has one title, a short summary, and lists of links grouped under headings, as llmstxt.org describes.
   - rollcall: llms.txt has no summary under its title.
-  - Ahrefs (as of Ahrefs' last crawl): Index file is incomplete (Warning, crawled: 1)
+  - Ahrefs (`as of Ahrefs' last crawl`): `Index file is incomplete` (`Warning`, `crawled`: 1)
   - See also: afdocs (llms-txt-valid)
 
 </details>
@@ -69,16 +69,16 @@ Not needed this run:
 
 <details><summary><b>Findings of Ahrefs (6)</b></summary>
 
-From Ahrefs, as of Ahrefs' last crawl, not of this scan. A finding changes no result and is in no count.
+From Ahrefs, `as of Ahrefs' last crawl`, not of this scan. A finding changes no result and is in no count.
 
-| Rule | Finding | Level | crawled | This scan |
+| Rule | Finding | Level | `crawled` | This scan |
 | --- | --- | --- | --- | --- |
-| Images have a text alternative | Images without a text | Error | 12 | fails |
-| llms.txt is laid out so a parser can read it | Index file is incomplete | Warning | 1 | warns |
-| Pages have a descriptive title | Titles are too long |  | 3 | passes |
-| An XML sitemap is published | Sitemap is missing | Notice | 1 | excluded |
-| AI answers cite the pages | Page is not cited | Warning | 14 | not checked: needs a hosted service |
-| An API catalog is published | API is not described | Notice | 2 | outside the profiles |
+| Images have a text alternative | `Images without a text` | `Error` | 12 | fails |
+| llms.txt is laid out so a parser can read it | `Index file is incomplete` | `Warning` | 1 | warns |
+| Pages have a descriptive title | `Titles are too long` |  | 3 | passes |
+| An XML sitemap is published | `Sitemap is missing` | `Notice` | 1 | not judged: excluded |
+| AI answers cite the pages | `Page is not cited` | `Warning` | 14 | not judged: needs a hosted service |
+| An API catalog is published | `API is not described` | `Notice` | 2 | not judged: left out by the profiles |
 
 </details>
 
@@ -97,11 +97,11 @@ Each dot is Rollcall's own verdict: 🟢 pass, 🟡 warn, 🔴 fail, ⚪ skip (d
 
 <details><summary><b>Unmapped findings of Ahrefs (1)</b></summary>
 
-From Ahrefs, as of Ahrefs' last crawl. No rule of the catalog covers these yet, and they are in no count.
+From Ahrefs, `as of Ahrefs' last crawl`. No rule of the catalog covers these yet, and they are in no count.
 
-| Finding | Level | crawled |
+| Finding | Level | `crawled` |
 | --- | --- | --- |
-| &lt;img src=x&gt; \| \[a\](javascript:x) #​#​\[error\] | Error | 5 |
+| `<img src=x> \| [a](javascript:x) ## [error]` | `Error` | 5 |
 
 </details>
 

@@ -14535,13 +14535,13 @@ var require_DOMTokenList = __commonJS({
       if (str === "") {
         return [];
       } else {
-        var seen2 = /* @__PURE__ */ Object.create(null);
+        var seen = /* @__PURE__ */ Object.create(null);
         return str.split(/[ \t\r\n\f]+/g).filter(function(n) {
           var key = "$" + n;
-          if (seen2[key]) {
+          if (seen[key]) {
             return false;
           }
-          seen2[key] = true;
+          seen[key] = true;
           return true;
         });
       }
@@ -35951,10 +35951,10 @@ function addonReport(catalog2, result2) {
 function consolidate({ catalog: catalog2, runs: runs2, urls, tool, now, own: own3, addons = [] }) {
   const [primary] = urls;
   if (primary === void 0) throw new Error("consolidate needs at least one URL");
-  const seen2 = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Set();
   for (const { scanner } of runs2) {
-    if (seen2.has(scanner)) throw new Error(`more than one run for scanner '${scanner}'`);
-    seen2.add(scanner);
+    if (seen.has(scanner)) throw new Error(`more than one run for scanner '${scanner}'`);
+    seen.add(scanner);
   }
   const available = availableRuns(runs2);
   const order = (rule) => catalog2.categories.indexOf(rule.category);
@@ -36060,7 +36060,7 @@ function parseAcceptFile(path, content3, catalog2) {
   if (!isObject(data) || !Array.isArray(data.accept)) {
     throw new Error(`${file} is not a mapping with an accept list`);
   }
-  const seen2 = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Set();
   return data.accept.map((entry, index2) => {
     const at = `${file}: entry ${index2 + 1}`;
     if (!isObject(entry)) throw new Error(`${at} is not a mapping`);
@@ -36069,8 +36069,8 @@ function parseAcceptFile(path, content3, catalog2) {
     if (!isText2(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
     const known = catalog2.rules.find(({ id }) => id === rule);
     if (known === void 0) throw new Error(`${at}: unknown rule${quoted(rule)}`);
-    if (seen2.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
-    seen2.add(rule);
+    if (seen.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
+    seen.add(rule);
     const where = `${at} (${rule})`;
     if (!isText2(reason)) throw new Error(`${where}: 'reason' must be text that is not empty`);
     return { rule, reason, pin: parsePin(pin, known, where) };
@@ -37166,12 +37166,20 @@ function createFetcher(deps, version2, { local, trusted, site }) {
   };
 }
 
+// src/neutralise.ts
+function neutralise(text6) {
+  return text6.replaceAll("##[", "## [");
+}
+function logLine(text6) {
+  return neutralise(text6.replace(/[\r\n]+/g, " "));
+}
+
 // src/render/markdown.ts
 var ENTITIES = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
 var MESSAGE_CAP = 1e3;
-function shorten(text6) {
-  if (text6.length <= MESSAGE_CAP) return text6;
-  return `${text6.slice(0, MESSAGE_CAP).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
+function shorten(text6, cap = MESSAGE_CAP) {
+  if (text6.length <= cap) return text6;
+  return `${text6.slice(0, cap).replace(/[\uD800-\uDBFF]$/, "")}\u2026`;
 }
 function inline(text6) {
   return text6.replace(/\s+/g, " ").replace(/[\\[\]]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES[found2]);
@@ -37189,16 +37197,17 @@ function link(text6, url) {
   if (href === null) return inline(text6);
   return `[${cell(text6)}](${href})`;
 }
+var NONE = "(none)";
 var UNSEEN2 = /[\s\p{Cc}\p{Cf}\p{Cs}\p{Default_Ignorable_Code_Point}]+/gu;
-function seen(text6) {
-  return text6.replace(UNSEEN2, (run6) => /\s/.test(run6) ? " " : "").trim();
-}
 function plain(text6) {
-  return seen(shorten(text6));
+  return shorten(text6).replace(UNSEEN2, (run6) => /[\s\p{Cc}]/u.test(run6) ? " " : "").trim() || NONE;
 }
-var APART = "\u200B";
-function inert(text6) {
-  return seen(text6).replace(/[@#]|:(?=[:/])|www(?=\.)|\bgh(?=-\d)/gi, `$&${APART}`).replace(/[\\`*_[\]~|$]/g, "\\$&").replace(/[&<>]/g, (found2) => ENTITIES[found2]);
+function codeSpan(text6) {
+  const line = plain(text6);
+  return line === NONE ? line : `\`${neutralise(line.replaceAll("`", "\u02BC"))}\``;
+}
+function codeCell(text6) {
+  return codeSpan(text6).replace(/(?<=\\)\|/g, " |").replaceAll("|", "\\|");
 }
 
 // src/addons/request.ts
@@ -37513,7 +37522,7 @@ var NO_SUCH_NAME = 3;
 var plain2 = (name) => name.toLowerCase().replace(/\.$/, "");
 function isDnsName(name) {
   const labels = plain2(name).split(".");
-  return labels.every((label) => /^[a-z0-9_-]{1,63}$/.test(label)) && labels.reduce((sum, label) => sum + label.length + 1, 1) <= MAX_NAME;
+  return labels.every((label2) => /^[a-z0-9_-]{1,63}$/.test(label2)) && labels.reduce((sum, label2) => sum + label2.length + 1, 1) <= MAX_NAME;
 }
 function encodeQuery(id, name, type) {
   if (!isDnsName(name)) throw new Error(`${name} is not a name to look up`);
@@ -37525,9 +37534,9 @@ function encodeQuery(id, name, type) {
   const end = Buffer.alloc(5);
   end.writeUInt16BE(TYPES[type], 1);
   end.writeUInt16BE(IN, 3);
-  return Buffer.concat([header, ...labels.flatMap((label) => [Buffer.of(label.length), Buffer.from(label)]), end]);
+  return Buffer.concat([header, ...labels.flatMap((label2) => [Buffer.of(label2.length), Buffer.from(label2)]), end]);
 }
-var escaped = (label) => label.replace(/[.\\]/g, "\\$&").replace(/[^!-~]/g, (char) => `\\${String(char.charCodeAt(0)).padStart(3, "0")}`);
+var escaped = (label2) => label2.replace(/[.\\]/g, "\\$&").replace(/[^!-~]/g, (char) => `\\${String(char.charCodeAt(0)).padStart(3, "0")}`);
 function readName(message, at) {
   const labels = [];
   let size = 0;
@@ -37816,7 +37825,7 @@ function parseDns(value, file) {
 function parseExclusions(value, catalog2, file) {
   if (value === void 0) return [];
   if (!Array.isArray(value)) throw new Error(`${file}: 'exclude' must be a list of rules with reasons`);
-  const seen2 = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Set();
   return value.map((entry, index2) => {
     const at = `${file}: 'exclude' entry ${index2 + 1}`;
     if (!isObject(entry)) throw new Error(`${at} is not a mapping`);
@@ -37824,8 +37833,8 @@ function parseExclusions(value, catalog2, file) {
     const { rule, reason } = entry;
     if (!isText2(rule)) throw new Error(`${at}: 'rule' must be a rule id`);
     if (!catalog2.rules.some(({ id }) => id === rule)) throw new Error(`${at}: unknown rule${quoted(rule)}`);
-    if (seen2.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
-    seen2.add(rule);
+    if (seen.has(rule)) throw new Error(`${at}: rule '${rule}' is listed twice`);
+    seen.add(rule);
     if (!isText2(reason)) throw new Error(`${at} (${rule}): 'reason' must be text that is not empty`);
     return { rule, reason };
   });
@@ -37920,7 +37929,7 @@ function parseUrls(value, hosted, ownRun2, site) {
       const first = secretive ? "the host of the first" : host;
       throw new Error(`urls: all URLs must share one host, but ${name} is not on ${first}`);
     }
-    if (!urls.some((seen2) => sameUrl(seen2, url.href))) urls.push(url.href);
+    if (!urls.some((seen) => sameUrl(seen, url.href))) urls.push(url.href);
   }
   return urls;
 }
@@ -38008,14 +38017,6 @@ function parseInputs(raw, log) {
     acceptList: acceptPath === "" ? null : readAcceptFile(acceptPath),
     own: own3
   };
-}
-
-// src/neutralise.ts
-function neutralise(text6) {
-  return text6.replaceAll("##[", "## [");
-}
-function logLine(text6) {
-  return neutralise(text6.replace(/[\r\n]+/g, " "));
 }
 
 // src/run.ts
@@ -42101,15 +42102,15 @@ function initializeDocument(effects) {
       }
       const indexBeforeExits = self.events.length;
       let indexBeforeFlow = indexBeforeExits;
-      let seen2;
+      let seen;
       let point3;
       while (indexBeforeFlow--) {
         if (self.events[indexBeforeFlow][0] === "exit" && self.events[indexBeforeFlow][1].type === "chunkFlow") {
-          if (seen2) {
+          if (seen) {
             point3 = self.events[indexBeforeFlow][1].end;
             break;
           }
-          seen2 = true;
+          seen = true;
         }
       }
       exitContainers(continued);
@@ -43429,7 +43430,7 @@ function factoryDestination(effects, ok2, nok, type, literalType, literalMarkerT
 function factoryLabel(effects, ok2, nok, type, markerType, stringType) {
   const self = this;
   let size = 0;
-  let seen2;
+  let seen;
   return start;
   function start(code) {
     effects.enter(type);
@@ -43440,7 +43441,7 @@ function factoryLabel(effects, ok2, nok, type, markerType, stringType) {
     return atBreak;
   }
   function atBreak(code) {
-    if (size > 999 || code === null || code === 91 || code === 93 && !seen2 || // To do: remove in the future once we’ve switched from
+    if (size > 999 || code === null || code === 91 || code === 93 && !seen || // To do: remove in the future once we’ve switched from
     // `micromark-extension-footnote` to `micromark-extension-gfm-footnote`,
     // which doesn’t need this.
     // Hidden footnotes hook.
@@ -43473,7 +43474,7 @@ function factoryLabel(effects, ok2, nok, type, markerType, stringType) {
       return atBreak(code);
     }
     effects.consume(code);
-    if (!seen2) seen2 = !markdownSpace(code);
+    if (!seen) seen = !markdownSpace(code);
     return code === 92 ? labelEscape : labelInside;
   }
   function labelEscape(code) {
@@ -43550,18 +43551,18 @@ function factoryTitle(effects, ok2, nok, type, markerType, stringType) {
 
 // node_modules/micromark-factory-whitespace/index.js
 function factoryWhitespace(effects, ok2) {
-  let seen2;
+  let seen;
   return start;
   function start(code) {
     if (markdownLineEnding(code)) {
       effects.enter("lineEnding");
       effects.consume(code);
       effects.exit("lineEnding");
-      seen2 = true;
+      seen = true;
       return start;
     }
     if (markdownSpace(code)) {
-      return factorySpace(effects, start, seen2 ? "linePrefix" : "lineSuffix")(code);
+      return factorySpace(effects, start, seen ? "linePrefix" : "lineSuffix")(code);
     }
     return ok2(code);
   }
@@ -44564,7 +44565,7 @@ function resolveToLabelEnd(events, context) {
       ...events[events.length - 1][1].end
     }
   };
-  const label = {
+  const label2 = {
     type: "label",
     start: {
       ...events[open][1].start
@@ -44582,11 +44583,11 @@ function resolveToLabelEnd(events, context) {
       ...events[close - 2][1].start
     }
   };
-  media = [["enter", group, context], ["enter", label, context]];
+  media = [["enter", group, context], ["enter", label2, context]];
   media = push(media, events.slice(open + 1, open + offset + 3));
   media = push(media, [["enter", text6, context]]);
   media = push(media, resolveAll(context.parser.constructs.insideSpan.null, events.slice(open + offset + 4, close - 3), context));
-  media = push(media, [["exit", text6, context], events[close - 2], events[close - 1], ["exit", label, context]]);
+  media = push(media, [["exit", text6, context], events[close - 2], events[close - 1], ["exit", label2, context]]);
   media = push(media, events.slice(close + 1));
   media = push(media, [["exit", group, context]]);
   splice(events, open, events.length, media);
@@ -46189,9 +46190,9 @@ function compiler(options) {
     node2.value = data2.replace(/(\r?\n|\r)$/g, "");
   }
   function onexitdefinitionlabelstring(token) {
-    const label = this.resume();
+    const label2 = this.resume();
     const node2 = this.stack[this.stack.length - 1];
-    node2.label = label;
+    node2.label = label2;
     node2.identifier = normalizeIdentifier(this.sliceSerialize(token)).toLowerCase();
   }
   function onexitdefinitiontitlestring() {
@@ -46335,9 +46336,9 @@ function compiler(options) {
     this.data.referenceType = "collapsed";
   }
   function onexitreferencestring(token) {
-    const label = this.resume();
+    const label2 = this.resume();
     const node2 = this.stack[this.stack.length - 1];
-    node2.label = label;
+    node2.label = label2;
     node2.identifier = normalizeIdentifier(this.sliceSerialize(token)).toLowerCase();
     this.data.referenceType = "full";
   }
@@ -46766,7 +46767,7 @@ function tokenizeTable(effects, ok2, nok) {
   const self = this;
   let size = 0;
   let sizeB = 0;
-  let seen2;
+  let seen;
   return start;
   function start(code) {
     let index2 = self.events.length - 1;
@@ -46797,7 +46798,7 @@ function tokenizeTable(effects, ok2, nok) {
     if (code === 124) {
       return headRowBreak(code);
     }
-    seen2 = true;
+    seen = true;
     sizeB += 1;
     return headRowBreak(code);
   }
@@ -46821,15 +46822,15 @@ function tokenizeTable(effects, ok2, nok) {
       return factorySpace(effects, headRowBreak, "whitespace")(code);
     }
     sizeB += 1;
-    if (seen2) {
-      seen2 = false;
+    if (seen) {
+      seen = false;
       size += 1;
     }
     if (code === 124) {
       effects.enter("tableCellDivider");
       effects.consume(code);
       effects.exit("tableCellDivider");
-      seen2 = true;
+      seen = true;
       return headRowBreak;
     }
     effects.enter("data");
@@ -46856,7 +46857,7 @@ function tokenizeTable(effects, ok2, nok) {
       return nok(code);
     }
     effects.enter("tableDelimiterRow");
-    seen2 = false;
+    seen = false;
     if (markdownSpace(code)) {
       return factorySpace(effects, headDelimiterBefore, "linePrefix", self.parser.constructs.disable.null.includes("codeIndented") ? void 0 : 4)(code);
     }
@@ -46867,7 +46868,7 @@ function tokenizeTable(effects, ok2, nok) {
       return headDelimiterValueBefore(code);
     }
     if (code === 124) {
-      seen2 = true;
+      seen = true;
       effects.enter("tableCellDivider");
       effects.consume(code);
       effects.exit("tableCellDivider");
@@ -46884,7 +46885,7 @@ function tokenizeTable(effects, ok2, nok) {
   function headDelimiterValueBefore(code) {
     if (code === 58) {
       sizeB += 1;
-      seen2 = true;
+      seen = true;
       effects.enter("tableDelimiterMarker");
       effects.consume(code);
       effects.exit("tableDelimiterMarker");
@@ -46912,7 +46913,7 @@ function tokenizeTable(effects, ok2, nok) {
       return headDelimiterFiller;
     }
     if (code === 58) {
-      seen2 = true;
+      seen = true;
       effects.exit("tableDelimiterFiller");
       effects.enter("tableDelimiterMarker");
       effects.consume(code);
@@ -46933,7 +46934,7 @@ function tokenizeTable(effects, ok2, nok) {
       return headDelimiterBefore(code);
     }
     if (code === null || markdownLineEnding(code)) {
-      if (!seen2 || size !== sizeB) {
+      if (!seen || size !== sizeB) {
         return headDelimiterNok(code);
       }
       effects.exit("tableDelimiterRow");
@@ -47290,10 +47291,10 @@ function scanMarkdownLinks(content3, baseUrl) {
     const link3 = describe(raw.destination, raw.text, baseUrl);
     if (!link3)
       continue;
-    const [bucket, seen2] = raw.isImage ? [images, seenImages] : [links3, seenLinks];
-    if (seen2.has(link3.url))
+    const [bucket, seen] = raw.isImage ? [images, seenImages] : [links3, seenLinks];
+    if (seen.has(link3.url))
       continue;
-    seen2.add(link3.url);
+    seen.add(link3.url);
     bucket.push(link3);
   }
   return { links: links3, images };
@@ -47881,14 +47882,14 @@ function normalizePageUrl(url, pattern) {
   return { url };
 }
 function extractLinksFromLlmsTxtFiles(files, pattern) {
-  const seen2 = /* @__PURE__ */ new Map();
+  const seen = /* @__PURE__ */ new Map();
   function record2(rawUrl) {
     const { url, originalMdUrl } = normalizePageUrl(rawUrl, pattern);
-    const existing = seen2.get(url);
+    const existing = seen.get(url);
     if (existing === void 0 && originalMdUrl) {
-      seen2.set(url, originalMdUrl);
-    } else if (!seen2.has(url)) {
-      seen2.set(url, originalMdUrl);
+      seen.set(url, originalMdUrl);
+    } else if (!seen.has(url)) {
+      seen.set(url, originalMdUrl);
     }
   }
   for (const file of files) {
@@ -47905,7 +47906,7 @@ function extractLinksFromLlmsTxtFiles(files, pattern) {
       }
     }
   }
-  return Array.from(seen2, ([url, originalMdUrl]) => ({ url, originalMdUrl }));
+  return Array.from(seen, ([url, originalMdUrl]) => ({ url, originalMdUrl }));
 }
 function txtUrlKey(url) {
   try {
@@ -48248,11 +48249,11 @@ function deduplicateVersionedUrls(urls, preferredVersion) {
   if (duplicatedCount < urls.length * 0.2)
     return urls;
   const result2 = [];
-  const seen2 = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Set();
   for (const p of parsed3) {
-    if (seen2.has(p.key))
+    if (seen.has(p.key))
       continue;
-    seen2.add(p.key);
+    seen.add(p.key);
     const group = groups.get(p.key);
     if (group.length === 1) {
       result2.push(group[0].url);
@@ -48335,7 +48336,7 @@ async function getUrlsFromSitemap(ctx, warnings3, opts = {}) {
     }
     return fetchSitemap(ctx, sitemapUrl, warnings3, budget);
   }
-  const seen2 = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Set();
   function shouldInclude(url) {
     try {
       new URL(url);
@@ -48344,9 +48345,9 @@ async function getUrlsFromSitemap(ctx, warnings3, opts = {}) {
     }
     if (!isSameSite(url, matchOrigin))
       return false;
-    if (seen2.has(url))
+    if (seen.has(url))
       return false;
-    seen2.add(url);
+    seen.add(url);
     examinedUrls++;
     if (prefixPaths.length > 0 && !prefixPaths.some((p) => matchesPathPrefix(url, p))) {
       return false;
@@ -48451,12 +48452,12 @@ function filterByPathPrefix(urls, baseUrl) {
   return urls.filter((url) => matchesPathPrefix(url, baseUrlPath));
 }
 function mergeUrlSets(primary, secondary) {
-  const seen2 = new Set(primary);
+  const seen = new Set(primary);
   const merged2 = [...primary];
   for (const url of secondary) {
-    if (!seen2.has(url)) {
+    if (!seen.has(url)) {
       merged2.push(url);
-      seen2.add(url);
+      seen.add(url);
     }
   }
   return merged2;
@@ -49443,10 +49444,10 @@ async function check3(ctx) {
       const parentClean = original ? deriveParentCleanMd(url, original) : null;
       const ordered = orderCandidates(baseCandidates, mdFormPreference);
       const candidateList = [];
-      const seen2 = /* @__PURE__ */ new Set();
+      const seen = /* @__PURE__ */ new Set();
       const addCandidate = (c) => {
-        if (c && !seen2.has(c)) {
-          seen2.add(c);
+        if (c && !seen.has(c)) {
+          seen.add(c);
           candidateList.push(c);
         }
       };
@@ -51378,11 +51379,11 @@ var mdxTabs = (_root, _claimed, source) => {
         continue;
       const attrs = tabMatch[2];
       const labelMatch = attrs.match(ATTR_RE);
-      const label = labelMatch ? labelMatch[1] : null;
+      const label2 = labelMatch ? labelMatch[1] : null;
       const closeTag = `</${tabMatch[1]}>`;
       const closeIdx = inner.indexOf(closeTag, tabMatch.index + tabMatch[0].length);
       const tabContent = closeIdx !== -1 ? inner.substring(tabMatch.index, closeIdx + closeTag.length) : inner.substring(tabMatch.index);
-      panels.push({ label, html: tabContent });
+      panels.push({ label: label2, html: tabContent });
     }
     if (panels.length === 0)
       continue;
@@ -52173,12 +52174,12 @@ async function check14(ctx) {
   const plannedUrls = /* @__PURE__ */ new Set();
   for (const scan2 of scans) {
     const picked = [];
-    const seen2 = /* @__PURE__ */ new Set();
+    const seen = /* @__PURE__ */ new Set();
     for (const link3 of scan2.candidates) {
       if (picked.length >= perPageQuota)
         break;
       const fetchUrl = link3.fetchUrl;
-      if (seen2.has(fetchUrl))
+      if (seen.has(fetchUrl))
         continue;
       if (!plannedUrls.has(fetchUrl)) {
         if (toFetch.length >= budget)
@@ -52186,7 +52187,7 @@ async function check14(ctx) {
         plannedUrls.add(fetchUrl);
         toFetch.push(link3);
       }
-      seen2.add(fetchUrl);
+      seen.add(fetchUrl);
       picked.push(link3);
     }
     plannedByPage.push(picked);
@@ -53664,12 +53665,12 @@ function toSegments(text6) {
 }
 function computeParity(htmlText2, markdownTree, warnThreshold, failThreshold) {
   const allSegments = toSegments(htmlText2);
-  const seen2 = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Set();
   const htmlSegments = [];
   for (const seg of allSegments) {
     const key = normalize(seg);
-    if (!seen2.has(key)) {
-      seen2.add(key);
+    if (!seen.has(key)) {
+      seen.add(key);
       htmlSegments.push(seg);
     }
   }
@@ -56733,9 +56734,9 @@ var catalog = (value) => record(value) && Array.isArray(value.checkpoints) && va
 var changelog = (value) => record(value) && Array.isArray(value.changelog) && value.changelog.every((entry) => record(entry) && typeof entry.version === "string");
 var scoring = (value) => record(value) && typeof value.version === "string";
 var rankings = (value) => record(value) && Array.isArray(value.entries) && value.entries.every(isScanResult) && typeof value.total === "number";
-var checked2 = (value, validator, label) => {
+var checked2 = (value, validator, label2) => {
   if (typeof value !== "string")
-    throw new ValidationError(`${label} must be a string`);
+    throw new ValidationError(`${label2} must be a string`);
   return validator(value);
 };
 var filters = (input = {}) => {
@@ -57070,10 +57071,10 @@ function registrable(hostname) {
 }
 function subdomainsOf(hostname) {
   const host = hostname.replace(/\.$/, "");
-  return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
+  return host.slice(0, -registrable(hostname).length).split(".").filter((label2) => label2 !== "");
 }
 function docsStrength(segments, hostname) {
-  if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
+  if (HOSTS.has(subdomainsOf(hostname).find((label2) => label2 !== "www") ?? "")) return "unmistakable";
   const found2 = segments.map(wordStrength);
   return found2.find((strength) => strength === "unmistakable") ?? found2.find((strength) => strength !== null) ?? null;
 }
@@ -57208,8 +57209,8 @@ var EmptySitemap = class extends Error {
 };
 async function sitemapPages(roots, fetcher, held3) {
   const found2 = [];
-  const seen2 = new Set(roots);
-  const named4 = seen2.size;
+  const seen = new Set(roots);
+  const named4 = seen.size;
   const read = async (root, url, depth) => {
     if (/\.gz$/i.test(new URL(url).pathname)) {
       throw new Error(`the sitemap ${url} is gzipped, which is not supported`);
@@ -57233,9 +57234,9 @@ async function sitemapPages(roots, fetcher, held3) {
     if (depth === DEPTH) throw new Error(`the sitemap ${url} is nested too deeply`);
     for (const loc of locs) {
       const next = webUrl2(loc)?.href;
-      if (next === void 0 || seen2.has(next)) continue;
-      if (seen2.size - named4 >= CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
-      seen2.add(next);
+      if (next === void 0 || seen.has(next)) continue;
+      if (seen.size - named4 >= CHILDREN) throw new Error(`the sitemap ${root} names more than ${CHILDREN} sitemaps`);
+      seen.add(next);
       await read(root, next, depth + 1);
     }
   };
@@ -57498,17 +57499,17 @@ function words(text6, left, width) {
 }
 function renderBadge({ tally: tally2 }) {
   const value = tally2.applicable === 0 ? "n/a" : `${tally2.pass}/${tally2.applicable}`;
-  const label = textWidth(LABEL) + 2 * PADDING;
+  const label2 = textWidth(LABEL) + 2 * PADDING;
   const box = textWidth(value) + 2 * PADDING;
   const title = `${LABEL}: ${value}`;
   return [
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${label + box}" height="20" role="img" aria-label="${title}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${label2 + box}" height="20" role="img" aria-label="${title}">`,
     `  <title>${title}</title>`,
-    `  <rect width="${label}" height="20" fill="#555"/>`,
-    `  <rect x="${label}" width="${box}" height="20" fill="${color(tally2)}"/>`,
+    `  <rect width="${label2}" height="20" fill="#555"/>`,
+    `  <rect x="${label2}" width="${box}" height="20" fill="${color(tally2)}"/>`,
     '  <g fill="#fff" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="11" text-anchor="middle">',
-    `    ${words(LABEL, 0, label)}`,
-    `    ${words(value, label, box)}`,
+    `    ${words(LABEL, 0, label2)}`,
+    `    ${words(value, label2, box)}`,
     "  </g>",
     "</svg>",
     ""
@@ -57607,7 +57608,8 @@ function judgingOf({ ruleId, cells }, rules) {
 function seeAlso(report, { ruleId }, { rules, sources }) {
   if (!ownMode(report)) return null;
   const { checks } = rules.find(({ id }) => id === ruleId);
-  const named4 = sources.flatMap(({ id, title }) => {
+  const spoke = (id) => (report.addons ?? []).some(({ addon, findings: findings3 }) => addon === id && findings3.some(({ rule }) => rule === ruleId));
+  const named4 = sources.filter(({ id }) => !spoke(id)).flatMap(({ id, title }) => {
     const ids = checks[id] ?? [];
     return ids.length === 0 ? [] : [`${title} (${ids.join(", ")})`];
   });
@@ -57624,52 +57626,56 @@ function failedChecks({ rows }) {
 // src/render/addons.ts
 var FINDINGS_CAP = 100;
 var NOTES_CAP = 10;
+var LABEL_CAP = 40;
+var label = (text6) => shorten(plain(text6), LABEL_CAP);
 var VERDICT_WORDS = { fail: "fails", warn: "warns", pass: "passes" };
-function addonLines({ addons = [] }, sources) {
+function addonLines({ addons = [] }, sources, { theirs }) {
   return addons.map(({ addon, available, reason, asOf, note, findings: findings3 }) => {
     const { title, link: link3 } = sourceOf(sources, addon);
     const total = findings3.length;
-    const words2 = available ? `${total === 0 ? "no findings" : count(total, "finding")}, ${plain(asOf)}${total === 0 ? "" : "; in no count"}` : `unavailable: ${plain(reason)}`;
-    return { title, link: link3, words: `${words2}${note === null ? "" : `. Note: ${plain(note)}`}` };
+    const words2 = available ? `${total === 0 ? "no findings" : count(total, "finding")}, ${theirs(asOf)}${total === 0 ? "" : "; in no count"}` : `unavailable: ${theirs(reason)}`;
+    return { title, link: link3, words: `${words2}${note === null ? "" : `. Note: ${theirs(note)}`}` };
   });
 }
-function messageOf({ message }) {
-  return plain(message) || "(no message)";
-}
-function addonNotes({ addons = [] }, ruleId, sources) {
+function addonNotes({ addons = [] }, ruleId, sources, { ours, theirs }) {
   return addons.flatMap(({ addon, asOf, findings: findings3 }) => {
-    const { title } = sourceOf(sources, addon);
+    const title = ours(sourceOf(sources, addon).title);
     const own3 = findings3.filter(({ rule }) => rule === ruleId);
     const more = own3.length - NOTES_CAP;
     return [
       ...own3.slice(0, NOTES_CAP).map((finding) => {
-        const { level, countField, count: total } = finding;
-        const about = `${level === null ? "" : `${plain(level)}, `}${plain(countField)}: ${total}`;
-        return `${title} (${plain(asOf)}): ${messageOf(finding)} (${about})`;
+        const { message, level, countField, count: total } = finding;
+        const about = `${level === null ? "" : `${theirs(label(level))}, `}${theirs(label(countField))}: ${total}`;
+        return `${title} (${theirs(asOf)}): ${theirs(message)} (${about})`;
       }),
       ...more > 0 ? [`${title}: ${count(more, "more finding")} for this rule ${more === 1 ? "is" : "are"} in report.json`] : []
     ];
   });
 }
-function resultWords({ rows, own: own3 }, ruleId) {
-  const row = rows.find((found2) => found2.ruleId === ruleId);
-  if (row?.accepted !== void 0) return "accepted";
-  if (row !== void 0 && row.verdict !== "skip") return VERDICT_WORDS[row.verdict];
+function unjudgedWords2(row, ruleId, { own: own3, scanners }) {
   if (own3.excluded.some(({ rule }) => rule === ruleId)) return "excluded";
   const why = own3.notChecked.find(({ rule }) => rule === ruleId)?.why;
-  if (why !== void 0) return why === "no-check" ? NOT_CHECKED_WORDS[why] : `not checked: ${NOT_CHECKED_WORDS[why]}`;
-  return row === void 0 ? "outside the profiles" : "no verdict";
+  if (why !== void 0) return NOT_CHECKED_WORDS[why];
+  const cell2 = row?.cells.rollcall ?? Object.values(row?.cells ?? {})[0];
+  if (cell2 !== void 0) return `${cell2.status === "error" ? "could not be checked" : "skipped"}: ${plain(cell2.message)}`;
+  return scanners.some(({ scanner, available }) => scanner === "rollcall" && !available) ? "Rollcall's own scanner was unavailable" : "left out by the profiles";
+}
+function resultWords(report, ruleId) {
+  const row = report.rows.find((found2) => found2.ruleId === ruleId);
+  if (row?.accepted !== void 0) return "accepted";
+  if (row !== void 0 && row.verdict !== "skip") return VERDICT_WORDS[row.verdict];
+  return `not judged: ${unjudgedWords2(row, ruleId, report)}`;
 }
 function findingLists(report, { rules, sources }) {
   return (report.addons ?? []).flatMap(({ addon, asOf, findings: findings3 }) => {
     const [first] = findings3;
     if (first === void 0) return [];
     const row = (finding) => {
-      const { rule, level, count: total } = finding;
+      const { rule, message, level, count: total } = finding;
       return {
         rule: rule === null ? "" : titleOf(rules, rule),
-        message: messageOf(finding),
-        level: plain(level ?? ""),
+        message,
+        level: level === null ? null : label(level),
         count: String(total),
         result: rule === null ? "" : resultWords(report, rule)
       };
@@ -57677,15 +57683,16 @@ function findingLists(report, { rules, sources }) {
     return [{
       id: addon,
       title: sourceOf(sources, addon).title,
-      asOf: plain(asOf),
-      countField: plain(first.countField),
+      asOf,
+      countField: label(first.countField),
       mapped: findings3.filter(({ rule }) => rule !== null).map(row),
       unmapped: findings3.filter(({ rule }) => rule === null).map(row)
     }];
   });
 }
-function findingsIntro({ title, asOf }, kind) {
-  return kind === "mapped" ? `From ${title}, ${asOf}, not of this scan. A finding changes no result and is in no count.` : `From ${title}, ${asOf}. No rule of the catalog covers these yet, and they are in no count.`;
+function findingsIntro({ title, asOf }, kind, { ours, theirs }) {
+  const from = `From ${ours(title)}, ${theirs(asOf)}`;
+  return kind === "mapped" ? `${from}, not of this scan. A finding changes no result and is in no count.` : `${from}. No rule of the catalog covers these yet, and they are in no count.`;
 }
 function capped(rows) {
   const more = rows.length - FINDINGS_CAP;
@@ -57793,6 +57800,12 @@ details::details-content{content-visibility:visible;block-size:auto}
 .rule,tr{break-inside:avoid}
 }
 `;
+var FINDINGS_STYLE = `[id^=addon-] thead th{white-space:nowrap}
+[id^=addon-] tbody th{width:30%}
+[id^=addon-]:not([id$=-unmapped]) tbody th,[id^=addon-] td{overflow-wrap:break-word}
+[id^=addon-]:not([id$=-unmapped]) td:nth-child(2),[id^=addon-] td:nth-child(5){min-width:12em;overflow-wrap:anywhere}
+[id$=-unmapped] tbody th{width:60%}
+`;
 
 // src/render/detail.ts
 function text4(value) {
@@ -57800,7 +57813,7 @@ function text4(value) {
 }
 function tableCell(value) {
   if (typeof value === "string") return cell(shorten(value));
-  return value.filter(({ url }) => webUrl(url) !== null).map(({ label, url }) => link(label, url)).join(", ");
+  return value.filter(({ url }) => webUrl(url) !== null).map(({ label: label2, url }) => link(label2, url)).join(", ");
 }
 function tableRow(cells) {
   return `| ${cells.join(" | ")} |`;
@@ -57886,8 +57899,9 @@ function scannerLine(report, scanner, sources) {
   const earlier2 = earlierWords(scanner);
   return `- ${link(own3 ? OWN_NAME : title, site)}: ${found2}${earlier2 === null ? "" : `. **${earlier2.lead}** ${earlier2.rest}`}`;
 }
+var WRITER = { ours: inline, theirs: codeSpan };
 function addonLine({ title, link: site, words: words2 }) {
-  return `- ${link(title, site)}: ${inert(words2)}`;
+  return `- ${link(title, site)}: ${words2}`;
 }
 function block(heading, lines) {
   return lines.length === 0 ? [] : [heading, "", ...lines, ""];
@@ -57929,7 +57943,7 @@ function messageLine(lead, { message }) {
   return `  - ${lead}${message === "" ? "" : `: ${inline(shorten(message))}`}`;
 }
 function noteLines(report, { ruleId }, sources) {
-  return addonNotes(report, ruleId, sources).map((note) => `  - ${inert(note)}`);
+  return addonNotes(report, ruleId, sources, WRITER).map((note) => `  - ${note}`);
 }
 function linksOf(row, cells, sources) {
   const named4 = [
@@ -57937,14 +57951,14 @@ function linksOf(row, cells, sources) {
     ...(row.verdict === "fail" ? row.references : []).map((url) => ["reference", url])
   ];
   const links3 = /* @__PURE__ */ new Map();
-  for (const [label, url] of named4) {
+  for (const [label2, url] of named4) {
     const href = webUrl(url);
-    if (href !== null && !links3.has(href)) links3.set(href, label);
+    if (href !== null && !links3.has(href)) links3.set(href, label2);
   }
-  return [...links3].map(([href, label]) => ({ label, href }));
+  return [...links3].map(([href, label2]) => ({ label: label2, href }));
 }
 function linkLines(row, cells, sources) {
-  const links3 = linksOf(row, cells, sources).map(({ label, href }) => link(label, href));
+  const links3 = linksOf(row, cells, sources).map(({ label: label2, href }) => link(label2, href));
   return links3.length === 0 ? [] : [`  - Links: ${links3.join(", ")}`];
 }
 function brokenPins2({ acceptList }, { ruleId }) {
@@ -58064,16 +58078,16 @@ function findings(lists, kind) {
   return lists.flatMap((list4) => {
     const mapped = kind === "mapped";
     const { shown, rest } = capped(list4[kind]);
-    const heads = [...mapped ? ["Rule"] : [], "Finding", "Level", inert(list4.countField), ...mapped ? ["This scan"] : []];
+    const heads = [...mapped ? ["Rule"] : [], "Finding", "Level", codeCell(list4.countField), ...mapped ? ["This scan"] : []];
     const lines = shown.map(({ rule, message, level, count: total, result: result2 }) => [
       ...mapped ? [cell(rule)] : [],
-      inert(message),
-      inert(level),
+      codeCell(message),
+      level === null ? "" : codeCell(level),
       total,
-      ...mapped ? [result2] : []
+      ...mapped ? [cell(shorten(result2))] : []
     ]);
     return collapsed2(`${mapped ? "Findings" : "Unmapped findings"} of ${inline(list4.title)}`, list4[kind].length, shown.length === 0 ? [] : [
-      inert(findingsIntro(list4, kind)),
+      findingsIntro(list4, kind, WRITER),
       ...rest === null ? [] : ["", rest],
       "",
       `| ${heads.join(" | ")} |`,
@@ -58194,7 +58208,7 @@ function renderBrief(report, { catalog: catalog2, fullReport }) {
     fullReport,
     "",
     ...report.scanners.map((scanner) => scannerLine(report, scanner, catalog2.sources)),
-    ...addonLines(report, catalog2.sources).map(addonLine),
+    ...addonLines(report, catalog2.sources, WRITER).map(addonLine),
     "",
     ...block("### Fix first", jobsTable(open))
   ];
@@ -58271,9 +58285,9 @@ function text5(value) {
 function quoted3(message) {
   return message.trim() === "" ? "(no message)" : text5(message);
 }
-function anchor(label, url) {
+function anchor(label2, url) {
   const href = webUrl(url);
-  return href === null ? text5(label) : `<a href="${escapeHtml(href)}">${text5(label)}</a>`;
+  return href === null ? text5(label2) : `<a href="${escapeHtml(href)}">${text5(label2)}</a>`;
 }
 function symbol(sign, word, title = "") {
   const tip = title === "" ? "" : ` title="${text5(title)}"`;
@@ -58288,11 +58302,11 @@ function list3(items) {
 ${items.map((item2) => `<li>${item2}</li>`).join("\n")}
 </ul>`;
 }
-function table2(label, columns, rows) {
+function table2(label2, columns, rows) {
   const head = columns.map((column) => `<th scope="col">${text5(column)}</th>`).join("");
   const body = rows.map(([first, ...rest]) => `<tr><th scope="row">${first}</th>${rest.map((value) => `<td>${value}</td>`).join("")}</tr>`);
   return [
-    `<div class="scroll" role="region" aria-label="${text5(label)}" tabindex="0">`,
+    `<div class="scroll" role="region" aria-label="${text5(label2)}" tabindex="0">`,
     `<table>
 <thead><tr>${head}</tr></thead>
 <tbody>`,
@@ -58338,11 +58352,12 @@ function scannerCard(report, scanner, sources) {
 ${lines.join("\n")}
 </article>`;
 }
+var WRITER2 = { ours: escapeHtml, theirs: (words2) => escapeHtml(plain(words2)) };
 function addonCard({ title, link: link3, words: words2 }) {
   const line = `${words2[0].toUpperCase()}${words2.slice(1)}`;
   return `<article class="card">
 <h2>${anchor(title, link3)}</h2>
-<p>${escapeHtml(line)}</p>
+<p>${line}</p>
 </article>`;
 }
 function summary(report, open, sources) {
@@ -58371,7 +58386,7 @@ function summary(report, open, sources) {
     `<div class="cards">
 ${[
       ...report.scanners.map((scanner) => scannerCard(report, scanner, sources)),
-      ...addonLines(report, sources).map(addonCard)
+      ...addonLines(report, sources, WRITER2).map(addonCard)
     ].join("\n")}
 </div>`,
     "</section>"
@@ -58381,7 +58396,7 @@ function severity({ severity: found2 }) {
   return found2 === null ? "" : ` <small>(${found2})</small>`;
 }
 function links2(row, cells, sources) {
-  const found2 = linksOf(row, cells, sources).map(({ label, href }) => anchor(label, href));
+  const found2 = linksOf(row, cells, sources).map(({ label: label2, href }) => anchor(label2, href));
   return found2.length === 0 ? [] : [`<p class="links">Links: ${found2.join(" ")}</p>`];
 }
 function pageCounts({ pages: pages2, testedPages, failingPages }) {
@@ -58398,7 +58413,7 @@ function said({ title }, message, counts3 = "") {
   return message.trim() === "" ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text5(message)}`;
 }
 function notes(report, { ruleId }, sources) {
-  return addonNotes(report, ruleId, sources).map((note) => `<p>${escapeHtml(note)}</p>`);
+  return addonNotes(report, ruleId, sources, WRITER2).map((note) => `<p>${note}</p>`);
 }
 function item(sign, row, lines) {
   return [
@@ -58533,10 +58548,10 @@ function answer(row, id) {
     ...unchecked === "" ? [] : [`\xB7 ${unchecked}`]
   ].join(" ");
 }
-function rulesTable(report, label, rows, sources) {
+function rulesTable(report, label2, rows, sources) {
   const columns = columnsOf(report);
   const heads = ownMode(report) ? ["Result"] : columns.map((id) => sourceOf(sources, id).title);
-  return table2(label, ["Rule", ...heads], rows.map((row) => [
+  return table2(label2, ["Rule", ...heads], rows.map((row) => [
     `${text5(row.title)}${row.accepted === void 0 ? "" : ` ${ACCEPTED}`}`,
     ...columns.map((id) => answer(row, id))
   ]));
@@ -58615,12 +58630,18 @@ function findings2(lists, kind) {
     const { shown, rest } = capped(list4[kind]);
     if (shown.length === 0) return [];
     const columns = [...mapped ? ["Rule"] : [], "Finding", "Level", list4.countField, ...mapped ? ["This scan"] : []];
-    const rows = shown.map(({ rule, message, level, count: total, result: result2 }) => [...mapped ? [rule] : [], message, level, total, ...mapped ? [result2] : []].map(escapeHtml));
+    const rows = shown.map(({ rule, message, level, count: total, result: result2 }) => [
+      ...mapped ? [text5(rule)] : [],
+      WRITER2.theirs(message),
+      level === null ? "" : WRITER2.theirs(level),
+      total,
+      ...mapped ? [text5(result2)] : []
+    ]);
     return section(
       `addon-${list4.id}${mapped ? "" : "-unmapped"}`,
       `${mapped ? "Findings" : "Unmapped findings"} of ${text5(list4.title)}`,
       [
-        `<p class="intro">${escapeHtml(findingsIntro(list4, kind))}${rest === null ? "" : ` ${rest}`}</p>`,
+        `<p class="intro">${findingsIntro(list4, kind, WRITER2)}${rest === null ? "" : ` ${rest}`}</p>`,
         ...folded(
           "Findings",
           mapped ? "Beside what this scan says of the rule" : "Of no rule",
@@ -58635,7 +58656,7 @@ function findings2(lists, kind) {
 }
 function detailCell(value) {
   if (typeof value === "string") return text5(value);
-  return value.filter(({ url }) => webUrl(url) !== null).map(({ label, url }) => anchor(label, url)).join(" ");
+  return value.filter(({ url }) => webUrl(url) !== null).map(({ label: label2, url }) => anchor(label2, url)).join(" ");
 }
 function detailBlock(block2) {
   if (block2.kind === "note") return `<p>${text5(block2.text)}</p>`;
@@ -58679,7 +58700,7 @@ function renderHtml(report, { detail: detail4, catalog: catalog2, font }) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>Rollcall for Agent Readiness: ${text5(report.target.primary)}</title>`,
     `<style>
-${fontFace(font)}${STYLE}</style>`,
+${fontFace(font)}${STYLE}${lists.length === 0 ? "" : FINDINGS_STYLE}</style>`,
     "</head>",
     "<body>",
     "<main>",
@@ -58714,8 +58735,8 @@ var IDS = 10;
 var NAME = 201;
 var BUDGET = 5e5;
 function altOf(element) {
-  const label = element.getAttribute("aria-label");
-  if (label !== void 0 && oneLine(label) !== "") return label;
+  const label2 = element.getAttribute("aria-label");
+  if (label2 !== void 0 && oneLine(label2) !== "") return label2;
   return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
 }
 var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
@@ -58859,8 +58880,8 @@ async function homeRelLinks(ctx) {
   return headerLinks(headers.get("link") ?? "", finalUrl);
 }
 var plainAddress = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
-var APART2 = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
-var textOfPage = (root) => oneLine(pageText(root, (element) => APART2.has(tagOf(element)) || isHidden(element)));
+var APART = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
+var textOfPage = (root) => oneLine(pageText(root, (element) => APART.has(tagOf(element)) || isHidden(element)));
 async function pageBeside(ctx, url, home, guessed) {
   const response = await readAddress(ctx, url, { page: true, guessed });
   requireAnswer(response);
@@ -59338,7 +59359,7 @@ function plainLine(shown, markup2) {
     const name = tag[1];
     const to = tag.index + tag[0].length;
     cuts.push({ from: tag.index, to, instead: BLOCKS.has(name.toLowerCase()) || /^[A-Z]/.test(name) ? " " : "" });
-    for (const label of shown.slice(tag.index, to).matchAll(LABELS)) labels.push(label[1] ?? label[2]);
+    for (const label2 of shown.slice(tag.index, to).matchAll(LABELS)) labels.push(label2[1] ?? label2[2]);
   }
   let text6 = "";
   let at = 0;
@@ -60649,11 +60670,11 @@ function parseRobots(text6) {
 function namedAgents(lines) {
   const named4 = /* @__PURE__ */ new Set();
   const ruled = /* @__PURE__ */ new Set();
-  const seen2 = /* @__PURE__ */ new Set();
+  const seen = /* @__PURE__ */ new Set();
   const counted = /* @__PURE__ */ new Set();
   for (const { key, agents } of lines) {
-    if (!seen2.has(agents)) {
-      seen2.add(agents);
+    if (!seen.has(agents)) {
+      seen.add(agents);
       for (const agent of agents) named4.add(agent);
     }
     if ((key === "allow" || key === "disallow") && !counted.has(agents)) {
@@ -60675,8 +60696,8 @@ function signalsOf(value) {
 function usageOf(value) {
   const labels = /* @__PURE__ */ new Map();
   for (const member of afterPath(value).split(",")) {
-    const [label, answer2] = member.split(";")[0].trim().split("=");
-    labels.set(label, answer2);
+    const [label2, answer2] = member.split(";")[0].trim().split("=");
+    labels.set(label2, answer2);
   }
   return [...labels].flatMap(([use, answer2]) => ["train-ai", "ai-use", "search"].includes(use) && (answer2 === "y" || answer2 === "n") ? [{ use, allowed: answer2 === "y" }] : []);
 }
@@ -63264,7 +63285,7 @@ function hiddenByClass(all2) {
   }
   return found2;
 }
-var isUnsure = (element, seen2) => seen2.has(element) || UNSURE.test(element.getAttribute("class") ?? "");
+var isUnsure = (element, seen) => seen.has(element) || UNSURE.test(element.getAttribute("class") ?? "");
 var hasAttribute = (element, pattern) => Object.keys(element.rawAttributes).some((name) => pattern.test(name.toLowerCase()));
 var isWritten = (all2) => all2.some((element) => hasAttribute(element, WRITING) || hasAttribute(element, NAMING));
 var inputType = (element) => element.getAttribute("type")?.trim().toLowerCase() || "text";
@@ -63275,11 +63296,11 @@ function naming(root) {
   const all2 = elements(root);
   const read = /* @__PURE__ */ new Map();
   const written = /* @__PURE__ */ new Map();
-  const textOfLabel = (label) => {
-    const text6 = read.get(label) ?? (cut(textOf2(label, {
-      skips: (element) => NOT_IN_A_LABEL.has(tagOf(element)) || element !== label && tagOf(element) === "label"
-    })) || titled(label));
-    read.set(label, text6);
+  const textOfLabel = (label2) => {
+    const text6 = read.get(label2) ?? (cut(textOf2(label2, {
+      skips: (element) => NOT_IN_A_LABEL.has(tagOf(element)) || element !== label2 && tagOf(element) === "label"
+    })) || titled(label2));
+    read.set(label2, text6);
     return text6;
   };
   const byFor = /* @__PURE__ */ new Map();
@@ -63294,61 +63315,61 @@ function naming(root) {
     const first = elements(element, (under) => tagOf(under) === "label").find(isLabelable);
     if (first !== void 0) around2.set(first, element);
   }
-  const labelsOf = (element) => isLabelable(element) ? [byFor.get(element.getAttribute("id") ?? ""), around2.get(element)].filter((label) => label !== void 0) : [];
+  const labelsOf = (element) => isLabelable(element) ? [byFor.get(element.getAttribute("id") ?? ""), around2.get(element)].filter((label2) => label2 !== void 0) : [];
   return {
     labelledBy: labelReader(all2),
     labelled: (element) => labelsOf(element).map(textOfLabel).find((text6) => text6 !== "") ?? "",
     labelsOf,
-    isWrittenLabel(label) {
-      const known = written.get(label) ?? isWritten([label, ...elements(label, (under) => tagOf(under) === "label" || isField(under))]);
-      written.set(label, known);
+    isWrittenLabel(label2) {
+      const known = written.get(label2) ?? isWritten([label2, ...elements(label2, (under) => tagOf(under) === "label" || isField(under))]);
+      written.set(label2, known);
       return known;
     }
   };
 }
 var TOGGLES = /* @__PURE__ */ new Set(["checkbox", "radio"]);
-function fieldOf(element, { labelledBy, labelled: labelled3, labelsOf, isWrittenLabel }, seen2) {
+function fieldOf(element, { labelledBy, labelled: labelled3, labelsOf, isWrittenLabel }, seen) {
   const type = typeOfControl(element);
-  const label = labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || titled(element);
-  const labels = label === "" ? labelsOf(element) : [];
+  const label2 = labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || titled(element);
+  const labels = label2 === "" ? labelsOf(element) : [];
   return {
     element,
     type,
     name: element.getAttribute("name") ?? "",
-    label,
+    label: label2,
     placeholder: oneLine(element.getAttribute("placeholder") ?? ""),
     // a menu without a script is a checkbox that no one sees, with an icon for its label
-    unsure: isUnsure(element, seen2) || labels.length > 0 && TOGGLES.has(type),
+    unsure: isUnsure(element, seen) || labels.length > 0 && TOGGLES.has(type),
     // a value that a script binds is no name of a field
-    scripted: label === "" && (hasAttribute(element, NAMING) || labels.some(isWrittenLabel))
+    scripted: label2 === "" && (hasAttribute(element, NAMING) || labels.some(isWrittenLabel))
   };
 }
 var isOther = (button) => (element) => isUnshown(element) || element !== button && (tagOf(element) === "button" || tagOf(button) !== "button" && roleOf(element) === "button");
-function buttonOf(element, { labelledBy, labelled: labelled3 }, seen2) {
+function buttonOf(element, { labelledBy, labelled: labelled3 }, seen) {
   const type = tagOf(element) === "input" ? inputType(element) : "";
   const own3 = type === "image" ? element.getAttribute("alt") : BUTTON_TYPES.has(type) ? element.getAttribute("value") ?? NAMED_BY_BROWSER.get(type) : void 0;
   const name = labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || textOf2(element, { skips: isOther(element) }) || oneLine(own3 ?? "") || titled(element);
   return {
     element,
     name,
-    unsure: isUnsure(element, seen2),
+    unsure: isUnsure(element, seen),
     scripted: name === "" && isWritten([element, ...elements(element, isOther(element))])
   };
 }
 function controls(root, is) {
   const all2 = elements(root, isGone);
-  const seen2 = hiddenByClass(all2);
-  return { found: all2.filter((element) => is(element) && isUsed(element) && seen2.get(element) !== "hidden"), seen: seen2 };
+  const seen = hiddenByClass(all2);
+  return { found: all2.filter((element) => is(element) && isUsed(element) && seen.get(element) !== "hidden"), seen };
 }
 function fieldsOf(root) {
   const names2 = naming(root);
-  const { found: found2, seen: seen2 } = controls(root, isField);
-  return found2.map((element) => fieldOf(element, names2, seen2));
+  const { found: found2, seen } = controls(root, isField);
+  return found2.map((element) => fieldOf(element, names2, seen));
 }
 function buttonsOf(root) {
   const names2 = naming(root);
-  const { found: found2, seen: seen2 } = controls(root, isButton);
-  return found2.map((element) => buttonOf(element, names2, seen2));
+  const { found: found2, seen } = controls(root, isButton);
+  return found2.map((element) => buttonOf(element, names2, seen));
 }
 var isSubmit = (element) => tagOf(element) === "button" ? !["button", "reset"].includes(element.getAttribute("type")?.trim().toLowerCase() ?? "") : tagOf(element) === "input" && ["submit", "image"].includes(inputType(element));
 var WEBMCP = ["toolname", "tooldescription", "toolautosubmit"];
@@ -63378,15 +63399,15 @@ function toolForms(root) {
   }
   if (tools.size === 0) return [];
   const names2 = naming(root);
-  const seen2 = hiddenByClass(found2);
+  const seen = hiddenByClass(found2);
   for (const element of found2) {
-    if (!isUsed(element) || seen2.get(element) === "hidden" || !(isField(element) || isSubmit(element))) continue;
+    if (!isUsed(element) || seen.get(element) === "hidden" || !(isField(element) || isSubmit(element))) continue;
     const named4 = element.getAttribute("form");
     const form = named4 === void 0 ? owner.get(element) : byId2.get(named4);
     const tool = form === void 0 ? void 0 : tools.get(form);
     if (tool === void 0) continue;
-    if (isField(element)) tool.fields.push(fieldOf(element, names2, seen2));
-    else tool.submits.push(buttonOf(element, names2, seen2).name);
+    if (isField(element)) tool.fields.push(fieldOf(element, names2, seen));
+    else tool.submits.push(buttonOf(element, names2, seen).name);
   }
   return [...tools.values()];
 }
@@ -63789,9 +63810,9 @@ var valueOf2 = (record2) => record2.type === "TXT" ? record2.text : `${record2.p
 async function recordsOf(ctx, host) {
   const bare4 = host.replace(/^www\./, "");
   for (const domain of bare4 === host ? [host] : [host, bare4]) {
-    for (const label of LABELS3) {
+    for (const label2 of LABELS3) {
       for (const type of TYPES4) {
-        const name = `${label}.${domain}`;
+        const name = `${label2}.${domain}`;
         const answered3 = (await ctx.lookup(name, type)).filter(counts);
         if (answered3.length === 0) continue;
         const wildcard2 = new Set((await ctx.lookup(`${NO_SUCH_HOST}.${domain}`, type)).map(valueOf2));
@@ -63807,7 +63828,7 @@ function uncertified({ name, records }) {
   return records.every((record2) => {
     if (record2.type !== "SVCB") return false;
     if (record2.target === "" && record2.priority === 0) return false;
-    return (record2.target === "" ? name : record2.target).split(".").some((label) => label.startsWith("_"));
+    return (record2.target === "" ? name : record2.target).split(".").some((label2) => label2.startsWith("_"));
   });
 }
 var dnsAid = {
@@ -64268,15 +64289,15 @@ var PASSWORD_LABELS = /* @__PURE__ */ new Set([
 var BEFORE_LABEL = /^(your|ihre?|votre|tu|su|seu|sua|uw|je) /;
 var LABEL2 = 60;
 var NOT_PERSONAL = /* @__PURE__ */ new Set(["search", "checkbox", "radio", "file"]);
-function bareLabel(label) {
-  if (label.length > LABEL2) return "";
-  return oneLine(label.toLowerCase().replace(/\([^()]*\)/g, " ").replace(/[*:]/g, " "));
+function bareLabel(label2) {
+  if (label2.length > LABEL2) return "";
+  return oneLine(label2.toLowerCase().replace(/\([^()]*\)/g, " ").replace(/[*:]/g, " "));
 }
-function isPersonal({ element, type, label }) {
+function isPersonal({ element, type, label: label2 }) {
   if (type === "email" || type === "tel") return true;
   if (NOT_PERSONAL.has(type)) return false;
   const words2 = wordsIn(element.getAttribute("name") || element.getAttribute("id") || "");
-  const text6 = bareLabel(label);
+  const text6 = bareLabel(label2);
   if (type === "password") {
     return words2.some((word) => PASSWORD_WORDS.has(word)) || PASSWORD_LABELS.has(text6);
   }
@@ -64334,7 +64355,7 @@ var formLabels = {
   async run(page) {
     const fields = fieldsOf(pageHtml(page));
     if (fields.length === 0) return { status: "skip", message: "the page has no form field" };
-    const unlabelled = fields.filter(({ label }) => label === "");
+    const unlabelled = fields.filter(({ label: label2 }) => label2 === "");
     if (unlabelled.length === 0) return { status: "pass", message: "every form field has a label" };
     const bare4 = unlabelled.filter(({ placeholder, unsure, scripted }) => placeholder === "" && !unsure && !scripted);
     if (bare4.length > 0) {
@@ -65902,62 +65923,62 @@ function interference(url, response) {
   return null;
 }
 var onSite4 = ({ finalUrl, redirects }, site) => [finalUrl, ...redirects.map(({ to }) => to)].every((url) => new URL(url).origin === new URL(site).origin);
-async function readable(ctx, seen2) {
+async function readable(ctx, seen) {
   const pages2 = [];
   for (const url of ctx.pages.slice(0, REQUESTS2)) {
-    if (seen2.length === ENOUGH4) break;
+    if (seen.length === ENOUGH4) break;
     try {
       const response = await ctx.fetcher.get(url);
       if (!onSite4(response, ctx.site)) continue;
       const sign = challengeOf(response);
-      if (sign !== null) seen2.push({ kind: "challenged", what: `${url} was answered with ${sign}` });
+      if (sign !== null) seen.push({ kind: "challenged", what: `${url} was answered with ${sign}` });
       if (sign !== null || response.status < 400) pages2.push(url);
     } catch {
     }
   }
   return pages2;
 }
-async function repeat(ctx, pages2, seen2) {
+async function repeat(ctx, pages2, seen) {
   const silent = [];
   let made = 0;
-  while (pages2.length > 0 && made < REQUESTS2 && seen2.length < ENOUGH4 && silent.length < SILENCES) {
+  while (pages2.length > 0 && made < REQUESTS2 && seen.length < ENOUGH4 && silent.length < SILENCES) {
     const url = pages2[made % pages2.length];
     made += 1;
     try {
       const response = await ctx.fetcher.get(url, { again: made });
       const found2 = interference(url, response);
-      if (found2 !== null) seen2.push(found2);
+      if (found2 !== null) seen.push(found2);
       else if (response.status >= 500) silent.push(`${url} answered ${response.status}`);
     } catch (error) {
       silent.push(`${url}: ${reasonOf(error)}`);
     }
   }
-  return { made, seen: seen2, silent };
+  return { made, seen, silent };
 }
-function counts2({ made, seen: seen2, silent }) {
+function counts2({ made, seen, silent }) {
   const parts = ["challenged", "refused (403)", "rate limited (429)"].flatMap((kind) => {
-    const count6 = seen2.filter((each) => each.kind === kind).length;
+    const count6 = seen.filter((each) => each.kind === kind).length;
     return count6 === 0 ? [] : [`${count6} ${kind}`];
   });
   if (silent.length > 0) parts.push(`${silent.length} without an answer`);
-  const first = seen2[0]?.what ?? silent[0];
+  const first = seen[0]?.what ?? silent[0];
   return `${made} repeated requests: ${parts.length === 0 ? "all answered" : parts.join(", ")}` + (first === void 0 ? "" : `; ${cut(first)}`);
 }
 var noBotInterference = {
   rule: "no-bot-interference",
   judges: "site",
   async run(ctx) {
-    const seen2 = [];
-    const pages2 = await readable(ctx, seen2);
+    const seen = [];
+    const pages2 = await readable(ctx, seen);
     if (pages2.length === 0) {
       return { status: "skip", message: `no page of ${ctx.pages.length} on ${ctx.site} could be read, and no challenge was seen` };
     }
-    const tally2 = await repeat(ctx, pages2, seen2);
+    const tally2 = await repeat(ctx, pages2, seen);
     const message = counts2(tally2);
-    if (seen2.length >= ENOUGH4 && seen2.some((each) => each.kind !== "rate limited (429)")) {
+    if (seen.length >= ENOUGH4 && seen.some((each) => each.kind !== "rate limited (429)")) {
       return { status: "fail", message };
     }
-    if (seen2.length > 0 || tally2.silent.length >= SILENCES) return { status: "warn", message };
+    if (seen.length > 0 || tally2.silent.length >= SILENCES) return { status: "warn", message };
     if (tally2.silent.length > 0) throw new Error(tally2.silent[0]);
     return { status: "pass", message };
   }
@@ -66130,18 +66151,18 @@ var BODILESS = /* @__PURE__ */ new Set(["204", "205"]);
 var STRUCTURED = /^(application|text)\/([\w.-]+\+)?(json|xml)\s*(;|$)|\+(json|xml)\s*(;|$)/i;
 var hasText2 = (value) => typeof value === "string" && value.trim() !== "";
 var described2 = (value) => isObject(value) && ["schema", "content", "$ref"].some((member) => value[member] !== void 0);
-function contentDescribed(content3, seen2) {
-  let found2 = seen2.get(content3);
+function contentDescribed(content3, seen) {
+  let found2 = seen.get(content3);
   if (found2 === void 0) {
     found2 = Object.entries(content3).every(([type, media]) => !STRUCTURED.test(type) || isObject(media) && (media["schema"] !== void 0 || media["$ref"] !== void 0));
-    seen2.set(content3, found2);
+    seen.set(content3, found2);
   }
   return found2;
 }
-function answerDescribed({ content: content3 }, seen2) {
-  return !isObject(content3) || contentDescribed(content3, seen2);
+function answerDescribed({ content: content3 }, seen) {
+  return !isObject(content3) || contentDescribed(content3, seen);
 }
-function gapOf({ method, id, value, parameters, responses }, { root }, seen2) {
+function gapOf({ method, id, value, parameters, responses }, { root }, seen) {
   if (id.trim() === "") return "has no operationId";
   if (!hasText2(value["description"]) && !hasText2(value["summary"])) return "has no description or summary";
   const swagger = root["swagger"] !== void 0;
@@ -66154,7 +66175,7 @@ function gapOf({ method, id, value, parameters, responses }, { root }, seen2) {
     return "has no success, redirect or default response";
   }
   if (method === "head") return null;
-  const unshaped = responses.find(({ status, value: response }) => status.startsWith("2") && !BODILESS.has(status) && !answerDescribed(response, seen2));
+  const unshaped = responses.find(({ status, value: response }) => status.startsWith("2") && !BODILESS.has(status) && !answerDescribed(response, seen));
   return unshaped === void 0 ? null : `has a ${unshaped.status} response without a schema`;
 }
 var openapiDetail = {
@@ -66171,9 +66192,9 @@ var openapiDetail = {
     const url = cut(document3.url);
     const total = operations.length;
     if (total === 0) return { status: "skip", message: `${url} has no operation` };
-    const seen2 = /* @__PURE__ */ new Map();
+    const seen = /* @__PURE__ */ new Map();
     const gaps = operations.flatMap((operation) => {
-      const gap = gapOf(operation, document3, seen2);
+      const gap = gapOf(operation, document3, seen);
       return gap === null ? [] : [`${operation.method.toUpperCase()} ${cut(operation.path)} ${gap}`];
     });
     const complete = total - gaps.length;
@@ -66426,7 +66447,7 @@ function pricingLinks(ctx, pages2) {
 var pricingSection = (sections) => sections.find(({ text: text6, name }) => matchOf(oneLine(text6.replace(/[-_]/g, " "))) !== null || matchOf(name) !== null);
 var statesPrices = (root) => PRICE.test(oneLine(pageText(root, isUnshown)));
 async function ask(ctx, home, links3) {
-  const seen2 = { priced: null, priceless: null, gone: null, other: null, unread: null };
+  const seen = { priced: null, priceless: null, gone: null, other: null, unread: null };
   const named4 = new Map(links3.map(({ url, exact }) => [url, exact]));
   const usual = USUAL.map((path) => new URL(path, home.url).href).filter((url) => !named4.has(url));
   for (const url of [...named4.keys(), ...usual]) {
@@ -66435,18 +66456,18 @@ async function ask(ctx, home, links3) {
       const page = await pageBeside(ctx, url, home, linked ? void 0 : true);
       if ("missing" in page) {
         if (!linked) continue;
-        if (named4.get(url) === true && (page.status === 404 || page.status === 410)) seen2.gone ??= page.missing;
-        else seen2.other ??= page.missing;
+        if (named4.get(url) === true && (page.status === 404 || page.status === 410)) seen.gone ??= page.missing;
+        else seen.other ??= page.missing;
         continue;
       }
       if (!linked && page.text === await softMissing(ctx)) continue;
-      if (statesPrices(page.root)) return { ...seen2, priced: url };
-      seen2.priceless ??= { url, linked };
+      if (statesPrices(page.root)) return { ...seen, priced: url };
+      seen.priceless ??= { url, linked };
     } catch (error) {
-      seen2.unread ??= { error, linked };
+      seen.unread ??= { error, linked };
     }
   }
-  return seen2;
+  return seen;
 }
 var pricingPage = {
   rule: "pricing-page",
@@ -66732,7 +66753,7 @@ var sitemap = {
 };
 
 // src/rules/structured-data-linked.ts
-var APART3 = /* @__PURE__ */ new Set(["BreadcrumbList", "WebPageElement", "SiteNavigationElement"]);
+var APART2 = /* @__PURE__ */ new Set(["BreadcrumbList", "WebPageElement", "SiteNavigationElement"]);
 var structuredDataLinked = {
   rule: "structured-data-linked",
   judges: "page",
@@ -66741,7 +66762,7 @@ var structuredDataLinked = {
     if (data.broken.length > 0) {
       return { status: "skip", message: "a JSON-LD block is broken; fix structured-data-valid first" };
     }
-    const own3 = data.entities.filter(({ top, types }) => top && !types.some((type) => APART3.has(type)));
+    const own3 = data.entities.filter(({ top, types }) => top && !types.some((type) => APART2.has(type)));
     if (own3.length < 2) return { status: "skip", message: "fewer than two entities of its own to link" };
     if (data.entities.some(({ id, types }) => id !== null && types.length > 0 && data.references.has(id))) {
       return { status: "pass", message: "entities of the page point to each other by @id" };
@@ -66924,10 +66945,10 @@ function besideReader() {
   });
   const labelsIn = once2((parent) => {
     const found2 = /* @__PURE__ */ new Map();
-    let label;
+    let label2;
     for (const child of childElements(parent)) {
-      if (tagOf(child) === "label") label = child;
-      else if (label !== void 0) found2.set(child, label);
+      if (tagOf(child) === "label") label2 = child;
+      else if (label2 !== void 0) found2.set(child, label2);
     }
     return found2;
   });
@@ -66953,8 +66974,8 @@ function labelled2(walk, { kind, elements: elements2, list: list4 }, textFor, be
   const beside = besideOf(elements2[0]);
   return elements2.map((element, index2) => {
     const named4 = walk.byId.get(wordsOf(element, "aria-labelledby")[0] ?? "");
-    const label = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named4 !== void 0 && roleOf(named4) === "tab" ? named4 : void 0) || textFor(beside(element, index2)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
-    return { element, label };
+    const label2 = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named4 !== void 0 && roleOf(named4) === "tab" ? named4 : void 0) || textFor(beside(element, index2)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
+    return { element, label: label2 };
   });
 }
 function panelGroups(root) {
@@ -66973,10 +66994,10 @@ var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "a
 var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]";
 var STARTS2 = new RegExp(`^${LETTER}`, "u");
 var ENDS2 = new RegExp(`${LETTER}$`, "u");
-function names(text6, label) {
-  const escaped3 = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const before = STARTS2.test(label) ? `(?<!${LETTER})` : "";
-  const after = ENDS2.test(label) ? `(?!${LETTER})` : "";
+function names(text6, label2) {
+  const escaped3 = label2.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const before = STARTS2.test(label2) ? `(?<!${LETTER})` : "";
+  const after = ENDS2.test(label2) ? `(?!${LETTER})` : "";
   return new RegExp(before + escaped3 + after, "u").test(text6);
 }
 var tabbedContentHeadings = {
@@ -66995,10 +67016,10 @@ var tabbedContentHeadings = {
       for (const { headings } of panels2) {
         for (const text7 of new Set(headings)) inPanels.set(text7, (inPanels.get(text7) ?? 0) + 1);
       }
-      for (const { label, headings } of panels2) {
+      for (const { label: label2, headings } of panels2) {
         all2 += headings.length;
         for (const text7 of headings) {
-          if (inPanels.get(text7) < 2 || label !== "" && names(text7, label)) continue;
+          if (inPanels.get(text7) < 2 || label2 !== "" && names(text7, label2)) continue;
           generic += 1;
           repeated.set(text7, inPanels.get(text7));
         }
@@ -67347,10 +67368,10 @@ var SAYS_NOTHING = /* @__PURE__ */ new Set(["form", "tool", "submit", "action", 
 var says2 = (element, attribute2) => oneLine(element.getAttribute(attribute2) ?? "") !== "";
 function parametersOf2({ fields }) {
   const parameters = /* @__PURE__ */ new Map();
-  for (const { element, type, name, label } of fields) {
+  for (const { element, type, name, label: label2 } of fields) {
     if (name === "") continue;
     const key = type === "radio" ? `radio ${name}` : `${parameters.size} ${name}`;
-    const described3 = label !== "" || says2(element, "toolparamdescription") || says2(element, "aria-description");
+    const described3 = label2 !== "" || says2(element, "toolparamdescription") || says2(element, "aria-description");
     parameters.set(key, described3 || parameters.get(key) === true);
   }
   return parameters;

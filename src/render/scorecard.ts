@@ -7,9 +7,9 @@ import { SCANNER_IDS } from '../types.ts';
 import type {
   Catalog, Cell, Detail, Headline, Report, Row, ScannerId, Source, Status,
 } from '../types.ts';
-import { addonLines, addonNotes, capped, findingLists, findingsIntro, type AddonLine, type FindingList } from './addons.ts';
+import { addonLines, addonNotes, capped, findingLists, findingsIntro, type AddonLine, type FindingList, type Writer } from './addons.ts';
 import { detailMarkdown } from './detail.ts';
-import { cell, inert, inline, link, shorten, webUrl } from './markdown.ts';
+import { cell, codeCell, codeSpan, inline, link, shorten, webUrl } from './markdown.ts';
 import {
   columnsOf, excludedRules, extentWords, failedChecks, JUDGING, judgingOf, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
   seeAlso, titleOf, uncheckedWords, unusedExclusionNotes,
@@ -116,8 +116,10 @@ function scannerLine(report: Report, scanner: Scanner, sources: Source[]): strin
   return `- ${link(own ? OWN_NAME : title, site)}: ${found}${earlier === null ? '' : `. **${earlier.lead}** ${earlier.rest}`}`;
 }
 
+const WRITER: Writer = { ours: inline, theirs: codeSpan };
+
 function addonLine({ title, link: site, words }: AddonLine): string {
-  return `- ${link(title, site)}: ${inert(words)}`;
+  return `- ${link(title, site)}: ${words}`;
 }
 
 // A heading and its lines, or nothing when there are no lines.
@@ -173,7 +175,7 @@ function messageLine(lead: string, { message }: Pick<Cell, 'message'>): string {
 
 // what the add-ons say about the rule, below what the scanners said
 function noteLines(report: Report, { ruleId }: Row, sources: Source[]): string[] {
-  return addonNotes(report, ruleId, sources).map((note) => `  - ${inert(note)}`);
+  return addonNotes(report, ruleId, sources, WRITER).map((note) => `  - ${note}`);
 }
 
 // The scanners' pages for the check, and the references of a rule that
@@ -349,12 +351,12 @@ function findings(lists: FindingList[], kind: 'mapped' | 'unmapped'): string[] {
   return lists.flatMap((list) => {
     const mapped = kind === 'mapped';
     const { shown, rest } = capped(list[kind]);
-    const heads = [...(mapped ? ['Rule'] : []), 'Finding', 'Level', inert(list.countField), ...(mapped ? ['This scan'] : [])];
+    const heads = [...(mapped ? ['Rule'] : []), 'Finding', 'Level', codeCell(list.countField), ...(mapped ? ['This scan'] : [])];
     const lines = shown.map(({ rule, message, level, count: total, result }) => [
-      ...(mapped ? [cell(rule)] : []), inert(message), inert(level), total, ...(mapped ? [result] : []),
+      ...(mapped ? [cell(rule)] : []), codeCell(message), level === null ? '' : codeCell(level), total, ...(mapped ? [cell(shorten(result))] : []),
     ]);
     return collapsed(`${mapped ? 'Findings' : 'Unmapped findings'} of ${inline(list.title)}`, list[kind].length, shown.length === 0 ? [] : [
-      inert(findingsIntro(list, kind)), ...(rest === null ? [] : ['', rest]), '',
+      findingsIntro(list, kind, WRITER), ...(rest === null ? [] : ['', rest]), '',
       `| ${heads.join(' | ')} |`, `|${' --- |'.repeat(heads.length)}`, ...lines.map((cells) => `| ${cells.join(' | ')} |`),
     ]);
   });
@@ -504,7 +506,7 @@ export function renderBrief(report: Report, { catalog, fullReport }: BriefOption
     fullReport,
     '',
     ...report.scanners.map((scanner) => scannerLine(report, scanner, catalog.sources)),
-    ...addonLines(report, catalog.sources).map(addonLine),
+    ...addonLines(report, catalog.sources, WRITER).map(addonLine),
     '',
     ...block('### Fix first', jobsTable(open)),
   ];

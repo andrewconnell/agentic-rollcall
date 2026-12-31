@@ -9,9 +9,9 @@ import { SCANNER_IDS } from '../types.ts';
 import type {
   Catalog, Cell, Detail, DetailBlock, DetailCell, Report, Row, ScannerId, Source, Status,
 } from '../types.ts';
-import { addonLines, addonNotes, capped, findingLists, findingsIntro, type AddonLine, type FindingList } from './addons.ts';
-import { STYLE } from './html-style.ts';
-import { shorten, webUrl } from './markdown.ts';
+import { addonLines, addonNotes, capped, findingLists, findingsIntro, type AddonLine, type FindingList, type Writer } from './addons.ts';
+import { FINDINGS_STYLE, STYLE } from './html-style.ts';
+import { plain, shorten, webUrl } from './markdown.ts';
 import {
   columnsOf, excludedRules, extentWords, failedChecks, JUDGING, judgingOf, MIXED_NOTE, notCheckedRules, OWN_NAME, OWN_PLACE, ownMode,
   seeAlso, uncheckedWords, unusedExclusionNotes,
@@ -124,10 +124,12 @@ function scannerCard(report: Report, scanner: Report['scanners'][number], source
   return `<article class="card">\n${lines.join('\n')}\n</article>`;
 }
 
+const WRITER: Writer = { ours: escapeHtml, theirs: (words) => escapeHtml(plain(words)) };
+
 function addonCard({ title, link, words }: AddonLine): string {
   // `words` start with a word of ours or a number
   const line = `${words[0]!.toUpperCase()}${words.slice(1)}`;
-  return `<article class="card">\n<h2>${anchor(title, link)}</h2>\n<p>${escapeHtml(line)}</p>\n</article>`;
+  return `<article class="card">\n<h2>${anchor(title, link)}</h2>\n<p>${line}</p>\n</article>`;
 }
 
 function summary(report: Report, open: OpenJob[], sources: Source[]): string {
@@ -157,7 +159,7 @@ function summary(report: Report, open: OpenJob[], sources: Source[]): string {
     '</div>',
     `<div class="cards">\n${[
       ...report.scanners.map((scanner) => scannerCard(report, scanner, sources)),
-      ...addonLines(report, sources).map(addonCard),
+      ...addonLines(report, sources, WRITER).map(addonCard),
     ].join('\n')}\n</div>`,
     '</section>',
   ].join('\n');
@@ -191,7 +193,7 @@ function said({ title }: Source, message: string, counts = ''): string {
 
 // what the add-ons say about the rule, below what the scanners said
 function notes(report: Report, { ruleId }: Row, sources: Source[]): string[] {
-  return addonNotes(report, ruleId, sources).map((note) => `<p>${escapeHtml(note)}</p>`);
+  return addonNotes(report, ruleId, sources, WRITER).map((note) => `<p>${note}</p>`);
 }
 
 function item(sign: string, row: Row, lines: string[]): string {
@@ -437,13 +439,15 @@ function findings(lists: FindingList[], kind: 'mapped' | 'unmapped'): string[] {
     const { shown, rest } = capped(list[kind]);
     if (shown.length === 0) return [];
     const columns = [...(mapped ? ['Rule'] : []), 'Finding', 'Level', list.countField, ...(mapped ? ['This scan'] : [])];
-    const rows = shown.map(({ rule, message, level, count: total, result }) =>
-      [...(mapped ? [rule] : []), message, level, total, ...(mapped ? [result] : [])].map(escapeHtml));
+    const rows = shown.map(({ rule, message, level, count: total, result }) => [
+      ...(mapped ? [text(rule)] : []), WRITER.theirs(message), level === null ? '' : WRITER.theirs(level), total,
+      ...(mapped ? [text(result)] : []),
+    ]);
     return section(
       `addon-${list.id}${mapped ? '' : '-unmapped'}`,
       `${mapped ? 'Findings' : 'Unmapped findings'} of ${text(list.title)}`,
       [
-        `<p class="intro">${escapeHtml(findingsIntro(list, kind))}${rest === null ? '' : ` ${rest}`}</p>`,
+        `<p class="intro">${findingsIntro(list, kind, WRITER)}${rest === null ? '' : ` ${rest}`}</p>`,
         ...folded(
           'Findings', mapped ? 'Beside what this scan says of the rule' : 'Of no rule', list[kind].length, columns, rows, 'finding',
         ),
@@ -502,7 +506,7 @@ export function renderHtml(report: Report, { detail, catalog, font }: HtmlOption
     `<meta http-equiv="Content-Security-Policy" content="${POLICY}">`,
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>Rollcall for Agent Readiness: ${text(report.target.primary)}</title>`,
-    `<style>\n${fontFace(font)}${STYLE}</style>`,
+    `<style>\n${fontFace(font)}${STYLE}${lists.length === 0 ? '' : FINDINGS_STYLE}</style>`,
     '</head>',
     '<body>',
     '<main>',

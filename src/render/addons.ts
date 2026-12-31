@@ -1,14 +1,17 @@
 // The add-ons in the words that the scorecard and the HTML page share. Pure
-// functions, no I/O. Every text of an add-on is cut and on one line here, and
-// none of it is escaped: markdown needs `inert`, HTML `escapeHtml`.
+// functions, no I/O. What takes a `Writer` returns markup; a `FindingList` is
+// not escaped and its texts are not cut.
 import type { AddonFinding, AddonId, AddonReport, Catalog, Report, Row, Source } from '../types.ts';
-import { plain } from './markdown.ts';
+import { plain, shorten } from './markdown.ts';
 import { NOT_CHECKED_WORDS, titleOf } from './own.ts';
 import { count, sourceOf } from './words.ts';
 
+/** How a renderer writes a text of ours, and one of an add-on, which it also cuts. */
+export interface Writer { ours: (text: string) => string; theirs: (text: string) => string }
+// `words` is markup
 export interface AddonLine { title: string; link: string; words: string }
-// `rule` and `result` are '' for a finding that no rule maps
-export interface FindingRow { rule: string; message: string; level: string; count: string; result: string }
+// `rule` and `result` are '' for a finding that no rule maps. `result` can quote a scanner.
+export interface FindingRow { rule: string; message: string; level: string | null; count: string; result: string }
 export interface FindingList {
   id: AddonId; title: string; asOf: string;
   countField: string;      // heads the column of `count`; an add-on has one name for all its findings
@@ -20,52 +23,61 @@ export interface FindingList {
 export const FINDINGS_CAP = 100;
 export const NOTES_CAP = 10;
 
+// a level and the name of a count are a word or two; a long one would make tall rows
+const LABEL_CAP = 40;
+const label = (text: string): string => shorten(plain(text), LABEL_CAP);
+
 const VERDICT_WORDS: Record<Exclude<Row['verdict'], 'skip'>, string> = { fail: 'fails', warn: 'warns', pass: 'passes' };
 
 /** What each add-on of the run gave, for a line beside the scanners. */
-export function addonLines({ addons = [] }: Report, sources: Source[]): AddonLine[] {
+export function addonLines({ addons = [] }: Report, sources: Source[], { theirs }: Writer): AddonLine[] {
   return addons.map(({ addon, available, reason, asOf, note, findings }) => {
     const { title, link } = sourceOf(sources, addon);
     const total = findings.length;
     const words = available
-      ? `${total === 0 ? 'no findings' : count(total, 'finding')}, ${plain(asOf!)}${total === 0 ? '' : '; in no count'}`
-      : `unavailable: ${plain(reason!)}`;
+      ? `${total === 0 ? 'no findings' : count(total, 'finding')}, ${theirs(asOf!)}${total === 0 ? '' : '; in no count'}`
+      : `unavailable: ${theirs(reason!)}`;
     // "no findings" never stands without the reason why it may not be the whole answer
-    return { title, link, words: `${words}${note === null ? '' : `. Note: ${plain(note)}`}` };
+    return { title, link, words: `${words}${note === null ? '' : `. Note: ${theirs(note)}`}` };
   });
 }
 
-function messageOf({ message }: AddonFinding): string {
-  return plain(message) || '(no message)';
-}
-
 /** What the add-ons say about one rule, a line each. */
-export function addonNotes({ addons = [] }: Report, ruleId: string, sources: Source[]): string[] {
+export function addonNotes({ addons = [] }: Report, ruleId: string, sources: Source[], { ours, theirs }: Writer): string[] {
   return addons.flatMap(({ addon, asOf, findings }) => {
-    const { title } = sourceOf(sources, addon);
+    const title = ours(sourceOf(sources, addon).title);
     const own = findings.filter(({ rule }) => rule === ruleId);
     const more = own.length - NOTES_CAP;
     return [
       ...own.slice(0, NOTES_CAP).map((finding) => {
-        const { level, countField, count: total } = finding;
-        const about = `${level === null ? '' : `${plain(level)}, `}${plain(countField)}: ${total}`;
-        return `${title} (${plain(asOf!)}): ${messageOf(finding)} (${about})`;
+        const { message, level, countField, count: total } = finding;
+        const about = `${level === null ? '' : `${theirs(label(level))}, `}${theirs(label(countField))}: ${total}`;
+        return `${title} (${theirs(asOf!)}): ${theirs(message)} (${about})`;
       }),
       ...(more > 0 ? [`${title}: ${count(more, 'more finding')} for this rule ${more === 1 ? 'is' : 'are'} in report.json`] : []),
     ];
   });
 }
 
-// What this scan says of a rule, in words, as a dot would read as a verdict
-// on the finding. In a mixed run a rule has a row even when nothing judged it.
-function resultWords({ rows, own }: Report, ruleId: string): string {
-  const row = rows.find((found) => found.ruleId === ruleId);
-  if (row?.accepted !== undefined) return 'accepted';
-  if (row !== undefined && row.verdict !== 'skip') return VERDICT_WORDS[row.verdict];
+// Why this scan has no verdict on a rule. In a mixed run a rule has a row
+// even when nothing judged it.
+function unjudgedWords(row: Row | undefined, ruleId: string, { own, scanners }: Report): string {
   if (own!.excluded.some(({ rule }) => rule === ruleId)) return 'excluded';
   const why = own!.notChecked.find(({ rule }) => rule === ruleId)?.why;
-  if (why !== undefined) return why === 'no-check' ? NOT_CHECKED_WORDS[why] : `not checked: ${NOT_CHECKED_WORDS[why]}`;
-  return row === undefined ? 'outside the profiles' : 'no verdict';
+  if (why !== undefined) return NOT_CHECKED_WORDS[why];
+  const cell = row?.cells.rollcall ?? Object.values(row?.cells ?? {})[0];
+  if (cell !== undefined) return `${cell.status === 'error' ? 'could not be checked' : 'skipped'}: ${plain(cell.message)}`;
+  return scanners.some(({ scanner, available }) => scanner === 'rollcall' && !available)
+    ? "Rollcall's own scanner was unavailable" : 'left out by the profiles';
+}
+
+// What this scan says of a rule, in words, as a dot would read as a verdict
+// on the finding.
+function resultWords(report: Report, ruleId: string): string {
+  const row = report.rows.find((found) => found.ruleId === ruleId);
+  if (row?.accepted !== undefined) return 'accepted';
+  if (row !== undefined && row.verdict !== 'skip') return VERDICT_WORDS[row.verdict];
+  return `not judged: ${unjudgedWords(row, ruleId, report)}`;
 }
 
 /** Every finding of each add-on that has any: those of a rule, and those that no rule maps. */
@@ -74,17 +86,17 @@ export function findingLists(report: Report, { rules, sources }: Pick<Catalog, '
     const [first] = findings;
     if (first === undefined) return [];
     const row = (finding: AddonReport['findings'][number]): FindingRow => {
-      const { rule, level, count: total } = finding;
+      const { rule, message, level, count: total } = finding;
       return {
         rule: rule === null ? '' : titleOf(rules, rule),
-        message: messageOf(finding),
-        level: plain(level ?? ''),
+        message,
+        level: level === null ? null : label(level),
         count: String(total),
         result: rule === null ? '' : resultWords(report, rule),
       };
     };
     return [{
-      id: addon, title: sourceOf(sources, addon).title, asOf: plain(asOf!), countField: plain(first.countField),
+      id: addon, title: sourceOf(sources, addon).title, asOf: asOf!, countField: label(first.countField),
       mapped: findings.filter(({ rule }) => rule !== null).map(row),
       unmapped: findings.filter(({ rule }) => rule === null).map(row),
     }];
@@ -92,10 +104,11 @@ export function findingLists(report: Report, { rules, sources }: Pick<Catalog, '
 }
 
 /** What stands above a list of findings. */
-export function findingsIntro({ title, asOf }: FindingList, kind: 'mapped' | 'unmapped'): string {
+export function findingsIntro({ title, asOf }: FindingList, kind: 'mapped' | 'unmapped', { ours, theirs }: Writer): string {
+  const from = `From ${ours(title)}, ${theirs(asOf)}`;
   return kind === 'mapped'
-    ? `From ${title}, ${asOf}, not of this scan. A finding changes no result and is in no count.`
-    : `From ${title}, ${asOf}. No rule of the catalog covers these yet, and they are in no count.`;
+    ? `${from}, not of this scan. A finding changes no result and is in no count.`
+    : `${from}. No rule of the catalog covers these yet, and they are in no count.`;
 }
 
 /** The findings that a table shows, and what to say of the rest. */

@@ -2,7 +2,7 @@
 // Pure functions, no I/O. None of it is escaped.
 import type { NotCheckedReason } from '../own/select.ts';
 import { DEFAULT_SCANNERS, SCANNER_IDS } from '../types.ts';
-import type { Catalog, Cell, OwnReport, Report, Row, ScannerId } from '../types.ts';
+import type { Catalog, Cell, OwnReport, Report, Row, ScannerId, SourceId } from '../types.ts';
 import { count } from './words.ts';
 
 type Rules = Catalog['rules'];
@@ -97,14 +97,17 @@ export function judgingOf({ ruleId, cells }: Row, rules: Rules): string | null {
 }
 
 // In a run of the own scanner alone, which checks of the other sources match the
-// rule, or null when none does.
+// rule, or null when none does. A source whose add-on has a finding for the rule
+// is named there already.
 export function seeAlso(
   report: Report, { ruleId }: Row, { rules, sources }: Pick<Catalog, 'rules' | 'sources'>,
 ): string | null {
   if (!ownMode(report)) return null;
   const { checks } = rules.find(({ id }) => id === ruleId)!;
   // never `rollcall`, which `checks` does not hold
-  const named = sources.flatMap(({ id, title }) => {
+  const spoke = (id: SourceId): boolean => (report.addons ?? [])
+    .some(({ addon, findings }) => addon === id && findings.some(({ rule }) => rule === ruleId));
+  const named = sources.filter(({ id }) => !spoke(id)).flatMap(({ id, title }) => {
     const ids = checks[id] ?? [];
     return ids.length === 0 ? [] : [`${title} (${ids.join(', ')})`];
   });

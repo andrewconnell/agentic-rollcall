@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applyAcceptList } from '../../src/accept.ts';
 import { loadCatalog } from '../../src/catalog.ts';
 import { escapeHtml, renderHtml } from '../../src/render/html.ts';
+import { FINDINGS_STYLE } from '../../src/render/html-style.ts';
 import { MESSAGE_CAP } from '../../src/render/markdown.ts';
 import type {
   CatalogRule, Cell, Detail, PageStatus, Report, Row, ScannerId, Status, Tally,
@@ -594,6 +595,7 @@ describe('renderHtml: add-ons', () => {
 
   // all that findings add to the page, taken out again
   const stripped = (html: string) => html
+    .replace(FINDINGS_STYLE, '')
     .replace(/<section id="addon-[^]*?<\/section>\n/g, '')
     .replace(/\n<article class="card">\n<h2><a href="https:\/\/ahrefs[^]*?<\/article>/g, '')
     .replace(/<p>Ahrefs(?: \(as of|:)[^\n]*<\/p>\n/g, '');
@@ -623,7 +625,7 @@ describe('renderHtml: add-ons', () => {
     const mapped = words(section(html, 'addon-ahrefs'));
     expect(mapped).toContain("Findings of Ahrefs From Ahrefs, as of Ahrefs&#39; last crawl, not of this scan. A finding changes no result and is in no count.");
     expect(mapped).toContain('6 findings Rule Finding Level crawled This scan');
-    expect(mapped).toContain('Page is not cited Warning 14 not checked: needs a hosted service');
+    expect(mapped).toContain('Page is not cited Warning 14 not judged: needs a hosted service');
     expect(section(html, 'addon-ahrefs')).not.toContain('class="dot"');
     expect(words(section(html, 'addon-ahrefs-unmapped'))).toContain('1 finding Finding Level crawled &lt;img src=x&gt; | [a](javascript:x) ##[error] Error 5');
     expect(ids(page(withBlock({ findings: [] })))).not.toContain('addon-ahrefs');
@@ -652,6 +654,24 @@ describe('renderHtml: add-ons', () => {
     const tags = (html: string) => html.match(/<[^>]*>/g);
     expect(tags(shown(`${HOSTILE}\u202E</td></section><!--`))).toEqual(tags(shown('text')));
     expect(shown('a\u202Eb')).not.toContain('\u202E');
+  });
+
+  it('has styles for the findings only on a page that shows some', () => {
+    expect(page(addonReport)).toContain(`${FINDINGS_STYLE}</style>`);
+    for (const given of [ownReport, recorded<Report>('report.json'), withBlock({ findings: [] })]) {
+      expect(page(given)).not.toContain('addon-');
+    }
+  });
+
+  it('names a text that is empty, and leaves out a level that is none', () => {
+    const html = page(withBlock({ findings: [{ ...block!.findings[0]!, message: '\u200B', level: null }] }));
+    expect(words(section(html, 'addon-ahrefs'))).toContain('Images have a text alternative (none) 12 fails');
+  });
+
+  it('writes the reason of a skipped check as text', () => {
+    const rows = addonReport.rows.map((one) => (one.ruleId === 'document-title'
+      ? { ...one, verdict: 'skip' as const, cells: { rollcall: found('skip', { message: HOSTILE }) } } : one));
+    expect(section(page({ ...addonReport, rows }), 'addon-ahrefs')).toContain('<td>not judged: skipped: &lt;/style&gt;&lt;script&gt;');
   });
 
   it('shows the first findings of very many, and how many there are', () => {

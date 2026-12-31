@@ -1,7 +1,9 @@
+import { micromark } from 'micromark';
+import { gfmTable, gfmTableHtml } from 'micromark-extension-gfm-table';
 import { describe, expect, it } from 'vitest';
 import { applyAcceptList } from '../../src/accept.ts';
 import { loadCatalog } from '../../src/catalog.ts';
-import { MESSAGE_CAP } from '../../src/render/markdown.ts';
+import { MESSAGE_CAP, plain, shorten } from '../../src/render/markdown.ts';
 import {
   renderBrief, renderFailingPages, renderScorecard, renderSummary, SUMMARY_CAP_BYTES,
 } from '../../src/render/scorecard.ts';
@@ -1185,7 +1187,7 @@ describe('add-ons', () => {
   const withBlock = (over: Partial<typeof block>, given: Report = addonReport): Report =>
     ({ ...given, addons: [{ ...block!, ...over }] });
   const LINE = '- [Ahrefs](https://ahrefs.com/site-audit): ';
-  const NOTE = "  - Ahrefs (as of Ahrefs' last crawl): ";
+  const NOTE = "  - Ahrefs (`as of Ahrefs' last crawl`): ";
   const accept = (given: Report) => applyAcceptList(given, [{ rule: 'image-alt-text', reason: 'x', pin: null }], new Map());
   const without = ({ addons: _addons, ...given }: Report): Report => given;
 
@@ -1202,10 +1204,10 @@ describe('add-ons', () => {
   it('says a finding under its rule, below what the scanner said', () => {
     const lines = (title: string, given = addonReport) => section(markdown(given), title);
     const after = (found: string[], line: string) => found[found.findIndex((text) => text.startsWith('  - rollcall') || text.includes('Rollcall 🔴')) + 1] === line;
-    expect(after(lines('Failing rules'), `${NOTE}Images without a text (Error, crawled: 12)`)).toBe(true);
-    expect(after(lines('Warnings'), `${NOTE}Index file is incomplete (Warning, crawled: 1)`)).toBe(true);
-    expect(after(lines('Accepted', accept(addonReport)), `${NOTE}Images without a text (Error, crawled: 12)`)).toBe(true);
-    expect(lines('Failing rules', { ...mixedReport, addons: addonReport.addons! })).toContain(`${NOTE}Images without a text (Error, crawled: 12)`);
+    expect(after(lines('Failing rules'), `${NOTE}\`Images without a text\` (\`Error\`, \`crawled\`: 12)`)).toBe(true);
+    expect(after(lines('Warnings'), `${NOTE}\`Index file is incomplete\` (\`Warning\`, \`crawled\`: 1)`)).toBe(true);
+    expect(after(lines('Accepted', accept(addonReport)), `${NOTE}\`Images without a text\` (\`Error\`, \`crawled\`: 12)`)).toBe(true);
+    expect(lines('Failing rules', { ...mixedReport, addons: addonReport.addons! })).toContain(`${NOTE}\`Images without a text\` (\`Error\`, \`crawled\`: 12)`);
   });
 
   it('lists the findings around the table of all rules, in the order of the sections', () => {
@@ -1217,7 +1219,7 @@ describe('add-ons', () => {
   });
 
   it('shows them in the brief, and in a summary that is too long', () => {
-    const line = `${LINE}7 findings, as of Ahrefs' last crawl; in no count`;
+    const line = `${LINE}7 findings, \`as of Ahrefs' last crawl\`; in no count`;
     const detail: Detail = {
       rollcall: [{ kind: 'table', heading: 'T', columns: ['Text'], rows: Array<string[]>(1100).fill(['x'.repeat(MESSAGE_CAP)]) }],
     };
@@ -1228,9 +1230,9 @@ describe('add-ons', () => {
 
   it('shows the note beside the name, and the reason of one that is unavailable', () => {
     expect(markdown(withBlock({ findings: [], note: 'may be <cut> @short' })).split('\n'))
-      .toContain(`${LINE}no findings, as of Ahrefs' last crawl. Note: may be &lt;cut&gt; @\u200Bshort`);
+      .toContain(`${LINE}no findings, \`as of Ahrefs' last crawl\`. Note: \`may be <cut> @short\``);
     const down = markdown(withBlock({ available: false, reason: 'see [x](https://evil.test)', asOf: null, findings: [] }));
-    expect(down.split('\n')).toContain(`${LINE}unavailable: see \\[x\\](https:\u200B//evil.test)`);
+    expect(down.split('\n')).toContain(`${LINE}unavailable: \`see [x](https://evil.test)\``);
     expect(titles(down).join()).not.toContain('Ahrefs');
   });
 
@@ -1241,7 +1243,7 @@ describe('add-ons', () => {
   ])('changes nothing else of the scorecard of %s', (_name, of) => {
     const plain = markdown(of(ownReport));
     const many = Array.from({ length: 300 }, () => block!.findings[0]!);
-    expect(plain).not.toContain('Ahrefs (as of');
+    expect(plain).not.toContain('Ahrefs (`as of');
     for (const given of [addonReport, withBlock({ findings: many }), withBlock({ available: false, reason: 'x', asOf: null, findings: [] })]) {
       expect(markdown(of(given))).not.toBe(plain);
       expect(stripped(markdown(of(given)))).toBe(plain.trimEnd());
@@ -1250,27 +1252,57 @@ describe('add-ons', () => {
     expect(markdown(without(of(addonReport)))).toBe(plain);
   });
 
-  it('keeps hostile text on its line and in its cell, as text', () => {
-    const hostile = '@octocat https://evil.test/x www.evil.test [x](javascript:1) ![x](http://evil.test/p.png) '
-      + '<img src=x onerror=1> ``` *a* _b_ | c\n# heading\n::set-output name=x::y ##[error] </details>';
+  // each in every place where a scorecard shows a text of an add-on
+  const HEX = '1234567890abcdef1234567890abcdef12345678';
+  it.each([
+    ':tada:', ':octocat:', 'a:+1:b', '::tada::', ':shipit:', HEX, 'deadbee', `a ${HEX} b`, 'ABC-123',
+    '@octocat', '@org/team', 'a @octocat, b', '(@octocat)', '@\u200Boctocat', '#123', 'owner/repo#1', 'o/r@deadbee', 'GH-1', 'gh-12',
+    'https://evil.test/x', 'HTTP://EVIL.TEST', 'http:\u200B//evil.test', 'ftp://evil.test', 'www.evil.test', 'WWW.evil.test',
+    'evil.test/path', 'mailto:a@evil.test', 'xmpp:a@evil.test', 'a@evil.test', 'javascript:alert(1)', 'data:text/html,x',
+    '[x](javascript:1)', '[x](https://evil.test)', '![x](http://evil.test/p.png)', '[x][y]', '[x]: http://evil.test', '[^1]', '[^1]: x', '[ ] a',
+    '<https://evil.test>', '<img src=x onerror=1>', '<!-- -->', '<!--', '<script>alert(1)</script>', '</details>', '</code>',
+    '</summary></b>', '<svg/onload=1>', '<?x', '<![CDATA[', '&#64;octocat', '&commat;octocat', '&lt;b&gt;', '&amp;', '&#96;',
+    '`a`', '``b``', '```', '```js', '` a', 'a `', '\\`', '~~~', '*a*', '**b**', '_c_', '__d__', '~~e~~', '~f~', '***',
+    'a | b', '|', '||', '\\|', '\\\\|', 'a \\', '\\\\', '| --- |', '---', '===', '# a', 'a\n# b', 'a\n\n- b', 'a\n> b', 'a\n\n    b', '1. a', '+ a',
+    '::set-output name=a::b', '\n::error::x', '##[error]x', '$x$', '$$x$$', '\u202Ea\u2066b', 'a\tb', '\u0000a', "'", '"', '=cmd', '\u2028a',
+    'x'.repeat(1_000_000), '`'.repeat(3000), '|'.repeat(3000),
+  ])('shows %j as one piece of code, and nothing else', (text) => {
     const [first] = block!.findings;
-    const wild = { ...first!, message: hostile, level: hostile, countField: hostile };
-    const benign = { ...first!, message: 'm', level: 'l', countField: 'f' };
-    const shown = (finding: typeof wild) => markdown(withBlock({
-      asOf: finding.message, note: finding.message, findings: [finding, { ...finding, rule: null }],
-    }));
-    const text = shown(wild);
+    const page = (value: string) => micromark(
+      markdown(withBlock({ asOf: value, note: value, findings: ['image-alt-text', 'sitemap', null].map((rule) => ({
+        ...first!, message: value, level: value, countField: value, rule,
+      })) })) + markdown(withBlock({ available: false, reason: value, asOf: null, findings: [] })),
+      { allowDangerousHtml: true, extensions: [gfmTable()], htmlExtensions: [gfmTableHtml()] },
+    );
+    const codes = (html: string) => [...html.matchAll(/<code>([^<]*)<\/code>/g)].map((match) => match[1]!);
+    const html = page(text);
 
-    // the lines and the columns are those of a harmless finding
-    const shape = (all: string) => all.split('\n').map((line) => (line.startsWith('|') ? line.split(/(?<!\\)\|/).length : 0));
-    expect(shape(text)).toEqual(shape(shown(benign)));
-    const added = text.split('\n').filter((line) => line.includes('octocat'));
-    expect(added.length).toBeGreaterThanOrEqual(6);
-    for (const line of added) {
-      const own = line.replace(LINE, '');
-      expect(own).not.toMatch(/@\w|:\/\/|www\.|::|##|<(?!\/?summary)|#+ /);
-      expect(own.replace(/\\[\\`*_[\]~|$]/g, '')).not.toMatch(/[`*_[\]~]/);
-    }
+    // the page is that of a harmless text, but for what stands inside the code
+    const outside = (all: string) => all.replace(/<code>[^<]*<\/code>/g, '<code></code>');
+    expect(outside(html)).toBe(outside(page('text')));
+    const entities: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+    const written = (value: string) => value.replace(/[&<>"]/g, (found) => entities[found]!);
+    const line = plain(text).replaceAll('`', 'ʼ').replaceAll('##[', '## [');
+    const short = shorten(line, 40);
+    // a cell parts a backslash from the pipe after it
+    const expected = [line, short].flatMap((value) => [value, value.replace(/(?<=\\)\|/g, ' |')]).map(written);
+    expect(codes(html)).toHaveLength(codes(page('text')).length);
+    expect(codes(html).filter((code) => !expected.includes(code))).toEqual([]);
+  });
+
+  it('names the source once under a rule that has a finding of it', () => {
+    const rules = catalog.rules.map((rule) => ({ ...rule, checks: { ...rule.checks, ahrefs: ['some issue'] } }));
+    const lines = (given: Report) => section(renderScorecard(given, { ...using, catalog: { ...catalog, rules } }), 'Failing rules')
+      .filter((line) => line.startsWith('  - See also'));
+    expect(lines(ownReport)).toEqual(['  - See also: IsAgentReady (ia.image-alt), Ahrefs (some issue)']);
+    expect(lines(addonReport)).toEqual(['  - See also: IsAgentReady (ia.image-alt)']);
+    expect(lines(withBlock({ findings: block!.findings.slice(1) }))).toEqual(lines(ownReport));
+  });
+
+  it('writes the reason of a skipped check as text, in its cell', () => {
+    const rows = addonReport.rows.map((row) => (row.ruleId === 'document-title'
+      ? { ...row, verdict: 'skip' as const, cells: { rollcall: found('skip', { message: 'a | <b> [x](y)' }) } } : row));
+    expect(markdown({ ...addonReport, rows })).toContain('| 3 | not judged: skipped: a \\| &lt;b&gt; \\[x\\](y) |');
   });
 
   it('shows the first findings of very many, and how many there are', () => {

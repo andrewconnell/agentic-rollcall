@@ -97,3 +97,13 @@ details::details-content{content-visibility:visible;block-size:auto}
 .rule,tr{break-inside:avoid}
 }
 `;
+
+// Only for a page with findings of an add-on. The long texts may break
+// anywhere, as on the rest of the page; a level, a count and a heading keep
+// their words whole, which would else give way to the long texts.
+export const FINDINGS_STYLE = `[id^=addon-] thead th{white-space:nowrap}
+[id^=addon-] tbody th{width:30%}
+[id^=addon-]:not([id$=-unmapped]) tbody th,[id^=addon-] td{overflow-wrap:break-word}
+[id^=addon-]:not([id$=-unmapped]) td:nth-child(2),[id^=addon-] td:nth-child(5){min-width:12em;overflow-wrap:anywhere}
+[id$=-unmapped] tbody th{width:60%}
+`;
