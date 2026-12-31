@@ -13,6 +13,12 @@ const run = (addresses: string[], files: Record<string, Canned> = {}) =>
 const URL_OF = `${SITE}llms.txt`;
 
 describe('llms-txt-links-resolve', () => {
+  it('tests no link in a comment', async () => {
+    await expect(judge('llms-txt-links-resolve', {
+      '/llms.txt': { body: '# T\n<!-- [old](/gone)\n[older](/lost) -->\n[a](/a)' }, '/a': {},
+    })).resolves.toMatchObject({ status: 'pass', message: expect.stringContaining('0 of 1 links on the site') });
+  });
+
   it('passes links that lead to pages, relative ones too', async () => {
     const answers = { '/p': {}, '/q': { status: 403 }, '/r': { status: 401 }, 'https://b.test/x': {} };
     await expect(run(['p', '/q#top', '/r', 'https://b.test/x', 'mailto:a@a.test', 'http://['], answers)).resolves.toEqual({

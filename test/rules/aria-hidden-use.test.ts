@@ -32,6 +32,12 @@ describe('aria-hidden-use', () => {
     await expect(run(under(html))).resolves.toEqual(warned(1, first));
   });
 
+  it.each(['role="dialog"', 'role="AlertDialog"', 'aria-modal="true"'])('leaves out a closed dialog, %s', async (mark) => {
+    await expect(run(`<div aria-hidden="true" ${mark}><button>Close</button></div>`)).resolves.toEqual(passed);
+    await expect(run(`<div ${mark}><p aria-hidden="true"><button>Close</button></p></div>`))
+      .resolves.toEqual(warned(1, '<button>'));
+  });
+
   it('warns about a control with aria-hidden itself', async () => {
     await expect(run('<button aria-hidden="true">x</button>')).resolves.toEqual(warned(1, '<button>'));
   });

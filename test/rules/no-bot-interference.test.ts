@@ -38,6 +38,19 @@ describe('no-bot-interference', () => {
     expect(asked.slice(3)).toEqual(Array.from({ length: 10 }, (_, i) => `${SITE}p${i % 2 === 0 ? 0 : 2}`));
   });
 
+  it.each<[string, Record<string, Canned>]>([
+    ['ends there', { '/p0': { to: 'https://b.test/x' }, 'https://b.test/x': CHALLENGE }],
+    ['comes back', { '/p0': { to: 'https://b.test/x' }, 'https://b.test/x': { to: `${SITE}p1` }, '/p1': {} }],
+  ])('repeats no request for a page that redirects to another host and %s', async (_name, files) => {
+    const { finding, asked } = run(files);
+    await expect(finding).resolves.toMatchObject({ status: 'skip' });
+    expect(asked.filter((url) => url === 'https://b.test/x')).toHaveLength(1);
+  });
+
+  it('repeats a page that redirects on the site', async () => {
+    await expect(run({ '/p0': { to: '/p1' }, '/p1': {} }).finding).resolves.toMatchObject({ status: 'pass' });
+  });
+
   it('stops at the third refusal and fails', async () => {
     const { finding, asked } = once({ status: 403 }, CHALLENGE, { status: 403 }, { status: 403 });
     await expect(finding).resolves.toEqual({
@@ -111,7 +124,7 @@ describe('no-bot-interference', () => {
     'skips when no page can be read at first (%o)', async (answer) => {
       const { finding, asked } = run({ '/p0': answer as Canned });
       await expect(finding).resolves.toEqual({
-        status: 'skip', message: 'no page of 1 could be read, and no challenge was seen',
+        status: 'skip', message: `no page of 1 on ${SITE} could be read, and no challenge was seen`,
       });
       expect(asked).toHaveLength(1);
     });

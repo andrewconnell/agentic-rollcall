@@ -113,9 +113,11 @@ The check of a rule is `src/rules/<rule-id>.ts`. Its type is `Check` in [`src/ow
 | --- | --- |
 | Judge a response that is no readable page, such as a `401` or a redirect to another origin | The `judgeUnread` member of a page check |
 | The status of an address, without its body | `ctx.fetcher.get(url, { body: false })` |
+| A file that a site can answer with a web page instead, such as a markdown version | `ctx.fetcher.get(url, { body: 'markdown' })`, which keeps only the start of a web page |
 | Send a request again on purpose | `ctx.fetcher.get(url, { again: n })` |
 | A file of the site, or the home page | `readFile` and `homePage` in [`check.ts`](../src/own/check.ts) |
-| The elements and the text of a page, without hidden content | `parseHtml`, `elements`, `visibleText` and `pageText` in [`check.ts`](../src/own/check.ts) |
+| The elements and the text of a page | `parseHtml`, `elements`, `visibleText` and `pageText` in [`check.ts`](../src/own/check.ts). They leave out `<template>` and `<noscript>`, and the text also leaves out scripts and styles. |
+| The same without what `hidden` or `aria-hidden="true"` hides | Pass `isHidden` from [`check.ts`](../src/own/check.ts): `elements(root, isHidden)`, `pageText(root, isHidden)` and `visibleText(root, { skips: isHidden })`. Without it, hidden content stays. |
 | Lines and policies of `robots.txt` | [`robots.ts`](../src/own/robots.ts) |
 | Markdown links, and the markdown version of a page | [`markdown.ts`](../src/own/markdown.ts) |
 | JSON-LD and microdata | [`json-ld.ts`](../src/own/json-ld.ts) |

@@ -25,11 +25,24 @@ export function proseLines(text: string): string[] {
 // space or `)`. The two repeated alternatives start apart, so none backtracks far.
 const ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
 
-/** The addresses of `[text](address)`, in order, without repeats; images and code are left out. */
+// the text without its HTML comments; one that never closes is text
+function withoutComments(text: string): string {
+  let kept = '';
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf('<!--', from);
+    const close = open === -1 ? -1 : text.indexOf('-->', open + 4);
+    if (close === -1) return kept + text.slice(from);
+    kept += text.slice(from, open);
+    from = close + 3;
+  }
+}
+
+/** The addresses of `[text](address)`, in order, without repeats; images, code and comments are left out. */
 export function markdownLinks(text: string): string[] {
   const found = new Set<string>();
-  for (const prose of proseLines(text)) {
-    const line = prose.replace(/`[^`]*`/g, '');
+  const prose = proseLines(text).map((line) => line.replace(/`[^`]*`/g, '')).join('\n');
+  for (const line of withoutComments(prose).split('\n')) {
     const images: boolean[] = [];   // for each "[" still open, whether it starts an image
     for (let index = 0; index < line.length; index += 1) {
       if (line[index] === '[') {
@@ -92,7 +105,7 @@ function requireWhole(response: Fetched): void {
 export async function markdownFrom(
   ctx: SiteContext, url: string, accept?: string,
 ): Promise<{ response: Fetched; kind: MarkdownKind }> {
-  const response = await ctx.fetcher.get(url, { accept });
+  const response = await ctx.fetcher.get(url, { accept, body: 'markdown' });
   requireWhole(response);
   return { response, kind: markdownKind(response) };
 }

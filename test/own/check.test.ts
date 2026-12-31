@@ -139,3 +139,11 @@ describe('typeOf', () => {
       .toBe(read);
   });
 });
+
+describe('homePage, asked by several checks', () => {
+  it('is parsed once', async () => {
+    const { ctx } = context({ '/': { body: '<html><p>a</p>', type: 'text/html' } });
+    const [first, second] = await Promise.all([homePage(ctx), homePage(ctx)]);
+    expect(second.root).toBe(first.root);
+  });
+});

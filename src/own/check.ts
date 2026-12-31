@@ -33,7 +33,7 @@ export function requireAnswer({ finalUrl, status }: Fetched, client?: string): v
 }
 
 /** The media type of the response, in lower case and without parameters; '' for none. */
-export const typeOf = ({ headers }: Fetched): string =>
+export const typeOf = ({ headers }: Pick<Fetched, 'headers'>): string =>
   headers.get('content-type')?.split(';')[0]!.trim().toLowerCase() ?? '';
 
 /** The body's JSON value, or null when the body is not JSON. A byte order mark is allowed. */
@@ -50,7 +50,7 @@ export function readJson({ body }: Fetched): { value: unknown } | null {
  * starts: a server can label a text file text/html, so the label only makes
  * any tag at the start enough.
  */
-export function isHtml(response: Fetched): boolean {
+export function isHtml(response: Pick<Fetched, 'headers' | 'body'>): boolean {
   // trimStart takes a byte order mark with the white space
   return (typeOf(response) === 'text/html' ? /^<[!?a-z]/i : /^(<!doctype html|<html)/i)
     .test(response.body.trimStart());
@@ -78,14 +78,20 @@ export async function homeHeaders(ctx: SiteContext): Promise<{ url: string; head
   return { url: finalUrl, headers };
 }
 
-/** The home page after redirects, parsed. Throws when there is no page to judge. */
+// The tree of the home page by its response, which the fetcher keeps for the
+// run. Only that page's: a tree is many times the size of its HTML.
+const homes = new WeakMap<Fetched, HTMLElement>();
+
+/** The home page after redirects, parsed once for the run: do not change its tree. Throws when there is no page to judge. */
 export async function homePage(ctx: SiteContext): Promise<{ url: string; response: Fetched; root: HTMLElement }> {
   const response = await ctx.fetcher.get(ctx.site);
   requireAnswer(response);
   if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
   if (response.truncated) throw new Error('the home page is larger than 5 MB');
   if (!isHtml(response)) throw new Error('the home page is not HTML');
-  return { url: response.finalUrl, response, root: parseHtml(response.body) };
+  const root = homes.get(response) ?? parseHtml(response.body);
+  homes.set(response, root);
+  return { url: response.finalUrl, response, root };
 }
 
 /** A header as a message names it, a long value cut short. */

@@ -34,6 +34,8 @@ describe('no-login-wall', () => {
   it('judges a redirect to another origin by the page it ends on', async () => {
     const answer = { url: URL_OF, ...to('https://b.test/start') };
     await expect(judgeUnread('no-login-wall', { ...answer, body: `<!doctype html>${FORM}` }))
+      .resolves.toMatchObject({ status: 'warn' });
+    await expect(judgeUnread('no-login-wall', { url: URL_OF, ...to('https://login.b.test/') }))
       .resolves.toMatchObject({ status: 'fail' });
     await expect(judgeUnread('no-login-wall', { ...answer, body: 'plain text' })).resolves.toBeNull();
   });

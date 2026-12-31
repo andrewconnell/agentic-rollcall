@@ -84,7 +84,7 @@ export const redirectsAreSimple: Check = {
     if (response.redirects.length === 0 || new URL(response.finalUrl).origin === new URL(ctx.site).origin) return null;
     const hop = offHost(response);
     return hop === undefined
-      ? { status: 'pass', message: `${response.url} redirects to ${response.finalUrl} under the same hostname` }
+      ? { status: 'pass', message: `${response.url} redirects to ${cut(response.finalUrl)} under the same hostname` }
       : hopFound(hop);
   },
 };

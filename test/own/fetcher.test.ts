@@ -222,6 +222,43 @@ describe('createFetcher', () => {
     expect(asked).toHaveLength(2);
   });
 
+  describe("with `body: 'markdown'`", () => {
+    const page = (size: number) => new TextEncoder().encode(`<!doctype html>${'é'.repeat(size / 2)}`);
+
+    it('keeps only the start of an HTML page, and stops the download', async () => {
+      const { response, state } = streamed([page(50 * 1024), page(50 * 1024)], false);
+      const { fetcher, asked } = stub(() => response);
+      const fetched = await fetcher.get(URL_A, { body: 'markdown' });
+      expect(fetched.body).toMatch(/^<!doctype html>é+/);
+      expect(Buffer.byteLength(fetched.body)).toBeLessThanOrEqual(64 * 1024 + 2);
+      expect(fetched).toMatchObject({ status: 200, truncated: false });
+      expect(state.cancelled).toBe(true);
+      expect(asked[0]!.headers.has('accept')).toBe(false);
+    });
+
+    it('goes by the label for a page that starts with another tag', async () => {
+      const chunk = new TextEncoder().encode(`<div>${'a'.repeat(100 * 1024)}`);
+      const answer = (type: string) => () => new Response(chunk, { headers: { 'content-type': type } });
+      expect((await stub(answer('text/html')).fetcher.get(URL_A, { body: 'markdown' })).body).toHaveLength(64 * 1024);
+      expect((await stub(answer('text/plain')).fetcher.get(URL_A, { body: 'markdown' })).body).toHaveLength(chunk.length);
+    });
+
+    it('keeps the whole of a short page and of any other file, up to 5 MB', async () => {
+      const text = new Uint8Array(6 * MB).fill(97);
+      const { fetcher } = stub((url) => (url === URL_A ? new Response(page(100)) : streamed([text]).response));
+      expect((await fetcher.get(URL_A, { body: 'markdown' })).body).toBe(new TextDecoder().decode(page(100)));
+      expect(await fetcher.get(`${URL_A}b`, { body: 'markdown' })).toMatchObject({ truncated: true });
+    });
+
+    it('is kept apart from the whole answer', async () => {
+      const { fetcher, asked } = stub(() => new Response(page(MB)));
+      const part = await fetcher.get(URL_A, { body: 'markdown' });
+      expect((await fetcher.get(URL_A)).body.length).toBeGreaterThan(part.body.length);
+      expect(await fetcher.get(URL_A, { body: 'markdown' })).toBe(part);
+      expect(asked).toHaveLength(2);
+    });
+  });
+
   it('cancels the timer when done, answered or not', async () => {
     const { fetcher, timers } = stub((url) => {
       if (url !== URL_A) throw new TypeError('fetch failed');

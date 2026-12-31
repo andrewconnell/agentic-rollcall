@@ -23,13 +23,18 @@ describe('markdownLinks', () => {
     ['[a](/x) [b](/x)', ['/x']],
     ['[`a`](/x), written `[text](address)`', ['/x']],
     ['```\n[a](/x)\n```', []],
+    ['<!-- [a](/x) --> [b](/y)', ['/y']],
+    ['[a](/x) <!--\n[b](/y)\n--> [c](/z)', ['/x', '/z']],
+    ['`<!--` [a](/x) `-->`', ['/x']],
+    ['```\n<!--\n```\n[a](/x) -->', ['/x']],
+    ['<!-- never closed [a](/x)', ['/x']],
     ['(y) ](/x) [a] (/x) [a]() [a](/x', []],
     ['[a](/x_((y)))', []],
   ])('reads %j', (text, links) => {
     expect(markdownLinks(text)).toEqual(links);
   });
 
-  it.each(['[', '[](', '[](<', '[]( (x)', '[]([)](', '`'])('reads a long line of %j quickly', (part) => {
+  it.each(['[', '[](', '[](<', '[]( (x)', '[]([)](', '`', '<!--', '<!---->'])('reads a long line of %j quickly', (part) => {
     const start = Date.now();
     markdownLinks(part.repeat(100_000 / part.length));
     expect(Date.now() - start).toBeLessThan(2000);
@@ -78,6 +83,13 @@ const MD = { body: '# T', type: 'text/markdown' };
 const SHELL = { body: '<!doctype html><title>a</title>', type: 'text/html' };
 
 describe('negotiated', () => {
+  it('keeps little of an HTML page', async () => {
+    const { ctx } = context({ '/a': { body: `${SHELL.body}${'x'.repeat(1024 * 1024)}`, type: 'text/html' } });
+    const { response, kind } = await negotiated(ctx, `${SITE}a`);
+    expect(kind).toBeNull();
+    expect(response.body.length).toBeLessThanOrEqual(64 * 1024);
+  });
+
   it('asks for markdown', async () => {
     const { ctx } = context({ '/a': (_agent, headers) => (headers.get('accept') === 'text/markdown' ? MD : SHELL) });
     await expect(negotiated(ctx, `${SITE}a`)).resolves.toMatchObject({ kind: 'typed' });

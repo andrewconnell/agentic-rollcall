@@ -28,6 +28,12 @@ describe('markdown-urls', () => {
     });
   });
 
+  it('cuts a long address in the message', async () => {
+    const path = `/${'x'.repeat(5000)}`;
+    const { message } = await run(alternate(path), { [path]: MD });
+    expect(message.length).toBeLessThan(400);
+  });
+
   it.each([['/md/', `${SITE}md/x.txt`], ['http://[', `${SITE}x.txt`]])('resolves the link with <base href="%s">', async (base, at) => {
     await expect(run(`<base href="${base}">${alternate('x.txt')}`, { [at]: MD }))
       .resolves.toMatchObject({ status: 'warn', message: expect.stringContaining(at) });

@@ -19,9 +19,13 @@ function interference(url: string, response: Fetched): Seen | null {
   return null;
 }
 
+// a request for a page that leads elsewhere would be repeated there too
+const onSite = ({ finalUrl, redirects }: Fetched, site: string): boolean =>
+  [finalUrl, ...redirects.map(({ to }) => to)].every((url) => new URL(url).origin === new URL(site).origin);
+
 interface Tally { made: number; seen: Seen[]; silent: string[] }
 
-// The pages that can be read at first, or that a challenge stands in front of.
+// The pages on the site that can be read at first, or that a challenge stands in front of.
 // The page checks share these requests.
 async function readable(ctx: SiteContext, seen: Seen[]): Promise<string[]> {
   const pages: string[] = [];
@@ -29,6 +33,7 @@ async function readable(ctx: SiteContext, seen: Seen[]): Promise<string[]> {
     if (seen.length === ENOUGH) break;
     try {
       const response = await ctx.fetcher.get(url);
+      if (!onSite(response, ctx.site)) continue;
       const sign = challengeOf(response);
       if (sign !== null) seen.push({ kind: 'challenged', what: `${url} was answered with ${sign}` });
       if (sign !== null || response.status < 400) pages.push(url);
@@ -75,7 +80,7 @@ export const noBotInterference: Check = {
     const seen: Seen[] = [];
     const pages = await readable(ctx, seen);
     if (pages.length === 0) {
-      return { status: 'skip', message: `no page of ${ctx.pages.length} could be read, and no challenge was seen` };
+      return { status: 'skip', message: `no page of ${ctx.pages.length} on ${ctx.site} could be read, and no challenge was seen` };
     }
     const tally = await repeat(ctx, pages, seen);
     const message = counts(tally);

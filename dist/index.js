@@ -7524,8 +7524,8 @@ var require_he = __commonJS({
         "useNamedReferences": false,
         "decimal": false
       };
-      var decode2 = function(html, options) {
-        options = merge(options, decode2.options);
+      var decode3 = function(html, options) {
+        options = merge(options, decode3.options);
         var strict = options.strict;
         if (strict && regexInvalidEntity.test(html)) {
           parseError("malformed character reference");
@@ -7584,7 +7584,7 @@ var require_he = __commonJS({
           return $0;
         });
       };
-      decode2.options = {
+      decode3.options = {
         "isAttributeValue": false,
         "strict": false
       };
@@ -7596,9 +7596,9 @@ var require_he = __commonJS({
       var he = {
         "version": "1.2.0",
         "encode": encode,
-        "decode": decode2,
+        "decode": decode3,
         "escape": escape,
-        "unescape": decode2
+        "unescape": decode3
       };
       if (typeof define == "function" && typeof define.amd == "object" && define.amd) {
         define(function() {
@@ -8956,7 +8956,7 @@ var require_lib3 = __commonJS({
       EncodingMode2[EncodingMode2["Attribute"] = 3] = "Attribute";
       EncodingMode2[EncodingMode2["Text"] = 4] = "Text";
     })(EncodingMode = exports.EncodingMode || (exports.EncodingMode = {}));
-    function decode2(data, options) {
+    function decode3(data, options) {
       if (options === void 0) {
         options = EntityLevel.XML;
       }
@@ -8967,7 +8967,7 @@ var require_lib3 = __commonJS({
       }
       return (0, decode_js_1.decodeXML)(data);
     }
-    exports.decode = decode2;
+    exports.decode = decode3;
     function decodeStrict(data, options) {
       var _a;
       if (options === void 0) {
@@ -8975,7 +8975,7 @@ var require_lib3 = __commonJS({
       }
       var opts = typeof options === "number" ? { level: options } : options;
       (_a = opts.mode) !== null && _a !== void 0 ? _a : opts.mode = decode_js_1.DecodingMode.Strict;
-      return decode2(data, opts);
+      return decode3(data, opts);
     }
     exports.decodeStrict = decodeStrict;
     function encode(data, options) {
@@ -12212,7 +12212,7 @@ var require_html = __commonJS({
     var node_1 = __importDefault(require_node());
     var text_1 = __importDefault(require_text());
     var type_1 = __importDefault(require_type());
-    function decode2(val) {
+    function decode3(val) {
       return JSON.parse(JSON.stringify(he_1.default.decode(val)));
     }
     var Htags = ["h1", "h2", "h3", "h4", "h5", "h6", "header", "hgroup"];
@@ -12387,7 +12387,7 @@ var require_html = __commonJS({
         }, "");
       }
       get textContent() {
-        return decode2(this.rawText);
+        return decode3(this.rawText);
       }
       set textContent(val) {
         const content3 = [new text_1.default(val, this)];
@@ -12398,7 +12398,7 @@ var require_html = __commonJS({
        * @return {string} text content
        */
       get text() {
-        return decode2(this.rawText);
+        return decode3(this.rawText);
       }
       /**
        * Get structured Text (with '\n' etc.)
@@ -12740,7 +12740,7 @@ var require_html = __commonJS({
         const attrs = this.rawAttributes;
         for (const key in attrs) {
           const val = attrs[key] || "";
-          this._attrs[key.toLowerCase()] = decode2(val);
+          this._attrs[key.toLowerCase()] = decode3(val);
         }
         return this._attrs;
       }
@@ -12749,7 +12749,7 @@ var require_html = __commonJS({
         const attrs = this.rawAttributes;
         for (const key in attrs) {
           const val = attrs[key] || "";
-          ret_attrs[key] = decode2(val);
+          ret_attrs[key] = decode3(val);
         }
         return ret_attrs;
       }
@@ -12822,7 +12822,7 @@ var require_html = __commonJS({
         }
         attrs[key] = String(value);
         if (this._attrs) {
-          this._attrs[k2] = decode2(attrs[key]);
+          this._attrs[k2] = decode3(attrs[key]);
         }
         this.rawAttrs = Object.keys(attrs).map((name) => {
           const val = this.quoteAttribute(attrs[name]);
@@ -33949,7 +33949,7 @@ var rules_default = {
       id: "no-login-wall",
       title: "Pages open without signing in",
       description: "Public content can be read without an account or a login step.",
-      judging: "A page that answers 401 or that redirects to a sign-in page fails. A login that is only likely gives a warning. The sign-in pages themselves are not judged. A page that asks for a password and has fewer than 200 characters of text outside its forms counts as little but a sign-in form.",
+      judging: "A page fails when it answers 401, when it redirects to another host for sign-in, or when it redirects to a sign-in address with a password field. A login that is only likely gives a warning: status 403, a sign-in address without such a field, or a page with a password field and fewer than 200 characters of text outside its forms. The sign-in pages themselves are not judged.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -33983,7 +33983,7 @@ var rules_default = {
       id: "no-bot-interference",
       title: "Repeated requests are not blocked",
       description: "An agent that reads many pages in a row is not challenged, stalled or cut off by bot protection.",
-      judging: "Sends up to 10 requests, one after another. Three that are refused or challenged fail; fewer, or only status 429, give a warning. Two repeated requests that get no answer also give a warning.",
+      judging: "Sends up to 10 requests, one after another. Three that are refused or challenged fail; fewer, or only status 429, give a warning. Two repeated requests that get no answer also give a warning. A page that redirects to another host is left out.",
       category: "access",
       job: "crawler-access",
       severity: "high",
@@ -34415,7 +34415,7 @@ var rules_default = {
       id: "aria-hidden-use",
       title: "aria-hidden does not hide live controls",
       description: "The aria-hidden attribute is not set on the body or around elements that can take focus.",
-      judging: "The attribute on the body fails. A control under it gives a warning, because a stylesheet can take a hidden control out of reach.",
+      judging: "The attribute on the body fails. A control under it gives a warning, because a stylesheet can take a hidden control out of reach. A dialog with the attribute is a closed one and is left out.",
       category: "content",
       job: "page-templates",
       severity: "medium",
@@ -55224,13 +55224,16 @@ async function homeHeaders(ctx) {
   if (status >= 400) throw new Error(`the home page answered ${status}`);
   return { url: finalUrl, headers };
 }
+var homes = /* @__PURE__ */ new WeakMap();
 async function homePage(ctx) {
   const response = await ctx.fetcher.get(ctx.site);
   requireAnswer(response);
   if (response.status >= 400) throw new Error(`the home page answered ${response.status}`);
   if (response.truncated) throw new Error("the home page is larger than 5 MB");
   if (!isHtml(response)) throw new Error("the home page is not HTML");
-  return { url: response.finalUrl, response, root: parseHtml(response.body) };
+  const root = homes.get(response) ?? parseHtml(response.body);
+  homes.set(response, root);
+  return { url: response.finalUrl, response, root };
 }
 function headerAsFound(name, value) {
   return `${name}: ${cut(value)}`;
@@ -55365,6 +55368,7 @@ var AT_ONCE = 4;
 var PAUSE_MS2 = 100;
 var LIMIT_SECONDS = 20;
 var MAX_BYTES = 5 * 1024 * 1024;
+var START_BYTES = 64 * 1024;
 var MAX_REDIRECTS = 10;
 var REDIRECTS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
 var USER_AGENT2 = (version2) => `agentic-rollcall/${version2} (+https://agentic-rollcall.andrewconnell.com/)`;
@@ -55380,7 +55384,8 @@ async function dropBody(response) {
   await response.body?.cancel();
   return { body: "", bytes: 0, truncated: false };
 }
-async function readBody(response) {
+var decode2 = (bytes) => new TextDecoder().decode(bytes);
+async function readBody(response, unwanted = () => false) {
   const chunks = [];
   let bytes = 0;
   let truncated = false;
@@ -55389,7 +55394,15 @@ async function readBody(response) {
     for (let part = await reader.read(); !part.done; part = await reader.read()) {
       const room = MAX_BYTES - bytes;
       chunks.push(part.value.subarray(0, room));
+      const before = bytes;
       bytes += part.value.length;
+      if (before < START_BYTES && bytes >= START_BYTES) {
+        const start = decode2(Buffer.concat(chunks).subarray(0, START_BYTES));
+        if (unwanted(start)) {
+          await reader.cancel();
+          return { body: start, bytes, truncated: false };
+        }
+      }
       if (part.value.length > room) {
         truncated = true;
         await reader.cancel();
@@ -55397,8 +55410,9 @@ async function readBody(response) {
       }
     }
   }
-  return { body: new TextDecoder().decode(Buffer.concat(chunks)), bytes, truncated };
+  return { body: decode2(Buffer.concat(chunks)), bytes, truncated };
 }
+var readMarkdown = (response) => readBody(response, (body) => isHtml({ headers: response.headers, body }));
 function createFetcher(deps, version2) {
   const kept = /* @__PURE__ */ new Map();
   const turns = /* @__PURE__ */ new Map();
@@ -55468,7 +55482,8 @@ function createFetcher(deps, version2) {
       if (answer2 === void 0) {
         const headers = new Headers({ "user-agent": userAgent ?? USER_AGENT2(version2) });
         if (accept !== void 0) headers.set("accept", accept);
-        answer2 = queued(url, headers, body === false ? dropBody : readBody);
+        const read = body === false ? dropBody : body === "markdown" ? readMarkdown : (response) => readBody(response);
+        answer2 = queued(url, headers, read);
         kept.set(key, answer2);
       }
       return answer2;
@@ -57581,7 +57596,8 @@ var authorAttribution = {
 var FIELDS = /* @__PURE__ */ new Set(["button", "select", "textarea", "input"]);
 var UNSHOWN = /^(display:none|visibility:hidden)(!important)?$/;
 var ariaHidden = (element) => element.getAttribute("aria-hidden")?.toLowerCase() === "true";
-var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN.test(declaration));
+var closedDialog = (element) => ariaHidden(element) && (["dialog", "alertdialog"].includes(roleOf(element)) || element.hasAttribute("aria-modal"));
+var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || closedDialog(element) || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN.test(declaration));
 function takesFocus(element, disabled) {
   const tag = tagOf(element);
   if (FIELDS.has(tag) && (disabled || element.hasAttribute("disabled"))) return false;
@@ -58299,10 +58315,21 @@ function proseLines(text6) {
   return lines;
 }
 var ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
+function withoutComments(text6) {
+  let kept = "";
+  let from = 0;
+  for (; ; ) {
+    const open = text6.indexOf("<!--", from);
+    const close = open === -1 ? -1 : text6.indexOf("-->", open + 4);
+    if (close === -1) return kept + text6.slice(from);
+    kept += text6.slice(from, open);
+    from = close + 3;
+  }
+}
 function markdownLinks(text6) {
   const found = /* @__PURE__ */ new Set();
-  for (const prose of proseLines(text6)) {
-    const line = prose.replace(/`[^`]*`/g, "");
+  const prose = proseLines(text6).map((line) => line.replace(/`[^`]*`/g, "")).join("\n");
+  for (const line of withoutComments(prose).split("\n")) {
     const images = [];
     for (let index2 = 0; index2 < line.length; index2 += 1) {
       if (line[index2] === "[") {
@@ -58350,7 +58377,7 @@ function requireWhole(response) {
   if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
 }
 async function markdownFrom(ctx, url, accept) {
-  const response = await ctx.fetcher.get(url, { accept });
+  const response = await ctx.fetcher.get(url, { accept, body: "markdown" });
   requireWhole(response);
   return { response, kind: markdownKind(response) };
 }
@@ -58527,7 +58554,7 @@ function gateOf(asked2, response, root) {
     return { kind: "maybe", why: `${asked2} answered 403, as for a login or for bot protection` };
   }
   const redirected = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked2} redirects to ${response.finalUrl}`;
+  const sent = `${asked2} redirects to ${cut(response.finalUrl)}`;
   if (redirected && signInHost(to) && to.hostname !== from.hostname) {
     return { kind: "gated", why: `${sent}, on a sign-in host` };
   }
@@ -58535,7 +58562,7 @@ function gateOf(asked2, response, root) {
   if (redirected) {
     if (!password) return signInPath(to) ? { kind: "maybe", why: `${sent}, a sign-in address` } : null;
     if (signInPath(to)) return { kind: "gated", why: `${sent}, a sign-in page` };
-    return textBesideForms(root) < ENOUGH ? { kind: "gated", why: `${sent}, which has little but a sign-in form` } : null;
+    return textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${sent}, which has little but a sign-in form` } : null;
   }
   return password && textBesideForms(root) < ENOUGH ? { kind: "maybe", why: `${asked2} has little but a form that asks for a password` } : null;
 }
@@ -58634,7 +58661,7 @@ var markdownUrlsCheck = {
     if (found !== null) return { status: "pass", message: `${found.url} is the markdown version` };
     const link3 = announced(page);
     if (link3?.origin === new URL(ctx.site).origin && (await markdownFrom(ctx, link3.href)).kind !== null) {
-      return { status: "warn", message: `no markdown address can be derived from ${url}; the page links to ${link3.href}` };
+      return { status: "warn", message: `no markdown address can be derived from ${url}; the page links to ${cut(link3.href)}` };
     }
     return {
       status: "fail",
@@ -58695,12 +58722,14 @@ function interference(url, response) {
   if (response.status === 429) return { kind: "rate limited (429)", what: `${url} answered 429` };
   return null;
 }
+var onSite2 = ({ finalUrl, redirects }, site) => [finalUrl, ...redirects.map(({ to }) => to)].every((url) => new URL(url).origin === new URL(site).origin);
 async function readable(ctx, seen) {
   const pages2 = [];
   for (const url of ctx.pages.slice(0, REQUESTS)) {
     if (seen.length === ENOUGH2) break;
     try {
       const response = await ctx.fetcher.get(url);
+      if (!onSite2(response, ctx.site)) continue;
       const sign = challengeOf(response);
       if (sign !== null) seen.push({ kind: "challenged", what: `${url} was answered with ${sign}` });
       if (sign !== null || response.status < 400) pages2.push(url);
@@ -58742,7 +58771,7 @@ var noBotInterference = {
     const seen = [];
     const pages2 = await readable(ctx, seen);
     if (pages2.length === 0) {
-      return { status: "skip", message: `no page of ${ctx.pages.length} could be read, and no challenge was seen` };
+      return { status: "skip", message: `no page of ${ctx.pages.length} on ${ctx.site} could be read, and no challenge was seen` };
     }
     const tally = await repeat(ctx, pages2, seen);
     const message = counts(tally);
@@ -58863,7 +58892,7 @@ var redirectsAreSimple = {
   async judgeUnread(response, ctx) {
     if (response.redirects.length === 0 || new URL(response.finalUrl).origin === new URL(ctx.site).origin) return null;
     const hop = offHost(response);
-    return hop === void 0 ? { status: "pass", message: `${response.url} redirects to ${response.finalUrl} under the same hostname` } : hopFound(hop);
+    return hop === void 0 ? { status: "pass", message: `${response.url} redirects to ${cut(response.finalUrl)} under the same hostname` } : hopFound(hop);
   }
 };
 

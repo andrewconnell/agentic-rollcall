@@ -49,8 +49,18 @@ describe('gateOf', () => {
 
   it('is gated when sent to a sign-in page', () => {
     expect(gate(URL_A, moved('https://a.test/login'), TEXT + PASSWORD)).toBe('gated');
-    expect(gate(URL_A, moved('https://a.test/start'), LITTLE)).toBe('gated');
     expect(gate(URL_A, moved('https://a.test/start'), `<body><form>${PASSWORD}</form>${TEXT}</body>`)).toBeNull();
+  });
+
+  it('is only maybe when sent to a page with little but a form, at no sign-in address', () => {
+    expect(gate(URL_A, moved('https://a.test/start'), LITTLE)).toBe('maybe');
+    const dialog = `<main>Welcome</main><div role="dialog"><form>${PASSWORD}</form></div>`;
+    expect(gate('https://a.test/', moved('https://a.test/en/', 'https://a.test/'), dialog)).toBe('maybe');
+  });
+
+  it('cuts a long address in what it says', () => {
+    const { why } = gateOf(URL_A, moved(`https://a.test/login?next=${'x'.repeat(5000)}`), null)!;
+    expect(why.length).toBeLessThan(400);
   });
 
   it('is maybe when sent to a sign-in address whose form is not in the HTML', () => {

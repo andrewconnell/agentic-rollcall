@@ -1,7 +1,7 @@
 // What several checks read of access to a page: whether it asks for a login,
 // and whether bot protection answered in its place.
 import type { HTMLElement } from 'node-html-parser';
-import { elements, isHidden, lengthOf, pageText, tagOf } from './check.ts';
+import { cut, elements, isHidden, lengthOf, pageText, tagOf } from './check.ts';
 import type { Fetched } from './fetcher.ts';
 
 export type Gate = { kind: 'gated' | 'maybe' | 'sign-in-page'; why: string };
@@ -69,7 +69,7 @@ export function gateOf(asked: string, response: Fetched, root: HTMLElement | nul
     return { kind: 'maybe', why: `${asked} answered 403, as for a login or for bot protection` };
   }
   const redirected = response.redirects.length > 0 && !samePage(from, to);
-  const sent = `${asked} redirects to ${response.finalUrl}`;
+  const sent = `${asked} redirects to ${cut(response.finalUrl)}`;
   if (redirected && signInHost(to) && to.hostname !== from.hostname) {
     return { kind: 'gated', why: `${sent}, on a sign-in host` };
   }
@@ -77,7 +77,8 @@ export function gateOf(asked: string, response: Fetched, root: HTMLElement | nul
   if (redirected) {
     if (!password) return signInPath(to) ? { kind: 'maybe', why: `${sent}, a sign-in address` } : null;
     if (signInPath(to)) return { kind: 'gated', why: `${sent}, a sign-in page` };
-    return textBesideForms(root) < ENOUGH ? { kind: 'gated', why: `${sent}, which has little but a sign-in form` } : null;
+    // a home page that sends its reader to `/en/` can be this short beside a login dialog
+    return textBesideForms(root) < ENOUGH ? { kind: 'maybe', why: `${sent}, which has little but a sign-in form` } : null;
   }
   return password && textBesideForms(root) < ENOUGH
     ? { kind: 'maybe', why: `${asked} has little but a form that asks for a password` } : null;

@@ -1,7 +1,7 @@
 // A control that a screen reader is told to leave out, but that the keyboard
 // still reaches.
 import type { HTMLElement } from 'node-html-parser';
-import { cut, elements, pageHtml, tagOf, type Check } from '../own/check.ts';
+import { cut, elements, pageHtml, roleOf, tagOf, type Check } from '../own/check.ts';
 
 const FIELDS = new Set(['button', 'select', 'textarea', 'input']);
 // declarations, without white space, that take an element and its focus away
@@ -10,11 +10,15 @@ const UNSHOWN = /^(display:none|visibility:hidden)(!important)?$/;
 const ariaHidden = (element: HTMLElement): boolean =>
   element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
 
+// how a site hides a dialog of its own making while it is closed
+const closedDialog = (element: HTMLElement): boolean => ariaHidden(element)
+  && (['dialog', 'alertdialog'].includes(roleOf(element)) || element.hasAttribute('aria-modal'));
+
 // true for an element that cannot take focus, with all under it
 const outOfReach = (element: HTMLElement): boolean =>
   element.hasAttribute('hidden') || element.hasAttribute('inert')
   // a browser shows a dialog only once it is open
-  || (tagOf(element) === 'dialog' && !element.hasAttribute('open'))
+  || (tagOf(element) === 'dialog' && !element.hasAttribute('open')) || closedDialog(element)
   || (element.getAttribute('style') ?? '').toLowerCase().replace(/\s+/g, '').split(';')
     .some((declaration) => UNSHOWN.test(declaration));
 

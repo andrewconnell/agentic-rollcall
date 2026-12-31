@@ -1,4 +1,4 @@
-import { elements, pageHtml, tagOf, type Check, type Page } from '../own/check.ts';
+import { cut, elements, pageHtml, tagOf, type Check, type Page } from '../own/check.ts';
 import { markdownAt, markdownFrom, markdownUrls } from '../own/markdown.ts';
 
 /** Where the page says its markdown version is, or null when it says nothing that can be read. */
@@ -23,7 +23,7 @@ export const markdownUrlsCheck: Check = {
     const link = announced(page);
     // only the site itself is asked
     if (link?.origin === new URL(ctx.site).origin && (await markdownFrom(ctx, link.href)).kind !== null) {
-      return { status: 'warn', message: `no markdown address can be derived from ${url}; the page links to ${link.href}` };
+      return { status: 'warn', message: `no markdown address can be derived from ${url}; the page links to ${cut(link.href)}` };
     }
     return {
       status: 'fail',
