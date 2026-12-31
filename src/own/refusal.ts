@@ -181,16 +181,19 @@ export function refusalOfHop(url: URL): Unfollowed | null {
 }
 
 // what a page can do to the account of its visitor, alone or with the thing that it is done to
-const ENDS = new Set(['logout', 'signout', 'delete', 'remove', 'unsubscribe', 'deactivate', 'activate', 'confirm', 'verify']);
+const ENDS = new Set(['logout', 'logoff', 'signout', 'signoff', 'delete', 'remove', 'unsubscribe', 'deactivate', 'activate', 'confirm', 'verify']);
 const OF_ACCOUNT = new Set(['account', 'email', 'user', 'me', 'subscription']);
 const ACCOUNT_ACTS = new Set([...ENDS].flatMap((act) => [act, ...[...OF_ACCOUNT].map((thing) => act + thing)]));
 
 /**
  * Why a web page that a link leads to is not asked, or null. Milder than `refusalOfHop`, as many pages
- * only tell of an act, such as `/blog/how-to-verify-email`: only the last segment counts, from its start.
+ * only tell of an act, such as `/blog/how-to-verify-email`: only the last segment counts, from its start, unless the address has a query.
  */
 export function refusalOfLink(url: URL): string | null {
   if (hasParameter(url, SIGN_IN_PARAMETERS)) return 'it is a sign-in';
+  // with a query, an act anywhere in the address has what it takes to be done
+  const done = url.search === '' ? null : refusalOfPage(url);
+  if (done !== null) return done;
   const segments = url.pathname.split('/').filter((segment) => segment !== '');
   const last = segments.at(-1)?.replace(/(?:;|%3b).*$/i, '').replace(/\.[a-z]{2,10}$/i, '') ?? '';
   const words = (decoded(last) ?? last).toLowerCase().split(/[-_./ ]+/).filter((word) => word !== '');

@@ -133,7 +133,13 @@ describe('apiSite: the document', () => {
   it('reads the usual address beside another document, for what it says is paid', async () => {
     const files = { '/': page('Hi', '<link rel="service-desc" href="/d.json">'), '/d.json': doc() };
     await expect(survey({ ...files, '/openapi.json': doc() })).resolves.toMatchObject({ beside: { url: `${SITE}openapi.json` } });
-    await expect(survey({ ...files, '/openapi.json': { status: 500 } })).resolves.toMatchObject({ beside: null, failed: null });
+    const reasons = { 503: 'answered 503', 401: 'answered 401', 403: 'answered 403' };
+    for (const [status, why] of Object.entries(reasons)) {
+      await expect(survey({ ...files, '/openapi.json': { status: Number(status) } })).resolves.toMatchObject({
+        beside: { unread: `${SITE}openapi.json ${why}` }, failed: null,
+      });
+    }
+    await expect(survey(files)).resolves.toMatchObject({ beside: null });
     await expect(survey({ '/openapi.json': doc() })).resolves.toMatchObject({ beside: null });
   });
 

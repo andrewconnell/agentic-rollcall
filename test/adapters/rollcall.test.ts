@@ -92,6 +92,21 @@ describe('rollcallAdapter', () => {
     expect([adapter.id, adapter.sendsUrlsTo, adapter.detail({}, SITE)]).toEqual(['rollcall', null, []]);
   });
 
+  it('goes on without a sitemap that is not asked, and says so in the log', async () => {
+    const index = (...urls: string[]) => ({ body: `<sitemapindex>${urls.map((url) => `<loc>${url}</loc>`).join('')}</sitemapindex>` });
+    const given = deps({
+      [SITE]: titledPage, [at('/sitemap.xml')]: index('https://b.test/orders.xml', at('/book-sitemap.xml')),
+      [at('/book-sitemap.xml')]: { body: `<urlset><loc>${SITE}</loc></urlset>` },
+    });
+    const lines: string[] = [];
+    given.deps.log = (line) => lines.push(line);
+    const sitemap = { url: at('/sitemap.xml'), include: [], exclude: [], sample: null };
+    const run = await rollcallAdapter(checks(), CATALOG, '1.2.3').run(input([], { pages: { list: [], sitemap } }), given.deps);
+    expect(run).toMatchObject({ available: true, scopeCount: 1 });
+    expect(lines).toEqual(['rollcall: a sitemap was left out: https://b.test/orders.xml was not asked: its address holds "order", and asking it could change something']);
+    expect(given.asked).not.toContain('https://b.test/orders.xml');
+  });
+
   it('gives a check the rules of the run, without those that are excluded', async () => {
     const site = vi.fn(async (_ctx: SiteContext): Promise<Finding> => ({ status: 'pass', message: '' }));
     const rules = async (exclude: OwnOptions['exclude']) => {
