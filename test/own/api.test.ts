@@ -36,6 +36,19 @@ describe('apiSite: the document', () => {
     expect(found.document!.url).toBe(new URL(path, SITE).href);
   });
 
+  it('takes no spec file of another domain that a page links to', async () => {
+    const other = 'https://petstore.other.test/v2/swagger.json';
+    const found = await survey({ '/': page(`<a href="${other}">Example</a>`), [other]: doc() });
+    expect(found).toMatchObject({ document: null, other: null, sign: null, failed: null });
+    expect(found.asked).not.toContain(other);
+  });
+
+  it('takes a spec file that a page links to on a subdomain', async () => {
+    const own = 'https://api.a.test/openapi.json';
+    const found = await survey({ '/': page(`<a href="${own}">Spec</a>`), [own]: doc() });
+    expect(found.document!.url).toBe(own);
+  });
+
   it('takes the first named address that parses, in the order of the sources, of the first 5', async () => {
     const links = [1, 2, 3, 4, 5].map((n) => `<a href="/${n}/openapi.json">x</a>`).join('');
     const found = await survey({
@@ -221,6 +234,19 @@ describe('apiSite: the API catalog', () => {
     await expect(read({ ok: true })).resolves.toEqual({ none: `${url} has no linkset` });
     await expect(survey({ [CATALOG]: page('x') })).resolves.toMatchObject({ catalog: { none: `${url} is HTML, not JSON` } });
     await expect(survey({ [CATALOG]: { status: 502 } })).resolves.toMatchObject({ catalog: { unread: expect.anything() } });
+  });
+});
+
+describe('apiSite: one API named twice in the catalog', () => {
+  it('counts it once, with its descriptions', async () => {
+    const found = await survey({
+      [CATALOG]: linkset(
+        { anchor: `${SITE}.well-known/api-catalog`, item: [{ href: '/api' }] },
+        { anchor: '/api/', 'service-desc': [{ href: '/d.json' }] },
+        { anchor: '/api', 'service-desc': [{ href: '/d.json' }, { href: '/e.json' }] },
+      ),
+    });
+    expect(found.catalog).toMatchObject({ apis: [{ address: `${SITE}api`, descriptions: [`${SITE}d.json`, `${SITE}e.json`] }] });
   });
 });
 

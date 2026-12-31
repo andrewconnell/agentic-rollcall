@@ -6,7 +6,6 @@ import { cut, type Check } from '../own/check.ts';
 import type { OpenApi, Operation } from '../own/openapi.ts';
 
 const MOST = 500;                  // operations that the reader keeps
-const TYPES = 100;                 // media types of `produces`
 const BODILESS = new Set(['204', '205']);
 const STRUCTURED = /^(application|text)\/([\w.-]+\+)?(json|xml)\s*(;|$)|\+(json|xml)\s*(;|$)/i;
 
@@ -20,30 +19,22 @@ const described = (value: unknown): boolean => isObject(value)
 function contentDescribed(content: Record<string, unknown>, seen: Map<object, boolean>): boolean {
   let found = seen.get(content);
   if (found === undefined) {
-    const types = Object.entries(content);
-    found = types.length > 0 && types.every(([type, media]) => !STRUCTURED.test(type)
+    found = Object.entries(content).every(([type, media]) => !STRUCTURED.test(type)
       || (isObject(media) && (media['schema'] !== undefined || media['$ref'] !== undefined)));
     seen.set(content, found);
   }
   return found;
 }
 
-function answerDescribed(
-  response: Record<string, unknown>, swagger: boolean, produces: unknown, seen: Map<object, boolean>,
-): boolean {
-  if (response['$ref'] !== undefined) return true;
-  if (swagger) {
-    const types: unknown[] = Array.isArray(produces) ? produces.slice(0, TYPES) : [];
-    return response['schema'] !== undefined
-      || (types.length > 0 && !types.some((type) => typeof type === 'string' && STRUCTURED.test(type)));
-  }
-  const { content } = response;
-  return isObject(content) && contentDescribed(content, seen);
+// A response without `content` has no body to describe. Swagger 2.0 has no
+// `content`: there a response without a schema is one without a body.
+function answerDescribed({ content }: Record<string, unknown>, seen: Map<object, boolean>): boolean {
+  return !isObject(content) || contentDescribed(content, seen);
 }
 
 /** What the description of an operation lacks, or null when it is complete. */
 function gapOf(
-  { id, value, parameters, responses }: Operation, { root }: OpenApi, seen: Map<object, boolean>,
+  { method, id, value, parameters, responses }: Operation, { root }: OpenApi, seen: Map<object, boolean>,
 ): string | null {
   if (id.trim() === '') return 'has no operationId';
   if (!hasText(value['description']) && !hasText(value['summary'])) return 'has no description or summary';
@@ -53,10 +44,12 @@ function gapOf(
     const name = typeof bare['name'] === 'string' ? ` ${cut(bare['name'])}` : '';
     return `has a parameter${name} without a schema`;
   }
-  if (!responses.some(({ status }) => /^(2|default$)/i.test(status))) return 'has no success or default response';
-  const produces = value['produces'] ?? root['produces'];
+  if (!responses.some(({ status }) => /^([23]|default$)/i.test(status))) {
+    return 'has no success, redirect or default response';
+  }
+  if (method === 'head') return null;                  // an answer to HEAD has no body
   const unshaped = responses.find(({ status, value: response }) => status.startsWith('2') && !BODILESS.has(status)
-    && !answerDescribed(response, swagger, produces, seen));
+    && !answerDescribed(response, seen));
   return unshaped === undefined ? null : `has a ${unshaped.status} response without a schema`;
 }
 

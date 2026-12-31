@@ -999,7 +999,7 @@
       "id": "openapi-detail",
       "title": "OpenAPI operations are described in full",
       "description": "Each operation has an id and a description, and its parameters and responses have schemas.",
-      "judging": "A summary counts as a description. Rollcall's own check looks at the first 500 operations, fails when fewer than half are complete and more than one is not, and warns when only some are.",
+      "judging": "A summary counts as a description. An operation is complete with an id, a description, a schema for every parameter, and at least one 2xx, 3xx or default response. A 2xx response needs a schema for its JSON and XML content; other media types need none, and a response without content, or to HEAD, has no body to describe. A reference to another file is accepted. Rollcall's own check looks at the first 500 operations, fails when fewer than half are complete and more than one is not, and warns when only some are.",
       "category": "interfaces",
       "job": "api",
       "severity": "medium",

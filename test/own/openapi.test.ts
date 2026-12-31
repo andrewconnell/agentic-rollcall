@@ -93,9 +93,30 @@ describe('parseOpenApi', () => {
     expect(found.operations).toHaveLength(500);
   });
 
+  // the parser's messages for each of these took minutes
+  it.each([['tags', `a: ${'!t '.repeat(70_000)}`], ['commas', `a: [${','.repeat(200_000)}`]])(
+    'is quick about YAML full of %s', (_name, rest) => {
+      const start = performance.now();
+      read(`openapi: 3.0.0\npaths: {}\n${rest}\n`);
+      expect(performance.now() - start).toBeLessThan(5_000);
+    },
+  );
+
+  // read again for every operation, it took minutes
+  it('reads the name of a shared parameter once', () => {
+    const paths = Object.fromEntries(Array.from({ length: 500 }, (_, index) => [`/p${index}`, { $ref: '#/components/item' }]));
+    const parameters = Array.from({ length: 100 }, () => ({ $ref: '#/components/p' }));
+    const body = { openapi: '3.0.0', paths, components: { p: { name: 'x'.repeat(2_000_000), in: 'query' }, item: { parameters, get: { parameters } } } };
+    const start = performance.now();
+    expect(read(body)!.operations).toHaveLength(500);
+    expect(performance.now() - start).toBeLessThan(5_000);
+  });
+
   it('keeps the first 500 operations', () => {
     const paths = Object.fromEntries(Array.from({ length: 600 }, (_, index) => [`/p${index}`, { get: ok }]));
     expect(read({ openapi: '3.0.0', paths })!.operations).toHaveLength(500);
+    const threes = Object.fromEntries(Array.from({ length: 200 }, (_, index) => [`/p${index}`, { get: ok, put: ok, post: ok }]));
+    expect(read({ openapi: '3.0.0', paths: threes })!.operations).toHaveLength(500);
   });
 
   it('is null for what is no OpenAPI document', () => {

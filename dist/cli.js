@@ -34583,7 +34583,7 @@ var rules_default = {
       id: "openapi-detail",
       title: "OpenAPI operations are described in full",
       description: "Each operation has an id and a description, and its parameters and responses have schemas.",
-      judging: "A summary counts as a description. Rollcall's own check looks at the first 500 operations, fails when fewer than half are complete and more than one is not, and warns when only some are.",
+      judging: "A summary counts as a description. An operation is complete with an id, a description, a schema for every parameter, and at least one 2xx, 3xx or default response. A 2xx response needs a schema for its JSON and XML content; other media types need none, and a response without content, or to HEAD, has no body to describe. A reference to another file is accepted. Rollcall's own check looks at the first 500 operations, fails when fewer than half are complete and more than one is not, and warns when only some are.",
       category: "interfaces",
       job: "api",
       severity: "medium",
@@ -56658,11 +56658,11 @@ function unusedEntries({ rows, acceptList }, rules) {
     };
   });
 }
-function acceptedLines(report, rules, { short }) {
+function acceptedLines(report, rules, { short: short2 }) {
   const entries = bySeverity(report.rows.filter((row) => row.accepted !== void 0)).flatMap((row) => [
     `- \u2611\uFE0F **${inline(row.title)}**${severityWords(row)}`,
     `  - Reason: ${quoted2(row.accepted.reason)}`,
-    ...short ? [] : acceptedScanners(row)
+    ...short2 ? [] : acceptedScanners(row)
   ]);
   return withUnused(entries, unusedEntries(report, rules).map(({ title, note }) => `${inline(title)} ${note}`));
 }
@@ -58848,6 +58848,9 @@ var MOST_YAML = 1024 * 1024;
 var MOST_ALIASES = 100;
 var STEPS = 10;
 var LONGEST_REF = 1e3;
+var LONGEST_NAME = 200;
+var TooLargeError = class extends Error {
+};
 function segmentOf(segment) {
   let plain3 = segment;
   try {
@@ -58878,7 +58881,7 @@ function resolveRef(root, value) {
 }
 function readYaml(text6) {
   try {
-    const document3 = (0, import_yaml2.parseDocument)(text6, { logLevel: "error", uniqueKeys: false });
+    const document3 = (0, import_yaml2.parseDocument)(text6, { logLevel: "error", uniqueKeys: false, prettyErrors: false });
     if (document3.errors.length > 0) return void 0;
     let aliases = 0;
     (0, import_yaml2.visit)(document3, { Alias: () => (aliases += 1) > MOST_ALIASES ? import_yaml2.visit.BREAK : void 0 });
@@ -58894,7 +58897,7 @@ function valueOf(url, body) {
   } catch {
     if (!/^(openapi|swagger):/m.test(text6)) return void 0;
   }
-  if (text6.length > MOST_YAML) throw new Error(`${url} is YAML larger than 1 MB, which is not read`);
+  if (text6.length > MOST_YAML) throw new TooLargeError(`${url} is YAML larger than 1 MB, which is not read`);
   return readYaml(text6);
 }
 var isDocument = ({ openapi, swagger, paths, webhooks, components }) => (/^3\./.test(String(openapi)) || swagger === "2.0" || swagger === 2) && [paths, webhooks, components].some(isObject);
@@ -58942,9 +58945,21 @@ function parametersOf(root, value) {
   const listed2 = Array.isArray(value) ? value.slice(0, MOST_LISTED) : [];
   return listed2.map((parameter) => resolveRef(root, parameter)).filter(isObject);
 }
-function merged(shared3, own3) {
-  const keyOf3 = ({ name, in: place }) => JSON.stringify([name, place]);
-  const replaced = new Set(own3.filter(({ name }) => name !== void 0).map(keyOf3));
+var short = (value) => typeof value === "string" ? value.slice(0, LONGEST_NAME) : null;
+function keyReader() {
+  const keys = /* @__PURE__ */ new Map();
+  return (parameter) => {
+    let key = keys.get(parameter);
+    if (key === void 0) {
+      const name = short(parameter["name"]);
+      key = name === null ? null : JSON.stringify([name, short(parameter["in"])]);
+      keys.set(parameter, key);
+    }
+    return key;
+  };
+}
+function merged(shared3, own3, keyOf3) {
+  const replaced = new Set(own3.map(keyOf3).filter((key) => key !== null));
   return [...shared3.filter((parameter) => !replaced.has(keyOf3(parameter))), ...own3];
 }
 function responsesOf(root, value) {
@@ -58967,10 +58982,13 @@ function operationsOf(root) {
   const paths = isObject(root["paths"]) ? root["paths"] : {};
   const responses = once((value) => responsesOf(root, value));
   const open = once(isOpen);
+  const parameters = once((value) => parametersOf(root, value));
+  const keyOf3 = keyReader();
   for (const [path, written] of Object.entries(paths)) {
+    if (found.length === MOST_OPERATIONS) break;
     const item2 = path.startsWith("/") ? resolveRef(root, written) : null;
     if (!isObject(item2)) continue;
-    const shared3 = parametersOf(root, item2["parameters"]);
+    const shared3 = parameters(item2["parameters"]);
     for (const method of METHODS) {
       const value = item2[method];
       if (!isObject(value)) continue;
@@ -58980,7 +58998,7 @@ function operationsOf(root) {
         path,
         value,
         id: typeof value["operationId"] === "string" ? value["operationId"] : "",
-        parameters: merged(shared3, parametersOf(root, value["parameters"])),
+        parameters: merged(shared3, parameters(value["parameters"]), keyOf3),
         responses: responses(value["responses"]),
         open: open(value["security"] ?? root["security"])
       });
@@ -59039,7 +59057,13 @@ async function readCatalog(ctx) {
   const { linkset } = file.value;
   if (!Array.isArray(linkset)) return { ...found, catalog: { none: `${address} has no linkset` } };
   const { finalUrl } = file.response;
-  const apis = [];
+  const apis = /* @__PURE__ */ new Map();
+  const add = (address2, descriptions) => {
+    const key = plainAddress(address2);
+    const api = apis.get(key) ?? { address: address2, descriptions: /* @__PURE__ */ new Set() };
+    apis.set(key, api);
+    for (const description of descriptions) api.descriptions.add(description);
+  };
   let shaped = true;
   for (const context of linkset.slice(0, LISTED2)) {
     if (!isObject(context)) {
@@ -59051,15 +59075,16 @@ async function readCatalog(ctx) {
       shaped &&= well;
       return urls;
     };
-    for (const item2 of read("item")) apis.push({ address: item2, descriptions: [] });
+    for (const item2 of read("item")) add(item2, []);
     const [descriptions = [], documents = []] = DESCRIBING.map(read);
     found.described.push(...descriptions);
     found.documented.push(...documents);
     const { anchor: anchor2 } = context;
     const url = typeof anchor2 === "string" && DESCRIBING.some((relation) => context[relation] !== void 0) ? URL.parse(anchor2, finalUrl) : null;
-    if (url !== null) apis.push({ address: url.href, descriptions });
+    if (url !== null) add(url.href, descriptions);
   }
-  return { ...found, catalog: { url: file.url, type: typeOf(file.response), apis, shaped } };
+  const listed2 = [...apis.values()].map(({ address: at, descriptions }) => ({ address: at, descriptions: [...descriptions] }));
+  return { ...found, catalog: { url: file.url, type: typeOf(file.response), apis: listed2, shaped } };
 }
 var bare3 = (hostname) => hostname.replace(/^www\./, "");
 function labelled(ctx, links3) {
@@ -59075,9 +59100,10 @@ async function readHome(ctx) {
   const page = isHtml(response) ? await homePage(ctx) : null;
   const links3 = page === null ? headerLinks(response.headers.get("link") ?? "", response.finalUrl) : relLinks(page);
   const pages2 = page === null ? [] : pageLinks(page.root, new URL(page.url)).pages;
+  const own3 = pages2.filter(({ url }) => FILE.test(url.pathname) && ownSite(url.hostname, new URL(ctx.site).hostname));
   return {
     described: links3.filter(({ rels }) => rels.includes("service-desc")).map(({ url }) => url),
-    files: pages2.filter(({ url }) => FILE.test(url.pathname)).map(({ url }) => url.href),
+    files: own3.map(({ url }) => url.href),
     label: labelled(ctx, pages2)
   };
 }
@@ -59120,7 +59146,7 @@ async function guessedDocument(ctx) {
       const { document: document3 } = await documentAt(ctx, new URL(path, ctx.site).href);
       if (document3 !== null) return { document: document3, failed, large };
     } catch (error) {
-      if (error instanceof Error && error.message.includes("is YAML larger than")) large ??= { error };
+      if (error instanceof TooLargeError) large ??= { error };
       else failed ??= { error };
     }
   }
@@ -62406,7 +62432,6 @@ var nosniff = {
 
 // src/rules/openapi-detail.ts
 var MOST2 = 500;
-var TYPES5 = 100;
 var BODILESS = /* @__PURE__ */ new Set(["204", "205"]);
 var STRUCTURED = /^(application|text)\/([\w.-]+\+)?(json|xml)\s*(;|$)|\+(json|xml)\s*(;|$)/i;
 var hasText = (value) => typeof value === "string" && value.trim() !== "";
@@ -62414,22 +62439,15 @@ var described2 = (value) => isObject(value) && ["schema", "content", "$ref"].som
 function contentDescribed(content3, seen) {
   let found = seen.get(content3);
   if (found === void 0) {
-    const types = Object.entries(content3);
-    found = types.length > 0 && types.every(([type, media]) => !STRUCTURED.test(type) || isObject(media) && (media["schema"] !== void 0 || media["$ref"] !== void 0));
+    found = Object.entries(content3).every(([type, media]) => !STRUCTURED.test(type) || isObject(media) && (media["schema"] !== void 0 || media["$ref"] !== void 0));
     seen.set(content3, found);
   }
   return found;
 }
-function answerDescribed(response, swagger, produces, seen) {
-  if (response["$ref"] !== void 0) return true;
-  if (swagger) {
-    const types = Array.isArray(produces) ? produces.slice(0, TYPES5) : [];
-    return response["schema"] !== void 0 || types.length > 0 && !types.some((type) => typeof type === "string" && STRUCTURED.test(type));
-  }
-  const { content: content3 } = response;
-  return isObject(content3) && contentDescribed(content3, seen);
+function answerDescribed({ content: content3 }, seen) {
+  return !isObject(content3) || contentDescribed(content3, seen);
 }
-function gapOf({ id, value, parameters, responses }, { root }, seen) {
+function gapOf({ method, id, value, parameters, responses }, { root }, seen) {
   if (id.trim() === "") return "has no operationId";
   if (!hasText(value["description"]) && !hasText(value["summary"])) return "has no description or summary";
   const swagger = root["swagger"] !== void 0;
@@ -62438,9 +62456,11 @@ function gapOf({ id, value, parameters, responses }, { root }, seen) {
     const name = typeof bare4["name"] === "string" ? ` ${cut(bare4["name"])}` : "";
     return `has a parameter${name} without a schema`;
   }
-  if (!responses.some(({ status }) => /^(2|default$)/i.test(status))) return "has no success or default response";
-  const produces = value["produces"] ?? root["produces"];
-  const unshaped = responses.find(({ status, value: response }) => status.startsWith("2") && !BODILESS.has(status) && !answerDescribed(response, swagger, produces, seen));
+  if (!responses.some(({ status }) => /^([23]|default$)/i.test(status))) {
+    return "has no success, redirect or default response";
+  }
+  if (method === "head") return null;
+  const unshaped = responses.find(({ status, value: response }) => status.startsWith("2") && !BODILESS.has(status) && !answerDescribed(response, seen));
   return unshaped === void 0 ? null : `has a ${unshaped.status} response without a schema`;
 }
 var openapiDetail = {

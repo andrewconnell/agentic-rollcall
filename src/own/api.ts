@@ -8,9 +8,9 @@ import {
   type Failed, type SiteContext,
 } from './check.ts';
 import { ownSite } from './developer.ts';
-import { headerLinks, pageLinks, relLinks, type PageLink } from './links.ts';
+import { headerLinks, pageLinks, plainAddress, relLinks, type PageLink } from './links.ts';
 import { mayAsk } from './local.ts';
-import { parseOpenApi, type OpenApi } from './openapi.ts';
+import { parseOpenApi, TooLargeError, type OpenApi } from './openapi.ts';
 
 const CATALOG = '/.well-known/api-catalog';
 const GUESSES = [
@@ -68,7 +68,14 @@ async function readCatalog(ctx: SiteContext): Promise<Catalog> {
   const { linkset } = file.value;
   if (!Array.isArray(linkset)) return { ...found, catalog: { none: `${address} has no linkset` } };
   const { finalUrl } = file.response;
-  const apis: ApiCatalog['apis'] = [];
+  // by address: a catalog can name one API as an item and again as a context of its own
+  const apis = new Map<string, { address: string; descriptions: Set<string> }>();
+  const add = (address: string, descriptions: string[]): void => {
+    const key = plainAddress(address);
+    const api = apis.get(key) ?? { address, descriptions: new Set<string>() };
+    apis.set(key, api);
+    for (const description of descriptions) api.descriptions.add(description);
+  };
   let shaped = true;
   for (const context of linkset.slice(0, LISTED) as unknown[]) {
     if (!isObject(context)) {
@@ -80,16 +87,17 @@ async function readCatalog(ctx: SiteContext): Promise<Catalog> {
       shaped &&= well;
       return urls;
     };
-    for (const item of read('item')) apis.push({ address: item, descriptions: [] });
+    for (const item of read('item')) add(item, []);
     const [descriptions = [], documents = []] = DESCRIBING.map(read);
     found.described.push(...descriptions);
     found.documented.push(...documents);
     const { anchor } = context;
     const url = typeof anchor === 'string' && DESCRIBING.some((relation) => context[relation] !== undefined)
       ? URL.parse(anchor, finalUrl) : null;
-    if (url !== null) apis.push({ address: url.href, descriptions });
+    if (url !== null) add(url.href, descriptions);
   }
-  return { ...found, catalog: { url: file.url, type: typeOf(file.response), apis, shaped } };
+  const listed = [...apis.values()].map(({ address: at, descriptions }) => ({ address: at, descriptions: [...descriptions] }));
+  return { ...found, catalog: { url: file.url, type: typeOf(file.response), apis: listed, shaped } };
 }
 
 // ---- The home page ----
@@ -115,9 +123,11 @@ async function readHome(ctx: SiteContext): Promise<Home> {
   const page = isHtml(response) ? await homePage(ctx) : null;
   const links = page === null ? headerLinks(response.headers.get('link') ?? '', response.finalUrl) : relLinks(page);
   const pages = page === null ? [] : pageLinks(page.root, new URL(page.url)).pages;
+  // a page links the specs of others too, such as an example, which says nothing of this site
+  const own = pages.filter(({ url }) => FILE.test(url.pathname) && ownSite(url.hostname, new URL(ctx.site).hostname));
   return {
     described: links.filter(({ rels }) => rels.includes('service-desc')).map(({ url }) => url),
-    files: pages.filter(({ url }) => FILE.test(url.pathname)).map(({ url }) => url.href),
+    files: own.map(({ url }) => url.href),
     label: labelled(ctx, pages),
   };
 }
@@ -177,7 +187,7 @@ async function guessedDocument(ctx: SiteContext): Promise<{ document: OpenApi | 
       const { document } = await documentAt(ctx, new URL(path, ctx.site).href);
       if (document !== null) return { document, failed, large };
     } catch (error) {
-      if (error instanceof Error && error.message.includes('is YAML larger than')) large ??= { error };
+      if (error instanceof TooLargeError) large ??= { error };
       else failed ??= { error };
     }
   }

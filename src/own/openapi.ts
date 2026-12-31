@@ -20,6 +20,10 @@ const MOST_YAML = 1024 * 1024;      // characters: the parser holds the thread
 const MOST_ALIASES = 100;           // each is looked up through the whole document
 const STEPS = 10;                   // of references, one after another
 const LONGEST_REF = 1_000;
+const LONGEST_NAME = 200;           // of a parameter, to tell it from another
+
+/** A document that is too large to read. */
+export class TooLargeError extends Error {}
 
 function segmentOf(segment: string): string {
   let plain = segment;
@@ -60,7 +64,8 @@ export function resolveRef(root: Record<string, unknown>, value: unknown): unkno
 // the value of a YAML text, or undefined when it cannot be read
 function readYaml(text: string): unknown {
   try {
-    const document = parseDocument(text, { logLevel: 'error', uniqueKeys: false });   // unique keys take quadratic time
+    // unique keys and messages that quote their line each take quadratic time
+    const document = parseDocument(text, { logLevel: 'error', uniqueKeys: false, prettyErrors: false });
     if (document.errors.length > 0) return undefined;
     let aliases = 0;
     visit(document, { Alias: () => ((aliases += 1) > MOST_ALIASES ? visit.BREAK : undefined) });
@@ -77,7 +82,7 @@ function valueOf(url: string, body: string): unknown {
   } catch {
     if (!/^(openapi|swagger):/m.test(text)) return undefined;
   }
-  if (text.length > MOST_YAML) throw new Error(`${url} is YAML larger than 1 MB, which is not read`);
+  if (text.length > MOST_YAML) throw new TooLargeError(`${url} is YAML larger than 1 MB, which is not read`);
   return readYaml(text);
 }
 
@@ -142,11 +147,29 @@ function parametersOf(root: Record<string, unknown>, value: unknown): Array<Reco
   return listed.map((parameter) => resolveRef(root, parameter)).filter(isObject);
 }
 
+const short = (value: unknown): string | null => (typeof value === 'string' ? value.slice(0, LONGEST_NAME) : null);
+
+// what tells one parameter from another, read once for each
+function keyReader(): (parameter: Record<string, unknown>) => string | null {
+  const keys = new Map<Record<string, unknown>, string | null>();
+  return (parameter) => {
+    let key = keys.get(parameter);
+    if (key === undefined) {
+      const name = short(parameter['name']);
+      key = name === null ? null : JSON.stringify([name, short(parameter['in'])]);
+      keys.set(parameter, key);
+    }
+    return key;
+  };
+}
+
 // a parameter of the operation replaces one of the path with the same name and place
-function merged(shared: Array<Record<string, unknown>>, own: Array<Record<string, unknown>>): Array<Record<string, unknown>> {
-  const keyOf = ({ name, in: place }: Record<string, unknown>): string => JSON.stringify([name, place]);
-  const replaced = new Set(own.filter(({ name }) => name !== undefined).map(keyOf));
-  return [...shared.filter((parameter) => !replaced.has(keyOf(parameter))), ...own];
+function merged(
+  shared: Array<Record<string, unknown>>, own: Array<Record<string, unknown>>,
+  keyOf: (parameter: Record<string, unknown>) => string | null,
+): Array<Record<string, unknown>> {
+  const replaced = new Set(own.map(keyOf).filter((key) => key !== null));
+  return [...shared.filter((parameter) => !replaced.has(keyOf(parameter)!)), ...own];
 }
 
 function responsesOf(root: Record<string, unknown>, value: unknown): Operation['responses'] {
@@ -177,10 +200,13 @@ function operationsOf(root: Record<string, unknown>): Operation[] {
   const paths = isObject(root['paths']) ? root['paths'] : {};
   const responses = once((value) => responsesOf(root, value));
   const open = once(isOpen);
+  const parameters = once((value) => parametersOf(root, value));
+  const keyOf = keyReader();
   for (const [path, written] of Object.entries(paths)) {
+    if (found.length === MOST_OPERATIONS) break;
     const item = path.startsWith('/') ? resolveRef(root, written) : null;
     if (!isObject(item)) continue;
-    const shared = parametersOf(root, item['parameters']);
+    const shared = parameters(item['parameters']);
     for (const method of METHODS) {
       const value = item[method];
       if (!isObject(value)) continue;
@@ -188,7 +214,7 @@ function operationsOf(root: Record<string, unknown>): Operation[] {
       found.push({
         method, path, value,
         id: typeof value['operationId'] === 'string' ? value['operationId'] : '',
-        parameters: merged(shared, parametersOf(root, value['parameters'])),
+        parameters: merged(shared, parameters(value['parameters']), keyOf),
         responses: responses(value['responses']),
         open: open(value['security'] ?? root['security']),
       });
