@@ -177,6 +177,16 @@ needs: headers
 | **Check it worked** | A command or an action, and the result to expect. |
 | **What we did here** | The outcome on this project's own site, with a link to the issue or pull request. It says so when the steps are not tested. It is last, so that a tool can cut it off. |
 
+**Fix** and **Check it worked** also go into the bundles, to be read away from this repository:
+
+- A link in them starts with `https://`.
+- They do not name `agentic-rollcall`.
+- Together they are at most `PARTS_CAP` characters ([`scripts/fix-registry.mts`](../scripts/fix-registry.mts)).
+
+An entry has no heading of level 3 or deeper, and its code blocks are fenced with three backticks and closed.
+
+`npm run build` writes the two parts of every entry to [`catalog/fixes.generated.json`](../catalog/fixes.generated.json). Commit it with the entry, and never edit it by hand. A rule without an entry is listed in [`scripts/rules-without-fix.txt`](../scripts/rules-without-fix.txt); after you add or remove an entry, run `node scripts/fix-entries.mts --missing > scripts/rules-without-fix.txt`.
+
 An entry never tells anyone to publish something that is not true of their site in order to pass a rule. The [licence rule](#licence-rule) applies to entries too. [`scripts/fix-registry.test.mts`](../scripts/fix-registry.test.mts) checks the format.
 
 ## Licence rule

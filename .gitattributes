@@ -3,3 +3,4 @@
 /site export-ignore
 /docs/images export-ignore
 /catalog/fixes export-ignore
+/catalog/fixes.generated.json export-ignore

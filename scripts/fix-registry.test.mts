@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { loadCatalog } from '../src/catalog.ts';
-import { checkEntry } from './fix-registry.mts';
+import { PARTS_CAP, checkEntry, entryParts } from './fix-registry.mts';
 
 const REPO_ROOT = resolve(import.meta.dirname, '..');
 const FIXES = join(REPO_ROOT, 'catalog', 'fixes');
@@ -44,6 +44,24 @@ test('a heading inside a code block is not a section', () => {
   assert.deepEqual(check(edit('Add the pages.', '```sh\n## not a section\n# nor a title\n```')), []);
 });
 
+test('a line inside a code block that has text after the backticks does not close it', () => {
+  assert.deepEqual(check(edit('Add the pages.', '```md\n```sh\n## not a section\n```')), []);
+});
+
+test('a link to an https address is fine, and so is anything inside code', () => {
+  const fix = 'See [the standard](https://example.org/x) and <https://example.org/y>.\n\nRun `a[0](x)` for `<name>`.\n\n```js\nrows[0](next);\n```';
+  assert.deepEqual(check(edit('Add the pages.', fix)), []);
+});
+
+test('the story of this project may link anywhere and name it', () => {
+  assert.deepEqual(check(edit('Added them.', 'Added them in [agentic-rollcall](../x.md).')), []);
+});
+
+test('the two parts may hold as many characters as the limit', () => {
+  const fix = 'x'.repeat(PARTS_CAP - 'Fetch them.'.length);
+  assert.deepEqual(check(edit('Add the pages.', fix)), []);
+});
+
 const bad: Array<[name: string, text: string, problem: RegExp]> = [
   ['no front matter', GOOD.slice(4), /front matter/],
   ['front matter that is not YAML, and says why', edit('applies: Every', 'applies: Every: x'), /front matter.*mapping/s],
@@ -59,6 +77,19 @@ const bad: Array<[name: string, text: string, problem: RegExp]> = [
   ['an extra section', `${GOOD}\n## Notes\n\nMore.\n`, /sections/],
   ['sections in another order', edit('## Fix', '## X').replace('## Check it worked', '## Fix').replace('## X', '## Check it worked'), /sections/],
   ['an empty section', edit('Fetch them.\n', ''), /Check it worked is empty/],
+  ['a repeated section', edit('## Check it worked', '## Fix\n\nAgain.\n\n## Check it worked'), /sections/],
+  ['a heading of level 3', edit('Add the pages.', 'Add the pages.\n\n### Then\n\nMore.'), /level 3/],
+  ['a heading of level 4, indented', edit('Added them.', '  #### Later\n\nAdded them.'), /level 3/],
+  ['a code block that is not closed', edit('Added them.', '```sh\nls'), /not closed/],
+  ['a fence of tildes', edit('Add the pages.', '~~~\nls\n~~~'), /three backticks/],
+  ['a fence of four backticks', edit('Add the pages.', '````\nls\n````'), /three backticks/],
+  ['a link that is relative', edit('Add the pages.', 'See [the docs](../catalog.md).'), /https:\/\//],
+  ['a link over plain http', edit('Fetch them.', 'See [this](http://example.org/).'), /https:\/\//],
+  ['an autolink over plain http', edit('Fetch them.', 'See <http://example.org/>.'), /https:\/\//],
+  ['a link definition that is relative', edit('Fetch them.', 'See [this][a].\n\n[a]: docs/catalog.md'), /https:\/\//],
+  ['the name of this project in Fix', edit('Add the pages.', 'Copy agentic-rollcall.'), /agentic-rollcall/],
+  ['the name of this project in a command', edit('Fetch them.', '```sh\nnpx @andrewconnell/agentic-rollcall\n```'), /agentic-rollcall/],
+  ['parts that are too long', edit('Add the pages.', 'x'.repeat(PARTS_CAP - 'Fetch them.'.length + 1)), /3000 characters/],
 ];
 for (const [name, text, problem] of bad) {
   test(`finds ${name}`, () => {
@@ -67,6 +98,16 @@ for (const [name, text, problem] of bad) {
     assert.match(problems[0]!, problem);
   });
 }
+
+test('cuts an entry into its two parts', () => {
+  assert.deepEqual(entryParts(GOOD), { fix: 'Add the pages.', check: 'Fetch them.' });
+});
+
+test('a section heading inside a code block is not where a part ends', () => {
+  const block = '```md\n## What we did here\n## Check it worked\n# x\n```';
+  const parts = entryParts(edit('Add the pages.', `${block}\n\nThen stop.`));
+  assert.deepEqual(parts, { fix: `${block}\n\nThen stop.`, check: 'Fetch them.' });
+});
 
 test('finds a file name that is not the id of the rule', () => {
   assert.match(check(GOOD, 'trust-page.md').join('\n'), /file name/);
