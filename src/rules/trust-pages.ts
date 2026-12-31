@@ -4,10 +4,11 @@
 import type { HTMLElement } from 'node-html-parser';
 import { sameHostname } from '../own/access.ts';
 import {
-  cut, elements, homePage, isHidden, isHtml, lengthOf, oneLine, pageText, parseHtml, reasonOf, requireAnswer,
-  runs, tagOf, MISSING_PATH, type Check, type SiteContext,
+  cut, elements, homePage, lengthOf, parseHtml, reasonOf, runs, tagOf, type Check, type SiteContext,
 } from '../own/check.ts';
-import { pageLinks, type PageLink, type Section } from '../own/links.ts';
+import {
+  pageBeside, pageLinks, softMissing, textOfPage, type Home as Beside, type PageLink, type Section,
+} from '../own/links.ts';
 
 interface Kind {
   name: string;
@@ -40,7 +41,6 @@ const KINDS: Kind[] = [
 
 // the languages that the words above are of
 const KNOWN = /^(en|de|fr|es|pt|it|nl)(?![a-z])/i;
-const APART = new Set(['nav', 'header', 'footer']);
 
 // what is in place of a missing page: the home page, or a section of it
 type Found = { found: string } | { missing: string; instead?: 'home' | 'section' } | { unknown: unknown };
@@ -48,10 +48,6 @@ type Found = { found: string } | { missing: string; instead?: 'home' | 'section'
 const TRIED = 4;           // links of one kind, asked until one is such a page
 const LITTLE = 200;        // characters of text up to which a home page can be a shell for a script to fill
 const EMPTY = 20;          // fewer is one, when it has a script
-
-// what a page says, without what every page of a site repeats
-const textOfPage = (root: HTMLElement): string =>
-  oneLine(pageText(root, (element) => APART.has(tagOf(element)) || isHidden(element)));
 
 // how well a link's text or address names a kind: 0 is the word itself, 1 begins
 // with it, 2 begins a longer word, as German compounds do; 3 to 5 are the same
@@ -77,34 +73,15 @@ function linksFor(kind: Kind, pages: PageLink[]): URL[] {
     .slice(0, TRIED);
 }
 
-interface Home { url: URL; body: string; text: string; sections: Section[] }
+interface Home extends Beside { sections: Section[] }
 
 async function ask(ctx: SiteContext, kind: Kind, url: string, home: Home): Promise<Found> {
   try {
-    const response = await ctx.fetcher.get(url);
-    requireAnswer(response);
-    if (response.status !== 200) return { missing: `${url} answered ${response.status}` };
-    if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
-    if (!isHtml(response)) return { missing: `${url} is not an HTML page` };
-    const atHome: Found = { missing: `${url} shows the home page`, instead: 'home' };
-    const final = new URL(response.finalUrl);
-    final.hash = '';
-    if (final.href === home.url.href || response.body === home.body) return atHome;
-    const text = textOfPage(parseHtml(response.body));
-    if (text === home.text) return atHome;
-    return lengthOf(text) >= kind.enough ? { found: url } : { missing: `${url} has too little text` };
+    const page = await pageBeside(ctx, url, home);
+    if ('missing' in page) return page;
+    return lengthOf(page.text) >= kind.enough ? { found: url } : { missing: `${url} has too little text` };
   } catch (error) {
     return { unknown: error };
-  }
-}
-
-// what an address that no site has shows with a 200, or null
-async function softMissing(ctx: SiteContext): Promise<string | null> {
-  try {
-    const response = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href);
-    return response.status === 200 && isHtml(response) ? textOfPage(parseHtml(response.body)) : null;
-  } catch {
-    return null;                    // nothing to compare with
   }
 }
 

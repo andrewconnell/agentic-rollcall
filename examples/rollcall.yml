@@ -4,7 +4,6 @@ site: https://example.com
 # content, docs, ecommerce, app or all
 profiles: [content, ecommerce]
 # the hosts whose DNS records are checked; without it, the host of `site`.
-# No check reads DNS records yet, so the key has no effect.
 dns: [example.com, docs.example.com]
 # the pages to scan; the `urls` input takes their place when it is given
 pages:

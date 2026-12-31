@@ -63,7 +63,7 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It follows redirects. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It asks for the status of a few links to developer documentation on your home page, also on other hosts of your domain, and of a few files that your skills index names, also on other hosts. It asks for a pricing page, an AI catalog and an agent card at the addresses that your home page or your files give, also on other hosts. It follows redirects. |
 
 To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt`, a link to documentation, a skills index or a redirect names.
 
@@ -153,7 +153,7 @@ Give the file to the action as `config`, or to the CLI as `--config`. A copy to 
 | --- | --- | --- |
 | `site` | The origin of the first URL in `urls` | The origin to judge, such as `https://example.com`, without a path. Required when the file has `pages` or `urls` is empty. |
 | `profiles` | `all` | A list of [kinds of site](#profiles) |
-| `dns` | The host of `site` | No check reads DNS records yet, so the key has no effect. It is a list of the host names whose DNS records are checked, such as `example.com`; an entry that is no host name is an input error. |
+| `dns` | The host of `site` | A list of the host names whose DNS records `dns-aid` looks at, such as `example.com`; by default also without a leading `www.`. An entry that is no host name is an input error. |
 | `pages.list` | empty | A list of pages, each a URL on `site` or a path |
 | `pages.sitemap.url` | none | The URL or path of a sitemap. It can be on another origin. Required in `pages.sitemap`. |
 | `pages.sitemap.include` | Every page | A list of [patterns](#patterns). A page is kept when at least one matches. |
@@ -284,6 +284,8 @@ When no page could be judged, the run log and the reports say so, with the reaso
 Each URL is fetched once for each way of asking, and all checks share the response. The one exception is `no-bot-interference`, which repeats requests on purpose. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
 
 When your site is public, the scanner sends no request to a private or local address that a page, a file or a redirect of the site names, such as `http://localhost:3000` or `http://169.254.169.254`. Private names count too: a name without a dot, or one that ends in `.lan` or `.home.arpa`. Such a request is an error with the reason `a private or local address is not asked`. A host that you name yourself, in `urls` or in `pages` of the config file, is asked. The scanner reads the host as written and does not resolve names, so a public name that points at a private address is asked. A scan of a private or local site has no such limit.
+
+The `dns-aid` check also sends DNS questions. They go to the resolver of the machine that runs the scan, and get 5 seconds for each of at most 2 servers. One of them is for `cloudflare.com`, and shows whether the resolver passes on this kind of record. When it does not, the check is an error.
 
 A check can ask for more than the pages of the run, such as a well-known file or the markdown version of a page. With the `content`, `docs` or `all` profile, a run makes up to 5 requests for each page to find its markdown version:
 

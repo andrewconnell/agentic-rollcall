@@ -1,5 +1,7 @@
 // The checks of the own scanner, each under the id of its catalog rule.
 import type { Check } from '../own/check.ts';
+import { a2aAgentCard } from './a2a-agent-card.ts';
+import { aiCatalogCheck } from './ai-catalog.ts';
 import { aiCrawlerRules } from './ai-crawler-rules.ts';
 import { agentSearch } from './agent-search.ts';
 import { agentSkillsIndex } from './agent-skills-index.ts';
@@ -16,6 +18,7 @@ import { contentSecurityPolicy } from './content-security-policy.ts';
 import { contentSignals } from './content-signals.ts';
 import { contentStartsEarly } from './content-starts-early.ts';
 import { contentUsage } from './content-usage.ts';
+import { dnsAid } from './dns-aid.ts';
 import { developerDocsLinked } from './developer-docs-linked.ts';
 import { docsPagesStructured } from './docs-pages-structured.ts';
 import { documentTitle } from './document-title.ts';
@@ -54,6 +57,8 @@ import { noBotInterference } from './no-bot-interference.ts';
 import { noLoginWall } from './no-login-wall.ts';
 import { nosniff } from './nosniff.ts';
 import { pageLanguage } from './page-language.ts';
+import { personalAgentProtocol } from './personal-agent-protocol.ts';
+import { pricingPage } from './pricing-page.ts';
 import { redirectsAreSimple } from './redirects-are-simple.ts';
 import { referrerPolicy } from './referrer-policy.ts';
 import { robotsTxt } from './robots-txt.ts';
@@ -90,4 +95,5 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   contentDates, docsPagesStructured, authorAttribution, trustPages, sdkOrCli,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,
   htmlTextSize, htmlDownloadSize, contentStartsEarly, ariaHiddenUse,
+  aiCatalogCheck, personalAgentProtocol, a2aAgentCard, dnsAid, pricingPage,
 ].map((check) => [check.rule, check]));

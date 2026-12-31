@@ -1,15 +1,12 @@
-a2a-agent-card
 acp
 agent-checkout
 agent-task-access
-ai-catalog
 ap2
 api-catalog
 api-errors
 api-rate-limits
 auth-md
 cors-policy
-dns-aid
 mcp-server-card
 mcp-server-card-complete
 mcp-server-responds
@@ -20,7 +17,5 @@ oauth-server-metadata
 openapi-detail
 openapi-published
 openapi-works
-personal-agent-protocol
-pricing-page
 ucp
 x402

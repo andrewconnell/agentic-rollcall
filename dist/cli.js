@@ -8088,10 +8088,10 @@ var require_node2 = __commonJS({
       return node2.type === domelementtype_1.ElementType.CDATA;
     }
     exports.isCDATA = isCDATA;
-    function isText5(node2) {
+    function isText8(node2) {
       return node2.type === domelementtype_1.ElementType.Text;
     }
-    exports.isText = isText5;
+    exports.isText = isText8;
     function isComment2(node2) {
       return node2.type === domelementtype_1.ElementType.Comment;
     }
@@ -8113,7 +8113,7 @@ var require_node2 = __commonJS({
         recursive = false;
       }
       var result2;
-      if (isText5(node2)) {
+      if (isText8(node2)) {
         result2 = new Text(node2.data);
       } else if (isComment2(node2)) {
         result2 = new Comment(node2.data);
@@ -33828,6 +33828,7 @@ var rules_default = {
       id: "pricing-page",
       title: "Pricing has its own page",
       description: "A site that sells something states its prices as text on a page of its own.",
+      judging: "Rollcall's own check follows the home page's link to prices, or tries /pricing and /plans, and looks for an amount with its currency in the text. A store without such a page gets a warning. It knows the link by its words in English, German, French, Spanish, Italian, Portuguese, Dutch, Japanese, Chinese and Korean. It fails only when that link answers 404 or 410 and no other pricing page is found, and skips a site that shows no sign of selling.",
       category: "discovery",
       job: "site-pages",
       severity: "medium",
@@ -33844,6 +33845,7 @@ var rules_default = {
       id: "ai-catalog",
       title: "An AI catalog is published",
       description: "The site lists its agent resources, such as MCP servers and skills, in /.well-known/ai-catalog.json and links to that file.",
+      judging: "Rollcall's own check warns when nothing on the home page or in llms.txt leads to the file, or when the file is only at another address. It also warns when the catalog has no entry, or lacks specVersion or a member of an entry, and fails when there is no catalog at either address.",
       category: "discovery",
       job: "discovery-files",
       severity: "low",
@@ -33885,6 +33887,7 @@ var rules_default = {
       id: "dns-aid",
       title: "DNS records announce agent endpoints",
       description: "The domain has records under _agents that tell a DNS client where its agent services are.",
+      judging: "Rollcall's own check looks for SVCB records, or TXT records in their place, at _index._agents, _agents, _mcp._agents and _a2a._agents of each host in the config file. It asks the resolver of the machine that runs the scan, and gives an error when that resolver passes on no SVCB or HTTPS records. A record that a wildcard answers does not count. It fails when no host has a record, and warns when only some have, or when the target of the index record has a label that starts with _.",
       category: "discovery",
       job: "discovery-files",
       severity: "low",
@@ -34866,6 +34869,7 @@ var rules_default = {
       id: "a2a-agent-card",
       title: "A2A clients can find the agent card",
       description: "A site that runs an agent describes it in /.well-known/agent-card.json.",
+      judging: "Rollcall's own check judges a site that has a card, or that names an A2A agent in its AI catalog or in poppy.json. It warns when a card lacks name, description, version, skills or an address, or is only at another address, and fails when a named agent has no card that can be read.",
       category: "interfaces",
       job: "discovery-files",
       severity: "low",
@@ -34932,6 +34936,7 @@ var rules_default = {
       id: "personal-agent-protocol",
       title: "Personal agents get a discovery file",
       description: "The site tells personal agents how to deal with it in /.well-known/poppy.json, as the Personal Agent Protocol defines.",
+      judging: "Rollcall's own check warns when a required member is missing or the domain in the file is not the one that serves it. It also warns of an address in the file that is not https, and fails when there is no file.",
       category: "interfaces",
       job: "discovery-files",
       severity: "low",
@@ -35610,11 +35615,11 @@ function flagOf(cells, primary) {
   const passing = cells.filter((cell2) => cell2.status === "pass");
   if (failing.length === 0 || passing.length === 0) return null;
   const passed = passing.flatMap((cell2) => passedUrls(cell2, primary));
-  const elsewhere2 = failing.every((cell2) => {
+  const elsewhere3 = failing.every((cell2) => {
     const failed = cell2.pages.filter((page) => page.status === "fail");
     return failed.length > 0 && !failed.some((page) => passed.some((url) => sameUrl(page.url, url)));
   });
-  return elsewhere2 ? "scope-difference" : "disagreement";
+  return elsewhere3 ? "scope-difference" : "disagreement";
 }
 function availableRuns(runs2) {
   return runs2.filter((run6) => run6.available);
@@ -36037,7 +36042,7 @@ function withoutAddress(error) {
   return error instanceof Error && "code" in error && typeof error.code === "string" ? new Error(error.code) : error;
 }
 function createLookup(transport, startTimer) {
-  const ask2 = async (server, name, type, signal) => {
+  const ask3 = async (server, name, type, signal) => {
     const id = randomInt(65536);
     const query = encodeQuery(id, name, type);
     let answer2 = decodeAnswer(await transport.udp(server, query, signal), id, name, type);
@@ -36060,7 +36065,7 @@ function createLookup(transport, startTimer) {
       });
     });
     try {
-      return await Promise.race([ask2(server, name, type, controller.signal), expired]);
+      return await Promise.race([ask3(server, name, type, controller.signal), expired]);
     } finally {
       cancel();
     }
@@ -36295,6 +36300,12 @@ function allowedFor({ site, local, pages: pages2 }) {
     local: local || isPrivateHost(new URL(site).hostname),
     trusted: [...new Set(named3.map((url) => new URL(url).host))]
   };
+}
+function mayAsk(ctx, url) {
+  const parsed2 = URL.parse(String(url));
+  if (parsed2 === null || !["http:", "https:"].includes(parsed2.protocol)) return null;
+  if (parsed2.username !== "" || parsed2.password !== "") return null;
+  return isPrivateHost(parsed2.hostname) && !isPrivateHost(new URL(ctx.site).hostname) ? null : parsed2;
 }
 
 // src/inputs.ts
@@ -37726,14 +37737,14 @@ async function checkLlmsTxtExists(ctx) {
     try {
       const response = await ctx.http.fetch(url);
       const contentType = response.headers.get("content-type") ?? "";
-      const isText5 = contentType.includes("text/");
+      const isText8 = contentType.includes("text/");
       checkedUrls.push({
         url,
         status: response.status,
         redirected: response.redirected,
         finalUrl: response.redirected ? response.url : void 0
       });
-      if (response.ok && isText5) {
+      if (response.ok && isText8) {
         const content3 = await response.text();
         const trimmed = content3.trimStart().toLowerCase();
         const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
@@ -37781,14 +37792,14 @@ async function checkLlmsTxtExists(ctx) {
       try {
         const response = await ctx.http.fetch(fallbackUrl);
         const contentType = response.headers.get("content-type") ?? "";
-        const isText5 = contentType.includes("text/");
+        const isText8 = contentType.includes("text/");
         checkedUrls.push({
           url: fallbackUrl,
           status: response.status,
           redirected: response.redirected,
           finalUrl: response.redirected ? response.url : void 0
         });
-        if (response.ok && isText5) {
+        if (response.ok && isText8) {
           const content3 = await response.text();
           const trimmed = content3.trimStart().toLowerCase();
           const looksLikeHtml2 = trimmed.startsWith("<!") || trimmed.startsWith("<html");
@@ -45743,7 +45754,7 @@ function scanMarkdownLinks(content3, baseUrl) {
   return { links: links3, images };
 }
 function countByClass(links3) {
-  const counts2 = {
+  const counts3 = {
     absolute: 0,
     protocolRelative: 0,
     rootRelative: 0,
@@ -45757,30 +45768,30 @@ function countByClass(links3) {
   for (const link3 of links3) {
     switch (link3.class) {
       case "absolute":
-        counts2.absolute++;
+        counts3.absolute++;
         break;
       case "protocol-relative":
-        counts2.protocolRelative++;
+        counts3.protocolRelative++;
         break;
       case "root-relative":
-        counts2.rootRelative++;
+        counts3.rootRelative++;
         break;
       case "path-relative":
-        counts2.pathRelative++;
+        counts3.pathRelative++;
         break;
       case "fragment":
-        counts2.fragment++;
+        counts3.fragment++;
         break;
       case "other-scheme":
-        counts2.otherScheme++;
+        counts3.otherScheme++;
         break;
     }
     if (link3.crossOrigin)
-      counts2.crossOrigin++;
+      counts3.crossOrigin++;
     if (link3.unresolvable)
-      counts2.unresolvable++;
+      counts3.unresolvable++;
   }
-  return counts2;
+  return counts3;
 }
 
 // node_modules/afdocs/dist/checks/content-discoverability/llms-txt-valid.js
@@ -46170,7 +46181,7 @@ function isLocaleSegment(segment) {
   return ISO_15924.has(parts[1]) && isRegionSubtag(parts[2]);
 }
 function countLocaleCodesAt(urls, position2) {
-  const counts2 = /* @__PURE__ */ new Map();
+  const counts3 = /* @__PURE__ */ new Map();
   for (const url of urls) {
     try {
       const segments = new URL(url).pathname.split("/").filter(Boolean);
@@ -46178,12 +46189,12 @@ function countLocaleCodesAt(urls, position2) {
         continue;
       const seg = segments[position2].toLowerCase();
       if (isLocaleSegment(seg))
-        counts2.set(seg, (counts2.get(seg) ?? 0) + 1);
+        counts3.set(seg, (counts3.get(seg) ?? 0) + 1);
     } catch {
       continue;
     }
   }
-  return counts2;
+  return counts3;
 }
 function scriptOf(code) {
   return code.split("-").slice(1).find((part) => ISO_15924.has(part));
@@ -46240,8 +46251,8 @@ function detectLocalePosition(urls) {
         if (isLocaleSegment(seg)) {
           if (!positionCounts.has(i))
             positionCounts.set(i, /* @__PURE__ */ new Map());
-          const counts2 = positionCounts.get(i);
-          counts2.set(seg, (counts2.get(seg) ?? 0) + 1);
+          const counts3 = positionCounts.get(i);
+          counts3.set(seg, (counts3.get(seg) ?? 0) + 1);
           positionTotals.set(i, (positionTotals.get(i) ?? 0) + 1);
         }
       }
@@ -46249,16 +46260,16 @@ function detectLocalePosition(urls) {
       continue;
     }
   }
-  for (const [pos, counts2] of positionCounts) {
-    if (counts2.size < 2)
+  for (const [pos, counts3] of positionCounts) {
+    if (counts3.size < 2)
       continue;
     const total = positionTotals.get(pos) ?? 0;
     if (total > urls.length * 0.5) {
       return pos;
     }
   }
-  for (const [pos, counts2] of positionCounts) {
-    const codes = [...counts2.entries()].sort((a, b) => b[1] - a[1]).map(([code]) => code);
+  for (const [pos, counts3] of positionCounts) {
+    const codes = [...counts3.entries()].sort((a, b) => b[1] - a[1]).map(([code]) => code);
     if (codes.some((code) => hasStructuralDuplication(urls, pos, code))) {
       return pos;
     }
@@ -46587,9 +46598,9 @@ function filterLocaleSitemaps(subSitemapUrls, preferredLocale) {
   }
   if (locales.size < 2)
     return subSitemapUrls;
-  const counts2 = new Map([...locales].map(([code, list4]) => [code, list4.length]));
-  const matched = preferredLocale ? sameLanguageVariants(preferredLocale, counts2) : [];
-  const selected = matched.length > 0 ? matched : sameLanguageVariants("en", counts2);
+  const counts3 = new Map([...locales].map(([code, list4]) => [code, list4.length]));
+  const matched = preferredLocale ? sameLanguageVariants(preferredLocale, counts3) : [];
+  const selected = matched.length > 0 ? matched : sameLanguageVariants("en", counts3);
   const preferred = selected.flatMap((code) => locales.get(code) ?? []);
   return [...preferred, ...nonLocale].length > 0 ? [...preferred, ...nonLocale] : subSitemapUrls;
 }
@@ -50537,16 +50548,16 @@ function sampleCandidates(links3) {
 }
 function buildPageResult(scan2, samples) {
   const issues = [];
-  const { counts: counts2 } = scan2;
-  if (counts2.pathRelative > 0) {
-    issues.push(`${counts2.pathRelative} path-relative link${counts2.pathRelative === 1 ? "" : "s"}`);
+  const { counts: counts3 } = scan2;
+  if (counts3.pathRelative > 0) {
+    issues.push(`${counts3.pathRelative} path-relative link${counts3.pathRelative === 1 ? "" : "s"}`);
   }
-  const rootish = counts2.rootRelative + counts2.protocolRelative;
+  const rootish = counts3.rootRelative + counts3.protocolRelative;
   if (rootish > 0) {
     issues.push(`${rootish} root-relative link${rootish === 1 ? "" : "s"}`);
   }
-  if (counts2.unresolvable > 0) {
-    const n = counts2.unresolvable;
+  if (counts3.unresolvable > 0) {
+    const n = counts3.unresolvable;
     issues.push(`${n} malformed link${n === 1 ? "" : "s"} that never parsed as a URL`);
   }
   for (const sample of samples) {
@@ -50555,13 +50566,13 @@ function buildPageResult(scan2, samples) {
   }
   const broken = samples.some((s) => BROKEN_OUTCOMES.has(s.outcome));
   const mismatched = samples.some((s) => s.outcome === "html-redirect");
-  const status = counts2.pathRelative > 0 || counts2.unresolvable > 0 || broken ? "fail" : rootish > 0 || mismatched ? "warn" : "pass";
+  const status = counts3.pathRelative > 0 || counts3.unresolvable > 0 || broken ? "fail" : rootish > 0 || mismatched ? "warn" : "pass";
   return {
     url: scan2.page.url,
     mdUrl: scan2.mdUrl,
     source: scan2.page.source,
     status,
-    links: counts2,
+    links: counts3,
     images: scan2.images,
     samples,
     issues
@@ -51511,13 +51522,13 @@ function extractOmittedPrefixes(omittedTxtUrls) {
   return prefixes;
 }
 function getDominantSegment(urls, position2) {
-  const counts2 = /* @__PURE__ */ new Map();
+  const counts3 = /* @__PURE__ */ new Map();
   for (const url of urls) {
     try {
       const segments = new URL(url).pathname.split("/").filter(Boolean);
       if (segments.length > position2) {
         const seg = segments[position2].toLowerCase();
-        counts2.set(seg, (counts2.get(seg) ?? 0) + 1);
+        counts3.set(seg, (counts3.get(seg) ?? 0) + 1);
       }
     } catch {
       continue;
@@ -51525,7 +51536,7 @@ function getDominantSegment(urls, position2) {
   }
   let dominant = "";
   let dominantCount = 0;
-  for (const [seg, count6] of counts2) {
+  for (const [seg, count6] of counts3) {
     if (count6 > dominantCount) {
       dominant = seg;
       dominantCount = count6;
@@ -53802,23 +53813,23 @@ var DIAGNOSTIC_DEFINITIONS = [
     severity: "warning",
     triggers: (results, _triggered, report) => isScanDegradedByBotProtection(results, report),
     message: (results, _triggered, report) => {
-      const counts2 = failureCounts(results, report);
+      const counts3 = failureCounts(results, report);
       const check24 = results.get("bot-protection-interference");
       const verdict2 = check24?.status === "fail" ? " The bot-protection-interference check found sustained interference." : check24?.status === "warn" ? " The bot-protection-interference check found intermittent interference." : "";
-      if (!counts2 || counts2.requests === 0) {
+      if (!counts3 || counts3.requests === 0) {
         return "Bot protection interfered with this scan, so multi-page checks were computed from whatever sample of pages survived." + verdict2;
       }
-      const pct = Math.round(counts2.failed / counts2.requests * 100);
-      const responded = counts2.requests - counts2.failed;
+      const pct = Math.round(counts3.failed / counts3.requests * 100);
+      const responded = counts3.requests - counts3.failed;
       const kinds = [];
-      if (counts2.stalledBodies > 0)
-        kinds.push(`${counts2.stalledBodies} stalled bodies`);
-      if (counts2.challengePages > 0)
-        kinds.push(`${counts2.challengePages} challenge pages`);
-      if (counts2.fetchErrors > 0)
-        kinds.push(`${counts2.fetchErrors} connection errors`);
-      if (counts2.denied > 0)
-        kinds.push(`${counts2.denied} denied responses`);
+      if (counts3.stalledBodies > 0)
+        kinds.push(`${counts3.stalledBodies} stalled bodies`);
+      if (counts3.challengePages > 0)
+        kinds.push(`${counts3.challengePages} challenge pages`);
+      if (counts3.fetchErrors > 0)
+        kinds.push(`${counts3.fetchErrors} connection errors`);
+      if (counts3.denied > 0)
+        kinds.push(`${counts3.denied} denied responses`);
       const breakdown = kinds.length > 0 ? ` (${kinds.join(", ")})` : "";
       const affected = check24?.details?.affectedChecks;
       const affectedNote = Array.isArray(affected) && affected.length > 0 ? ` Checks that ran during the interference window: ${affected.join(", ")}.` : "";
@@ -55520,6 +55531,24 @@ function notTextFile(response) {
   if (response.status !== 200) return `answered ${response.status}`;
   return isHtml(response) ? "is HTML, not a text file" : null;
 }
+async function readJsonObject(ctx, url, accept) {
+  const response = await readFile(ctx, url, accept);
+  if (response.status !== 200) return { none: `answered ${response.status}` };
+  if (isHtml(response)) return { none: "is HTML, not JSON" };
+  const json = readJson2(response);
+  if (json === null) return { none: "is not JSON" };
+  return isObject(json.value) ? { url: response.url, response, value: json.value } : { none: "is not a JSON object" };
+}
+function perRun(work) {
+  const runs2 = /* @__PURE__ */ new WeakMap();
+  return (ctx, key = "") => {
+    const kept = runs2.get(ctx) ?? /* @__PURE__ */ new Map();
+    runs2.set(ctx, kept);
+    const result2 = kept.get(key) ?? work(ctx, key);
+    kept.set(key, result2);
+    return result2;
+  };
+}
 async function homeHeaders(ctx) {
   const { status, headers, finalUrl } = await ctx.fetcher.get(ctx.site);
   if (status >= 400) throw new Error(`the home page answered ${status}`);
@@ -55802,7 +55831,7 @@ function createFetcher(deps, version2, { local, trusted }) {
       current = next;
     }
   };
-  const limited = async (url, ask2) => {
+  const limited = async (url, ask3) => {
     const controller = new AbortController();
     let cancel;
     const expired = new Promise((_, reject) => {
@@ -55812,17 +55841,17 @@ function createFetcher(deps, version2, { local, trusted }) {
       });
     });
     try {
-      return await Promise.race([follow2(url, ask2, controller.signal), expired]);
+      return await Promise.race([follow2(url, ask3, controller.signal), expired]);
     } finally {
       cancel();
       controller.abort();
     }
   };
-  const queued = async (url, ask2) => {
+  const queued = async (url, ask3) => {
     if (active < AT_ONCE) active += 1;
     else await new Promise((resolve) => waiting.push(resolve));
     try {
-      return await limited(url, ask2);
+      return await limited(url, ask3);
     } finally {
       const next = waiting.shift();
       if (next === void 0) active -= 1;
@@ -56426,8 +56455,8 @@ var SEVERITY_WORDS = {
   medium: "\u{1F7E1} Medium",
   low: "\u26AA Low"
 };
-var LEGEND = (counts2) => `Each dot is the scanner's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. ${counts2} means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. \u2020 means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.`;
-var OWN_LEGEND = (counts2) => `Each dot is Rollcall's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the check could not run). ${counts2} means that n of the m pages scanned fail.`;
+var LEGEND = (counts3) => `Each dot is the scanner's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the scanner could not run the check). An empty cell means that the scanner does not check the rule or was unavailable. ${counts3} means that n of the m pages the scanner tested fail; afdocs passes some checks on a threshold, so a passing rule can still have failing pages. \u2020 means that the answers differ with the pages judged: a site-wide rule varied between pages, or a scanner failed only pages that no passing scanner passed.`;
+var OWN_LEGEND = (counts3) => `Each dot is Rollcall's own verdict: \u{1F7E2} pass, \u{1F7E1} warn, \u{1F534} fail, \u26AA skip (does not apply, or no verdict), \u26AB error (the check could not run). ${counts3} means that n of the m pages scanned fail.`;
 var MIXED_LEGEND = "An empty cell of Rollcall can also mean that its own scanner did not run the rule: it is excluded, outside the profiles or not checked.";
 var ACCEPTED_LEGEND = "\u2611\uFE0F accepted by the site owner (not counted).";
 var SUMMARY_CAP_BYTES = 1e6;
@@ -56494,11 +56523,11 @@ function pageCount({ failingPages, testedPages }) {
 function warnCount({ pages: pages2, failingPages, testedPages }) {
   if (testedPages <= 1) return "";
   const warned = pages2.filter((page) => page.status === "warn").length;
-  const counts2 = [
+  const counts3 = [
     ...failingPages > 0 ? [`${failingPages}/${testedPages} pages fail`] : [],
     ...warned > 0 ? [`${warned}/${testedPages} pages warn`] : []
   ];
-  return counts2.length === 0 ? "" : ` (${counts2.join(", ")})`;
+  return counts3.length === 0 ? "" : ` (${counts3.join(", ")})`;
 }
 var PROBLEMS = {
   fail: { word: "Failing", pages: pageCount },
@@ -56713,10 +56742,10 @@ function details(report, detail4) {
     return collapsed2(`${id} detail`, null, body === "" ? [] : [body]);
   });
 }
-function legend(report, counts2) {
+function legend(report, counts3) {
   const accepted2 = report.rows.some((row) => row.accepted !== void 0);
   return [
-    ownMode(report) ? OWN_LEGEND(counts2) : LEGEND(counts2),
+    ownMode(report) ? OWN_LEGEND(counts3) : LEGEND(counts3),
     ...report.own?.mixed ? [MIXED_LEGEND] : [],
     ...accepted2 ? [ACCEPTED_LEGEND] : []
   ].join(" ");
@@ -56930,14 +56959,14 @@ function links2(row, cells) {
 function pageCounts({ pages: pages2, testedPages, failingPages }) {
   if (testedPages <= 1) return "";
   const warned = pages2.filter((page) => page.status === "warn").length;
-  const counts2 = [
+  const counts3 = [
     ...failingPages > 0 ? [`${failingPages} of ${testedPages} pages fail`] : [],
     ...warned > 0 ? [`${warned} of ${testedPages} pages warn`] : []
   ];
-  return counts2.length === 0 ? "" : ` (${counts2.join(", ")})`;
+  return counts3.length === 0 ? "" : ` (${counts3.join(", ")})`;
 }
-function said(id, message, counts2 = "") {
-  const lead = `${SCANNERS[id].name}${counts2}`;
+function said(id, message, counts3 = "") {
+  const lead = `${SCANNERS[id].name}${counts3}`;
   return message.trim() === "" ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text5(message)}`;
 }
 function item(sign, row, lines) {
@@ -57033,8 +57062,8 @@ function acceptedItem(row) {
     `<p>Reason: ${quoted3(row.accepted.reason)}</p>`,
     ...cells.map(([id, found]) => {
       const messages = row.accepted.messages?.[id] ?? [found.message];
-      const counts2 = pageCounts(found);
-      return messages.length === 1 ? `<p>${dot(found.status)} ${said(id, messages[0], counts2)}</p>` : `<p>${dot(found.status)} <b>${SCANNERS[id].name}${counts2}:</b></p>
+      const counts3 = pageCounts(found);
+      return messages.length === 1 ? `<p>${dot(found.status)} ${said(id, messages[0], counts3)}</p>` : `<p>${dot(found.status)} <b>${SCANNERS[id].name}${counts3}:</b></p>
 ${list3(messages.map(quoted3))}`;
     }),
     ...links2(row, cells)
@@ -57086,12 +57115,12 @@ function category(report, name, rows) {
   const taken = rows.filter((row) => row.accepted !== void 0).length;
   const failed = total("fail");
   const dots = rows.map((row) => row.accepted === void 0 ? symbol(DOTS[row.verdict], DOT_WORDS[row.verdict], row.title) : symbol("\u2611\uFE0F", "accepted", row.title));
-  const counts2 = `${failed} fail, ${total("warn")} warn, ${total("pass")} pass, ${total("skip")} skipped`;
+  const counts3 = `${failed} fail, ${total("warn")} warn, ${total("pass")} pass, ${total("skip")} skipped`;
   return [
     `<details class="category"${failed > 0 ? " open" : ""}>`,
     `<summary><span class="name">${text5(name)}</span>`,
     `<span class="dots">${dots.join(" ")}</span>`,
-    `<span class="counts">${counts2}${taken > 0 ? `, ${taken} accepted` : ""}</span></summary>`,
+    `<span class="counts">${counts3}${taken > 0 ? `, ${taken} accepted` : ""}</span></summary>`,
     rulesTable(report, `Rules: ${name}`, rows.toSorted((a, b) => urgency(b) - urgency(a))),
     "</details>"
   ].join("\n");
@@ -57217,6 +57246,752 @@ function renderJson(report) {
   return `${JSON.stringify(report, null, 2)}
 `;
 }
+
+// src/own/labels.ts
+var IDS = 10;
+function altOf(element) {
+  const label = element.getAttribute("aria-label");
+  if (label !== void 0 && oneLine(label) !== "") return label;
+  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
+}
+var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
+var titled = (element) => oneLine(element.getAttribute("title") ?? "");
+function labelReader(all2) {
+  const byId = /* @__PURE__ */ new Map();
+  for (const element of all2) {
+    const id = element.getAttribute("id");
+    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
+  }
+  const read = /* @__PURE__ */ new Map();
+  const labelOf = (id) => {
+    const element = byId.get(id);
+    if (element === void 0) return "";
+    const text6 = read.get(id) ?? cut(textOf2(element));
+    read.set(id, text6);
+    return text6;
+  };
+  return (element) => {
+    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
+    return oneLine(ids.map(labelOf).join(" "));
+  };
+}
+
+// src/own/link-header.ts
+function readLinkHeader(value) {
+  const links3 = [];
+  let at = 0;
+  const take = (pattern) => {
+    pattern.lastIndex = at;
+    const taken = pattern.exec(value)[0];
+    at += taken.length;
+    return taken;
+  };
+  while (at < value.length) {
+    take(/[\s,;]*/y);
+    let target2 = null;
+    if (value[at] === "<") {
+      const end = value.indexOf(">", at);
+      if (end === -1) break;
+      target2 = value.slice(at + 1, end).trim();
+      at = end + 1;
+    }
+    const parameters = /* @__PURE__ */ new Map();
+    while (at < value.length && value[at] !== ",") {
+      const name = take(/[^=;,"]*/y).trim().toLowerCase();
+      let given2 = "";
+      if (value[at] === "=") {
+        at += 1;
+        take(/\s*/y);
+      }
+      if (value[at] === '"') {
+        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
+        take(/[^;,]*/y);
+      } else {
+        given2 = take(/[^;,]*/y).trim();
+      }
+      if (!parameters.has(name)) parameters.set(name, given2);
+      if (value[at] === ";") at += 1;
+    }
+    if (target2 === null) continue;
+    links3.push({
+      target: target2,
+      rels: (parameters.get("rel") ?? "").toLowerCase().split(/\s+/).filter((rel) => rel !== ""),
+      type: (parameters.get("type") ?? "").toLowerCase()
+    });
+  }
+  return links3;
+}
+
+// src/own/links.ts
+function webAddresses(addresses, base) {
+  const found = addresses.flatMap((address) => {
+    const url = URL.parse(address, base);
+    if (url === null || url.protocol !== "http:" && url.protocol !== "https:") return [];
+    url.hash = "";
+    return [url.href];
+  });
+  return [...new Set(found)];
+}
+var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
+function decoded(text6) {
+  try {
+    return decodeURIComponent(text6);
+  } catch {
+    return text6;
+  }
+}
+var lastSegment = ({ pathname }) => decoded(pathname.split("/").filter(Boolean).at(-1) ?? "");
+var plain2 = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
+var asWords = (text6) => plain2(text6.replace(/[-_]/g, " "));
+function pageLinks(root, base) {
+  const pages2 = [];
+  const sections = [];
+  let direct = false;
+  const all2 = elements(root);
+  const framed = /* @__PURE__ */ new Set();
+  for (const element of all2) {
+    if (!["footer", "nav"].includes(tagOf(element)) || framed.has(element)) continue;
+    for (const under of elements(element)) framed.add(under);
+  }
+  for (const element of all2) {
+    const href = element.getAttribute("href")?.trim();
+    if (tagOf(element) !== "a" || href === void 0) continue;
+    const url = URL.parse(href, base);
+    if (url === null) continue;
+    if (url.protocol === "mailto:" || url.protocol === "tel:") direct = true;
+    if (url.protocol !== "http:" && url.protocol !== "https:") continue;
+    const { hash } = url;
+    url.hash = "";
+    const here = url.href === base.href;
+    if (here && hash === "") continue;
+    const text6 = plain2(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
+    if (here) {
+      sections.push({ text: text6, name: asWords(decoded(hash.replace(/^#[!/]*/, ""))), hash });
+      continue;
+    }
+    const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
+    pages2.push({ url, text: text6, segment, frame: framed.has(element) });
+  }
+  return { pages: pages2, sections, direct };
+}
+function relLink(target2, base, rels, type) {
+  const url = URL.parse(target2, base);
+  return url === null ? [] : [{ url: url.href, rels, type }];
+}
+var headerLinks = (value, base) => readLinkHeader(value).flatMap(({ target: target2, rels, type }) => relLink(target2, base, rels, type));
+function relLinks({ url, response, root }) {
+  const inPage = elements(root).filter((element) => tagOf(element) === "link").flatMap((element) => {
+    const href = element.getAttribute("href")?.trim() ?? "";
+    const type = element.getAttribute("type")?.trim().toLowerCase() ?? "";
+    return href === "" ? [] : relLink(href, url, wordsOf(element, "rel").map((rel) => rel.toLowerCase()), type);
+  });
+  return [...headerLinks(response.headers.get("link") ?? "", url), ...inPage];
+}
+var plainAddress = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
+var APART = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
+var textOfPage = (root) => oneLine(pageText(root, (element) => APART.has(tagOf(element)) || isHidden(element)));
+async function pageBeside(ctx, url, home) {
+  const response = await ctx.fetcher.get(url);
+  requireAnswer(response);
+  const { status } = response;
+  if (status !== 200) return { missing: `${url} answered ${status}`, status };
+  if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
+  if (!isHtml(response)) return { missing: `${url} is not an HTML page` };
+  const atHome = { missing: `${url} shows the home page`, instead: "home" };
+  const final = new URL(response.finalUrl);
+  final.hash = "";
+  if (final.href === home.url.href || response.body === home.body) return atHome;
+  const root = parseHtml(response.body);
+  const text6 = textOfPage(root);
+  return text6 === home.text ? atHome : { root, text: text6 };
+}
+async function softMissing(ctx) {
+  try {
+    const response = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href);
+    return response.status === 200 && isHtml(response) ? textOfPage(parseHtml(response.body)) : null;
+  } catch {
+    return null;
+  }
+}
+
+// src/own/agent-files.ts
+var CATALOG = "/.well-known/ai-catalog.json";
+var POPPY = "/.well-known/poppy.json";
+var ENTRIES = 200;
+var isText4 = (value) => typeof value === "string" && value.trim() !== "";
+var listed = (lacks) => lacks.length < 2 ? lacks[0] : `${lacks.slice(0, -1).join(", ")} and ${lacks.at(-1)}`;
+function entryOf(value, base) {
+  if (!isObject(value)) return { type: "", url: null, data: null, fault: "is not an object" };
+  const { identifier, type, mediaType, url, data } = value;
+  const named3 = isText4(type) ? type : isText4(mediaType) ? mediaType : "";
+  const address = isText4(url) ? URL.parse(url, base)?.href ?? null : null;
+  const inline2 = data !== void 0 && data !== null;
+  const lacks = [];
+  if (!isText4(identifier)) lacks.push("no identifier");
+  if (named3 === "") lacks.push("no type");
+  if (!isText4(url) && !inline2) lacks.push("neither url nor data");
+  let fault = lacks.length > 0 ? `has ${listed(lacks)}` : null;
+  if (isText4(url) && inline2) fault ??= "has both url and data";
+  if (isText4(url) && address === null) fault ??= "has a url that cannot be read";
+  return { type: named3, url: address, data: isObject(data) ? data : null, fault };
+}
+async function catalogAt(ctx, address, wellKnown) {
+  const file = await readJsonObject(ctx, address);
+  if ("none" in file) return { none: `${address} ${file.none}` };
+  const { entries, specVersion } = file.value;
+  if (!Array.isArray(entries)) return { none: `${address} has no list of entries` };
+  const { url, finalUrl } = file.response;
+  return {
+    url,
+    finalUrl,
+    wellKnown,
+    entries: entries.slice(0, ENTRIES).map((entry) => entryOf(entry, finalUrl)),
+    faults: isText4(specVersion) ? [] : ["no specVersion"]
+  };
+}
+async function linkedCatalog(ctx) {
+  try {
+    return relLinks(await homePage(ctx)).find(({ rels }) => rels.includes("ai-catalog"))?.url ?? null;
+  } catch {
+    return null;
+  }
+}
+var aiCatalog = perRun(async (ctx) => {
+  const address = new URL(CATALOG, ctx.site).href;
+  const known = await catalogAt(ctx, address, true);
+  if (!("none" in known)) return known;
+  const linked = await linkedCatalog(ctx);
+  if (linked === null || linked === address) return known;
+  if (mayAsk(ctx, linked) === null) return { none: `${known.none}; ${linked} is not asked` };
+  const found = await catalogAt(ctx, linked, false);
+  return "none" in found ? { none: `${known.none}; ${found.none}` } : found;
+});
+var poppy = perRun(async (ctx) => {
+  const address = new URL(POPPY, ctx.site).href;
+  const file = await readJsonObject(ctx, address);
+  if ("none" in file) return { none: `${address} ${file.none}` };
+  const { value } = file;
+  if (value.protocol_version === void 0 && value.organization === void 0) {
+    return { none: `${address} has neither protocol_version nor organization` };
+  }
+  return { url: file.url, finalUrl: file.response.finalUrl, value };
+});
+
+// src/rules/a2a-agent-card.ts
+var CARD = "/.well-known/agent-card.json";
+var OLDER = "/.well-known/agent.json";
+var TYPE = "application/a2a-agent-card+json";
+var TRIED = 3;
+var isText5 = (value) => typeof value === "string" && value.trim() !== "";
+var isCard = (value) => isText5(value.name) && ["skills", "supportedInterfaces", "url"].some((member) => value[member] !== void 0);
+function lacksOf({ name, description, version: version2, skills, supportedInterfaces, url }) {
+  const lacks = Object.entries({ name, description, version: version2 }).flatMap(([member, value]) => isText5(value) ? [] : [member]);
+  if (!Array.isArray(skills)) lacks.push("skills");
+  const reached = isText5(url) || Array.isArray(supportedInterfaces) && supportedInterfaces.some((each) => isObject(each) && isText5(each.url));
+  if (!reached) lacks.push("an address");
+  if (lacks.length < 2) return lacks[0] ?? null;
+  return `${lacks.slice(0, -1).join(", ")} and ${lacks.at(-1)}`;
+}
+async function cardAt(ctx, address) {
+  const file = await readJsonObject(ctx, address);
+  if ("none" in file) return { none: `${address} ${file.none}` };
+  return isCard(file.value) ? { card: file.value } : { none: `${address} is not an agent card` };
+}
+async function namedAgent(ctx) {
+  const [catalog2, file] = await Promise.allSettled([aiCatalog(ctx), poppy(ctx)]);
+  const entries = catalog2.status === "fulfilled" && !("none" in catalog2.value) ? catalog2.value.entries.filter(({ type }) => type.toLowerCase() === TYPE) : [];
+  let by = entries.length > 0 ? "the AI catalog" : null;
+  if (by === null && file.status === "fulfilled" && !("none" in file.value)) {
+    const { agent } = file.value.value;
+    const protocols = isObject(agent) && Array.isArray(agent.protocols) ? agent.protocols : [];
+    if (protocols.some((each) => isObject(each) && typeof each.type === "string" && each.type.toLowerCase() === "a2a")) {
+      by = "poppy.json";
+    }
+  }
+  const unread = [catalog2, file].flatMap((each) => each.status === "rejected" ? [each.reason] : []);
+  return { by, entries, unread };
+}
+async function listedCard(ctx, entries) {
+  for (const { url, data } of entries.slice(0, TRIED)) {
+    if (data !== null && isCard(data)) return { card: data, at: "inline in the AI catalog" };
+    if (url === null || mayAsk(ctx, url) === null) continue;
+    const found = await cardAt(ctx, url);
+    if ("card" in found) return { card: found.card, at: `at ${cut(url)}` };
+  }
+  return null;
+}
+var elsewhere = (at, card) => {
+  const lacks = lacksOf(card);
+  return `the card is ${at}, not at ${CARD}${lacks === null ? "" : `; it lacks ${lacks}`}`;
+};
+var a2aAgentCard = {
+  rule: "a2a-agent-card",
+  judges: "site",
+  async run(ctx) {
+    const address = new URL(CARD, ctx.site).href;
+    const current = await cardAt(ctx, address);
+    if ("card" in current) {
+      const lacks = lacksOf(current.card);
+      return lacks === null ? { status: "pass", message: `${address} describes the agent` } : { status: "warn", message: `${address} lacks ${lacks}` };
+    }
+    const olderAddress = new URL(OLDER, ctx.site).href;
+    const older = await cardAt(ctx, olderAddress);
+    if ("card" in older) return { status: "warn", message: elsewhere(`at ${olderAddress}`, older.card) };
+    const { by, entries, unread } = await namedAgent(ctx);
+    const listed2 = await listedCard(ctx, entries);
+    if (listed2 !== null) return { status: "warn", message: elsewhere(listed2.at, listed2.card) };
+    if (by !== null) return { status: "fail", message: `${by} names an A2A agent, but ${current.none}` };
+    if (unread.length > 0) throw unread[0];
+    return { status: "skip", message: `the site names no A2A agent, and ${current.none}` };
+  }
+};
+
+// src/own/markdown.ts
+var import_node_html_parser7 = __toESM(require_dist2(), 1);
+var FRONT_LINES = 200;
+var INDENT = 4;
+function splitLines2(text6) {
+  const lines = [];
+  const ends = /\r\n|\n|\r/g;
+  let start = text6.startsWith("\uFEFF") ? 1 : 0;
+  for (; ; ) {
+    const end = ends.exec(text6);
+    lines.push({ kind: "text", text: text6.slice(start, end?.index), start });
+    if (end === null) return lines;
+    start = ends.lastIndex;
+  }
+}
+var KEY = /^(?:"[^"]*"|'[^']*'|[\p{L}\p{N}_$@]\S*):(?:\s|$)/u;
+function frontLines(lines) {
+  if (lines[0].text.trimEnd() !== "---") return 0;
+  const end = lines.slice(1, FRONT_LINES + 1).findIndex(({ text: text6 }) => /^(?:---|\.\.\.)\s*$/.test(text6));
+  return end !== -1 && lines.slice(1, end + 1).some(({ text: text6 }) => KEY.test(text6)) ? end + 2 : 0;
+}
+var MARKER = /(?:[-*+]|\d{1,9}[.)])(?=[ \t])/y;
+function leadOf(text6) {
+  const items = [];
+  let quotes = 0;
+  let first = null;
+  let column = 0;
+  let at = 0;
+  let marked3 = false;
+  for (; ; ) {
+    let gap = 0;
+    for (; text6[at] === " " || text6[at] === "	"; at += 1) gap += text6[at] === "	" ? INDENT : 1;
+    if (marked3) items.push(column + (gap <= INDENT ? gap : 1));
+    marked3 = false;
+    column += gap;
+    if (text6[at] === ">") {
+      quotes += 1;
+      at += text6[at + 1] === " " ? 2 : 1;
+      continue;
+    }
+    first ??= column;
+    MARKER.lastIndex = at;
+    const marker = MARKER.exec(text6)?.[0];
+    if (marker === void 0) return { quotes, column: first, items, at };
+    at += marker.length;
+    column += marker.length;
+    marked3 = true;
+  }
+}
+function unquoted(text6, most) {
+  const mark = /[ \t]*>/y;
+  let marks = 0;
+  let at = 0;
+  while (marks < most && mark.test(text6)) {
+    marks += 1;
+    at = mark.lastIndex;
+  }
+  return { marks, rest: text6.slice(at) };
+}
+var COMMENT2 = { open: /^ {0,3}<!--/, close: /-->/g };
+var REST_OF_LINE = /[^\S\r\n]*\S/y;
+var RAW = [COMMENT2, ...["pre", "script", "style", "textarea"].map((name) => ({
+  open: new RegExp(`^ {0,3}<${name}(?=[\\s>]|$)(?![^>]*/>)`, "i"),
+  close: new RegExp(`</${name}\\s*>`, "gi")
+}))];
+var holds = (text6) => /^(?:<[a-z]|={3}[+!]* "|!{3} |\?{3}\+? |\[\^)/i.test(text6) && !/<\/|\/>/.test(text6);
+function readMarkdown2(text6) {
+  const lines = splitLines2(text6);
+  const fences = [];
+  const front = frontLines(lines);
+  for (const line of lines.slice(0, front)) line.kind = "front";
+  let open = null;
+  let block2 = { kind: "raw", end: 0 };
+  const unended = /* @__PURE__ */ new Set();
+  const list4 = [];
+  let apart2 = true;
+  let holder = INDENT - 1;
+  const blockAt = (line) => {
+    const raw = RAW.find((each) => each.open.test(line.text));
+    if (raw === void 0 || unended.has(raw.close)) return null;
+    raw.close.lastIndex = line.start + raw.open.exec(line.text)[0].length;
+    if (!raw.close.test(text6)) {
+      unended.add(raw.close);
+      return null;
+    }
+    const end = raw.close.lastIndex;
+    REST_OF_LINE.lastIndex = end;
+    return { kind: raw === COMMENT2 && REST_OF_LINE.test(text6) ? "text" : "raw", end };
+  };
+  for (const [index2, line] of lines.entries()) {
+    if (index2 < front) continue;
+    if (open !== null) {
+      const { marks, rest: rest2 } = unquoted(line.text, open.quotes);
+      const end = rest2.trim();
+      if (open.quotes > 0 && marks === 0) {
+        open.fence.closed = true;
+        open = null;
+      } else if (end.startsWith(open.mark) && end === end[0].repeat(end.length)) {
+        line.kind = "fence";
+        open.fence.closed = true;
+        open = null;
+        continue;
+      } else {
+        line.kind = "code";
+        continue;
+      }
+    }
+    if (line.start >= block2.end) block2 = blockAt(line) ?? block2;
+    if (line.start < block2.end) {
+      line.kind = block2.kind;
+      apart2 = false;
+      continue;
+    }
+    const lead = leadOf(line.text);
+    const rest = line.text.slice(lead.at);
+    const { column, items, quotes } = lead;
+    if (rest.trim() === "" && items.length === 0) {
+      apart2 = true;
+      continue;
+    }
+    if (items.length === 0) while (list4.length > 1 && list4.at(-1) > column) list4.pop();
+    const [, mark, info] = /^(`{3,}|~{3,})([^]*)$/.exec(rest) ?? [];
+    const opens = mark !== void 0 && !(mark[0] === "`" && info.includes("`"));
+    if (!opens && apart2 && holder === -1 && (list4.length === 0 || items.length === 0) && column - (list4.at(-1) ?? 0) >= INDENT) {
+      line.kind = "code";
+      continue;
+    }
+    apart2 = false;
+    if (items.length > 0) {
+      while (list4.length > 0 && list4.at(-1) > column) list4.pop();
+      for (const item2 of items) list4.push(item2);
+    } else if (column === 0) {
+      list4.length = 0;
+    }
+    if (holds(rest)) holder = column;
+    else if (column <= holder) holder = -1;
+    if (opens) {
+      line.kind = "fence";
+      const fence = {
+        line: index2 + 1,
+        info: info.trim(),
+        closed: false,
+        doubtful: column >= INDENT && list4.length === 0,
+        listed: items.length > 0 || list4.length > 0 && column >= list4[0]
+      };
+      fences.push(fence);
+      open = { fence, mark, quotes };
+    }
+  }
+  return { lines, fences };
+}
+var PROSE = /* @__PURE__ */ new Set(["text", "raw", "front"]);
+var proseOf = ({ lines }) => lines.filter(({ kind, text: text6 }) => PROSE.has(kind) && text6.trim() !== "");
+var proseLines = (text6) => proseOf(readMarkdown2(text6)).map((line) => line.text.trim());
+function blanked(text6, spans) {
+  let kept = "";
+  let at = 0;
+  for (const [from, to] of spans) {
+    kept += text6.slice(at, from) + text6.slice(from, to).replace(/[^\n]/g, " ");
+    at = to;
+  }
+  return kept + text6.slice(at);
+}
+function between(text6, open, close) {
+  const spans = [];
+  open.lastIndex = 0;
+  for (let start = open.exec(text6); start !== null; start = open.exec(text6)) {
+    close.lastIndex = open.lastIndex;
+    if (!close.test(text6)) break;
+    spans.push([start.index, close.lastIndex]);
+    open.lastIndex = close.lastIndex;
+  }
+  return spans;
+}
+var comments = (text6) => between(text6, /<!--/g, /-->/g);
+var scripts = (text6) => between(text6, /<(?:script|style)(?=[\s>])/gi, /<\/(?:script|style)\s*>/gi);
+function codeSpans(line) {
+  const runs2 = [...line.matchAll(/`+/g)].map((run6) => [run6.index, run6.index + run6[0].length]);
+  const lengthAt = (index2) => runs2[index2][1] - runs2[index2][0];
+  const byLength = /* @__PURE__ */ new Map();
+  for (let index2 = runs2.length - 1; index2 >= 0; index2 -= 1) {
+    const same = byLength.get(lengthAt(index2));
+    if (same === void 0) byLength.set(lengthAt(index2), [index2]);
+    else same.push(index2);
+  }
+  const spans = [];
+  for (let index2 = 0; index2 < runs2.length; index2 += 1) {
+    const same = byLength.get(lengthAt(index2));
+    while (same.length > 0 && same.at(-1) <= index2) same.pop();
+    const close = same.pop();
+    if (close === void 0) continue;
+    spans.push([runs2[index2][0], runs2[close][1]]);
+    index2 = close;
+  }
+  return spans;
+}
+function seenLines({ lines }) {
+  const text6 = lines.filter((line) => line.kind === "text");
+  const markup2 = text6.map((line) => blanked(line.text, codeSpans(line.text))).join("\n");
+  const hidden = comments(markup2);
+  const shown = blanked(text6.map((line) => line.text).join("\n"), hidden).split("\n");
+  const left = blanked(markup2, hidden).split("\n");
+  return text6.map((line, index2) => ({ line, shown: shown[index2], markup: left[index2] }));
+}
+var ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
+var TITLE = /\s*(?:(?:"[^"]*"|'[^']*'|\([^()]*\))\s*)?\)/y;
+function inlineOf(line) {
+  const found = [];
+  const opened = [];
+  for (let index2 = 0; index2 < line.length; index2 += 1) {
+    if (line[index2] === "[") opened.push(index2);
+    if (line[index2] !== "]") continue;
+    const open = opened.pop();
+    if (open === void 0) continue;
+    ADDRESS.lastIndex = index2 + 1;
+    const match = ADDRESS.exec(line);
+    const address = match?.[1] ?? match?.[2];
+    if (!address) continue;
+    TITLE.lastIndex = ADDRESS.lastIndex;
+    const end = TITLE.test(line) ? TITLE.lastIndex : ADDRESS.lastIndex;
+    found.push({ open, close: index2, end, image: line[open - 1] === "!", address });
+    index2 = end - 1;
+  }
+  return found;
+}
+function outermost(spans) {
+  const kept = [];
+  for (const span of spans) {
+    while (kept.length > 0 && kept.at(-1)[0] >= span[0]) kept.pop();
+    kept.push(span);
+  }
+  return kept;
+}
+var DEFINITION = /^ {0,3}\[(?!\^)([^\]]+)\]:\s*(?:<([^<>]*)>|(\S+))(?=\s*$|\s+["'(])/;
+var HTML_LINK = /<(a|img)(?=[\s/>])[^<>]*>/gi;
+var HREF = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+var BARE = /<(https?:\/\/[^\s<>]+)>|https?:\/\/[^\s<>()[\]"'|`\u3000-\u303F\uFF00-\uFF0F\uFF1A-\uFF1F]+/gi;
+var SENTENCE_END = new Set(".,;:!?*_~");
+function trimmedAddress(address) {
+  let end = address.length;
+  while (SENTENCE_END.has(address[end - 1])) end -= 1;
+  return address.slice(0, end);
+}
+function linksOfLine({ line, markup: markup2 }) {
+  const definition2 = DEFINITION.exec(markup2);
+  if (definition2 !== null) {
+    const [, name, bracketed, plain3] = definition2;
+    const address = bracketed ?? plain3;
+    return [{ text: name, address, start: line.start + markup2.indexOf("["), form: "reference" }];
+  }
+  const found = [];
+  const inline2 = inlineOf(markup2);
+  for (const { open, close: close2, image, address } of inline2) {
+    if (!image) found.push({ text: line.text.slice(open + 1, close2), address, start: line.start + open, form: "inline" });
+  }
+  let left = blanked(markup2, outermost(inline2.map(({ open, end }) => [open, end])));
+  const spans = [];
+  let close = 0;
+  for (const tag of left.matchAll(HTML_LINK)) {
+    const after = tag.index + tag[0].length;
+    let end = after;
+    if (tag[1].toLowerCase() === "a") {
+      if (close < after) {
+        const next = left.slice(after).search(/<\/a\s*>/i);
+        close = next === -1 ? Infinity : after + next;
+      }
+      const href = HREF.exec(tag[0]);
+      const address = href?.[1] ?? href?.[2] ?? href?.[3];
+      if (address !== void 0) {
+        if (close !== Infinity) end = close;
+        const text6 = line.text.slice(after, end);
+        found.push({ text: text6, address, start: line.start + tag.index, form: "html" });
+      }
+    }
+    if (tag.index >= (spans.at(-1)?.[1] ?? 0)) spans.push([tag.index, end]);
+  }
+  left = blanked(left, spans);
+  for (const bare3 of left.matchAll(BARE)) {
+    const address = bare3[1] ?? trimmedAddress(bare3[0]);
+    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare3.index, form: "bare" });
+  }
+  return found.sort((one2, other) => one2.start - other.start);
+}
+var linksOf2 = (markdown) => seenLines(markdown).flatMap(linksOfLine);
+var markdownLinks = (text6) => [...new Set(
+  linksOf2(readMarkdown2(text6)).filter((link3) => link3.form === "inline").map((link3) => link3.address)
+)];
+var TAG = /<\/?([a-z][\w.-]*)(?=[\s/>])[^<>]*>/gi;
+var LABELS = /\s(?:title|label|name|alt|description)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+function plainLine(shown, markup2) {
+  if (DEFINITION.test(markup2)) return "";
+  const cuts = [];
+  for (const { open, close, end, image } of inlineOf(markup2)) {
+    cuts.push({ from: image ? open - 1 : open, to: open + 1, instead: "" }, { from: close, to: end, instead: "" });
+  }
+  const labels = [];
+  for (const tag of markup2.matchAll(TAG)) {
+    const name = tag[1];
+    const to = tag.index + tag[0].length;
+    cuts.push({ from: tag.index, to, instead: BLOCKS.has(name.toLowerCase()) || /^[A-Z]/.test(name) ? " " : "" });
+    for (const label of shown.slice(tag.index, to).matchAll(LABELS)) labels.push(label[1] ?? label[2]);
+  }
+  let text6 = "";
+  let at = 0;
+  for (const { from, to, instead } of cuts.sort((one2, other) => one2.from - other.from)) {
+    if (from < at) continue;
+    text6 += shown.slice(at, from) + instead;
+    at = to;
+  }
+  return [text6 + shown.slice(at), ...labels].join(" ");
+}
+function plainText(markdown) {
+  const plain3 = new Map(seenLines(markdown).map(({ line, shown: shown2, markup: markup2 }) => [line, plainLine(shown2, markup2)]));
+  const raw = markdown.lines.filter((line) => line.kind === "raw");
+  let html = raw.map((line) => line.text).join("\n");
+  for (const hidden of [comments, scripts]) html = blanked(html, hidden(html));
+  const shown = html.split("\n");
+  for (const [index2, line] of raw.entries()) plain3.set(line, plainLine(shown[index2], shown[index2]));
+  return markdown.lines.map((line) => {
+    if (line.kind === "code") return line.text;
+    return new import_node_html_parser7.TextNode(plain3.get(line) ?? "").text;
+  }).join("\n");
+}
+function announcedMarkdown(page) {
+  const all2 = elements(pageHtml(page));
+  const link3 = all2.find((element) => tagOf(element) === "link" && element.getAttribute("rel")?.toLowerCase().split(/\s+/).includes("alternate") && element.getAttribute("type")?.split(";")[0].trim().toLowerCase() === "text/markdown");
+  const href = link3?.getAttribute("href");
+  if (!href) return null;
+  const base = all2.find((element) => tagOf(element) === "base")?.getAttribute("href") ?? "";
+  return URL.parse(href, URL.parse(base, page.response.finalUrl) ?? page.response.finalUrl);
+}
+var TYPED = ["text/markdown", "text/x-markdown"];
+var UNTYPED = ["text/plain", "text/html", "application/octet-stream", ""];
+function markdownKind(response) {
+  if (response.status !== 200 || response.body.trim() === "" || isHtml(response)) return null;
+  const type = typeOf(response);
+  if (TYPED.includes(type)) return "typed";
+  if (!UNTYPED.includes(type)) return null;
+  const start = proseOf(readMarkdown2(response.body)).slice(0, 100);
+  return start.some((line) => /^#{1,6} /.test(line.text.trim())) || linksOf2({ lines: start, fences: [] }).some((link3) => link3.form === "inline") ? "untyped" : null;
+}
+function markdownUrls(pageUrl) {
+  const url = new URL(pageUrl);
+  url.search = "";
+  url.hash = "";
+  const path = url.pathname;
+  let paths;
+  if (path.endsWith("/")) {
+    paths = [`${path}index.md`, ...path === "/" ? [] : [`${path.slice(0, -1)}.md`], `${path}index.html.md`];
+  } else if (/\.html?$/i.test(path)) {
+    paths = [path.replace(/\.html?$/i, ".md"), `${path}.md`];
+  } else {
+    paths = [`${path}.md`, `${path}/index.md`];
+  }
+  return paths.map((each) => {
+    url.pathname = each;
+    return url.href;
+  });
+}
+function requireWhole(response) {
+  requireAnswer(response);
+  if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
+}
+async function markdownFrom(ctx, url, accept) {
+  const response = await ctx.fetcher.get(url, { accept, body: "markdown" });
+  requireWhole(response);
+  return { response, kind: markdownKind(response) };
+}
+var negotiated = (ctx, pageUrl) => markdownFrom(ctx, pageUrl, "text/markdown");
+async function markdownAt(ctx, pageUrl) {
+  let failed;
+  for (const url of markdownUrls(pageUrl)) {
+    try {
+      const { response, kind } = await markdownFrom(ctx, url);
+      if (kind !== null) return { url, response };
+    } catch (error) {
+      failed ??= { error };
+    }
+  }
+  if (failed !== void 0) throw failed.error;
+  return null;
+}
+
+// src/rules/llms-txt.ts
+async function readLlmsTxt(ctx) {
+  const response = await readFile(ctx, "/llms.txt");
+  const { url, finalUrl, body } = response;
+  return { url, finalUrl, body, why: notTextFile(response) ?? (body.trim() === "" ? "is empty" : null) };
+}
+var llmsTxt = {
+  rule: "llms-txt",
+  judges: "site",
+  async run(ctx) {
+    const { url, why } = await readLlmsTxt(ctx);
+    return why === null ? { status: "pass", message: `${url} is served` } : { status: "fail", message: `${url} ${why}` };
+  }
+};
+
+// src/rules/ai-catalog.ts
+var NAMED = 2;
+var keyOf = (address) => {
+  const { host, pathname, search: search2 } = new URL(address);
+  return `${host.replace(/^www\./, "")}${pathname.replace(/\/$/, "")}${search2}`;
+};
+async function homeAddresses(ctx) {
+  const home = await homePage(ctx);
+  return [
+    ...relLinks(home).filter(({ rels }) => rels.includes("ai-catalog")).map(({ url }) => url),
+    ...pageLinks(home.root, new URL(home.url)).pages.map(({ url }) => url.href)
+  ];
+}
+async function llmsAddresses(ctx) {
+  const { finalUrl, body, why } = await readLlmsTxt(ctx);
+  return why === null ? webAddresses(markdownLinks(body), finalUrl) : [];
+}
+async function linkTo(ctx, { url, finalUrl }) {
+  const file = /* @__PURE__ */ new Set([keyOf(url), keyOf(finalUrl)]);
+  const read = await Promise.allSettled([homeAddresses(ctx), llmsAddresses(ctx)]);
+  if (read.some((each) => each.status === "fulfilled" && each.value.some((address) => file.has(keyOf(address))))) {
+    return true;
+  }
+  const failed = read.find((each) => each.status === "rejected");
+  return failed === void 0 ? false : { unread: failed.reason };
+}
+function entryFaults({ entries }) {
+  const faulty = entries.flatMap(({ fault }, index2) => fault === null ? [] : [`entry ${index2 + 1} ${fault}`]);
+  const more = faulty.length - NAMED;
+  return more > 0 ? [...faulty.slice(0, NAMED), `${more} more entries have faults`] : faulty;
+}
+var aiCatalogCheck = {
+  rule: "ai-catalog",
+  judges: "site",
+  async run(ctx) {
+    const catalog2 = await aiCatalog(ctx);
+    if ("none" in catalog2) return { status: "fail", message: `no AI catalog: ${catalog2.none}` };
+    const { url, wellKnown, entries } = catalog2;
+    const faults = [...catalog2.faults, ...entryFaults(catalog2)];
+    if (entries.length === 0) faults.push("it has no entry");
+    if (!wellKnown) faults.push("it is not at /.well-known/ai-catalog.json");
+    const linked = await linkTo(ctx, catalog2);
+    if (linked === false) faults.push("nothing on the home page or in llms.txt leads to it");
+    if (faults.length > 0) return { status: "warn", message: `${url}: ${faults.join("; ")}` };
+    if (typeof linked === "object") throw linked.unread;
+    return { status: "pass", message: `${url} lists ${entries.length} ${entries.length === 1 ? "entry" : "entries"}` };
+  }
+};
 
 // src/own/robots.ts
 var AI_CRAWLERS = [
@@ -57427,19 +58202,19 @@ var agentSearch = {
 
 // src/rules/agent-skills-index.ts
 var CURRENT = "/.well-known/agent-skills/index.json";
-var OLDER = "/.well-known/skills/index.json";
+var OLDER2 = "/.well-known/skills/index.json";
 var TESTED = 3;
 var NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 var DIGEST = /^sha256:[0-9a-f]{64}$/i;
 var TYPES2 = ["skill-md", "archive"];
-var isText4 = (value) => typeof value === "string" && value.trim() !== "";
+var isText6 = (value) => typeof value === "string" && value.trim() !== "";
 function faultOf(skill) {
   if (!isObject(skill)) return "entry";
   const { name, description, url, type, digest, files } = skill;
   if (typeof name !== "string" || name.length > 64 || !NAME.test(name)) return "name";
-  if (!isText4(description)) return "description";
+  if (!isText6(description)) return "description";
   if (Array.isArray(files) && files.some((each) => typeof each === "string")) return null;
-  if (!isText4(url)) return url === void 0 && files !== void 0 ? "files" : "url";
+  if (!isText6(url)) return url === void 0 && files !== void 0 ? "files" : "url";
   if (!TYPES2.includes(type)) return "type";
   return typeof digest === "string" && DIGEST.test(digest) ? null : "digest";
 }
@@ -57450,7 +58225,7 @@ async function readIndex(ctx, path) {
   if (status !== 200) return `${url} answered ${status}`;
   const value = readJson2(response)?.value;
   if (isObject(value) && Array.isArray(value.skills)) {
-    return { url, finalUrl, skills: value.skills, bare: false, schema: isText4(value.$schema) };
+    return { url, finalUrl, skills: value.skills, bare: false, schema: isText6(value.$schema) };
   }
   if (Array.isArray(value) && value.some(looksListed)) {
     return { url, finalUrl, skills: value, bare: true, schema: false };
@@ -57461,7 +58236,7 @@ async function brokenOf(ctx, { finalUrl, skills }) {
   const addresses = [];
   for (const skill of skills) {
     if (addresses.length === TESTED) break;
-    const to = isObject(skill) && isText4(skill.url) ? URL.parse(skill.url, finalUrl) : null;
+    const to = isObject(skill) && isText6(skill.url) ? URL.parse(skill.url, finalUrl) : null;
     if (to !== null && /^https?:$/.test(to.protocol)) addresses.push(to.href);
   }
   const broken = await Promise.all(addresses.map(async (address) => {
@@ -57497,7 +58272,7 @@ var agentSkillsIndex = {
       const { length } = current.skills;
       return faults.length === 0 ? { status: "pass", message: `${current.url} lists ${length} ${length === 1 ? "skill" : "skills"}` } : { status: "warn", message: `${current.url}: ${faults.join("; ")}` };
     }
-    const older = await readIndex(ctx, OLDER).catch((reason) => {
+    const older = await readIndex(ctx, OLDER2).catch((reason) => {
       throw typeof current === "string" ? reason : current.reason;
     });
     if (typeof older === "string") {
@@ -57560,7 +58335,7 @@ var aiTxt = {
 };
 
 // src/own/article.ts
-var import_node_html_parser7 = __toESM(require_dist2(), 1);
+var import_node_html_parser8 = __toESM(require_dist2(), 1);
 
 // src/own/json-ld.ts
 var ARTICLE_TYPES = /* @__PURE__ */ new Set([
@@ -57784,7 +58559,7 @@ function ownElements(root) {
     }
     for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
       const child = element.childNodes[index2];
-      if (!(child instanceof import_node_html_parser7.TextNode)) left.push({ element: child, inArticle, inItem });
+      if (!(child instanceof import_node_html_parser8.TextNode)) left.push({ element: child, inArticle, inItem });
     }
   }
   return found;
@@ -57803,7 +58578,7 @@ function joined(element, read) {
   if (isBlock(element)) add(" ");
   if (tag === "img") add(` ${oneLine(element.getAttribute("alt") ?? "")} `);
   for (const node2 of element.childNodes) {
-    if (node2 instanceof import_node_html_parser7.TextNode) {
+    if (node2 instanceof import_node_html_parser8.TextNode) {
       if (node2.rawText.length > MOST_RAW) return null;
       add(node2.text.replace(/\s+/g, " "));
       line.nodes += 1;
@@ -57825,7 +58600,7 @@ function lineReader2() {
       const before = left.length;
       if (!read.has(element) && element.childNodes.length <= MOST_NODES2) {
         for (const node2 of element.childNodes) {
-          if (!(node2 instanceof import_node_html_parser7.TextNode) && !read.has(node2)) left.push(node2);
+          if (!(node2 instanceof import_node_html_parser8.TextNode) && !read.has(node2)) left.push(node2);
         }
       }
       if (left.length > before) continue;
@@ -57897,7 +58672,7 @@ function bylineOf(found) {
 }
 
 // src/own/page-kind.ts
-var import_node_html_parser8 = __toESM(require_dist2(), 1);
+var import_node_html_parser9 = __toESM(require_dist2(), 1);
 var PRODUCT_OG = /* @__PURE__ */ new Set(["product", "product.item", "og:product"]);
 var atRoot = ({ url, response }) => [url, response.finalUrl].some((each) => new URL(each).pathname === "/");
 var BEFORE = 2;
@@ -57912,7 +58687,7 @@ function oneArticle(found) {
   return outermost2.length === 1 ? outermost2[0] : null;
 }
 function around(article) {
-  const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser8.TextNode));
+  const siblings = article.parentNode.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser9.TextNode));
   const at = siblings.indexOf(article);
   return [...siblings.slice(Math.max(0, at - BEFORE), at), article].filter((element) => !isHidden(element)).flatMap((element) => [element, ...ownElements(element)]);
 }
@@ -57986,7 +58761,7 @@ function namesAuthor(author, data, defined) {
 var AUTHORS = ["author", "creator"];
 var authorsOf = ({ properties }) => AUTHORS.filter((key) => key in properties).map((key) => properties[key]);
 var attribute = (element, name) => oneLine(element.getAttribute(name) ?? "").toLowerCase();
-function elsewhere(root) {
+function elsewhere2(root) {
   for (const element of ownElements(root)) {
     const tag = tagOf(element);
     if (tag === "meta" && oneLine(element.getAttribute("content") ?? "") !== "") {
@@ -58019,7 +58794,7 @@ var authorAttribution = {
     if (articles.some((entity) => authorsOf(entity).length > 0)) {
       return { status: "warn", message: "the author of the article has no name" };
     }
-    const place = data.entities.some((entity) => entity.top && named3(entity)) ? "structured data beside the article" : elsewhere(root);
+    const place = data.entities.some((entity) => entity.top && named3(entity)) ? "structured data beside the article" : elsewhere2(root);
     if (place !== null) {
       return { status: "warn", message: `only ${place} names the author, not the article's structured data` };
     }
@@ -58107,7 +58882,7 @@ var botHttpAccess = {
 };
 
 // src/rules/bulk-data-kept-out.ts
-var import_node_html_parser9 = __toESM(require_dist2(), 1);
+var import_node_html_parser10 = __toESM(require_dist2(), 1);
 var FITS = 5e4;
 var TOO_MANY = 1e5;
 var ROWS = 50;
@@ -58147,7 +58922,7 @@ function candidates(root) {
     }
     for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
       const child = element.childNodes[index2];
-      if (child instanceof import_node_html_parser9.TextNode || UNREAD.has(tagOf(child))) continue;
+      if (child instanceof import_node_html_parser10.TextNode || UNREAD.has(tagOf(child))) continue;
       left.push({ element: child, outer, table: table3, row });
     }
   }
@@ -58156,9 +58931,9 @@ function candidates(root) {
 }
 function isEvenTable({ cells, code }) {
   if (code || cells.length < ROWS) return false;
-  const counts2 = /* @__PURE__ */ new Map();
-  for (const count6 of cells) counts2.set(count6, (counts2.get(count6) ?? 0) + 1);
-  return [...counts2.values()].some((rows) => rows >= cells.length * EVEN);
+  const counts3 = /* @__PURE__ */ new Map();
+  for (const count6 of cells) counts3.set(count6, (counts3.get(count6) ?? 0) + 1);
+  return [...counts3.values()].some((rows) => rows >= cells.length * EVEN);
 }
 function isJson(text6) {
   if (!/^\s*[{[]/.test(text6)) return false;
@@ -58216,35 +58991,6 @@ var bulkDataKeptOut = {
     };
   }
 };
-
-// src/own/labels.ts
-var IDS = 10;
-function altOf(element) {
-  const label = element.getAttribute("aria-label");
-  if (label !== void 0 && oneLine(label) !== "") return label;
-  return tagOf(element) === "img" ? element.getAttribute("alt") : void 0;
-}
-var textOf2 = (element, reading = {}) => oneLine(visibleText(element, { ...reading, standsFor: altOf }));
-var titled = (element) => oneLine(element.getAttribute("title") ?? "");
-function labelReader(all2) {
-  const byId = /* @__PURE__ */ new Map();
-  for (const element of all2) {
-    const id = element.getAttribute("id");
-    if (id !== void 0 && id !== "" && !byId.has(id)) byId.set(id, element);
-  }
-  const read = /* @__PURE__ */ new Map();
-  const labelOf = (id) => {
-    const element = byId.get(id);
-    if (element === void 0) return "";
-    const text6 = read.get(id) ?? cut(textOf2(element));
-    read.set(id, text6);
-    return text6;
-  };
-  return (element) => {
-    const ids = (element.getAttribute("aria-labelledby") ?? "").split(/\s+/).filter(Boolean).slice(0, IDS);
-    return oneLine(ids.map(labelOf).join(" "));
-  };
-}
 
 // src/own/controls.ts
 var NOT_FIELDS = /* @__PURE__ */ new Set(["hidden", "submit", "button", "reset", "image"]);
@@ -58387,21 +59133,6 @@ var buttonNames = {
       status: "warn",
       message: `${count2(unnamed.length)} without a name that a style sheet may hide, the first ${marked2(unnamed[0])}`
     };
-  }
-};
-
-// src/rules/llms-txt.ts
-async function readLlmsTxt(ctx) {
-  const response = await readFile(ctx, "/llms.txt");
-  const { url, finalUrl, body } = response;
-  return { url, finalUrl, body, why: notTextFile(response) ?? (body.trim() === "" ? "is empty" : null) };
-}
-var llmsTxt = {
-  rule: "llms-txt",
-  judges: "site",
-  async run(ctx) {
-    const { url, why } = await readLlmsTxt(ctx);
-    return why === null ? { status: "pass", message: `${url} is served` } : { status: "fail", message: `${url} ${why}` };
   }
 };
 
@@ -58680,6 +59411,66 @@ var contentUsage = {
   }
 };
 
+// src/rules/dns-aid.ts
+var HOSTS = 5;
+var LABELS2 = ["_index._agents", "_agents", "_mcp._agents", "_a2a._agents"];
+var TYPES3 = ["SVCB", "TXT"];
+var CONTROL = "cloudflare.com";
+var NO_SUCH_HOST = "_rollcall-none";
+var KEY2 = /^(proto|path|well-known|alpn|port|desc-ref)=./i;
+var counts = (record2) => record2.type !== "TXT" || record2.text.split(/[\s;]+/).some((part) => KEY2.test(part));
+var valueOf = (record2) => record2.type === "TXT" ? record2.text : `${record2.priority} ${record2.target}`;
+async function recordsOf(ctx, host) {
+  const bare3 = host.replace(/^www\./, "");
+  for (const domain of bare3 === host ? [host] : [host, bare3]) {
+    for (const label of LABELS2) {
+      for (const type of TYPES3) {
+        const name = `${label}.${domain}`;
+        const answered = (await ctx.lookup(name, type)).filter(counts);
+        if (answered.length === 0) continue;
+        const wildcard2 = new Set((await ctx.lookup(`${NO_SUCH_HOST}.${domain}`, type)).map(valueOf));
+        const records = answered.filter((record2) => !wildcard2.has(valueOf(record2)));
+        if (records.length > 0) return { name, type, records };
+      }
+    }
+  }
+  return null;
+}
+function uncertified({ name, records }) {
+  if (!name.startsWith("_index.")) return false;
+  return records.every((record2) => {
+    if (record2.type !== "SVCB") return false;
+    if (record2.target === "" && record2.priority === 0) return false;
+    return (record2.target === "" ? name : record2.target).split(".").some((label) => label.startsWith("_"));
+  });
+}
+var dnsAid = {
+  rule: "dns-aid",
+  judges: "site",
+  async run(ctx) {
+    const hosts = [...new Set(ctx.dns)].slice(0, HOSTS);
+    const results = await Promise.all(hosts.map(async (host) => ({ host, found: await recordsOf(ctx, host) })));
+    const found = results.flatMap((result2) => result2.found === null ? [] : [{ host: result2.host, ...result2.found }]);
+    const missing2 = results.filter((result2) => result2.found === null).map(({ host }) => host);
+    const has = `found records for ${found.map(({ host, type, name }) => `${host} (${type} at ${name})`).join(", ")}`;
+    if (missing2.length > 0) {
+      if ((await ctx.lookup(CONTROL, "HTTPS")).length === 0) {
+        throw new Error(`the resolver of this machine passes on no SVCB or HTTPS records, so the records of ${missing2.join(", ")} cannot be judged`);
+      }
+      return found.length === 0 ? {
+        status: "fail",
+        message: `no record under _agents for ${missing2.join(", ")} (asked for SVCB and TXT records at ${LABELS2.slice(0, -1).join(", ")} and ${LABELS2.at(-1)})`
+      } : { status: "warn", message: `${has}; no record under _agents for ${missing2.join(", ")}` };
+    }
+    const bad = found.filter(uncertified);
+    if (bad.length === 0) return { status: "pass", message: has };
+    return {
+      status: "warn",
+      message: `${has}; the index record's target has a label that starts with _, which no certificate covers: ` + bad.map(({ host }) => cut(host)).join(", ")
+    };
+  }
+};
+
 // src/own/access.ts
 var SIGN_IN_PATHS = /* @__PURE__ */ new Set([
   "login",
@@ -58763,7 +59554,7 @@ function challengeOf({ status, headers, body }) {
 }
 
 // src/own/developer.ts
-var import_node_html_parser10 = __toESM(require_dist2(), 1);
+var import_node_html_parser11 = __toESM(require_dist2(), 1);
 
 // src/own/docs-address.ts
 var UNMISTAKABLE = /* @__PURE__ */ new Set(["docs", "doc", "documentation", "reference"]);
@@ -58778,7 +59569,7 @@ var FOR_DEVELOPERS = /* @__PURE__ */ new Set([
   "sdks"
 ]);
 var LIKELY = /* @__PURE__ */ new Set(["api", "manual", "guide", "guides", "learn", "help", "kb", "tutorial", "tutorials", ...FOR_DEVELOPERS]);
-var HOSTS = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
+var HOSTS2 = /* @__PURE__ */ new Set(["docs", "developer", "developers"]);
 function wordStrength(segment) {
   if (UNMISTAKABLE.has(segment)) return "unmistakable";
   return LIKELY.has(segment) ? "likely" : null;
@@ -58795,7 +59586,7 @@ function subdomainsOf(hostname) {
   return host.slice(0, -registrable(hostname).length).split(".").filter((label) => label !== "");
 }
 function docsStrength(segments, hostname) {
-  if (HOSTS.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
+  if (HOSTS2.has(subdomainsOf(hostname).find((label) => label !== "www") ?? "")) return "unmistakable";
   const found = segments.map(wordStrength);
   return found.find((strength) => strength === "unmistakable") ?? found.find((strength) => strength !== null) ?? null;
 }
@@ -58897,7 +59688,7 @@ function codeBlocks(root, skips = isHidden) {
   const left = [{ element: root, named: false, highlights: false }];
   for (let next = left.pop(); next !== void 0; next = left.pop()) {
     for (const node2 of next.element.childNodes) {
-      if (node2 instanceof import_node_html_parser10.TextNode) continue;
+      if (node2 instanceof import_node_html_parser11.TextNode) continue;
       const child = node2;
       const tag = tagOf(child);
       if (tag === "template" || tag === "noscript" || skips(child)) continue;
@@ -58916,7 +59707,7 @@ function codeBlocks(root, skips = isHidden) {
   }
   return found;
 }
-var TYPES3 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
+var TYPES4 = /* @__PURE__ */ new Set(["TechArticle", "APIReference"]);
 var inMenu = (element) => isHidden(element) || tagOf(element) === "nav";
 var showsCode = (html) => codeBlocks(html, inMenu).some(({ text: text6 }) => text6 !== "");
 function docsPage({ response, html }) {
@@ -58928,7 +59719,7 @@ function docsPage({ response, html }) {
   const first = address ? "its address" : `its generator ${cut(platform)}`;
   if (address && platform !== null) return `${first} and its generator ${cut(platform)}`;
   if (showsCode(html)) return `${first} and a code block`;
-  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES3.has(type))) ? `${first} and its structured data` : null;
+  return readJsonLd(html, url.href).entities.some(({ types }) => types.some((type) => TYPES4.has(type))) ? `${first} and its structured data` : null;
 }
 var mayBeDocsAddress = (url) => !DOWNLOAD.test(url.pathname) && !postAddress(url) && docsStrength(segmentsOf(url), url.hostname) !== null;
 var mayBeDocs = (page) => docsPage(page) !== null || page.html !== null && mayBeDocsAddress(new URL(page.response.finalUrl)) && showsCode(page.html);
@@ -58936,10 +59727,10 @@ var LISTED = 3;
 async function docsSign(ctx) {
   const site = new URL(ctx.site);
   const home = (await homePage(ctx)).response.body;
-  const listed = ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED);
+  const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page))).slice(0, LISTED);
   const usual = ["/docs", "/developers"].map((path) => new URL(path, site).href);
   let unread = null;
-  for (const url of /* @__PURE__ */ new Set([...listed, ...usual])) {
+  for (const url of /* @__PURE__ */ new Set([...listed2, ...usual])) {
     try {
       const response = await ctx.fetcher.get(url);
       requireAnswer(response);
@@ -58954,106 +59745,6 @@ async function docsSign(ctx) {
   if (unread !== null) throw new Error(reasonOf(unread.reason), { cause: unread.reason });
   return null;
 }
-
-// src/own/link-header.ts
-function readLinkHeader(value) {
-  const links3 = [];
-  let at = 0;
-  const take = (pattern) => {
-    pattern.lastIndex = at;
-    const taken = pattern.exec(value)[0];
-    at += taken.length;
-    return taken;
-  };
-  while (at < value.length) {
-    take(/[\s,;]*/y);
-    let target2 = null;
-    if (value[at] === "<") {
-      const end = value.indexOf(">", at);
-      if (end === -1) break;
-      target2 = value.slice(at + 1, end).trim();
-      at = end + 1;
-    }
-    const parameters = /* @__PURE__ */ new Map();
-    while (at < value.length && value[at] !== ",") {
-      const name = take(/[^=;,"]*/y).trim().toLowerCase();
-      let given2 = "";
-      if (value[at] === "=") {
-        at += 1;
-        take(/\s*/y);
-      }
-      if (value[at] === '"') {
-        given2 = take(/"(?:[^"\\]|\\[^])*(?:"|\\?$)/y).replace(/^"|"$/g, "").replace(/\\([^])/g, "$1");
-        take(/[^;,]*/y);
-      } else {
-        given2 = take(/[^;,]*/y).trim();
-      }
-      if (!parameters.has(name)) parameters.set(name, given2);
-      if (value[at] === ";") at += 1;
-    }
-    if (target2 === null) continue;
-    links3.push({
-      target: target2,
-      rels: (parameters.get("rel") ?? "").toLowerCase().split(/\s+/).filter((rel) => rel !== ""),
-      type: (parameters.get("type") ?? "").toLowerCase()
-    });
-  }
-  return links3;
-}
-
-// src/own/links.ts
-function webAddresses(addresses, base) {
-  const found = addresses.flatMap((address) => {
-    const url = URL.parse(address, base);
-    if (url === null || url.protocol !== "http:" && url.protocol !== "https:") return [];
-    url.hash = "";
-    return [url.href];
-  });
-  return [...new Set(found)];
-}
-var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
-function decoded(text6) {
-  try {
-    return decodeURIComponent(text6);
-  } catch {
-    return text6;
-  }
-}
-var lastSegment = ({ pathname }) => decoded(pathname.split("/").filter(Boolean).at(-1) ?? "");
-var plain2 = (text6) => text6.normalize("NFC").toLowerCase().replaceAll("\xAD", "");
-var asWords = (text6) => plain2(text6.replace(/[-_]/g, " "));
-function pageLinks(root, base) {
-  const pages2 = [];
-  const sections = [];
-  let direct = false;
-  const all2 = elements(root);
-  const framed = /* @__PURE__ */ new Set();
-  for (const element of all2) {
-    if (!["footer", "nav"].includes(tagOf(element)) || framed.has(element)) continue;
-    for (const under of elements(element)) framed.add(under);
-  }
-  for (const element of all2) {
-    const href = element.getAttribute("href")?.trim();
-    if (tagOf(element) !== "a" || href === void 0) continue;
-    const url = URL.parse(href, base);
-    if (url === null) continue;
-    if (url.protocol === "mailto:" || url.protocol === "tel:") direct = true;
-    if (url.protocol !== "http:" && url.protocol !== "https:") continue;
-    const { hash } = url;
-    url.hash = "";
-    const here = url.href === base.href;
-    if (here && hash === "") continue;
-    const text6 = plain2(textOf2(element, { ends: (inner) => tagOf(inner) === "a" }));
-    if (here) {
-      sections.push({ text: text6, name: asWords(decoded(hash.replace(/^#[!/]*/, ""))), hash });
-      continue;
-    }
-    const segment = asWords(lastSegment(url).replace(/\.[a-z0-9]{1,5}$/i, ""));
-    pages2.push({ url, text: text6, segment, frame: framed.has(element) });
-  }
-  return { pages: pages2, sections, direct };
-}
-var plainAddress = (address) => address.replace(/#.*$/, "").replace(/\/$/, "");
 
 // src/rules/developer-docs-linked.ts
 var ASKED = 3;
@@ -59210,7 +59901,7 @@ var documentTitle = {
 
 // src/rules/faq-structured-data.ts
 var FAQ_PAGES = ["FAQPage", "QAPage"];
-var TITLE = /^(faqs?$|frequently asked questions)/i;
+var TITLE2 = /^(faqs?$|frequently asked questions)/i;
 var CANDIDATE = /^(h[1-6]|summary|dt|button)$/;
 var ASKS = /[?\uFF1F]$/;
 var ASIDE = /* @__PURE__ */ new Set(["nav", "footer", "aside"]);
@@ -59221,20 +59912,20 @@ function shownFaq(root) {
   let section2 = null;
   let first = "";
   let titled2 = false;
-  let listed = 0;
+  let listed2 = 0;
   for (const element of elements(root, apart)) {
     const tag = tagOf(element);
     if (!CANDIDATE.test(tag) || read.has(element)) continue;
     for (const under of elements(element)) read.add(under);
     const text6 = oneLine(visibleText(element, { skips: isHidden }));
     const level = tag.startsWith("h") ? Number(tag[1]) : null;
-    if (level !== null && level <= 4 && TITLE.test(text6)) {
+    if (level !== null && level <= 4 && TITLE2.test(text6)) {
       section2 = { level, asked: 0 };
     } else {
       if (level !== null && section2 !== null && level <= section2.level) section2 = null;
       if (ASKS.test(text6) && outside.has(element)) {
         first ||= text6;
-        if (tag === "summary" || tag === "dt") listed += 1;
+        if (tag === "summary" || tag === "dt") listed2 += 1;
         if (section2 !== null) {
           section2.asked += 1;
           titled2 ||= section2.asked >= 2;
@@ -59242,7 +59933,7 @@ function shownFaq(root) {
       }
     }
   }
-  return titled2 || listed >= 3 ? { first, titled: titled2, listed } : null;
+  return titled2 || listed2 >= 3 ? { first, titled: titled2, listed: listed2 } : null;
 }
 function markup(root, data) {
   const isQuestionType = (type) => typeof type === "string" && type.endsWith("Question");
@@ -59501,9 +60192,9 @@ function isPersonal({ element, type, label }) {
   if (words2.some((word) => ABOUT.has(word))) return false;
   const joined2 = ` ${words2.join(" ")} `;
   const forms = [text6, text6.replace(BEFORE_LABEL, "")];
-  const listed = type === "select" || type === "textarea";
-  const wanted = listed ? ADDRESS_WORDS : [...ADDRESS_WORDS, ...OTHER_WORDS];
-  const labels = listed ? ADDRESS_LABELS : [...ADDRESS_LABELS, ...OTHER_LABELS];
+  const listed2 = type === "select" || type === "textarea";
+  const wanted = listed2 ? ADDRESS_WORDS : [...ADDRESS_WORDS, ...OTHER_WORDS];
+  const labels = listed2 ? ADDRESS_LABELS : [...ADDRESS_LABELS, ...OTHER_LABELS];
   return wanted.some((each) => joined2.includes(` ${each} `)) || forms.some((each) => labels.includes(each));
 }
 var isValid = (value) => {
@@ -59856,394 +60547,11 @@ var linkText3 = {
   }
 };
 
-// src/own/markdown.ts
-var import_node_html_parser11 = __toESM(require_dist2(), 1);
-var FRONT_LINES = 200;
-var INDENT = 4;
-function splitLines2(text6) {
-  const lines = [];
-  const ends = /\r\n|\n|\r/g;
-  let start = text6.startsWith("\uFEFF") ? 1 : 0;
-  for (; ; ) {
-    const end = ends.exec(text6);
-    lines.push({ kind: "text", text: text6.slice(start, end?.index), start });
-    if (end === null) return lines;
-    start = ends.lastIndex;
-  }
-}
-var KEY = /^(?:"[^"]*"|'[^']*'|[\p{L}\p{N}_$@]\S*):(?:\s|$)/u;
-function frontLines(lines) {
-  if (lines[0].text.trimEnd() !== "---") return 0;
-  const end = lines.slice(1, FRONT_LINES + 1).findIndex(({ text: text6 }) => /^(?:---|\.\.\.)\s*$/.test(text6));
-  return end !== -1 && lines.slice(1, end + 1).some(({ text: text6 }) => KEY.test(text6)) ? end + 2 : 0;
-}
-var MARKER = /(?:[-*+]|\d{1,9}[.)])(?=[ \t])/y;
-function leadOf(text6) {
-  const items = [];
-  let quotes = 0;
-  let first = null;
-  let column = 0;
-  let at = 0;
-  let marked3 = false;
-  for (; ; ) {
-    let gap = 0;
-    for (; text6[at] === " " || text6[at] === "	"; at += 1) gap += text6[at] === "	" ? INDENT : 1;
-    if (marked3) items.push(column + (gap <= INDENT ? gap : 1));
-    marked3 = false;
-    column += gap;
-    if (text6[at] === ">") {
-      quotes += 1;
-      at += text6[at + 1] === " " ? 2 : 1;
-      continue;
-    }
-    first ??= column;
-    MARKER.lastIndex = at;
-    const marker = MARKER.exec(text6)?.[0];
-    if (marker === void 0) return { quotes, column: first, items, at };
-    at += marker.length;
-    column += marker.length;
-    marked3 = true;
-  }
-}
-function unquoted(text6, most) {
-  const mark = /[ \t]*>/y;
-  let marks = 0;
-  let at = 0;
-  while (marks < most && mark.test(text6)) {
-    marks += 1;
-    at = mark.lastIndex;
-  }
-  return { marks, rest: text6.slice(at) };
-}
-var COMMENT2 = { open: /^ {0,3}<!--/, close: /-->/g };
-var REST_OF_LINE = /[^\S\r\n]*\S/y;
-var RAW = [COMMENT2, ...["pre", "script", "style", "textarea"].map((name) => ({
-  open: new RegExp(`^ {0,3}<${name}(?=[\\s>]|$)(?![^>]*/>)`, "i"),
-  close: new RegExp(`</${name}\\s*>`, "gi")
-}))];
-var holds = (text6) => /^(?:<[a-z]|={3}[+!]* "|!{3} |\?{3}\+? |\[\^)/i.test(text6) && !/<\/|\/>/.test(text6);
-function readMarkdown2(text6) {
-  const lines = splitLines2(text6);
-  const fences = [];
-  const front = frontLines(lines);
-  for (const line of lines.slice(0, front)) line.kind = "front";
-  let open = null;
-  let block2 = { kind: "raw", end: 0 };
-  const unended = /* @__PURE__ */ new Set();
-  const list4 = [];
-  let apart2 = true;
-  let holder = INDENT - 1;
-  const blockAt = (line) => {
-    const raw = RAW.find((each) => each.open.test(line.text));
-    if (raw === void 0 || unended.has(raw.close)) return null;
-    raw.close.lastIndex = line.start + raw.open.exec(line.text)[0].length;
-    if (!raw.close.test(text6)) {
-      unended.add(raw.close);
-      return null;
-    }
-    const end = raw.close.lastIndex;
-    REST_OF_LINE.lastIndex = end;
-    return { kind: raw === COMMENT2 && REST_OF_LINE.test(text6) ? "text" : "raw", end };
-  };
-  for (const [index2, line] of lines.entries()) {
-    if (index2 < front) continue;
-    if (open !== null) {
-      const { marks, rest: rest2 } = unquoted(line.text, open.quotes);
-      const end = rest2.trim();
-      if (open.quotes > 0 && marks === 0) {
-        open.fence.closed = true;
-        open = null;
-      } else if (end.startsWith(open.mark) && end === end[0].repeat(end.length)) {
-        line.kind = "fence";
-        open.fence.closed = true;
-        open = null;
-        continue;
-      } else {
-        line.kind = "code";
-        continue;
-      }
-    }
-    if (line.start >= block2.end) block2 = blockAt(line) ?? block2;
-    if (line.start < block2.end) {
-      line.kind = block2.kind;
-      apart2 = false;
-      continue;
-    }
-    const lead = leadOf(line.text);
-    const rest = line.text.slice(lead.at);
-    const { column, items, quotes } = lead;
-    if (rest.trim() === "" && items.length === 0) {
-      apart2 = true;
-      continue;
-    }
-    if (items.length === 0) while (list4.length > 1 && list4.at(-1) > column) list4.pop();
-    const [, mark, info] = /^(`{3,}|~{3,})([^]*)$/.exec(rest) ?? [];
-    const opens = mark !== void 0 && !(mark[0] === "`" && info.includes("`"));
-    if (!opens && apart2 && holder === -1 && (list4.length === 0 || items.length === 0) && column - (list4.at(-1) ?? 0) >= INDENT) {
-      line.kind = "code";
-      continue;
-    }
-    apart2 = false;
-    if (items.length > 0) {
-      while (list4.length > 0 && list4.at(-1) > column) list4.pop();
-      for (const item2 of items) list4.push(item2);
-    } else if (column === 0) {
-      list4.length = 0;
-    }
-    if (holds(rest)) holder = column;
-    else if (column <= holder) holder = -1;
-    if (opens) {
-      line.kind = "fence";
-      const fence = {
-        line: index2 + 1,
-        info: info.trim(),
-        closed: false,
-        doubtful: column >= INDENT && list4.length === 0,
-        listed: items.length > 0 || list4.length > 0 && column >= list4[0]
-      };
-      fences.push(fence);
-      open = { fence, mark, quotes };
-    }
-  }
-  return { lines, fences };
-}
-var PROSE = /* @__PURE__ */ new Set(["text", "raw", "front"]);
-var proseOf = ({ lines }) => lines.filter(({ kind, text: text6 }) => PROSE.has(kind) && text6.trim() !== "");
-var proseLines = (text6) => proseOf(readMarkdown2(text6)).map((line) => line.text.trim());
-function blanked(text6, spans) {
-  let kept = "";
-  let at = 0;
-  for (const [from, to] of spans) {
-    kept += text6.slice(at, from) + text6.slice(from, to).replace(/[^\n]/g, " ");
-    at = to;
-  }
-  return kept + text6.slice(at);
-}
-function between(text6, open, close) {
-  const spans = [];
-  open.lastIndex = 0;
-  for (let start = open.exec(text6); start !== null; start = open.exec(text6)) {
-    close.lastIndex = open.lastIndex;
-    if (!close.test(text6)) break;
-    spans.push([start.index, close.lastIndex]);
-    open.lastIndex = close.lastIndex;
-  }
-  return spans;
-}
-var comments = (text6) => between(text6, /<!--/g, /-->/g);
-var scripts = (text6) => between(text6, /<(?:script|style)(?=[\s>])/gi, /<\/(?:script|style)\s*>/gi);
-function codeSpans(line) {
-  const runs2 = [...line.matchAll(/`+/g)].map((run6) => [run6.index, run6.index + run6[0].length]);
-  const lengthAt = (index2) => runs2[index2][1] - runs2[index2][0];
-  const byLength = /* @__PURE__ */ new Map();
-  for (let index2 = runs2.length - 1; index2 >= 0; index2 -= 1) {
-    const same = byLength.get(lengthAt(index2));
-    if (same === void 0) byLength.set(lengthAt(index2), [index2]);
-    else same.push(index2);
-  }
-  const spans = [];
-  for (let index2 = 0; index2 < runs2.length; index2 += 1) {
-    const same = byLength.get(lengthAt(index2));
-    while (same.length > 0 && same.at(-1) <= index2) same.pop();
-    const close = same.pop();
-    if (close === void 0) continue;
-    spans.push([runs2[index2][0], runs2[close][1]]);
-    index2 = close;
-  }
-  return spans;
-}
-function seenLines({ lines }) {
-  const text6 = lines.filter((line) => line.kind === "text");
-  const markup2 = text6.map((line) => blanked(line.text, codeSpans(line.text))).join("\n");
-  const hidden = comments(markup2);
-  const shown = blanked(text6.map((line) => line.text).join("\n"), hidden).split("\n");
-  const left = blanked(markup2, hidden).split("\n");
-  return text6.map((line, index2) => ({ line, shown: shown[index2], markup: left[index2] }));
-}
-var ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
-var TITLE2 = /\s*(?:(?:"[^"]*"|'[^']*'|\([^()]*\))\s*)?\)/y;
-function inlineOf(line) {
-  const found = [];
-  const opened = [];
-  for (let index2 = 0; index2 < line.length; index2 += 1) {
-    if (line[index2] === "[") opened.push(index2);
-    if (line[index2] !== "]") continue;
-    const open = opened.pop();
-    if (open === void 0) continue;
-    ADDRESS.lastIndex = index2 + 1;
-    const match = ADDRESS.exec(line);
-    const address = match?.[1] ?? match?.[2];
-    if (!address) continue;
-    TITLE2.lastIndex = ADDRESS.lastIndex;
-    const end = TITLE2.test(line) ? TITLE2.lastIndex : ADDRESS.lastIndex;
-    found.push({ open, close: index2, end, image: line[open - 1] === "!", address });
-    index2 = end - 1;
-  }
-  return found;
-}
-function outermost(spans) {
-  const kept = [];
-  for (const span of spans) {
-    while (kept.length > 0 && kept.at(-1)[0] >= span[0]) kept.pop();
-    kept.push(span);
-  }
-  return kept;
-}
-var DEFINITION = /^ {0,3}\[(?!\^)([^\]]+)\]:\s*(?:<([^<>]*)>|(\S+))(?=\s*$|\s+["'(])/;
-var HTML_LINK = /<(a|img)(?=[\s/>])[^<>]*>/gi;
-var HREF = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
-var BARE = /<(https?:\/\/[^\s<>]+)>|https?:\/\/[^\s<>()[\]"'|`\u3000-\u303F\uFF00-\uFF0F\uFF1A-\uFF1F]+/gi;
-var SENTENCE_END = new Set(".,;:!?*_~");
-function trimmedAddress(address) {
-  let end = address.length;
-  while (SENTENCE_END.has(address[end - 1])) end -= 1;
-  return address.slice(0, end);
-}
-function linksOfLine({ line, markup: markup2 }) {
-  const definition2 = DEFINITION.exec(markup2);
-  if (definition2 !== null) {
-    const [, name, bracketed, plain3] = definition2;
-    const address = bracketed ?? plain3;
-    return [{ text: name, address, start: line.start + markup2.indexOf("["), form: "reference" }];
-  }
-  const found = [];
-  const inline2 = inlineOf(markup2);
-  for (const { open, close: close2, image, address } of inline2) {
-    if (!image) found.push({ text: line.text.slice(open + 1, close2), address, start: line.start + open, form: "inline" });
-  }
-  let left = blanked(markup2, outermost(inline2.map(({ open, end }) => [open, end])));
-  const spans = [];
-  let close = 0;
-  for (const tag of left.matchAll(HTML_LINK)) {
-    const after = tag.index + tag[0].length;
-    let end = after;
-    if (tag[1].toLowerCase() === "a") {
-      if (close < after) {
-        const next = left.slice(after).search(/<\/a\s*>/i);
-        close = next === -1 ? Infinity : after + next;
-      }
-      const href = HREF.exec(tag[0]);
-      const address = href?.[1] ?? href?.[2] ?? href?.[3];
-      if (address !== void 0) {
-        if (close !== Infinity) end = close;
-        const text6 = line.text.slice(after, end);
-        found.push({ text: text6, address, start: line.start + tag.index, form: "html" });
-      }
-    }
-    if (tag.index >= (spans.at(-1)?.[1] ?? 0)) spans.push([tag.index, end]);
-  }
-  left = blanked(left, spans);
-  for (const bare3 of left.matchAll(BARE)) {
-    const address = bare3[1] ?? trimmedAddress(bare3[0]);
-    if (!address.endsWith("://")) found.push({ text: "", address, start: line.start + bare3.index, form: "bare" });
-  }
-  return found.sort((one2, other) => one2.start - other.start);
-}
-var linksOf2 = (markdown) => seenLines(markdown).flatMap(linksOfLine);
-var markdownLinks = (text6) => [...new Set(
-  linksOf2(readMarkdown2(text6)).filter((link3) => link3.form === "inline").map((link3) => link3.address)
-)];
-var TAG = /<\/?([a-z][\w.-]*)(?=[\s/>])[^<>]*>/gi;
-var LABELS = /\s(?:title|label|name|alt|description)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
-function plainLine(shown, markup2) {
-  if (DEFINITION.test(markup2)) return "";
-  const cuts = [];
-  for (const { open, close, end, image } of inlineOf(markup2)) {
-    cuts.push({ from: image ? open - 1 : open, to: open + 1, instead: "" }, { from: close, to: end, instead: "" });
-  }
-  const labels = [];
-  for (const tag of markup2.matchAll(TAG)) {
-    const name = tag[1];
-    const to = tag.index + tag[0].length;
-    cuts.push({ from: tag.index, to, instead: BLOCKS.has(name.toLowerCase()) || /^[A-Z]/.test(name) ? " " : "" });
-    for (const label of shown.slice(tag.index, to).matchAll(LABELS)) labels.push(label[1] ?? label[2]);
-  }
-  let text6 = "";
-  let at = 0;
-  for (const { from, to, instead } of cuts.sort((one2, other) => one2.from - other.from)) {
-    if (from < at) continue;
-    text6 += shown.slice(at, from) + instead;
-    at = to;
-  }
-  return [text6 + shown.slice(at), ...labels].join(" ");
-}
-function plainText(markdown) {
-  const plain3 = new Map(seenLines(markdown).map(({ line, shown: shown2, markup: markup2 }) => [line, plainLine(shown2, markup2)]));
-  const raw = markdown.lines.filter((line) => line.kind === "raw");
-  let html = raw.map((line) => line.text).join("\n");
-  for (const hidden of [comments, scripts]) html = blanked(html, hidden(html));
-  const shown = html.split("\n");
-  for (const [index2, line] of raw.entries()) plain3.set(line, plainLine(shown[index2], shown[index2]));
-  return markdown.lines.map((line) => {
-    if (line.kind === "code") return line.text;
-    return new import_node_html_parser11.TextNode(plain3.get(line) ?? "").text;
-  }).join("\n");
-}
-function announcedMarkdown(page) {
-  const all2 = elements(pageHtml(page));
-  const link3 = all2.find((element) => tagOf(element) === "link" && element.getAttribute("rel")?.toLowerCase().split(/\s+/).includes("alternate") && element.getAttribute("type")?.split(";")[0].trim().toLowerCase() === "text/markdown");
-  const href = link3?.getAttribute("href");
-  if (!href) return null;
-  const base = all2.find((element) => tagOf(element) === "base")?.getAttribute("href") ?? "";
-  return URL.parse(href, URL.parse(base, page.response.finalUrl) ?? page.response.finalUrl);
-}
-var TYPED = ["text/markdown", "text/x-markdown"];
-var UNTYPED = ["text/plain", "text/html", "application/octet-stream", ""];
-function markdownKind(response) {
-  if (response.status !== 200 || response.body.trim() === "" || isHtml(response)) return null;
-  const type = typeOf(response);
-  if (TYPED.includes(type)) return "typed";
-  if (!UNTYPED.includes(type)) return null;
-  const start = proseOf(readMarkdown2(response.body)).slice(0, 100);
-  return start.some((line) => /^#{1,6} /.test(line.text.trim())) || linksOf2({ lines: start, fences: [] }).some((link3) => link3.form === "inline") ? "untyped" : null;
-}
-function markdownUrls(pageUrl) {
-  const url = new URL(pageUrl);
-  url.search = "";
-  url.hash = "";
-  const path = url.pathname;
-  let paths;
-  if (path.endsWith("/")) {
-    paths = [`${path}index.md`, ...path === "/" ? [] : [`${path.slice(0, -1)}.md`], `${path}index.html.md`];
-  } else if (/\.html?$/i.test(path)) {
-    paths = [path.replace(/\.html?$/i, ".md"), `${path}.md`];
-  } else {
-    paths = [`${path}.md`, `${path}/index.md`];
-  }
-  return paths.map((each) => {
-    url.pathname = each;
-    return url.href;
-  });
-}
-function requireWhole(response) {
-  requireAnswer(response);
-  if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
-}
-async function markdownFrom(ctx, url, accept) {
-  const response = await ctx.fetcher.get(url, { accept, body: "markdown" });
-  requireWhole(response);
-  return { response, kind: markdownKind(response) };
-}
-var negotiated = (ctx, pageUrl) => markdownFrom(ctx, pageUrl, "text/markdown");
-async function markdownAt(ctx, pageUrl) {
-  let failed;
-  for (const url of markdownUrls(pageUrl)) {
-    try {
-      const { response, kind } = await markdownFrom(ctx, url);
-      if (kind !== null) return { url, response };
-    } catch (error) {
-      failed ??= { error };
-    }
-  }
-  if (failed !== void 0) throw failed.error;
-  return null;
-}
-
 // src/own/sitemaps.ts
-var NAMED = 50;
+var NAMED2 = 50;
 async function namedByRobots(ctx) {
   const robots = await readFile(ctx, "/robots.txt");
-  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl2(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED);
+  return (notTextFile(robots) === null ? parseRobots(robots.body).sitemaps : []).map((value) => webUrl2(URL.parse(value, ctx.site)?.href ?? "")).filter((url) => url !== null).map((url) => url.href).slice(0, NAMED2);
 }
 function listsUrls(body) {
   const { xml, locs } = sitemapLocations(body);
@@ -60320,7 +60628,7 @@ function segmentsOf2({ pathname }) {
 }
 var LANGUAGE_DEPTH = 3;
 var inLanguagePlace = (segments, index2) => index2 < LANGUAGE_DEPTH || wordStrength(segments[index2 - 1]) !== null;
-var keyOf = (segments) => segments.filter((segment, index2) => !(isLanguage(segment) && inLanguagePlace(segments, index2)) && !VERSION.test(segment)).join("/");
+var keyOf2 = (segments) => segments.filter((segment, index2) => !(isLanguage(segment) && inLanguagePlace(segments, index2)) && !VERSION.test(segment)).join("/");
 var isDated2 = (segments) => segments.some((segment, index2) => YEAR2.test(segment) && MONTH2.test(segments[index2 + 1] ?? ""));
 var onSite2 = (ctx, url) => sameHostname(url.hostname, new URL(ctx.site).hostname);
 async function sitePages(ctx) {
@@ -60332,22 +60640,22 @@ async function sitePages(ctx) {
     if (response.status === 200 && listsUrls(response.body)) sitemaps.push(url);
   }
   if (sitemaps.length === 0) return null;
-  const listed = await sitemapPages(sitemaps, ctx.fetcher);
+  const listed2 = await sitemapPages(sitemaps, ctx.fetcher);
   const pages2 = /* @__PURE__ */ new Map();
   const docs = /* @__PURE__ */ new Set();
   const sure = /* @__PURE__ */ new Set();
-  for (const location of evenly(listed, COMPARED)) {
+  for (const location of evenly(listed2, COMPARED)) {
     const url = webUrl2(location);
     if (url === null || !onSite2(ctx, url)) continue;
     const segments = segmentsOf2(url);
-    const key = keyOf(segments);
+    const key = keyOf2(segments);
     if (key === "" || isDated2(segments) || segments.some((segment) => NOT_DOCS.has(segment))) continue;
     if (!pages2.has(key)) pages2.set(key, url.href);
     const strength = docsStrength(segments, url.hostname);
     if (strength !== null) docs.add(key);
     if (strength === "unmistakable") sure.add(key);
   }
-  return { pages: pages2, docs, sure, listed: listed.length };
+  return { pages: pages2, docs, sure, listed: listed2.length };
 }
 async function readLinked(ctx, url) {
   try {
@@ -60372,7 +60680,7 @@ async function listingOf(ctx, first) {
     for (const link3 of webAddresses(links3, file.finalUrl)) {
       const url = new URL(link3);
       if (!onSite2(ctx, url)) continue;
-      listing.keys.add(keyOf(segmentsOf2(url)));
+      listing.keys.add(keyOf2(segmentsOf2(url)));
       if (!LLMS_FILE.test(url.pathname) || known.has(link3)) continue;
       listing.full ||= /\/llms-full\.txt$/i.test(url.pathname);
       known.add(link3);
@@ -60382,9 +60690,9 @@ async function listingOf(ctx, first) {
   }
   return listing;
 }
-function inSection(key, listed) {
+function inSection(key, listed2) {
   const segments = key.split("/", SECTION_DEPTH + 1);
-  return segments.slice(0, -1).some((_, index2) => listed.has(segments.slice(0, index2 + 1).join("/")));
+  return segments.slice(0, -1).some((_, index2) => listed2.has(segments.slice(0, index2 + 1).join("/")));
 }
 function tally(judged4, keys) {
   const missing2 = judged4.filter(([key]) => !keys.has(key));
@@ -60413,7 +60721,7 @@ var llmsTxtCoverage = {
       return { status: "skip", message: `no page to count: ${error.message}` };
     }
     if (found === null) return { status: "skip", message: "no sitemap to compare llms.txt with" };
-    const { pages: pages2, docs, sure, listed } = found;
+    const { pages: pages2, docs, sure, listed: listed2 } = found;
     if (pages2.size === 0) return { status: "skip", message: "no page of the sitemap is one that llms.txt should list" };
     const { keys, unread, more, full } = await listingOf(ctx, llms);
     if (keys.size === 0) {
@@ -60428,7 +60736,7 @@ var llmsTxtCoverage = {
     let message = `${llms.url}: ${covered} of ${total} ${noun} of the sitemap are listed`;
     if (sectioned > 0) message += `, and ${sectioned} are in sections that it lists`;
     if (missing2.length > 0) message += `; missing: ${missing2.slice(0, 5).map(([, page]) => cut(page)).join(", ")}`;
-    if (listed > COMPARED) message += `; compared ${COMPARED} of ${listed} sitemap addresses`;
+    if (listed2 > COMPARED) message += `; compared ${COMPARED} of ${listed2} sitemap addresses`;
     if (unread > 0) message += `; ${unread} linked llms ${unread === 1 ? "file" : "files"} could not be read`;
     if (more) message += `; only ${FILES} llms files are read`;
     if (full) message += "; llms-full.txt may hold the text of the others";
@@ -60467,9 +60775,9 @@ async function versionOf(ctx, pages2) {
       async () => (await markdownAt(ctx, page.finalUrl))?.url ?? null,
       () => announced(ctx, page)
     ];
-    for (const ask2 of places2) {
+    for (const ask3 of places2) {
       try {
-        const url = await ask2();
+        const url = await ask3();
         if (url !== null) return { page: page.finalUrl, url };
       } catch (error) {
         failed ??= { error };
@@ -60540,11 +60848,11 @@ var llmsTxtLinksResolve = {
     const other = links3.filter((link3) => new URL(link3).origin !== origin);
     const ownTested = evenly(own3, ON_SITE);
     const otherTested = evenly(other, ELSEWHERE);
-    const [site, elsewhere2] = await Promise.all([test(ctx, ownTested), test(ctx, otherTested)]);
-    const unread = [...site.unread, ...elsewhere2.unread];
-    if (site.judged + elsewhere2.judged === 0) throw new Error(unread[0]);
-    const broken = [...site.broken, ...elsewhere2.broken];
-    let message = `${url}: ${site.broken.length} of ${site.judged} links on the site are broken (404 or 410), and ${elsewhere2.broken.length} of ${elsewhere2.judged} to other sites`;
+    const [site, elsewhere3] = await Promise.all([test(ctx, ownTested), test(ctx, otherTested)]);
+    const unread = [...site.unread, ...elsewhere3.unread];
+    if (site.judged + elsewhere3.judged === 0) throw new Error(unread[0]);
+    const broken = [...site.broken, ...elsewhere3.broken];
+    let message = `${url}: ${site.broken.length} of ${site.judged} links on the site are broken (404 or 410), and ${elsewhere3.broken.length} of ${elsewhere3.judged} to other sites`;
     if (broken.length > 0) message += `: ${broken.slice(0, 5).map(cut).join(", ")}`;
     if (ownTested.length < own3.length || otherTested.length < other.length) {
       message += `; tested ${ownTested.length} of ${own3.length} on the site and ${otherTested.length} of ${other.length} elsewhere`;
@@ -60586,9 +60894,9 @@ async function find(page, ctx) {
   ];
   if (announced2?.origin === new URL(ctx.site).origin) places2.push(() => markdownFrom(ctx, announced2.href));
   let failed;
-  for (const ask2 of places2) {
+  for (const ask3 of places2) {
     try {
-      const { response, kind } = await ask2();
+      const { response, kind } = await ask3();
       if (kind === null) continue;
       const copy = copyOf(response);
       if (!saysNotFound(copy) && copy.text !== await missingBody(ctx)) return copy;
@@ -61218,7 +61526,7 @@ async function repeat(ctx, pages2, seen) {
   }
   return { made, seen, silent };
 }
-function counts({ made, seen, silent }) {
+function counts2({ made, seen, silent }) {
   const parts = ["challenged", "refused (403)", "rate limited (429)"].flatMap((kind) => {
     const count6 = seen.filter((each) => each.kind === kind).length;
     return count6 === 0 ? [] : [`${count6} ${kind}`];
@@ -61237,7 +61545,7 @@ var noBotInterference = {
       return { status: "skip", message: `no page of ${ctx.pages.length} on ${ctx.site} could be read, and no challenge was seen` };
     }
     const tally2 = await repeat(ctx, pages2, seen);
-    const message = counts(tally2);
+    const message = counts2(tally2);
     if (seen.length >= ENOUGH3 && seen.some((each) => each.kind !== "rate limited (429)")) {
       return { status: "fail", message };
     }
@@ -61260,8 +61568,8 @@ var noLoginWall = {
     return judged3(page.url, page.response, pageHtml(page)) ?? { status: "pass", message: `${page.url} opens without a login` };
   },
   async judgeUnread(response, ctx) {
-    const elsewhere2 = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
-    if (!elsewhere2 && response.status !== 401 && response.status !== 403) return null;
+    const elsewhere3 = new URL(response.finalUrl).origin !== new URL(ctx.site).origin;
+    if (!elsewhere3 && response.status !== 401 && response.status !== 403) return null;
     return judged3(response.url, response, isHtml(response) ? parseHtml(response.body) : null);
   }
 };
@@ -61291,6 +61599,151 @@ var pageLanguage = {
     const lang = root.getAttribute("lang")?.trim() ?? "";
     if (lang === "") return { status: "fail", message: "<html> declares no lang" };
     return CODE2.test(lang) ? { status: "pass", message: `the page declares lang="${cut(lang)}"` } : { status: "fail", message: `lang="${cut(lang)}" is not a language code` };
+  }
+};
+
+// src/rules/personal-agent-protocol.ts
+var NAMED3 = 3;
+var WALKED = 1e3;
+var PATH3 = "/.well-known/poppy.json";
+var ADDRESS2 = /(^|_)(endpoint|url)$/;
+var isText7 = (value) => typeof value === "string" && value.trim() !== "";
+function addressesOf({ agent, apis, web, tasks }) {
+  const left = [isObject(agent) ? agent.protocols : void 0, apis, web, tasks];
+  const found = [];
+  for (let at = 0; at < left.length && at < WALKED; at += 1) {
+    const value = left[at];
+    if (typeof value !== "object" || value === null) continue;
+    for (const [name, inner] of Object.entries(value)) {
+      if (ADDRESS2.test(name) && typeof inner === "string") found.push(inner);
+      else left.push(inner);
+    }
+  }
+  return found;
+}
+function faultsOf2(value, finalUrl, local) {
+  const { protocol_version: version2, organization, agent, apis, web } = value;
+  const { host, pathname } = new URL(finalUrl);
+  const { name, domain } = isObject(organization) ? organization : {};
+  const faults = [];
+  if (typeof version2 !== "string" || !/^\d+\.\d+$/.test(version2)) {
+    faults.push("protocol_version is not of the form major.minor");
+  }
+  if (!isText7(name)) faults.push("no organization.name");
+  if (typeof domain !== "string" || domain.toLowerCase() !== host) faults.push(`organization.domain is not ${host}`);
+  if (agent === void 0 && apis === void 0 && web === void 0) faults.push("none of agent, apis and web");
+  const secure = local ? /^https?:\/\//i : /^https:\/\//i;
+  const open = addressesOf(value).find((address) => !secure.test(address));
+  if (open !== void 0) faults.push(`${cut(open)} is not https`);
+  if (pathname !== PATH3) faults.push(`it redirects to ${cut(finalUrl)}`);
+  return faults;
+}
+var personalAgentProtocol = {
+  rule: "personal-agent-protocol",
+  judges: "site",
+  async run(ctx) {
+    const file = await poppy(ctx);
+    if ("none" in file) return { status: "fail", message: `no discovery file: ${file.none}` };
+    const faults = faultsOf2(file.value, file.finalUrl, isPrivateHost(new URL(ctx.site).hostname));
+    if (faults.length === 0) return { status: "pass", message: `${file.url} is a complete discovery file` };
+    const more = faults.length > NAMED3 ? `; ${faults.length - NAMED3} more` : "";
+    return { status: "warn", message: `${file.url}: ${faults.slice(0, NAMED3).join("; ")}${more}` };
+  }
+};
+
+// src/rules/pricing-page.ts
+var WORDS2 = [
+  "pricing",
+  "prices",
+  "plans",
+  "our plans",
+  "preise",
+  "tarifs",
+  "precios",
+  "prezzi",
+  "pre\xE7os",
+  "prijzen",
+  "\u6599\u91D1",
+  "\u4FA1\u683C",
+  "\u4EF7\u683C",
+  "\u50F9\u683C",
+  "\u5B9A\u4EF7",
+  "\uAC00\uACA9",
+  "\uC694\uAE08"
+];
+var PLANS = /* @__PURE__ */ new Set(["plans", "our plans"]);
+var USUAL = ["/pricing", "/plans"];
+var TRIED2 = 4;
+var SIGN2 = "(?:[$\u20AC\xA3\xA5\uFFE5\u20B9\u20A9\u20BD\u20BA]|(?<!\\p{L})(?:z\u0142|kr|USD|EUR|GBP|JPY|CNY|INR|CAD|AUD|CHF|BRL)(?!\\p{L}))";
+var PRICE = new RegExp(`${SIGN2}.{0,2}\\p{Nd}|\\p{Nd}.{0,2}${SIGN2}|\\p{Nd}[\u4E07\u842C\u5343]?\\s?[\u5186\u5143\uC6D0]`, "u");
+var CART = /\/(cart|basket|checkout)(\.[a-z0-9]{1,5})?(\/|$)/i;
+function matchOf(text6) {
+  let best = null;
+  for (const word of WORDS2) {
+    if (!text6.startsWith(word)) continue;
+    const rest = text6.slice(word.length);
+    if (rest === "") return 0;
+    if (new RegExp("^\\p{Script=Latin}", "u").test(rest)) continue;
+    if (PLANS.has(word) && !new RegExp("^\\s*(&|and(?!\\p{L}))", "u").test(rest)) continue;
+    best = 1;
+  }
+  return best;
+}
+function pricingLinks(ctx, pages2) {
+  const ranked = pages2.flatMap((link3) => {
+    const ranks = [matchOf(oneLine(link3.text.replace(/[-_]/g, " "))), matchOf(link3.segment)].filter((rank4) => rank4 !== null);
+    return ranks.length === 0 || mayAsk(ctx, link3.url) === null ? [] : [{ url: link3.url.href, rank: Math.min(...ranks) }];
+  });
+  return [...new Set(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => url))].slice(0, TRIED2);
+}
+var statesPrices = (root) => PRICE.test(oneLine(pageText(root, isUnshown)));
+async function ask(ctx, home, links3) {
+  const seen = { priced: null, priceless: null, gone: null, other: null, unread: null };
+  const usual = USUAL.map((path) => new URL(path, home.url).href).filter((url) => !links3.includes(url));
+  for (const url of [...links3, ...usual]) {
+    const linked = links3.includes(url);
+    try {
+      const page = await pageBeside(ctx, url, home);
+      if ("missing" in page) {
+        if (!linked) continue;
+        if (page.status === 404 || page.status === 410) seen.gone ??= page.missing;
+        else seen.other ??= page.missing;
+        continue;
+      }
+      if (!linked && page.text === await softMissing(ctx)) continue;
+      if (statesPrices(page.root)) return { ...seen, priced: url };
+      seen.priceless ??= url;
+    } catch (error) {
+      seen.unread ??= { error, linked };
+    }
+  }
+  return seen;
+}
+var pricingPage = {
+  rule: "pricing-page",
+  judges: "site",
+  async run(ctx) {
+    const first = await ctx.fetcher.get(ctx.site);
+    requireAnswer(first);
+    if (first.status < 400 && !isHtml(first)) return { status: "skip", message: `${ctx.site} is not a web page` };
+    const { url, response, root } = await homePage(ctx);
+    const base = new URL(url);
+    const { pages: pages2 } = pageLinks(root, base);
+    const home = { url: base, body: response.body, text: textOfPage(root) };
+    const { priced, priceless, gone, other, unread } = await ask(ctx, home, pricingLinks(ctx, pages2));
+    if (priced !== null) return { status: "pass", message: `${cut(priced)} states prices` };
+    if (unread?.linked === true) throw unread.error;
+    if (priceless !== null) {
+      return { status: "warn", message: `${cut(priceless)} has no amount with a currency in its text` };
+    }
+    if (unread !== null) throw unread.error;
+    if (gone !== null) return { status: "fail", message: `the home page links to a pricing page, but ${cut(gone)}` };
+    if (other !== null) return { status: "warn", message: `the home page links to a pricing page, but ${cut(other)}` };
+    const cart = pages2.find((link3) => CART.test(link3.url.pathname));
+    if (cart !== void 0) {
+      return { status: "warn", message: `no pricing page was found, and the home page links to ${cut(cart.url.href)}` };
+    }
+    return { status: "skip", message: "no pricing page, and no sign that the site sells something" };
   }
 };
 
@@ -61442,7 +61895,7 @@ var ENTRY = new RegExp([
 ].join("|"), "m");
 var MAVEN = /<dependency>\s*<(?:groupId|artifactId)>/;
 var DOWNLOADS = /(?<![\w-])(?:curl|wget|iwr|irm|Invoke-WebRequest|Invoke-RestMethod)[ \t\xa0]/gi;
-var ADDRESS2 = /https?:\/\/|\w\.[a-z]{2}/i;
+var ADDRESS3 = /https?:\/\/|\w\.[a-z]{2}/i;
 var PIPE = /\|[ \t\xa0]*(?:(?:sudo[ \t\xa0]+)?(?:ba)?sh|iex|Invoke-Expression)(?![\w-])/i;
 var PACKAGE = new RegExp("^(?:www\\.)?(?:" + [
   "npmjs\\.com/package/",
@@ -61458,7 +61911,7 @@ var PACKAGE = new RegExp("^(?:www\\.)?(?:" + [
   "hub\\.docker\\.com/r/",
   "formulae\\.brew\\.sh/"
 ].join("|") + ").|^(?:www\\.)?(?:github\\.com/[^/]+/[^/]+|gitlab\\.com/.+/-)/releases(?:/|$)");
-var NAMED2 = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
+var NAMED4 = /(?<![\p{Script=Latin}\p{N}])(?:sdks?|cli|command[ -]line)(?![\p{Script=Latin}\p{N}])/iu;
 var HEADING2 = /^h[1-6]$/;
 var INSTALLS = new RegExp("(?<![\\p{Script=Latin}\\p{N}])(?:getting[\\s_-]*started|quick[\\s_-]?start|install|installation|setup|sdks?|libraries|cli|download)(?![\\p{Script=Latin}\\p{N}])", "iu");
 var FILE2 = /\.(pdf|docx?|zip|gz|tgz|dmg|exe|msi|pkg|deb|rpm|apk|png|jpe?g|svg|mp4)$/i;
@@ -61487,7 +61940,7 @@ function commandOf(text6) {
   if (found !== null) return lineAt(text6, found.index);
   for (const { index: index2 } of text6.matchAll(DOWNLOADS)) {
     const near = text6.slice(index2, index2 + NEAR2).split("\n")[0];
-    if (PIPE.test(near) && ADDRESS2.test(near)) return lineAt(text6, index2);
+    if (PIPE.test(near) && ADDRESS3.test(near)) return lineAt(text6, index2);
   }
   for (const { index: index2 } of text6.matchAll(/(?<![\w-])git[ \t]+clone[ \t]/g)) {
     if (/(?<![\w-])make[ \t]+install(?![\w-])/.test(text6.slice(index2, index2 + BUILT))) return lineAt(text6, index2);
@@ -61606,7 +62059,7 @@ var sdkOrCli = {
     const coverage = new Coverage(base);
     const look = (address, source, isDocs) => {
       coverage.page(address, source, isDocs);
-      const name = [...source.links.map((link4) => link4.text), ...source.headings].find((each) => NAMED2.test(each));
+      const name = [...source.links.map((link4) => link4.text), ...source.headings].find((each) => NAMED4.test(each));
       if (name !== void 0) named3 ??= `${cut(source.url)} names "${cut(name.trim())}"`;
       return evidenceOf(source);
     };
@@ -61616,16 +62069,16 @@ var sdkOrCli = {
     }
     const first = fromHtml(url, root);
     const linked = linkedPages(first, base, docsOfHome);
-    const listed = ctx.pages.filter((page) => docsAddress(new URL(page)));
+    const listed2 = ctx.pages.filter((page) => docsAddress(new URL(page)));
     const rest = /* @__PURE__ */ new Set([
       new URL("/llms.txt", site).href,
       ...linked.slice(0, LINKED),
-      ...listed.slice(0, LISTED2),
+      ...listed2.slice(0, LISTED2),
       ...["/docs", "/developers"].map((path) => new URL(path, site).href)
     ]);
     rest.delete(url);
-    coverage.limit([...linked.slice(LINKED), ...listed.slice(LISTED2)].find((address) => !rest.has(address)));
-    const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed]);
+    coverage.limit([...linked.slice(LINKED), ...listed2.slice(LISTED2)].find((address) => !rest.has(address)));
+    const documentation = /* @__PURE__ */ new Set([...docsOfHome.map((link4) => link4.url.href), ...listed2]);
     let found = look(url, first, false);
     for (const address of rest) {
       if (found !== null) break;
@@ -61810,7 +62263,7 @@ var sitemap = {
 };
 
 // src/rules/structured-data-linked.ts
-var APART = /* @__PURE__ */ new Set(["BreadcrumbList", "WebPageElement", "SiteNavigationElement"]);
+var APART2 = /* @__PURE__ */ new Set(["BreadcrumbList", "WebPageElement", "SiteNavigationElement"]);
 var structuredDataLinked = {
   rule: "structured-data-linked",
   judges: "page",
@@ -61819,7 +62272,7 @@ var structuredDataLinked = {
     if (data.broken.length > 0) {
       return { status: "skip", message: "a JSON-LD block is broken; fix structured-data-valid first" };
     }
-    const own3 = data.entities.filter(({ top, types }) => top && !types.some((type) => APART.has(type)));
+    const own3 = data.entities.filter(({ top, types }) => top && !types.some((type) => APART2.has(type)));
     if (own3.length < 2) return { status: "skip", message: "fewer than two entities of its own to link" };
     if (data.entities.some(({ id, types }) => id !== null && types.length > 0 && data.references.has(id))) {
       return { status: "pass", message: "entities of the page point to each other by @id" };
@@ -61850,7 +62303,7 @@ var FITS3 = {
   ]),
   product: PRODUCT_TYPES
 };
-var NAMED3 = { article: "an article", product: "a product page" };
+var NAMED5 = { article: "an article", product: "a product page" };
 var structuredDataPageType = {
   rule: "structured-data-page-type",
   judges: "page",
@@ -61866,7 +62319,7 @@ var structuredDataPageType = {
     const fitting = types.find((type) => kind === null ? ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type) : FITS3[kind.kind].has(type));
     if (fitting !== void 0) return { status: "pass", message: `the structured data has the type ${fitting}` };
     if (kind === null) return { status: "skip", message: "no sign that the page is an article or a product page" };
-    const is = `the page is ${NAMED3[kind.kind]} (${kind.why})`;
+    const is = `the page is ${NAMED5[kind.kind]} (${kind.why})`;
     if (types.length > 0) {
       return { status: "warn", message: `${is}, and its structured data has only ${cut(types.join(", "))}` };
     }
@@ -62237,12 +62690,10 @@ var KINDS2 = [
   }
 ];
 var KNOWN2 = /^(en|de|fr|es|pt|it|nl)(?![a-z])/i;
-var APART2 = /* @__PURE__ */ new Set(["nav", "header", "footer"]);
-var TRIED = 4;
+var TRIED3 = 4;
 var LITTLE = 200;
 var EMPTY3 = 20;
-var textOfPage = (root) => oneLine(pageText(root, (element) => APART2.has(tagOf(element)) || isHidden(element)));
-function matchOf({ words: words2, generic = [] }, text6) {
+function matchOf2({ words: words2, generic = [] }, text6) {
   let best = null;
   for (const [index2, word] of [...words2, ...generic].entries()) {
     if (!text6.startsWith(word)) continue;
@@ -62253,39 +62704,22 @@ function matchOf({ words: words2, generic = [] }, text6) {
 }
 function linksFor(kind, pages2) {
   const ranked = pages2.flatMap((link3) => {
-    const ranks = [matchOf(kind, link3.text), matchOf(kind, link3.segment)].filter((rank4) => rank4 !== null);
+    const ranks = [matchOf2(kind, link3.text), matchOf2(kind, link3.segment)].filter((rank4) => rank4 !== null);
     return ranks.length === 0 ? [] : [{ url: link3.url, rank: 2 * Math.min(...ranks) + (link3.frame ? 0 : 1) }];
   });
-  return [...new Map(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED);
+  return [...new Map(ranked.sort((a, b) => a.rank - b.rank).map(({ url }) => [url.href, url])).values()].slice(0, TRIED3);
 }
-async function ask(ctx, kind, url, home) {
+async function ask2(ctx, kind, url, home) {
   try {
-    const response = await ctx.fetcher.get(url);
-    requireAnswer(response);
-    if (response.status !== 200) return { missing: `${url} answered ${response.status}` };
-    if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
-    if (!isHtml(response)) return { missing: `${url} is not an HTML page` };
-    const atHome = { missing: `${url} shows the home page`, instead: "home" };
-    const final = new URL(response.finalUrl);
-    final.hash = "";
-    if (final.href === home.url.href || response.body === home.body) return atHome;
-    const text6 = textOfPage(parseHtml(response.body));
-    if (text6 === home.text) return atHome;
-    return lengthOf(text6) >= kind.enough ? { found: url } : { missing: `${url} has too little text` };
+    const page = await pageBeside(ctx, url, home);
+    if ("missing" in page) return page;
+    return lengthOf(page.text) >= kind.enough ? { found: url } : { missing: `${url} has too little text` };
   } catch (error) {
     return { unknown: error };
   }
 }
-async function softMissing(ctx) {
-  try {
-    const response = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href);
-    return response.status === 200 && isHtml(response) ? textOfPage(parseHtml(response.body)) : null;
-  } catch {
-    return null;
-  }
-}
 async function askByAddress(ctx, kind, url, home) {
-  const result2 = await ask(ctx, kind, url, home);
+  const result2 = await ask2(ctx, kind, url, home);
   if (!("found" in result2)) return result2;
   const missing2 = await softMissing(ctx);
   return missing2 !== null && textOfPage(parseHtml((await ctx.fetcher.get(url)).body)) === missing2 ? { missing: `${url} shows the same as an address that does not exist` } : result2;
@@ -62294,7 +62728,7 @@ async function askLinks(ctx, kind, links3, base, home) {
   const results = [];
   for (const link3 of links3) {
     if (link3.origin !== base.origin) return { found: link3.href };
-    const result2 = await ask(ctx, kind, link3.href, home);
+    const result2 = await ask2(ctx, kind, link3.href, home);
     if ("found" in result2) return result2;
     results.push(result2);
   }
@@ -62306,7 +62740,7 @@ async function askLinks(ctx, kind, links3, base, home) {
   }
   const unknown = results.find((result2) => "unknown" in result2);
   if (unknown !== void 0) return unknown;
-  const section2 = home.sections.find(({ text: text6, name }) => matchOf(kind, text6) !== null || matchOf(kind, name) !== null);
+  const section2 = home.sections.find(({ text: text6, name }) => matchOf2(kind, text6) !== null || matchOf2(kind, name) !== null);
   return section2 === void 0 ? results[0] : { missing: `the home page has only a section for it, ${cut(section2.hash)}`, instead: "section" };
 }
 var named2 = (entries) => entries.map(([kind, what]) => `${kind.name} (${cut(what)})`).join(", ");
@@ -62371,7 +62805,7 @@ var trustPages = {
 };
 
 // src/rules/web-bot-auth.ts
-var TYPE = "application/http-message-signatures-directory+json";
+var TYPE2 = "application/http-message-signatures-directory+json";
 var webBotAuth = {
   rule: "web-bot-auth",
   judges: "site",
@@ -62389,7 +62823,7 @@ var webBotAuth = {
       return { status: "fail", message: `${url} has no key with a string kty` };
     }
     const type = typeOf(response);
-    return type === TYPE ? { status: "pass", message: `${url} publishes keys` } : { status: "warn", message: `${url} publishes keys as ${cut(type) || "no media type"}, not as ${TYPE}` };
+    return type === TYPE2 ? { status: "pass", message: `${url} publishes keys` } : { status: "warn", message: `${url} publishes keys as ${cut(type) || "no media type"}, not as ${TYPE2}` };
   }
 };
 
@@ -62547,7 +62981,12 @@ var CHECKS = new Map([
   htmlTextSize,
   htmlDownloadSize,
   contentStartsEarly,
-  ariaHiddenUse
+  ariaHiddenUse,
+  aiCatalogCheck,
+  personalAgentProtocol,
+  a2aAgentCard,
+  dnsAid,
+  pricingPage
 ].map((check24) => [check24.rule, check24]));
 
 // src/run.ts

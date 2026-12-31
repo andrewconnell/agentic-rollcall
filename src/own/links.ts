@@ -1,7 +1,11 @@
 // The links of a page and of its `Link` header, and what checks do with a list
-// of links: read the addresses, and test a part of them.
+// of links: read the addresses, test a part of them, and ask for a page that one
+// of them leads to.
 import type { HTMLElement } from 'node-html-parser';
-import { elements, tagOf, wordsOf } from './check.ts';
+import {
+  elements, isHidden, isHtml, oneLine, pageText, parseHtml, requireAnswer, tagOf, wordsOf, MISSING_PATH,
+  type SiteContext,
+} from './check.ts';
 import type { Fetched } from './fetcher.ts';
 import { textOf } from './labels.ts';
 import { readLinkHeader } from './link-header.ts';
@@ -107,3 +111,45 @@ export function relLinks({ url, response, root }: { url: string; response: Fetch
 
 /** An address without its fragment and closing slash, to compare two of them. */
 export const plainAddress = (address: string): string => address.replace(/#.*$/, '').replace(/\/$/, '');
+
+const APART = new Set(['nav', 'header', 'footer']);
+
+/** What a page says, without what every page of a site repeats. */
+export const textOfPage = (root: HTMLElement): string =>
+  oneLine(pageText(root, (element) => APART.has(tagOf(element)) || isHidden(element)));
+
+/** The home page, as another page is compared with it. */
+export interface Home { url: URL; body: string; text: string }      // `text` as `textOfPage` gives it
+export type Beside =
+  | { root: HTMLElement; text: string }
+  | { missing: string; status?: number; instead?: 'home' };
+
+/**
+ * The page at `url`, when it is a page of its own: it answers 200 with HTML and is not the home
+ * page. Many sites answer any address with that. Throws when the server gave no answer to judge.
+ */
+export async function pageBeside(ctx: SiteContext, url: string, home: Home): Promise<Beside> {
+  const response = await ctx.fetcher.get(url);
+  requireAnswer(response);
+  const { status } = response;
+  if (status !== 200) return { missing: `${url} answered ${status}`, status };
+  if (response.truncated) throw new Error(`${url} is larger than 5 MB`);
+  if (!isHtml(response)) return { missing: `${url} is not an HTML page` };
+  const atHome: Beside = { missing: `${url} shows the home page`, instead: 'home' };
+  const final = new URL(response.finalUrl);
+  final.hash = '';
+  if (final.href === home.url.href || response.body === home.body) return atHome;
+  const root = parseHtml(response.body);
+  const text = textOfPage(root);
+  return text === home.text ? atHome : { root, text };
+}
+
+/** The text that an address which no site has shows with a 200, or null. */
+export async function softMissing(ctx: SiteContext): Promise<string | null> {
+  try {
+    const response = await ctx.fetcher.get(new URL(MISSING_PATH, ctx.site).href);
+    return response.status === 200 && isHtml(response) ? textOfPage(parseHtml(response.body)) : null;
+  } catch {
+    return null;                    // nothing to compare with
+  }
+}
