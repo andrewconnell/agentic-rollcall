@@ -1,5 +1,6 @@
 // The config file that the weekly canary gives the own scanner: with it, a run
-// sends the scanned site no POST and asks no operation of its API.
+// sends the scanned site no POST, no question and no search, and asks no
+// operation of its API.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { rollcallAdapter } from '../src/adapters/rollcall.ts';
@@ -52,23 +53,26 @@ async function requests(exclude: Exclusion[]): Promise<string[]> {
 
 // an operation that the document names
 const ofTheApi = (line: string): boolean => /\/(items|reports)$/.test(line);
+const asks = (line: string): boolean => /\/ask\?|\/search\?/.test(line);
 
 describe('the config of the catalog canary', () => {
   it('leaves out the rules whose checks send such requests, and nothing else', () => {
     expect(config.exclude.map(({ rule }) => rule)).toEqual([
       'mcp-server-responds', 'openapi-works', 'api-errors', 'api-rate-limits', 'cors-policy', 'x402', 'mpp',
-      'agent-checkout',
+      'agent-checkout', 'nlweb-ask', 'agent-search',
     ]);
     expect(config).toMatchObject({ site: null, profiles: null, dns: null, pages: null, maxPages: null });
   });
 
-  it('keeps the scan from sending a POST or asking an operation of the API', async () => {
+  it('keeps the scan from sending a POST, a question or a search, and from asking an operation of the API', async () => {
     const open = await requests([]);
     expect(open.filter((line) => line.startsWith('POST '))).not.toEqual([]);
     expect(open.filter(ofTheApi)).not.toEqual([]);
+    expect(open.filter(asks)).toHaveLength(2);
 
     const kept = await requests(config.exclude);
     expect(kept.filter((line) => !line.startsWith('GET '))).toEqual([]);
     expect(kept.filter(ofTheApi)).toEqual([]);
+    expect(kept.filter(asks)).toEqual([]);
   });
 });

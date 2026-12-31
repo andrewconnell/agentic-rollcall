@@ -95,7 +95,7 @@ When release-please creates a release, `move-major-tag` in `release-please.yml` 
 
 The canary also runs the own scanner (`rollcall`). The job summary lists each rule where its verdict differs from another scanner's, and the issue lists them too when there is drift. A difference opens no issue and needs no fix.
 
-[`.github/agentic-rollcall-canary.yml`](../.github/agentic-rollcall-canary.yml) excludes `mcp-server-responds`, `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy`, `x402`, `mpp` and `agent-checkout` from that run. The canary compares verdicts on what a site publishes, so it sends no `POST` to an MCP server and no `GET` to an operation of the site's API. A new rule whose check sends either one belongs in that file.
+[`.github/agentic-rollcall-canary.yml`](../.github/agentic-rollcall-canary.yml) excludes `mcp-server-responds`, `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy`, `x402`, `mpp`, `agent-checkout`, `nlweb-ask` and `agent-search` from that run. The canary compares verdicts on what a site publishes, so it sends no `POST` to an MCP server, no `GET` to an operation of the site's API, no question that can cost money and no search. A new rule whose check sends one of these belongs in that file.
 
 ### Repository settings (one-time bootstrap)
 

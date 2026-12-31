@@ -10,7 +10,8 @@ name: Catalog canary
 # theirs goes to the job summary, and into the issue only when there is
 # drift. The comparison is of what the site publishes, so
 # .github/agentic-rollcall-canary.yml leaves out the rules whose checks
-# send a POST to an MCP server or GETs to operations of the site's API.
+# send a POST to an MCP server, GETs to operations of the site's API, a
+# question or a search.
 
 defaults:
   run:

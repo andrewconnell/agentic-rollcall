@@ -1,7 +1,8 @@
 # Config of the own scanner in the weekly catalog canary
 # (workflows/catalog-canary.yml). The canary compares verdicts on what a site
 # publishes, so these rules are left out: their checks send a POST to an MCP
-# server, or GETs to operations of the site's API.
+# server, GETs to operations of the site's API, or a question or a search, whose
+# answer can cost the site money.
 exclude:
   - rule: mcp-server-responds
     reason: The canary sends no POST. Its check opens an exchange with an MCP server.
@@ -19,3 +20,7 @@ exclude:
     reason: The canary asks no operation of the API. Its check asks paid ones.
   - rule: agent-checkout
     reason: The canary asks no operation of the API. Its check asks paid ones.
+  - rule: nlweb-ask
+    reason: The canary sends no question. An answer can cost the site money.
+  - rule: agent-search
+    reason: The canary sends no search.
