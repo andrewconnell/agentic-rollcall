@@ -76,6 +76,13 @@ export interface Deps {
   // the IP addresses that a connection to the host would use; rejects when it has none
   resolve: (host: string) => Promise<string[]>;
 }
+// one kind of problem that an add-on's source reports; it changes no verdict
+export interface AddonFinding {
+  id: string;              // the add-on's own id, in the form of `addonCheckId`
+  message: string;         // the source's own words, not escaped
+  level: string | null;    // the source's own word for how bad it is
+  urls: number;            // affected URLs, at least 1
+}
 export interface Adapter {
   id: ScannerId;
   sendsUrlsTo: string | null;     // host named in the run log; null when local

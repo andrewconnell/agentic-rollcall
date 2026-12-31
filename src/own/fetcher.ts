@@ -104,11 +104,12 @@ function lineReader(ends: (line: string) => boolean): (chunk: Uint8Array) => boo
   };
 }
 
-// Stops the download as soon as the body passes the limit, when `complete`
+// Stops the download as soon as the body passes `limit` bytes, when `complete`
 // says so of a chunk, or, when `unwanted` takes the response by its start for
 // one, there.
-async function readBody(
+export async function readBody(
   response: Response,
+  limit = MAX_BYTES,
   unwanted: (start: string) => boolean = () => false,
   complete: (chunk: Uint8Array) => boolean = () => false,
 ): Promise<Pick<Fetched, 'body' | 'bytes' | 'truncated'>> {
@@ -118,7 +119,7 @@ async function readBody(
   if (response.body !== null) {
     const reader = response.body.getReader();
     for (let part = await reader.read(); !part.done; part = await reader.read()) {
-      const room = MAX_BYTES - bytes;
+      const room = limit - bytes;
       const chunk = part.value.subarray(0, room);
       chunks.push(chunk);
       const before = bytes;
@@ -144,7 +145,29 @@ async function readBody(
 // Most sites answer a request for markdown with their whole page. A run asks
 // that of every page, so it must not keep them.
 const readMarkdown = (response: Response): ReturnType<typeof readBody> =>
-  readBody(response, (body) => isHtml({ headers: response.headers, body }));
+  readBody(response, MAX_BYTES, (body) => isHtml({ headers: response.headers, body }));
+
+/** Rejects with `message` at the limit. The signal is aborted when this ends, and the timer is always cancelled. */
+export async function withinSeconds<T>(
+  seconds: number, message: string, startTimer: Deps['startTimer'], work: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  let cancel!: () => void;      // set by the executor below, which runs at once
+  const expired = new Promise<never>((_, reject) => {
+    cancel = startTimer(seconds * 1000, () => {
+      const late = new Error(message);
+      reject(late);
+      controller.abort(late);    // another call can wait for the same answer
+    });
+  });
+  try {
+    // the race holds even where a request does not heed its signal
+    return await Promise.race([work(controller.signal), expired]);
+  } finally {
+    cancel();
+    controller.abort();         // closes what a failure left open
+  }
+}
 
 // what one call asks for, and how its answers are taken
 interface Ask {
@@ -242,24 +265,9 @@ export function createFetcher(deps: Deps, version: string, { local, trusted, sit
     }
   };
 
-  const limited = async (url: string, ask: Ask): Promise<Fetched> => {
-    const controller = new AbortController();
-    let cancel!: () => void;      // set by the executor below, which runs at once
-    const expired = new Promise<never>((_, reject) => {
-      cancel = deps.startTimer(LIMIT_SECONDS * 1000, () => {
-        const late = new Error(`no answer within ${LIMIT_SECONDS} seconds`);
-        reject(late);
-        controller.abort(late);    // another call can wait for the same answer
-      });
-    });
-    try {
-      // the race holds even where a request does not heed its signal
-      return await Promise.race([follow(url, ask, controller.signal), expired]);
-    } finally {
-      cancel();
-      controller.abort();         // closes what a failure left open
-    }
-  };
+  const limited = (url: string, ask: Ask): Promise<Fetched> => withinSeconds(
+    LIMIT_SECONDS, `no answer within ${LIMIT_SECONDS} seconds`, deps.startTimer, (signal) => follow(url, ask, signal),
+  );
 
   // the time limit starts once the request has its place
   const queued = async (url: string, ask: Ask): Promise<Fetched> => {
@@ -302,7 +310,7 @@ export function createFetcher(deps: Deps, version: string, { local, trusted, sit
       headers.set('user-agent', USER_AGENT(version));
       return queued(url, {
         init: { method: 'POST', headers, body: JSON.stringify(json) },
-        read: (response) => readBody(response, undefined, ends && lineReader(ends)),
+        read: (response) => readBody(response, undefined, undefined, ends && lineReader(ends)),
         redirect: noRedirect,
       });
     },

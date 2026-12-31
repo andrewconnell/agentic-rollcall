@@ -1,0 +1,180 @@
+{
+  "issues": [
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000001",
+      "name": "404 page",
+      "category": "Internal pages",
+      "importance": "Error",
+      "is_indexable": false,
+      "crawled": 4
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000002",
+      "name": "Article page missing Article schema",
+      "category": "AI Discoverability",
+      "importance": "Error",
+      "is_indexable": true,
+      "crawled": 1
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000003",
+      "name": "Article page missing machine-readable dates",
+      "category": "AI Discoverability",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 2
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000004",
+      "name": "Category page missing ItemList schema",
+      "category": "AI Discoverability",
+      "importance": "Notice",
+      "is_indexable": true,
+      "crawled": 3
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000005",
+      "name": "Changed pages not submitted to IndexNow",
+      "category": "AI Discoverability",
+      "importance": "Error",
+      "is_indexable": true,
+      "crawled": 4
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000006",
+      "name": "Cited content not refreshed in 12+ months",
+      "category": "AI Discoverability",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 5
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000007",
+      "name": "Content not refreshed in 12+ months",
+      "category": "AI Discoverability",
+      "importance": "Notice",
+      "is_indexable": true,
+      "crawled": 6
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000008",
+      "name": "Date modified missing or not updated after content change",
+      "category": "AI Discoverability",
+      "importance": "Error",
+      "is_indexable": true,
+      "crawled": 7
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000009",
+      "name": "FAQ page missing FAQPage schema",
+      "category": "AI Discoverability",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 8
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000010",
+      "name": "Inconsistent AI training bot policy",
+      "category": "AI Discoverability",
+      "importance": "Notice",
+      "is_indexable": true,
+      "crawled": 9
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000011",
+      "name": "Indexable page blocked from all AI search bots",
+      "category": "AI Discoverability",
+      "importance": "Error",
+      "is_indexable": true,
+      "crawled": 10
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000012",
+      "name": "Main content requires JavaScript rendering",
+      "category": "AI Discoverability",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 11
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000013",
+      "name": "Organization schema missing or incomplete",
+      "category": "AI Discoverability",
+      "importance": "Notice",
+      "is_indexable": true,
+      "crawled": 12
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000014",
+      "name": "Page lost AI citations",
+      "category": "AI Discoverability",
+      "importance": "Error",
+      "is_indexable": true,
+      "crawled": 0
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000015",
+      "name": "Page not cited in AI answers",
+      "category": "AI Discoverability",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 14
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000016",
+      "name": "Page size exceeds 2 MB crawl limit",
+      "category": "AI Discoverability",
+      "importance": "Notice",
+      "is_indexable": true,
+      "crawled": 15
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000017",
+      "name": "Product page missing Product schema",
+      "category": "AI Discoverability",
+      "importance": "Error",
+      "is_indexable": true,
+      "crawled": 16
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000018",
+      "name": "Similar AI-generated content",
+      "category": "AI Discoverability",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 17
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000019",
+      "name": "Slow server response for AI crawlers",
+      "category": "AI Discoverability",
+      "importance": "Notice",
+      "is_indexable": true,
+      "crawled": 18
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000020",
+      "name": "Slow server response for AI crawlers",
+      "category": "AI Discoverability",
+      "importance": "Notice",
+      "is_indexable": false,
+      "crawled": 2
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000021",
+      "name": "Title too long",
+      "category": "Content",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 7
+    },
+    {
+      "issue_id": "00000000-0000-4000-8000-000000000022",
+      "name": "Slow page",
+      "category": "Performance",
+      "importance": "Warning",
+      "is_indexable": true,
+      "crawled": 3
+    }
+  ]
+}

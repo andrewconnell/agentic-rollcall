@@ -56481,14 +56481,14 @@ function lineReader(ends) {
     return false;
   };
 }
-async function readBody(response, unwanted = () => false, complete = () => false) {
+async function readBody(response, limit = MAX_BYTES, unwanted = () => false, complete = () => false) {
   const chunks = [];
   let bytes = 0;
   let truncated = false;
   if (response.body !== null) {
     const reader = response.body.getReader();
     for (let part = await reader.read(); !part.done; part = await reader.read()) {
-      const room = MAX_BYTES - bytes;
+      const room = limit - bytes;
       const chunk = part.value.subarray(0, room);
       chunks.push(chunk);
       const before = bytes;
@@ -56509,7 +56509,24 @@ async function readBody(response, unwanted = () => false, complete = () => false
   }
   return { body: decode2(Buffer.concat(chunks)), bytes, truncated };
 }
-var readMarkdown = (response) => readBody(response, (body) => isHtml({ headers: response.headers, body }));
+var readMarkdown = (response) => readBody(response, MAX_BYTES, (body) => isHtml({ headers: response.headers, body }));
+async function withinSeconds(seconds2, message, startTimer, work) {
+  const controller = new AbortController();
+  let cancel;
+  const expired = new Promise((_, reject) => {
+    cancel = startTimer(seconds2 * 1e3, () => {
+      const late = new Error(message);
+      reject(late);
+      controller.abort(late);
+    });
+  });
+  try {
+    return await Promise.race([work(controller.signal), expired]);
+  } finally {
+    cancel();
+    controller.abort();
+  }
+}
 var anyRedirect = ({ status, headers }) => REDIRECTS.has(status) ? headers.get("location") : null;
 var noRedirect = () => null;
 var SERVES = [
@@ -56575,23 +56592,12 @@ function createFetcher(deps, version2, { local, trusted, site }) {
       current = next;
     }
   };
-  const limited = async (url, ask3) => {
-    const controller = new AbortController();
-    let cancel;
-    const expired = new Promise((_, reject) => {
-      cancel = deps.startTimer(LIMIT_SECONDS2 * 1e3, () => {
-        const late = new Error(`no answer within ${LIMIT_SECONDS2} seconds`);
-        reject(late);
-        controller.abort(late);
-      });
-    });
-    try {
-      return await Promise.race([follow3(url, ask3, controller.signal), expired]);
-    } finally {
-      cancel();
-      controller.abort();
-    }
-  };
+  const limited = (url, ask3) => withinSeconds(
+    LIMIT_SECONDS2,
+    `no answer within ${LIMIT_SECONDS2} seconds`,
+    deps.startTimer,
+    (signal) => follow3(url, ask3, signal)
+  );
   const queued = async (url, ask3) => {
     if (active < AT_ONCE) active += 1;
     else await new Promise((resolve2) => waiting.push(resolve2));
@@ -56630,7 +56636,7 @@ function createFetcher(deps, version2, { local, trusted, site }) {
       headers.set("user-agent", USER_AGENT2(version2));
       return queued(url, {
         init: { method: "POST", headers, body: JSON.stringify(json) },
-        read: (response) => readBody(response, void 0, ends && lineReader(ends)),
+        read: (response) => readBody(response, void 0, void 0, ends && lineReader(ends)),
         redirect: noRedirect
       });
     }

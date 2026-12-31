@@ -1,0 +1,21 @@
+// The issues of the category "AI Discoverability", as Ahrefs writes them.
+export const AHREFS_ISSUES: readonly string[] = [
+  'Article page missing Article schema',
+  'Article page missing machine-readable dates',
+  'Category page missing ItemList schema',
+  'Changed pages not submitted to IndexNow',
+  'Cited content not refreshed in 12+ months',
+  'Content not refreshed in 12+ months',
+  'Date modified missing or not updated after content change',
+  'FAQ page missing FAQPage schema',
+  'Inconsistent AI training bot policy',
+  'Indexable page blocked from all AI search bots',
+  'Main content requires JavaScript rendering',
+  'Organization schema missing or incomplete',
+  'Page lost AI citations',
+  'Page not cited in AI answers',
+  'Page size exceeds 2 MB crawl limit',
+  'Product page missing Product schema',
+  'Similar AI-generated content',
+  'Slow server response for AI crawlers',
+];
