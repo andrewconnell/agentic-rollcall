@@ -14,14 +14,14 @@ export const formLabels: Check = {
     if (fields.length === 0) return { status: 'skip', message: 'the page has no form field' };
     const unlabelled = fields.filter(({ label }) => label === '');
     if (unlabelled.length === 0) return { status: 'pass', message: 'every form field has a label' };
-    const bare = unlabelled.filter(({ placeholder, unsure }) => placeholder === '' && !unsure);
+    const bare = unlabelled.filter(({ placeholder, unsure, scripted }) => placeholder === '' && !unsure && !scripted);
     if (bare.length > 0) {
       return { status: 'fail', message: `${count(bare.length)} without a label, the first ${described(bare[0]!)}` };
     }
     return {
       status: 'warn',
-      message: `${count(unlabelled.length)} without a label that has a placeholder or may be hidden by a style `
-        + `sheet, the first ${described(unlabelled[0]!)}`,
+      message: `${count(unlabelled.length)} without a label that has a placeholder, may be hidden by a style `
+        + `sheet or is named by a script, the first ${described(unlabelled[0]!)}`,
     };
   },
 };

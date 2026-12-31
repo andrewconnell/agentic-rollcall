@@ -16014,7 +16014,7 @@ var require_Element = __commonJS({
         var attr = this._attrsByLName[ns + "|" + lname];
         return attr ? attr : null;
       } },
-      hasAttribute: { value: function hasAttribute(qname) {
+      hasAttribute: { value: function hasAttribute2(qname) {
         qname = String(qname);
         if (/[A-Z]/.test(qname) && this.isHTML)
           qname = utils.toASCIILowerCase(qname);
@@ -34718,7 +34718,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
-      judging: "Rollcall's own check warns when a placeholder is all that names a field, or when a style sheet may hide the field.",
+      judging: "The title of a label counts as its text. Rollcall's own check does not judge a field that an attribute or a usual class such as hidden, sr-only or honeypot hides, on the field or on an element around it in the form. It warns when a placeholder is all that names a field, when a script sets the name, or when a style sheet may hide the field: by another such class, or because it is a checkbox or a radio button whose label has only an icon.",
       checks: {
         isagentready: ["ia.form-labels"]
       }
@@ -34735,7 +34735,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
-      judging: "Rollcall's own check fails a page with at least 3 such fields when none has the attribute, and warns when only some lack it or fewer are there. It knows the fields by their type, their name or id, or a whole label in English, German, French, Spanish, Portuguese, Italian or Dutch: an email address, a phone number, a person's name, a street or postal code, a payment card, a user name, a password or a one-time code.",
+      judging: `Rollcall's own check fails a page with at least 3 such fields when none has the attribute, and warns when only some lack it, fewer are there, or a form has autocomplete="off". A field that a class hides or may hide is not judged. It knows the fields by their type, their name or id, or a whole label in English, German, French, Spanish, Portuguese, Italian or Dutch: an email address, a phone number, a person's name, a street or postal code, a payment card, a user name, a password or a one-time code.`,
       checks: {
         isagentready: ["ia.form-autocomplete"]
       }
@@ -34752,7 +34752,7 @@ var rules_default = {
       reach: "local",
       judges: "page",
       references: ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
-      judging: "A button that a style sheet may hide gives a warning only.",
+      judging: "Rollcall's own check does not judge a button that an attribute or a usual class such as hidden or sr-only hides, on the button or on an element around it. It warns when a style sheet may hide the button, or when a script sets its name, as :aria-label, x-text or data-bind do, because the name cannot be read then.",
       checks: {
         isagentready: ["ia.button-names"]
       }
@@ -61963,12 +61963,30 @@ var BUTTON_TYPES = /* @__PURE__ */ new Set(["submit", "reset", "button", "image"
 var NAMED_BY_BROWSER = /* @__PURE__ */ new Map([["submit", "Submit"], ["reset", "Reset"]]);
 var NOT_IN_A_LABEL = /* @__PURE__ */ new Set(["select", "textarea", "button"]);
 var UNSURE = /hidden|d-none|invisible|sr-only|visually|honeypot|hp-|captcha/i;
+var HIDES = /^(?:(?:is-|u-|js-)?(?:hidden|hide)|d-none|invisible|sr-only|visually-?hidden|screen-reader-text|hp|(?:hp|honeypot)[-_].*|.*honeypot)$/i;
+var SHOWS = /^(?:[\w-]+:|d-(?:sm|md|lg|xl|xxl)-)(?:block|flex|grid|table|contents|inline.*|visible|not-sr-only)$/i;
+var NAMING = /^(?:(?::|v-bind:|x-bind:|bind:|ng-attr-)|\[(?:attr\.)?)(?:aria-label|aria-labelledby|title)\]?$/;
+var WRITING = /^(?:[vx]-(?:text|html)|ng-bind.*|data-bind|data-i18n.*|data-l10n-id|(?::|v-bind:|x-bind:)(?:value|alt)|\[(?:innertext|innerhtml|textcontent|value|alt)\])$/;
 var INVISIBLE = /(?:^|;)\s*visibility\s*:\s*hidden/i;
 var isGone = (element) => isUnshown(element) || INVISIBLE.test(element.getAttribute("style") ?? "") || tagOf(element) === "fieldset" && element.hasAttribute("disabled");
 var isUsed = (element) => !element.hasAttribute("disabled") && element.getAttribute("tabindex")?.trim() !== "-1";
 var LABELABLE = /* @__PURE__ */ new Set(["button", "input", "meter", "output", "progress", "select", "textarea"]);
 var isLabelable = (element) => LABELABLE.has(tagOf(element)) && !(tagOf(element) === "input" && inputType(element) === "hidden");
-var isUnsure = (element) => UNSURE.test(element.getAttribute("class") ?? "");
+function hiddenByClass(all2) {
+  const found2 = /* @__PURE__ */ new Map();
+  for (const element of all2) {
+    const classes = wordsOf(element, "class");
+    const hides = classes.some((name) => HIDES.test(name));
+    const above = found2.get(element.parentNode);
+    const isForm = tagOf(element) === "form";
+    if (hides && !isForm && !classes.some((name) => SHOWS.test(name)) || above === "hidden" && !isForm) found2.set(element, "hidden");
+    else if (hides || above !== void 0) found2.set(element, "unsure");
+  }
+  return found2;
+}
+var isUnsure = (element, seen) => seen.has(element) || UNSURE.test(element.getAttribute("class") ?? "");
+var hasAttribute = (element, pattern) => Object.keys(element.rawAttributes).some((name) => pattern.test(name.toLowerCase()));
+var isWritten = (all2) => all2.some((element) => hasAttribute(element, WRITING) || hasAttribute(element, NAMING));
 var inputType = (element) => element.getAttribute("type")?.trim().toLowerCase() || "text";
 var typeOfControl = (element) => tagOf(element) === "input" ? inputType(element) : tagOf(element);
 var isField = (element) => tagOf(element) === "input" ? !NOT_FIELDS.has(inputType(element)) : ["select", "textarea"].includes(tagOf(element));
@@ -61977,9 +61995,9 @@ function naming(root) {
   const all2 = elements(root);
   const read = /* @__PURE__ */ new Map();
   const textOfLabel = (label) => {
-    const text6 = read.get(label) ?? cut(textOf2(label, {
+    const text6 = read.get(label) ?? (cut(textOf2(label, {
       skips: (element) => NOT_IN_A_LABEL.has(tagOf(element)) || element !== label && tagOf(element) === "label"
-    }));
+    })) || titled(label));
     read.set(label, text6);
     return text6;
   };
@@ -61995,48 +62013,56 @@ function naming(root) {
     const first = elements(element, (under) => tagOf(under) === "label").find(isLabelable);
     if (first !== void 0) around2.set(first, element);
   }
+  const labelsOf = (element) => isLabelable(element) ? [byFor.get(element.getAttribute("id") ?? ""), around2.get(element)].filter((label) => label !== void 0) : [];
   return {
     labelledBy: labelReader(all2),
-    labelled(element) {
-      if (!isLabelable(element)) return "";
-      const own3 = byFor.get(element.getAttribute("id") ?? "");
-      const wrapping = around2.get(element);
-      return (own3 === void 0 ? "" : textOfLabel(own3)) || (wrapping === void 0 ? "" : textOfLabel(wrapping));
-    }
+    labelled: (element) => labelsOf(element).map(textOfLabel).find((text6) => text6 !== "") ?? "",
+    labelsOf
   };
 }
-function fieldOf(element, { labelledBy, labelled: labelled3 }) {
+var TOGGLES = /* @__PURE__ */ new Set(["checkbox", "radio"]);
+function fieldOf(element, { labelledBy, labelled: labelled3, labelsOf }, seen) {
+  const type = typeOfControl(element);
+  const label = labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || titled(element);
+  const labels = label === "" ? labelsOf(element) : [];
   return {
     element,
-    type: typeOfControl(element),
+    type,
     name: element.getAttribute("name") ?? "",
-    label: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || titled(element),
+    label,
     placeholder: oneLine(element.getAttribute("placeholder") ?? ""),
-    unsure: isUnsure(element)
+    // a menu without a script is a checkbox that no one sees, with an icon for its label
+    unsure: isUnsure(element, seen) || labels.length > 0 && TOGGLES.has(type),
+    // a value that a script binds is no name of a field
+    scripted: label === "" && (hasAttribute(element, NAMING) || labels.some((each) => isWritten([each, ...elements(each, (under) => tagOf(under) === "label" || isField(under))])))
   };
 }
-function ownText(button) {
-  return textOf2(button, {
-    skips: (element) => isUnshown(element) || element !== button && (tagOf(element) === "button" || tagOf(button) !== "button" && roleOf(element) === "button")
-  });
-}
-function buttonOf(element, { labelledBy, labelled: labelled3 }) {
+var isOther = (button) => (element) => isUnshown(element) || element !== button && (tagOf(element) === "button" || tagOf(button) !== "button" && roleOf(element) === "button");
+function buttonOf(element, { labelledBy, labelled: labelled3 }, seen) {
   const type = tagOf(element) === "input" ? inputType(element) : "";
   const own3 = type === "image" ? element.getAttribute("alt") : BUTTON_TYPES.has(type) ? element.getAttribute("value") ?? NAMED_BY_BROWSER.get(type) : void 0;
+  const name = labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || textOf2(element, { skips: isOther(element) }) || oneLine(own3 ?? "") || titled(element);
   return {
     element,
-    name: labelledBy(element) || oneLine(element.getAttribute("aria-label") ?? "") || labelled3(element) || ownText(element) || oneLine(own3 ?? "") || titled(element),
-    unsure: isUnsure(element)
+    name,
+    unsure: isUnsure(element, seen),
+    scripted: name === "" && isWritten([element, ...elements(element, isOther(element))])
   };
 }
-var controls = (root, is) => elements(root, isGone).filter((element) => is(element) && isUsed(element));
+function controls(root, is) {
+  const all2 = elements(root, isGone);
+  const seen = hiddenByClass(all2);
+  return { found: all2.filter((element) => is(element) && isUsed(element) && seen.get(element) !== "hidden"), seen };
+}
 function fieldsOf(root) {
   const names2 = naming(root);
-  return controls(root, isField).map((element) => fieldOf(element, names2));
+  const { found: found2, seen } = controls(root, isField);
+  return found2.map((element) => fieldOf(element, names2, seen));
 }
 function buttonsOf(root) {
   const names2 = naming(root);
-  return controls(root, isButton).map((element) => buttonOf(element, names2));
+  const { found: found2, seen } = controls(root, isButton);
+  return found2.map((element) => buttonOf(element, names2, seen));
 }
 var isSubmit = (element) => tagOf(element) === "button" ? !["button", "reset"].includes(element.getAttribute("type")?.trim().toLowerCase() ?? "") : tagOf(element) === "input" && ["submit", "image"].includes(inputType(element));
 var WEBMCP = ["toolname", "tooldescription", "toolautosubmit"];
@@ -62066,14 +62092,15 @@ function toolForms(root) {
   }
   if (tools.size === 0) return [];
   const names2 = naming(root);
+  const seen = hiddenByClass(found2);
   for (const element of found2) {
-    if (!isUsed(element) || !(isField(element) || isSubmit(element))) continue;
+    if (!isUsed(element) || seen.get(element) === "hidden" || !(isField(element) || isSubmit(element))) continue;
     const named4 = element.getAttribute("form");
     const form = named4 === void 0 ? owner.get(element) : byId.get(named4);
     const tool = form === void 0 ? void 0 : tools.get(form);
     if (tool === void 0) continue;
-    if (isField(element)) tool.fields.push(fieldOf(element, names2));
-    else tool.submits.push(buttonOf(element, names2).name);
+    if (isField(element)) tool.fields.push(fieldOf(element, names2, seen));
+    else tool.submits.push(buttonOf(element, names2, seen).name);
   }
   return [...tools.values()];
 }
@@ -62096,13 +62123,14 @@ var buttonNames = {
     if (buttons.length === 0) return { status: "skip", message: "the page has no button" };
     const unnamed = buttons.filter(({ name }) => name === "");
     if (unnamed.length === 0) return { status: "pass", message: "every button has a name" };
-    const sure = unnamed.filter(({ unsure }) => !unsure);
+    const sure = unnamed.filter(({ unsure, scripted: scripted2 }) => !unsure && !scripted2);
     if (sure.length > 0) {
       return { status: "fail", message: `${count2(sure.length)} without a name, the first ${marked2(sure[0])}` };
     }
+    const scripted = unnamed.filter((button) => button.scripted);
     return {
       status: "warn",
-      message: `${count2(unnamed.length)} without a name that a style sheet may hide, the first ${marked2(unnamed[0])}`
+      message: scripted.length > 0 ? `${count2(scripted.length)} whose name is set by a script and could not be read, the first ${marked2(scripted[0])}` : `${count2(unnamed.length)} without a name that a style sheet may hide, the first ${marked2(unnamed[0])}`
     };
   }
 };
@@ -62971,13 +62999,13 @@ var formLabels = {
     if (fields.length === 0) return { status: "skip", message: "the page has no form field" };
     const unlabelled = fields.filter(({ label }) => label === "");
     if (unlabelled.length === 0) return { status: "pass", message: "every form field has a label" };
-    const bare4 = unlabelled.filter(({ placeholder, unsure }) => placeholder === "" && !unsure);
+    const bare4 = unlabelled.filter(({ placeholder, unsure, scripted }) => placeholder === "" && !unsure && !scripted);
     if (bare4.length > 0) {
       return { status: "fail", message: `${count3(bare4.length)} without a label, the first ${described(bare4[0])}` };
     }
     return {
       status: "warn",
-      message: `${count3(unlabelled.length)} without a label that has a placeholder or may be hidden by a style sheet, the first ${described(unlabelled[0])}`
+      message: `${count3(unlabelled.length)} without a label that has a placeholder, may be hidden by a style sheet or is named by a script, the first ${described(unlabelled[0])}`
     };
   }
 };

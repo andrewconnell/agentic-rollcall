@@ -19,13 +19,15 @@ export const buttonNames: Check = {
     if (buttons.length === 0) return { status: 'skip', message: 'the page has no button' };
     const unnamed = buttons.filter(({ name }) => name === '');
     if (unnamed.length === 0) return { status: 'pass', message: 'every button has a name' };
-    const sure = unnamed.filter(({ unsure }) => !unsure);
+    const sure = unnamed.filter(({ unsure, scripted }) => !unsure && !scripted);
     if (sure.length > 0) {
       return { status: 'fail', message: `${count(sure.length)} without a name, the first ${marked(sure[0]!)}` };
     }
+    const scripted = unnamed.filter((button) => button.scripted);
     return {
       status: 'warn',
-      message: `${count(unnamed.length)} without a name that a style sheet may hide, the first ${marked(unnamed[0]!)}`,
+      message: scripted.length > 0 ? `${count(scripted.length)} whose name is set by a script and could not be read, the first ${marked(scripted[0]!)}`
+        : `${count(unnamed.length)} without a name that a style sheet may hide, the first ${marked(unnamed[0]!)}`,
     };
   },
 };

@@ -1134,7 +1134,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/labels-or-instructions.html"],
-      "judging": "Rollcall's own check warns when a placeholder is all that names a field, or when a style sheet may hide the field.",
+      "judging": "The title of a label counts as its text. Rollcall's own check does not judge a field that an attribute or a usual class such as hidden, sr-only or honeypot hides, on the field or on an element around it in the form. It warns when a placeholder is all that names a field, when a script sets the name, or when a style sheet may hide the field: by another such class, or because it is a checkbox or a radio button whose label has only an icon.",
       "checks": {
         "isagentready": ["ia.form-labels"]
       }
@@ -1151,7 +1151,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/identify-input-purpose.html"],
-      "judging": "Rollcall's own check fails a page with at least 3 such fields when none has the attribute, and warns when only some lack it or fewer are there. It knows the fields by their type, their name or id, or a whole label in English, German, French, Spanish, Portuguese, Italian or Dutch: an email address, a phone number, a person's name, a street or postal code, a payment card, a user name, a password or a one-time code.",
+      "judging": "Rollcall's own check fails a page with at least 3 such fields when none has the attribute, and warns when only some lack it, fewer are there, or a form has autocomplete=\"off\". A field that a class hides or may hide is not judged. It knows the fields by their type, their name or id, or a whole label in English, German, French, Spanish, Portuguese, Italian or Dutch: an email address, a phone number, a person's name, a street or postal code, a payment card, a user name, a password or a one-time code.",
       "checks": {
         "isagentready": ["ia.form-autocomplete"]
       }
@@ -1168,7 +1168,7 @@
       "reach": "local",
       "judges": "page",
       "references": ["https://www.w3.org/WAI/WCAG22/Understanding/name-role-value.html"],
-      "judging": "A button that a style sheet may hide gives a warning only.",
+      "judging": "Rollcall's own check does not judge a button that an attribute or a usual class such as hidden or sr-only hides, on the button or on an element around it. It warns when a style sheet may hide the button, or when a script sets its name, as :aria-label, x-text or data-bind do, because the name cannot be read then.",
       "checks": {
         "isagentready": ["ia.button-names"]
       }

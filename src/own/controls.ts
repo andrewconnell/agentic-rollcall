@@ -1,7 +1,7 @@
 // The form fields, buttons and WebMCP forms of a page, with the names that they
 // have for accessibility software.
 import type { HTMLElement } from 'node-html-parser';
-import { cut, elements, isUnshown, oneLine, roleOf, tagOf } from './check.ts';
+import { cut, elements, isUnshown, oneLine, roleOf, tagOf, wordsOf } from './check.ts';
 import { labelReader, textOf, titled } from './labels.ts';
 
 export interface Field {
@@ -11,8 +11,9 @@ export interface Field {
   label: string;               // its accessible name without the placeholder, '' for none
   placeholder: string;
   unsure: boolean;             // a style sheet may hide it from everyone
+  scripted: boolean;           // it has no name, but the page tells a script to give it one
 }
-export interface Button { element: HTMLElement; name: string; unsure: boolean }
+export interface Button { element: HTMLElement; name: string; unsure: boolean; scripted: boolean }
 export interface ToolForm {
   form: HTMLElement;
   tool: string;
@@ -25,7 +26,15 @@ const NOT_FIELDS = new Set(['hidden', 'submit', 'button', 'reset', 'image']);
 const BUTTON_TYPES = new Set(['submit', 'reset', 'button', 'image']);
 const NAMED_BY_BROWSER: ReadonlyMap<string, string> = new Map([['submit', 'Submit'], ['reset', 'Reset']]);
 const NOT_IN_A_LABEL = new Set(['select', 'textarea', 'button']);
+// parts of a class of the control itself that make it unsure
 const UNSURE = /hidden|d-none|invisible|sr-only|visually|honeypot|hp-|captcha/i;
+// whole classes that hide an element with all in it: of the usual frameworks, and of fields that only a robot fills
+const HIDES = /^(?:(?:is-|u-|js-)?(?:hidden|hide)|d-none|invisible|sr-only|visually-?hidden|screen-reader-text|hp|(?:hp|honeypot)[-_].*|.*honeypot)$/i;
+// one that shows it again on some screens, such as `md:block` and `d-md-flex`
+const SHOWS = /^(?:[\w-]+:|d-(?:sm|md|lg|xl|xxl)-)(?:block|flex|grid|table|contents|inline.*|visible|not-sr-only)$/i;
+// attributes by which the usual frameworks set a name, in lower case: on the element, and as its text
+const NAMING = /^(?:(?::|v-bind:|x-bind:|bind:|ng-attr-)|\[(?:attr\.)?)(?:aria-label|aria-labelledby|title)\]?$/;
+const WRITING = /^(?:[vx]-(?:text|html)|ng-bind.*|data-bind|data-i18n.*|data-l10n-id|(?::|v-bind:|x-bind:)(?:value|alt)|\[(?:innertext|innerhtml|textcontent|value|alt)\])$/;
 const INVISIBLE = /(?:^|;)\s*visibility\s*:\s*hidden/i;
 
 // what no one sees or can use, with all under it
@@ -41,7 +50,32 @@ const LABELABLE = new Set(['button', 'input', 'meter', 'output', 'progress', 'se
 const isLabelable = (element: HTMLElement): boolean =>
   LABELABLE.has(tagOf(element)) && !(tagOf(element) === 'input' && inputType(element) === 'hidden');
 
-const isUnsure = (element: HTMLElement): boolean => UNSURE.test(element.getAttribute('class') ?? '');
+// Which of the elements a class hides, or may hide, by itself or through one around it: in one pass,
+// as each comes after the one that holds it. A form, or what is around it, can be one that a click
+// shows, so a class there only makes the controls in it unsure.
+type Seen = ReadonlyMap<HTMLElement, 'hidden' | 'unsure'>;
+function hiddenByClass(all: HTMLElement[]): Seen {
+  const found = new Map<HTMLElement, 'hidden' | 'unsure'>();
+  for (const element of all) {
+    const classes = wordsOf(element, 'class');
+    const hides = classes.some((name) => HIDES.test(name));
+    const above = found.get(element.parentNode);
+    const isForm = tagOf(element) === 'form';
+    if ((hides && !isForm && !classes.some((name) => SHOWS.test(name))) || (above === 'hidden' && !isForm)) found.set(element, 'hidden');
+    else if (hides || above !== undefined) found.set(element, 'unsure');
+  }
+  return found;
+}
+
+const isUnsure = (element: HTMLElement, seen: Seen): boolean =>
+  seen.has(element) || UNSURE.test(element.getAttribute('class') ?? '');
+
+const hasAttribute = (element: HTMLElement, pattern: RegExp): boolean =>
+  Object.keys(element.rawAttributes).some((name) => pattern.test(name.toLowerCase()));
+
+// whether a script writes a text into one of these elements, or names it, which then is a part of the name around it
+const isWritten = (all: HTMLElement[]): boolean =>
+  all.some((element) => hasAttribute(element, WRITING) || hasAttribute(element, NAMING));
 
 const inputType = (element: HTMLElement): string => element.getAttribute('type')?.trim().toLowerCase() || 'text';
 
@@ -54,7 +88,11 @@ const isField = (element: HTMLElement): boolean => (tagOf(element) === 'input'
 const isButton = (element: HTMLElement): boolean => tagOf(element) === 'button' || roleOf(element) === 'button'
   || (tagOf(element) === 'input' && BUTTON_TYPES.has(inputType(element)));
 
-interface Naming { labelledBy(element: HTMLElement): string; labelled(element: HTMLElement): string }
+interface Naming {
+  labelledBy(element: HTMLElement): string;
+  labelled(element: HTMLElement): string;
+  labelsOf(element: HTMLElement): HTMLElement[];      // the `<label>` elements that name it
+}
 
 // Reads the two names that another element gives a control. A label is read
 // without the labels inside it, which tags left open make, so that each part of
@@ -63,9 +101,9 @@ function naming(root: HTMLElement): Naming {
   const all = elements(root);
   const read = new Map<HTMLElement, string>();
   const textOfLabel = (label: HTMLElement): string => {
-    const text = read.get(label) ?? cut(textOf(label, {
+    const text = read.get(label) ?? (cut(textOf(label, {
       skips: (element) => NOT_IN_A_LABEL.has(tagOf(element)) || (element !== label && tagOf(element) === 'label'),
-    }));
+    })) || titled(label));
     read.set(label, text);
     return text;
   };
@@ -83,62 +121,70 @@ function naming(root: HTMLElement): Naming {
     const first = elements(element, (under) => tagOf(under) === 'label').find(isLabelable);
     if (first !== undefined) around.set(first, element);
   }
+  const labelsOf = (element: HTMLElement): HTMLElement[] => (isLabelable(element)
+    ? [byFor.get(element.getAttribute('id') ?? ''), around.get(element)].filter((label) => label !== undefined) : []);
   return {
     labelledBy: labelReader(all),
-    labelled(element) {
-      if (!isLabelable(element)) return '';
-      const own = byFor.get(element.getAttribute('id') ?? '');
-      const wrapping = around.get(element);
-      return (own === undefined ? '' : textOfLabel(own)) || (wrapping === undefined ? '' : textOfLabel(wrapping));
-    },
+    labelled: (element) => labelsOf(element).map(textOfLabel).find((text) => text !== '') ?? '',
+    labelsOf,
   };
 }
 
-function fieldOf(element: HTMLElement, { labelledBy, labelled }: Naming): Field {
+const TOGGLES = new Set(['checkbox', 'radio']);
+
+function fieldOf(element: HTMLElement, { labelledBy, labelled, labelsOf }: Naming, seen: Seen): Field {
+  const type = typeOfControl(element);
+  const label = labelledBy(element) || oneLine(element.getAttribute('aria-label') ?? '') || labelled(element) || titled(element);
+  const labels = label === '' ? labelsOf(element) : [];
   return {
     element,
-    type: typeOfControl(element),
+    type,
     name: element.getAttribute('name') ?? '',
-    label: labelledBy(element) || oneLine(element.getAttribute('aria-label') ?? '') || labelled(element)
-      || titled(element),
+    label,
     placeholder: oneLine(element.getAttribute('placeholder') ?? ''),
-    unsure: isUnsure(element),
+    // a menu without a script is a checkbox that no one sees, with an icon for its label
+    unsure: isUnsure(element, seen) || (labels.length > 0 && TOGGLES.has(type)),
+    // a value that a script binds is no name of a field
+    scripted: label === '' && (hasAttribute(element, NAMING)
+      || labels.some((each) => isWritten([each, ...elements(each, (under) => tagOf(under) === 'label' || isField(under))]))),
   };
 }
 
 // a button's text without the buttons inside it, so that each part of a page is
 // read once however many tags are left open
-function ownText(button: HTMLElement): string {
-  return textOf(button, {
-    skips: (element) => isUnshown(element) || (element !== button
-      && (tagOf(element) === 'button' || (tagOf(button) !== 'button' && roleOf(element) === 'button'))),
-  });
-}
+const isOther = (button: HTMLElement) => (element: HTMLElement): boolean => isUnshown(element) || (element !== button
+  && (tagOf(element) === 'button' || (tagOf(button) !== 'button' && roleOf(element) === 'button')));
 
-function buttonOf(element: HTMLElement, { labelledBy, labelled }: Naming): Button {
+function buttonOf(element: HTMLElement, { labelledBy, labelled }: Naming, seen: Seen): Button {
   const type = tagOf(element) === 'input' ? inputType(element) : '';
   // the browser names a submit or reset button that has no value attribute
   const own = type === 'image' ? element.getAttribute('alt')
     : BUTTON_TYPES.has(type) ? element.getAttribute('value') ?? NAMED_BY_BROWSER.get(type) : undefined;
+  const name = labelledBy(element) || oneLine(element.getAttribute('aria-label') ?? '') || labelled(element)
+    || textOf(element, { skips: isOther(element) }) || oneLine(own ?? '') || titled(element);
   return {
-    element,
-    name: labelledBy(element) || oneLine(element.getAttribute('aria-label') ?? '') || labelled(element)
-      || ownText(element) || oneLine(own ?? '') || titled(element),
-    unsure: isUnsure(element),
+    element, name, unsure: isUnsure(element, seen),
+    scripted: name === '' && isWritten([element, ...elements(element, isOther(element))]),
   };
 }
 
-const controls = (root: HTMLElement, is: (element: HTMLElement) => boolean): HTMLElement[] =>
-  elements(root, isGone).filter((element) => is(element) && isUsed(element));
+// the controls of a kind that are judged, with what is known of all that is around them
+function controls(root: HTMLElement, is: (element: HTMLElement) => boolean): { found: HTMLElement[]; seen: Seen } {
+  const all = elements(root, isGone);
+  const seen = hiddenByClass(all);
+  return { found: all.filter((element) => is(element) && isUsed(element) && seen.get(element) !== 'hidden'), seen };
+}
 
 export function fieldsOf(root: HTMLElement): Field[] {
   const names = naming(root);
-  return controls(root, isField).map((element) => fieldOf(element, names));
+  const { found, seen } = controls(root, isField);
+  return found.map((element) => fieldOf(element, names, seen));
 }
 
 export function buttonsOf(root: HTMLElement): Button[] {
   const names = naming(root);
-  return controls(root, isButton).map((element) => buttonOf(element, names));
+  const { found, seen } = controls(root, isButton);
+  return found.map((element) => buttonOf(element, names, seen));
 }
 
 const isSubmit = (element: HTMLElement): boolean => (tagOf(element) === 'button'
@@ -175,14 +221,15 @@ export function toolForms(root: HTMLElement): ToolForm[] {
   }
   if (tools.size === 0) return [];
   const names = naming(root);
+  const seen = hiddenByClass(found);
   for (const element of found) {
-    if (!isUsed(element) || !(isField(element) || isSubmit(element))) continue;
+    if (!isUsed(element) || seen.get(element) === 'hidden' || !(isField(element) || isSubmit(element))) continue;
     const named = element.getAttribute('form');
     const form = named === undefined ? owner.get(element) : byId.get(named);
     const tool = form === undefined ? undefined : tools.get(form);
     if (tool === undefined) continue;
-    if (isField(element)) tool.fields.push(fieldOf(element, names));
-    else tool.submits.push(buttonOf(element, names).name);
+    if (isField(element)) tool.fields.push(fieldOf(element, names, seen));
+    else tool.submits.push(buttonOf(element, names, seen).name);
   }
   return [...tools.values()];
 }

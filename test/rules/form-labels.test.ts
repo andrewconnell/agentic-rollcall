@@ -16,11 +16,20 @@ describe('form-labels', () => {
     });
   });
 
-  it.each(['<input placeholder="Name">', '<input class="sr-only">'])('warns on %s', async (html) => {
+  it.each(['<input placeholder="Name">', '<input class="form-hidden">', '<input :aria-label="x">'])('warns on %s', async (html) => {
     await expect(run(`${html}<input title="t">`)).resolves.toEqual({
       status: 'warn',
-      message: '1 field without a label that has a placeholder or may be hidden by a style sheet, the first of type "text" without a name',
+      message: '1 field without a label that has a placeholder, may be hidden by a style sheet or is named by a script, the first of type "text" without a name',
     });
+  });
+
+  // ordinary sites that a review found to fail
+  it.each([
+    ['a menu without a script', '<input type="checkbox" id="t" class="nav-toggle"><label for="t"><svg></svg></label>', 'warn'],
+    ['a honeypot in a hidden element', '<form><label>Name <input></label><div class="hidden"><input name="website"></div></form>', 'pass'],
+    ['a swatch named by the title of its label', '<input type="radio" id="a"><label for="a" title="Red"></label>', 'pass'],
+  ])('does not fail %s', async (_, html, status) => {
+    await expect(run(html)).resolves.toHaveProperty('status', status);
   });
 
   it('counts several warned fields', async () => {
