@@ -1,6 +1,6 @@
 ---
 rule: llms-txt-links-markdown
-description: Use when links in llms.txt on the site lead to HTML pages instead of markdown.
+description: Use when a link in llms.txt on the site opens an HTML page where its markdown version should be.
 applies: Documentation sites that publish llms.txt.
 needs: files
 ---
