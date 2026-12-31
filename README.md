@@ -263,7 +263,7 @@ Some checks give a warning where you might expect a failure, because a failure o
 | --- | --- |
 | `markdown-parity` | It compares two renderings of a page, HTML and markdown, which never match word for word. It fails only when two signs agree. |
 | `llms-txt-coverage` | No standard says which pages a site must name. It fails only when most of the pages that are documentation beyond doubt by their address are missing. |
-| `sdk-or-cli` | No standard says which packages a site must name, and the check reads a limited number of pages. It fails only on the evidence that the rule's `judging` field names. |
+| `sdk-or-cli` | No list of install commands is complete, and the check reads a limited number of pages. It never fails. |
 | `structured-data-linked`, `html-download-size` | They never fail. |
 
 Another scheme or host is another origin: `http://example.com`, `https://example.com` and `https://www.example.com` are three. Give the address that your site redirects to.
