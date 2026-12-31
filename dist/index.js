@@ -3792,29 +3792,29 @@ var require_resolve_props = __commonJS({
       let comma = null;
       let found = null;
       let start = null;
-      for (const token2 of tokens) {
+      for (const token of tokens) {
         if (reqSpace) {
-          if (token2.type !== "space" && token2.type !== "newline" && token2.type !== "comma")
-            onError(token2.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
+          if (token.type !== "space" && token.type !== "newline" && token.type !== "comma")
+            onError(token.offset, "MISSING_CHAR", "Tags and anchors must be separated from the next token by white space");
           reqSpace = false;
         }
         if (tab) {
-          if (atNewline && token2.type !== "comment" && token2.type !== "newline") {
+          if (atNewline && token.type !== "comment" && token.type !== "newline") {
             onError(tab, "TAB_AS_INDENT", "Tabs are not allowed as indentation");
           }
           tab = null;
         }
-        switch (token2.type) {
+        switch (token.type) {
           case "space":
-            if (!flow3 && (indicator !== "doc-start" || next?.type !== "flow-collection") && token2.source.includes("	")) {
-              tab = token2;
+            if (!flow3 && (indicator !== "doc-start" || next?.type !== "flow-collection") && token.source.includes("	")) {
+              tab = token;
             }
             hasSpace = true;
             break;
           case "comment": {
             if (!hasSpace)
-              onError(token2, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters");
-            const cb = token2.source.substring(1) || " ";
+              onError(token, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters");
+            const cb = token.source.substring(1) || " ";
             if (!comment)
               comment = cb;
             else
@@ -3826,33 +3826,33 @@ var require_resolve_props = __commonJS({
           case "newline":
             if (atNewline) {
               if (comment)
-                comment += token2.source;
+                comment += token.source;
               else if (!found || indicator !== "seq-item-ind")
                 spaceBefore = true;
             } else
-              commentSep += token2.source;
+              commentSep += token.source;
             atNewline = true;
             hasNewline = true;
             if (anchor2 || tag)
-              newlineAfterProp = token2;
+              newlineAfterProp = token;
             hasSpace = true;
             break;
           case "anchor":
             if (anchor2)
-              onError(token2, "MULTIPLE_ANCHORS", "A node can have at most one anchor");
-            if (token2.source.endsWith(":"))
-              onError(token2.offset + token2.source.length - 1, "BAD_ALIAS", "Anchor ending in : is ambiguous", true);
-            anchor2 = token2;
-            start ?? (start = token2.offset);
+              onError(token, "MULTIPLE_ANCHORS", "A node can have at most one anchor");
+            if (token.source.endsWith(":"))
+              onError(token.offset + token.source.length - 1, "BAD_ALIAS", "Anchor ending in : is ambiguous", true);
+            anchor2 = token;
+            start ?? (start = token.offset);
             atNewline = false;
             hasSpace = false;
             reqSpace = true;
             break;
           case "tag": {
             if (tag)
-              onError(token2, "MULTIPLE_TAGS", "A node can have at most one tag");
-            tag = token2;
-            start ?? (start = token2.offset);
+              onError(token, "MULTIPLE_TAGS", "A node can have at most one tag");
+            tag = token;
+            start ?? (start = token.offset);
             atNewline = false;
             hasSpace = false;
             reqSpace = true;
@@ -3860,25 +3860,25 @@ var require_resolve_props = __commonJS({
           }
           case indicator:
             if (anchor2 || tag)
-              onError(token2, "BAD_PROP_ORDER", `Anchors and tags must be after the ${token2.source} indicator`);
+              onError(token, "BAD_PROP_ORDER", `Anchors and tags must be after the ${token.source} indicator`);
             if (found)
-              onError(token2, "UNEXPECTED_TOKEN", `Unexpected ${token2.source} in ${flow3 ?? "collection"}`);
-            found = token2;
+              onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.source} in ${flow3 ?? "collection"}`);
+            found = token;
             atNewline = indicator === "seq-item-ind" || indicator === "explicit-key-ind";
             hasSpace = false;
             break;
           case "comma":
             if (flow3) {
               if (comma)
-                onError(token2, "UNEXPECTED_TOKEN", `Unexpected , in ${flow3}`);
-              comma = token2;
+                onError(token, "UNEXPECTED_TOKEN", `Unexpected , in ${flow3}`);
+              comma = token;
               atNewline = false;
               hasSpace = false;
               break;
             }
           // else fallthrough
           default:
-            onError(token2, "UNEXPECTED_TOKEN", `Unexpected ${token2.type} token`);
+            onError(token, "UNEXPECTED_TOKEN", `Unexpected ${token.type} token`);
             atNewline = false;
             hasSpace = false;
         }
@@ -4151,15 +4151,15 @@ var require_resolve_end = __commonJS({
       if (end) {
         let hasSpace = false;
         let sep = "";
-        for (const token2 of end) {
-          const { source, type } = token2;
+        for (const token of end) {
+          const { source, type } = token;
           switch (type) {
             case "space":
               hasSpace = true;
               break;
             case "comment": {
               if (reqSpace && !hasSpace)
-                onError(token2, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters");
+                onError(token, "MISSING_CHAR", "Comments must be separated from other tokens by white space characters");
               const cb = source.substring(1) || " ";
               if (!comment)
                 comment = cb;
@@ -4174,7 +4174,7 @@ var require_resolve_end = __commonJS({
               hasSpace = true;
               break;
             default:
-              onError(token2, "UNEXPECTED_TOKEN", `Unexpected ${type} at node end`);
+              onError(token, "UNEXPECTED_TOKEN", `Unexpected ${type} at node end`);
           }
           offset += source.length;
         }
@@ -4390,8 +4390,8 @@ var require_compose_collection = __commonJS({
     var resolveBlockMap = require_resolve_block_map();
     var resolveBlockSeq = require_resolve_block_seq();
     var resolveFlowCollection = require_resolve_flow_collection();
-    function resolveCollection(CN, ctx, token2, onError, tagName, tag) {
-      const coll = token2.type === "block-map" ? resolveBlockMap.resolveBlockMap(CN, ctx, token2, onError, tag) : token2.type === "block-seq" ? resolveBlockSeq.resolveBlockSeq(CN, ctx, token2, onError, tag) : resolveFlowCollection.resolveFlowCollection(CN, ctx, token2, onError, tag);
+    function resolveCollection(CN, ctx, token, onError, tagName, tag) {
+      const coll = token.type === "block-map" ? resolveBlockMap.resolveBlockMap(CN, ctx, token, onError, tag) : token.type === "block-seq" ? resolveBlockSeq.resolveBlockSeq(CN, ctx, token, onError, tag) : resolveFlowCollection.resolveFlowCollection(CN, ctx, token, onError, tag);
       const Coll = coll.constructor;
       if (tagName === "!" || tagName === Coll.tagName) {
         coll.tag = Coll.tagName;
@@ -4401,10 +4401,10 @@ var require_compose_collection = __commonJS({
         coll.tag = tagName;
       return coll;
     }
-    function composeCollection(CN, ctx, token2, props, onError) {
+    function composeCollection(CN, ctx, token, props, onError) {
       const tagToken = props.tag;
       const tagName = !tagToken ? null : ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg));
-      if (token2.type === "block-seq") {
+      if (token.type === "block-seq") {
         const { anchor: anchor2, newlineAfterProp: nl } = props;
         const lastProp = anchor2 && tagToken ? anchor2.offset > tagToken.offset ? anchor2 : tagToken : anchor2 ?? tagToken;
         if (lastProp && (!nl || nl.offset < lastProp.offset)) {
@@ -4412,9 +4412,9 @@ var require_compose_collection = __commonJS({
           onError(lastProp, "MISSING_CHAR", message);
         }
       }
-      const expType = token2.type === "block-map" ? "map" : token2.type === "block-seq" ? "seq" : token2.start.source === "{" ? "map" : "seq";
+      const expType = token.type === "block-map" ? "map" : token.type === "block-seq" ? "seq" : token.start.source === "{" ? "map" : "seq";
       if (!tagToken || !tagName || tagName === "!" || tagName === YAMLMap.YAMLMap.tagName && expType === "map" || tagName === YAMLSeq.YAMLSeq.tagName && expType === "seq") {
-        return resolveCollection(CN, ctx, token2, onError, tagName);
+        return resolveCollection(CN, ctx, token, onError, tagName);
       }
       let tag = ctx.schema.tags.find((t) => t.tag === tagName && t.collection === expType);
       if (!tag) {
@@ -4428,10 +4428,10 @@ var require_compose_collection = __commonJS({
           } else {
             onError(tagToken, "TAG_RESOLVE_FAILED", `Unresolved tag: ${tagName}`, true);
           }
-          return resolveCollection(CN, ctx, token2, onError, tagName);
+          return resolveCollection(CN, ctx, token, onError, tagName);
         }
       }
-      const coll = resolveCollection(CN, ctx, token2, onError, tagName, tag);
+      const coll = resolveCollection(CN, ctx, token, onError, tagName, tag);
       const res = tag.resolve?.(coll, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg), ctx.options) ?? coll;
       const node2 = identity.isNode(res) ? res : new Scalar.Scalar(res);
       node2.range = coll.range;
@@ -4581,31 +4581,31 @@ var require_resolve_block_scalar = __commonJS({
       let comment = "";
       let length = source.length;
       for (let i = 1; i < props.length; ++i) {
-        const token2 = props[i];
-        switch (token2.type) {
+        const token = props[i];
+        switch (token.type) {
           case "space":
             hasSpace = true;
           // fallthrough
           case "newline":
-            length += token2.source.length;
+            length += token.source.length;
             break;
           case "comment":
             if (strict && !hasSpace) {
               const message = "Comments must be separated from other tokens by white space characters";
-              onError(token2, "MISSING_CHAR", message);
+              onError(token, "MISSING_CHAR", message);
             }
-            length += token2.source.length;
-            comment = token2.source.substring(1);
+            length += token.source.length;
+            comment = token.source.substring(1);
             break;
           case "error":
-            onError(token2, "UNEXPECTED_TOKEN", token2.message);
-            length += token2.source.length;
+            onError(token, "UNEXPECTED_TOKEN", token.message);
+            length += token.source.length;
             break;
           /* istanbul ignore next should not happen */
           default: {
-            const message = `Unexpected token in block scalar header: ${token2.type}`;
-            onError(token2, "UNEXPECTED_TOKEN", message);
-            const ts = token2.source;
+            const message = `Unexpected token in block scalar header: ${token.type}`;
+            onError(token, "UNEXPECTED_TOKEN", message);
+            const ts = token.source;
             if (ts && typeof ts === "string")
               length += ts.length;
           }
@@ -4856,25 +4856,25 @@ var require_compose_scalar = __commonJS({
     var Scalar = require_Scalar();
     var resolveBlockScalar = require_resolve_block_scalar();
     var resolveFlowScalar = require_resolve_flow_scalar();
-    function composeScalar(ctx, token2, tagToken, onError) {
-      const { value, type, comment, range } = token2.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token2, onError) : resolveFlowScalar.resolveFlowScalar(token2, ctx.options.strict, onError);
+    function composeScalar(ctx, token, tagToken, onError) {
+      const { value, type, comment, range } = token.type === "block-scalar" ? resolveBlockScalar.resolveBlockScalar(ctx, token, onError) : resolveFlowScalar.resolveFlowScalar(token, ctx.options.strict, onError);
       const tagName = tagToken ? ctx.directives.tagName(tagToken.source, (msg) => onError(tagToken, "TAG_RESOLVE_FAILED", msg)) : null;
       let tag;
       if (ctx.options.stringKeys && ctx.atKey) {
         tag = ctx.schema[identity.SCALAR];
       } else if (tagName)
         tag = findScalarTagByName(ctx.schema, value, tagName, tagToken, onError);
-      else if (token2.type === "scalar")
-        tag = findScalarTagByTest(ctx, value, token2, onError);
+      else if (token.type === "scalar")
+        tag = findScalarTagByTest(ctx, value, token, onError);
       else
         tag = ctx.schema[identity.SCALAR];
       let scalar;
       try {
-        const res = tag.resolve(value, (msg) => onError(tagToken ?? token2, "TAG_RESOLVE_FAILED", msg), ctx.options);
+        const res = tag.resolve(value, (msg) => onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg), ctx.options);
         scalar = identity.isScalar(res) ? res : new Scalar.Scalar(res);
       } catch (error) {
         const msg = error instanceof Error ? error.message : String(error);
-        onError(tagToken ?? token2, "TAG_RESOLVE_FAILED", msg);
+        onError(tagToken ?? token, "TAG_RESOLVE_FAILED", msg);
         scalar = new Scalar.Scalar(value);
       }
       scalar.range = range;
@@ -4920,7 +4920,7 @@ var require_compose_scalar = __commonJS({
           const ts = directives3.tagString(tag.tag);
           const cs = directives3.tagString(compat.tag);
           const msg = `Value may be parsed as either ${ts} or ${cs}`;
-          onError(token2, "TAG_RESOLVE_FAILED", msg, true);
+          onError(token, "TAG_RESOLVE_FAILED", msg, true);
         }
       }
       return tag;
@@ -4970,22 +4970,22 @@ var require_compose_node = __commonJS({
     var resolveEnd = require_resolve_end();
     var utilEmptyScalarPosition = require_util_empty_scalar_position();
     var CN = { composeNode, composeEmptyNode };
-    function composeNode(ctx, token2, props, onError) {
+    function composeNode(ctx, token, props, onError) {
       const atKey = ctx.atKey;
       const { spaceBefore, comment, anchor: anchor2, tag } = props;
       let node2;
       let isSrcToken = true;
-      switch (token2.type) {
+      switch (token.type) {
         case "alias":
-          node2 = composeAlias(ctx, token2, onError);
+          node2 = composeAlias(ctx, token, onError);
           if (anchor2 || tag)
-            onError(token2, "ALIAS_PROPS", "An alias node must not specify any properties");
+            onError(token, "ALIAS_PROPS", "An alias node must not specify any properties");
           break;
         case "scalar":
         case "single-quoted-scalar":
         case "double-quoted-scalar":
         case "block-scalar":
-          node2 = composeScalar.composeScalar(ctx, token2, tag, onError);
+          node2 = composeScalar.composeScalar(ctx, token, tag, onError);
           if (anchor2)
             node2.anchor = anchor2.source.substring(1);
           break;
@@ -4993,47 +4993,47 @@ var require_compose_node = __commonJS({
         case "block-seq":
         case "flow-collection":
           try {
-            node2 = composeCollection.composeCollection(CN, ctx, token2, props, onError);
+            node2 = composeCollection.composeCollection(CN, ctx, token, props, onError);
             if (anchor2)
               node2.anchor = anchor2.source.substring(1);
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            onError(token2, "RESOURCE_EXHAUSTION", message);
+            onError(token, "RESOURCE_EXHAUSTION", message);
           }
           break;
         default: {
-          const message = token2.type === "error" ? token2.message : `Unsupported token (type: ${token2.type})`;
-          onError(token2, "UNEXPECTED_TOKEN", message);
+          const message = token.type === "error" ? token.message : `Unsupported token (type: ${token.type})`;
+          onError(token, "UNEXPECTED_TOKEN", message);
           isSrcToken = false;
         }
       }
-      node2 ?? (node2 = composeEmptyNode(ctx, token2.offset, void 0, null, props, onError));
+      node2 ?? (node2 = composeEmptyNode(ctx, token.offset, void 0, null, props, onError));
       if (anchor2 && node2.anchor === "")
         onError(anchor2, "BAD_ALIAS", "Anchor cannot be an empty string");
       if (atKey && ctx.options.stringKeys && (!identity.isScalar(node2) || typeof node2.value !== "string" || node2.tag && node2.tag !== "tag:yaml.org,2002:str")) {
         const msg = "With stringKeys, all keys must be strings";
-        onError(tag ?? token2, "NON_STRING_KEY", msg);
+        onError(tag ?? token, "NON_STRING_KEY", msg);
       }
       if (spaceBefore)
         node2.spaceBefore = true;
       if (comment) {
-        if (token2.type === "scalar" && token2.source === "")
+        if (token.type === "scalar" && token.source === "")
           node2.comment = comment;
         else
           node2.commentBefore = comment;
       }
       if (ctx.options.keepSourceTokens && isSrcToken)
-        node2.srcToken = token2;
+        node2.srcToken = token;
       return node2;
     }
     function composeEmptyNode(ctx, offset, before, pos, { spaceBefore, comment, anchor: anchor2, tag, end }, onError) {
-      const token2 = {
+      const token = {
         type: "scalar",
         offset: utilEmptyScalarPosition.emptyScalarPosition(offset, before, pos),
         indent: -1,
         source: ""
       };
-      const node2 = composeScalar.composeScalar(ctx, token2, tag, onError);
+      const node2 = composeScalar.composeScalar(ctx, token, tag, onError);
       if (anchor2) {
         node2.anchor = anchor2.source.substring(1);
         if (node2.anchor === "")
@@ -5224,28 +5224,28 @@ ${cb}` : comment;
        * @param endOffset - Should be set if `forceDoc` is also set, to set the document range end and to indicate errors correctly.
        */
       *compose(tokens, forceDoc = false, endOffset = -1) {
-        for (const token2 of tokens)
-          yield* this.next(token2);
+        for (const token of tokens)
+          yield* this.next(token);
         yield* this.end(forceDoc, endOffset);
       }
       /** Advance the composer by one CST token. */
-      *next(token2) {
+      *next(token) {
         if (node_process.env.LOG_STREAM)
-          console.dir(token2, { depth: null });
-        switch (token2.type) {
+          console.dir(token, { depth: null });
+        switch (token.type) {
           case "directive":
-            this.directives.add(token2.source, (offset, message, warning) => {
-              const pos = getErrorPos(token2);
+            this.directives.add(token.source, (offset, message, warning) => {
+              const pos = getErrorPos(token);
               pos[0] += offset;
               this.onError(pos, "BAD_DIRECTIVE", message, warning);
             });
-            this.prelude.push(token2.source);
+            this.prelude.push(token.source);
             this.atDirectives = true;
             break;
           case "document": {
-            const doc = composeDoc.composeDoc(this.options, this.directives, token2, this.onError);
+            const doc = composeDoc.composeDoc(this.options, this.directives, token, this.onError);
             if (this.atDirectives && !doc.directives.docStart)
-              this.onError(token2, "MISSING_CHAR", "Missing directives-end/doc-start indicator line");
+              this.onError(token, "MISSING_CHAR", "Missing directives-end/doc-start indicator line");
             this.decorate(doc, false);
             if (this.doc)
               yield this.doc;
@@ -5258,11 +5258,11 @@ ${cb}` : comment;
             break;
           case "comment":
           case "newline":
-            this.prelude.push(token2.source);
+            this.prelude.push(token.source);
             break;
           case "error": {
-            const msg = token2.source ? `${token2.message}: ${JSON.stringify(token2.source)}` : token2.message;
-            const error = new errors.YAMLParseError(getErrorPos(token2), "UNEXPECTED_TOKEN", msg);
+            const msg = token.source ? `${token.message}: ${JSON.stringify(token.source)}` : token.message;
+            const error = new errors.YAMLParseError(getErrorPos(token), "UNEXPECTED_TOKEN", msg);
             if (this.atDirectives || !this.doc)
               this.errors.push(error);
             else
@@ -5272,11 +5272,11 @@ ${cb}` : comment;
           case "doc-end": {
             if (!this.doc) {
               const msg = "Unexpected doc-end without preceding document";
-              this.errors.push(new errors.YAMLParseError(getErrorPos(token2), "UNEXPECTED_TOKEN", msg));
+              this.errors.push(new errors.YAMLParseError(getErrorPos(token), "UNEXPECTED_TOKEN", msg));
               break;
             }
             this.doc.directives.docEnd = true;
-            const end = resolveEnd.resolveEnd(token2.end, token2.offset + token2.source.length, this.doc.options.strict, this.onError);
+            const end = resolveEnd.resolveEnd(token.end, token.offset + token.source.length, this.doc.options.strict, this.onError);
             this.decorate(this.doc, true);
             if (end.comment) {
               const dc = this.doc.comment;
@@ -5287,7 +5287,7 @@ ${end.comment}` : end.comment;
             break;
           }
           default:
-            this.errors.push(new errors.YAMLParseError(getErrorPos(token2), "UNEXPECTED_TOKEN", `Unsupported token ${token2.type}`));
+            this.errors.push(new errors.YAMLParseError(getErrorPos(token), "UNEXPECTED_TOKEN", `Unsupported token ${token.type}`));
         }
       }
       /**
@@ -5324,8 +5324,8 @@ var require_cst_scalar = __commonJS({
     var resolveFlowScalar = require_resolve_flow_scalar();
     var errors = require_errors();
     var stringifyString = require_stringifyString();
-    function resolveAsScalar(token2, strict = true, onError) {
-      if (token2) {
+    function resolveAsScalar(token, strict = true, onError) {
+      if (token) {
         const _onError = (pos, code, message) => {
           const offset = typeof pos === "number" ? pos : Array.isArray(pos) ? pos[0] : pos.offset;
           if (onError)
@@ -5333,13 +5333,13 @@ var require_cst_scalar = __commonJS({
           else
             throw new errors.YAMLParseError([offset, offset + 1], code, message);
         };
-        switch (token2.type) {
+        switch (token.type) {
           case "scalar":
           case "single-quoted-scalar":
           case "double-quoted-scalar":
-            return resolveFlowScalar.resolveFlowScalar(token2, strict, _onError);
+            return resolveFlowScalar.resolveFlowScalar(token, strict, _onError);
           case "block-scalar":
-            return resolveBlockScalar.resolveBlockScalar({ options: { strict } }, token2, _onError);
+            return resolveBlockScalar.resolveBlockScalar({ options: { strict } }, token, _onError);
         }
       }
       return null;
@@ -5376,13 +5376,13 @@ var require_cst_scalar = __commonJS({
           return { type: "scalar", offset, indent, source, end };
       }
     }
-    function setScalarValue(token2, value, context = {}) {
+    function setScalarValue(token, value, context = {}) {
       let { afterKey = false, implicitKey = false, inFlow = false, type } = context;
-      let indent = "indent" in token2 ? token2.indent : null;
+      let indent = "indent" in token ? token.indent : null;
       if (afterKey && typeof indent === "number")
         indent += 2;
       if (!type)
-        switch (token2.type) {
+        switch (token.type) {
           case "single-quoted-scalar":
             type = "QUOTE_SINGLE";
             break;
@@ -5390,7 +5390,7 @@ var require_cst_scalar = __commonJS({
             type = "QUOTE_DOUBLE";
             break;
           case "block-scalar": {
-            const header = token2.props[0];
+            const header = token.props[0];
             if (header.type !== "block-scalar-header")
               throw new Error("Invalid block scalar header");
             type = header.source[0] === ">" ? "BLOCK_FOLDED" : "BLOCK_LITERAL";
@@ -5408,40 +5408,40 @@ var require_cst_scalar = __commonJS({
       switch (source[0]) {
         case "|":
         case ">":
-          setBlockScalarValue(token2, source);
+          setBlockScalarValue(token, source);
           break;
         case '"':
-          setFlowScalarValue(token2, source, "double-quoted-scalar");
+          setFlowScalarValue(token, source, "double-quoted-scalar");
           break;
         case "'":
-          setFlowScalarValue(token2, source, "single-quoted-scalar");
+          setFlowScalarValue(token, source, "single-quoted-scalar");
           break;
         default:
-          setFlowScalarValue(token2, source, "scalar");
+          setFlowScalarValue(token, source, "scalar");
       }
     }
-    function setBlockScalarValue(token2, source) {
+    function setBlockScalarValue(token, source) {
       const he = source.indexOf("\n");
       const head = source.substring(0, he);
       const body = source.substring(he + 1) + "\n";
-      if (token2.type === "block-scalar") {
-        const header = token2.props[0];
+      if (token.type === "block-scalar") {
+        const header = token.props[0];
         if (header.type !== "block-scalar-header")
           throw new Error("Invalid block scalar header");
         header.source = head;
-        token2.source = body;
+        token.source = body;
       } else {
-        const { offset } = token2;
-        const indent = "indent" in token2 ? token2.indent : -1;
+        const { offset } = token;
+        const indent = "indent" in token ? token.indent : -1;
         const props = [
           { type: "block-scalar-header", offset, indent, source: head }
         ];
-        if (!addEndtoBlockProps(props, "end" in token2 ? token2.end : void 0))
+        if (!addEndtoBlockProps(props, "end" in token ? token.end : void 0))
           props.push({ type: "newline", offset: -1, indent, source: "\n" });
-        for (const key of Object.keys(token2))
+        for (const key of Object.keys(token))
           if (key !== "type" && key !== "offset")
-            delete token2[key];
-        Object.assign(token2, { type: "block-scalar", indent, props, source: body });
+            delete token[key];
+        Object.assign(token, { type: "block-scalar", indent, props, source: body });
       }
     }
     function addEndtoBlockProps(props, end) {
@@ -5458,40 +5458,40 @@ var require_cst_scalar = __commonJS({
           }
       return false;
     }
-    function setFlowScalarValue(token2, source, type) {
-      switch (token2.type) {
+    function setFlowScalarValue(token, source, type) {
+      switch (token.type) {
         case "scalar":
         case "double-quoted-scalar":
         case "single-quoted-scalar":
-          token2.type = type;
-          token2.source = source;
+          token.type = type;
+          token.source = source;
           break;
         case "block-scalar": {
-          const end = token2.props.slice(1);
+          const end = token.props.slice(1);
           let oa = source.length;
-          if (token2.props[0].type === "block-scalar-header")
-            oa -= token2.props[0].source.length;
+          if (token.props[0].type === "block-scalar-header")
+            oa -= token.props[0].source.length;
           for (const tok of end)
             tok.offset += oa;
-          delete token2.props;
-          Object.assign(token2, { type, source, end });
+          delete token.props;
+          Object.assign(token, { type, source, end });
           break;
         }
         case "block-map":
         case "block-seq": {
-          const offset = token2.offset + source.length;
-          const nl = { type: "newline", offset, indent: token2.indent, source: "\n" };
-          delete token2.items;
-          Object.assign(token2, { type, source, end: [nl] });
+          const offset = token.offset + source.length;
+          const nl = { type: "newline", offset, indent: token.indent, source: "\n" };
+          delete token.items;
+          Object.assign(token, { type, source, end: [nl] });
           break;
         }
         default: {
-          const indent = "indent" in token2 ? token2.indent : -1;
-          const end = "end" in token2 && Array.isArray(token2.end) ? token2.end.filter((st) => st.type === "space" || st.type === "comment" || st.type === "newline") : [];
-          for (const key of Object.keys(token2))
+          const indent = "indent" in token ? token.indent : -1;
+          const end = "end" in token && Array.isArray(token.end) ? token.end.filter((st) => st.type === "space" || st.type === "comment" || st.type === "newline") : [];
+          for (const key of Object.keys(token))
             if (key !== "type" && key !== "offset")
-              delete token2[key];
-          Object.assign(token2, { type, indent, source, end });
+              delete token[key];
+          Object.assign(token, { type, indent, source, end });
         }
       }
     }
@@ -5506,40 +5506,40 @@ var require_cst_stringify = __commonJS({
   "node_modules/yaml/dist/parse/cst-stringify.js"(exports) {
     "use strict";
     var stringify = (cst) => "type" in cst ? stringifyToken(cst) : stringifyItem(cst);
-    function stringifyToken(token2) {
-      switch (token2.type) {
+    function stringifyToken(token) {
+      switch (token.type) {
         case "block-scalar": {
           let res = "";
-          for (const tok of token2.props)
+          for (const tok of token.props)
             res += stringifyToken(tok);
-          return res + token2.source;
+          return res + token.source;
         }
         case "block-map":
         case "block-seq": {
           let res = "";
-          for (const item2 of token2.items)
+          for (const item2 of token.items)
             res += stringifyItem(item2);
           return res;
         }
         case "flow-collection": {
-          let res = token2.start.source;
-          for (const item2 of token2.items)
+          let res = token.start.source;
+          for (const item2 of token.items)
             res += stringifyItem(item2);
-          for (const st of token2.end)
+          for (const st of token.end)
             res += st.source;
           return res;
         }
         case "document": {
-          let res = stringifyItem(token2);
-          if (token2.end)
-            for (const st of token2.end)
+          let res = stringifyItem(token);
+          if (token.end)
+            for (const st of token.end)
               res += st.source;
           return res;
         }
         default: {
-          let res = token2.source;
-          if ("end" in token2 && token2.end)
-            for (const st of token2.end)
+          let res = token.source;
+          if ("end" in token && token.end)
+            for (const st of token.end)
               res += st.source;
           return res;
         }
@@ -5601,16 +5601,16 @@ var require_cst_visit = __commonJS({
       if (typeof ctrl === "symbol")
         return ctrl;
       for (const field of ["key", "value"]) {
-        const token2 = item2[field];
-        if (token2 && "items" in token2) {
-          for (let i = 0; i < token2.items.length; ++i) {
-            const ci = _visit(Object.freeze(path.concat([[field, i]])), token2.items[i], visitor);
+        const token = item2[field];
+        if (token && "items" in token) {
+          for (let i = 0; i < token.items.length; ++i) {
+            const ci = _visit(Object.freeze(path.concat([[field, i]])), token.items[i], visitor);
             if (typeof ci === "number")
               i = ci - 1;
             else if (ci === BREAK)
               return BREAK;
             else if (ci === REMOVE) {
-              token2.items.splice(i, 1);
+              token.items.splice(i, 1);
               i -= 1;
             }
           }
@@ -5635,10 +5635,10 @@ var require_cst = __commonJS({
     var DOCUMENT = "";
     var FLOW_END = "";
     var SCALAR = "";
-    var isCollection = (token2) => !!token2 && "items" in token2;
-    var isScalar = (token2) => !!token2 && (token2.type === "scalar" || token2.type === "single-quoted-scalar" || token2.type === "double-quoted-scalar" || token2.type === "block-scalar");
-    function prettyToken(token2) {
-      switch (token2) {
+    var isCollection = (token) => !!token && "items" in token;
+    var isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
+    function prettyToken(token) {
+      switch (token) {
         case BOM:
           return "<BOM>";
         case DOCUMENT:
@@ -5648,7 +5648,7 @@ var require_cst = __commonJS({
         case SCALAR:
           return "<SCALAR>";
         default:
-          return JSON.stringify(token2);
+          return JSON.stringify(token);
       }
     }
     function tokenType(source) {
@@ -6372,8 +6372,8 @@ var require_parser = __commonJS({
       }
       return -1;
     }
-    function isFlowToken(token2) {
-      switch (token2?.type) {
+    function isFlowToken(token) {
+      switch (token?.type) {
         case "alias":
         case "scalar":
         case "single-quoted-scalar":
@@ -6580,38 +6580,38 @@ var require_parser = __commonJS({
         return this.stack[this.stack.length - n];
       }
       *pop(error) {
-        const token2 = error ?? this.stack.pop();
-        if (!token2) {
+        const token = error ?? this.stack.pop();
+        if (!token) {
           const message = "Tried to pop an empty stack";
           yield { type: "error", offset: this.offset, source: "", message };
         } else if (this.stack.length === 0) {
-          yield token2;
+          yield token;
         } else {
           const top = this.peek(1);
-          if (token2.type === "block-scalar") {
-            token2.indent = "indent" in top ? top.indent : 0;
-          } else if (token2.type === "flow-collection" && top.type === "document") {
-            token2.indent = 0;
+          if (token.type === "block-scalar") {
+            token.indent = "indent" in top ? top.indent : 0;
+          } else if (token.type === "flow-collection" && top.type === "document") {
+            token.indent = 0;
           }
-          if (token2.type === "flow-collection")
-            fixFlowSeqItems(token2);
+          if (token.type === "flow-collection")
+            fixFlowSeqItems(token);
           switch (top.type) {
             case "document":
-              top.value = token2;
+              top.value = token;
               break;
             case "block-scalar":
-              top.props.push(token2);
+              top.props.push(token);
               break;
             case "block-map": {
               const it = top.items[top.items.length - 1];
               if (it.value) {
-                top.items.push({ start: [], key: token2, sep: [] });
+                top.items.push({ start: [], key: token, sep: [] });
                 this.onKeyLine = true;
                 return;
               } else if (it.sep) {
-                it.value = token2;
+                it.value = token;
               } else {
-                Object.assign(it, { key: token2, sep: [] });
+                Object.assign(it, { key: token, sep: [] });
                 this.onKeyLine = !it.explicitKey;
                 return;
               }
@@ -6620,34 +6620,34 @@ var require_parser = __commonJS({
             case "block-seq": {
               const it = top.items[top.items.length - 1];
               if (it.value)
-                top.items.push({ start: [], value: token2 });
+                top.items.push({ start: [], value: token });
               else
-                it.value = token2;
+                it.value = token;
               break;
             }
             case "flow-collection": {
               const it = top.items[top.items.length - 1];
               if (!it || it.value)
-                top.items.push({ start: [], key: token2, sep: [] });
+                top.items.push({ start: [], key: token, sep: [] });
               else if (it.sep)
-                it.value = token2;
+                it.value = token;
               else
-                Object.assign(it, { key: token2, sep: [] });
+                Object.assign(it, { key: token, sep: [] });
               return;
             }
             /* istanbul ignore next should not happen */
             default:
               yield* this.pop();
-              yield* this.pop(token2);
+              yield* this.pop(token);
           }
-          if ((top.type === "document" || top.type === "block-map" || top.type === "block-seq") && (token2.type === "block-map" || token2.type === "block-seq")) {
-            const last = token2.items[token2.items.length - 1];
-            if (last && !last.sep && !last.value && last.start.length > 0 && findNonEmptyIndex(last.start) === -1 && (token2.indent === 0 || last.start.every((st) => st.type !== "comment" || st.indent < token2.indent))) {
+          if ((top.type === "document" || top.type === "block-map" || top.type === "block-seq") && (token.type === "block-map" || token.type === "block-seq")) {
+            const last = token.items[token.items.length - 1];
+            if (last && !last.sep && !last.value && last.start.length > 0 && findNonEmptyIndex(last.start) === -1 && (token.indent === 0 || last.start.every((st) => st.type !== "comment" || st.indent < token.indent))) {
               if (top.type === "document")
                 top.end = last.start;
               else
                 top.items.push({ start: last.start });
-              token2.items.splice(-1, 1);
+              token.items.splice(-1, 1);
             }
           }
         }
@@ -7190,7 +7190,7 @@ var require_parser = __commonJS({
             yield* this.pop();
         }
       }
-      *lineEnd(token2) {
+      *lineEnd(token) {
         switch (this.type) {
           case "comma":
           case "doc-start":
@@ -7207,10 +7207,10 @@ var require_parser = __commonJS({
           case "space":
           case "comment":
           default:
-            if (token2.end)
-              token2.end.push(this.sourceToken);
+            if (token.end)
+              token.end.push(this.sourceToken);
             else
-              token2.end = [this.sourceToken];
+              token.end = [this.sourceToken];
             if (this.type === "newline")
               yield* this.pop();
         }
@@ -10550,13 +10550,13 @@ var require_stringify3 = __commonJS({
       return c.charCodeAt(0);
     }));
     function stringify(selector) {
-      return selector.map(function(token2) {
-        return token2.map(stringifyToken).join("");
+      return selector.map(function(token) {
+        return token.map(stringifyToken).join("");
       }).join(", ");
     }
     exports.stringify = stringify;
-    function stringifyToken(token2, index2, arr) {
-      switch (token2.type) {
+    function stringifyToken(token, index2, arr) {
+      switch (token.type) {
         // Simple types
         case types_1.SelectorType.Child:
           return index2 === 0 ? "> " : " > ";
@@ -10571,25 +10571,25 @@ var require_stringify3 = __commonJS({
         case types_1.SelectorType.ColumnCombinator:
           return index2 === 0 ? "|| " : " || ";
         case types_1.SelectorType.Universal:
-          return token2.namespace === "*" && index2 + 1 < arr.length && "name" in arr[index2 + 1] ? "" : "".concat(getNamespace(token2.namespace), "*");
+          return token.namespace === "*" && index2 + 1 < arr.length && "name" in arr[index2 + 1] ? "" : "".concat(getNamespace(token.namespace), "*");
         case types_1.SelectorType.Tag:
-          return getNamespacedName(token2);
+          return getNamespacedName(token);
         case types_1.SelectorType.PseudoElement:
-          return "::".concat(escapeName(token2.name, charsToEscapeInName)).concat(token2.data === null ? "" : "(".concat(escapeName(token2.data, charsToEscapeInPseudoValue), ")"));
+          return "::".concat(escapeName(token.name, charsToEscapeInName)).concat(token.data === null ? "" : "(".concat(escapeName(token.data, charsToEscapeInPseudoValue), ")"));
         case types_1.SelectorType.Pseudo:
-          return ":".concat(escapeName(token2.name, charsToEscapeInName)).concat(token2.data === null ? "" : "(".concat(typeof token2.data === "string" ? escapeName(token2.data, charsToEscapeInPseudoValue) : stringify(token2.data), ")"));
+          return ":".concat(escapeName(token.name, charsToEscapeInName)).concat(token.data === null ? "" : "(".concat(typeof token.data === "string" ? escapeName(token.data, charsToEscapeInPseudoValue) : stringify(token.data), ")"));
         case types_1.SelectorType.Attribute: {
-          if (token2.name === "id" && token2.action === types_1.AttributeAction.Equals && token2.ignoreCase === "quirks" && !token2.namespace) {
-            return "#".concat(escapeName(token2.value, charsToEscapeInName));
+          if (token.name === "id" && token.action === types_1.AttributeAction.Equals && token.ignoreCase === "quirks" && !token.namespace) {
+            return "#".concat(escapeName(token.value, charsToEscapeInName));
           }
-          if (token2.name === "class" && token2.action === types_1.AttributeAction.Element && token2.ignoreCase === "quirks" && !token2.namespace) {
-            return ".".concat(escapeName(token2.value, charsToEscapeInName));
+          if (token.name === "class" && token.action === types_1.AttributeAction.Element && token.ignoreCase === "quirks" && !token.namespace) {
+            return ".".concat(escapeName(token.value, charsToEscapeInName));
           }
-          var name_1 = getNamespacedName(token2);
-          if (token2.action === types_1.AttributeAction.Exists) {
+          var name_1 = getNamespacedName(token);
+          if (token.action === types_1.AttributeAction.Exists) {
             return "[".concat(name_1, "]");
           }
-          return "[".concat(name_1).concat(getActionValue(token2.action), '="').concat(escapeName(token2.value, charsToEscapeInAttributeValue), '"').concat(token2.ignoreCase === null ? "" : token2.ignoreCase ? " i" : " s", "]");
+          return "[".concat(name_1).concat(getActionValue(token.action), '="').concat(escapeName(token.value, charsToEscapeInAttributeValue), '"').concat(token.ignoreCase === null ? "" : token.ignoreCase ? " i" : " s", "]");
         }
       }
     }
@@ -10613,8 +10613,8 @@ var require_stringify3 = __commonJS({
           throw new Error("Shouldn't be here");
       }
     }
-    function getNamespacedName(token2) {
-      return "".concat(getNamespace(token2.namespace)).concat(escapeName(token2.name, charsToEscapeInName));
+    function getNamespacedName(token) {
+      return "".concat(getNamespace(token.namespace)).concat(escapeName(token.name, charsToEscapeInName));
     }
     function getNamespace(namespace) {
       return namespace !== null ? "".concat(namespace === "*" ? "*" : escapeName(namespace, charsToEscapeInName), "|") : "";
@@ -10683,8 +10683,8 @@ var require_sort = __commonJS({
       [css_what_1.SelectorType.Attribute, 1],
       [css_what_1.SelectorType.Pseudo, 0]
     ]);
-    function isTraversal(token2) {
-      return !procedure.has(token2.type);
+    function isTraversal(token) {
+      return !procedure.has(token.type);
     }
     exports.isTraversal = isTraversal;
     var attributes = /* @__PURE__ */ new Map([
@@ -10702,33 +10702,33 @@ var require_sort = __commonJS({
         if (procNew < 0)
           continue;
         for (var j = i - 1; j >= 0 && procNew < procs[j]; j--) {
-          var token2 = arr[j + 1];
+          var token = arr[j + 1];
           arr[j + 1] = arr[j];
-          arr[j] = token2;
+          arr[j] = token;
           procs[j + 1] = procs[j];
           procs[j] = procNew;
         }
       }
     }
     exports.default = sortByProcedure;
-    function getProcedure(token2) {
+    function getProcedure(token) {
       var _a, _b;
-      var proc = (_a = procedure.get(token2.type)) !== null && _a !== void 0 ? _a : -1;
-      if (token2.type === css_what_1.SelectorType.Attribute) {
-        proc = (_b = attributes.get(token2.action)) !== null && _b !== void 0 ? _b : 4;
-        if (token2.action === css_what_1.AttributeAction.Equals && token2.name === "id") {
+      var proc = (_a = procedure.get(token.type)) !== null && _a !== void 0 ? _a : -1;
+      if (token.type === css_what_1.SelectorType.Attribute) {
+        proc = (_b = attributes.get(token.action)) !== null && _b !== void 0 ? _b : 4;
+        if (token.action === css_what_1.AttributeAction.Equals && token.name === "id") {
           proc = 9;
         }
-        if (token2.ignoreCase) {
+        if (token.ignoreCase) {
           proc >>= 1;
         }
-      } else if (token2.type === css_what_1.SelectorType.Pseudo) {
-        if (!token2.data) {
+      } else if (token.type === css_what_1.SelectorType.Pseudo) {
+        if (!token.data) {
           proc = 3;
-        } else if (token2.name === "has" || token2.name === "contains") {
+        } else if (token.name === "has" || token.name === "contains") {
           proc = 0;
-        } else if (Array.isArray(token2.data)) {
-          proc = Math.min.apply(Math, token2.data.map(function(d) {
+        } else if (Array.isArray(token.data)) {
+          proc = Math.min.apply(Math, token.data.map(function(d) {
             return Math.min.apply(Math, d.map(getProcedure));
           }));
           if (proc < 0) {
@@ -11436,8 +11436,8 @@ var require_subselects = __commonJS({
         equals: options.equals
       };
     }
-    var is = function(next, token2, options, context, compileToken) {
-      var func = compileToken(token2, copyOptions(options), context);
+    var is = function(next, token, options, context, compileToken) {
+      var func = compileToken(token, copyOptions(options), context);
       return func === boolbase_1.default.trueFunc ? next : func === boolbase_1.default.falseFunc ? boolbase_1.default.falseFunc : function(elem) {
         return func(elem) && next(elem);
       };
@@ -11449,8 +11449,8 @@ var require_subselects = __commonJS({
        */
       matches: is,
       where: is,
-      not: function(next, token2, options, context, compileToken) {
-        var func = compileToken(token2, copyOptions(options), context);
+      not: function(next, token, options, context, compileToken) {
+        var func = compileToken(token, copyOptions(options), context);
         return func === boolbase_1.default.falseFunc ? next : func === boolbase_1.default.trueFunc ? boolbase_1.default.falseFunc : function(elem) {
           return !func(elem) && next(elem);
         };
@@ -11742,8 +11742,8 @@ var require_compile2 = __commonJS({
     }
     exports.compile = compile;
     function compileUnsafe(selector, options, context) {
-      var token2 = typeof selector === "string" ? (0, css_what_1.parse)(selector) : selector;
-      return compileToken(token2, options, context);
+      var token = typeof selector === "string" ? (0, css_what_1.parse)(selector) : selector;
+      return compileToken(token, options, context);
     }
     exports.compileUnsafe = compileUnsafe;
     function includesScopePseudo(t) {
@@ -11760,13 +11760,13 @@ var require_compile2 = __commonJS({
       name: "scope",
       data: null
     };
-    function absolutize(token2, _a, context) {
+    function absolutize(token, _a, context) {
       var adapter = _a.adapter;
       var hasContext = !!(context === null || context === void 0 ? void 0 : context.every(function(e) {
         var parent = adapter.isTag(e) && adapter.getParent(e);
         return e === subselects_js_1.PLACEHOLDER_ELEMENT || parent && adapter.isTag(parent);
       }));
-      for (var _i = 0, token_1 = token2; _i < token_1.length; _i++) {
+      for (var _i = 0, token_1 = token; _i < token_1.length; _i++) {
         var t = token_1[_i];
         if (t.length > 0 && (0, sort_js_1.isTraversal)(t[0]) && t[0].type !== css_what_1.SelectorType.Descendant) {
         } else if (hasContext && !t.some(includesScopePseudo)) {
@@ -11777,21 +11777,21 @@ var require_compile2 = __commonJS({
         t.unshift(SCOPE_TOKEN);
       }
     }
-    function compileToken(token2, options, context) {
+    function compileToken(token, options, context) {
       var _a;
-      token2.forEach(sort_js_1.default);
+      token.forEach(sort_js_1.default);
       context = (_a = options.context) !== null && _a !== void 0 ? _a : context;
       var isArrayContext = Array.isArray(context);
       var finalContext = context && (Array.isArray(context) ? context : [context]);
       if (options.relativeSelector !== false) {
-        absolutize(token2, options, finalContext);
-      } else if (token2.some(function(t) {
+        absolutize(token, options, finalContext);
+      } else if (token.some(function(t) {
         return t.length > 0 && (0, sort_js_1.isTraversal)(t[0]);
       })) {
         throw new Error("Relative selectors are not allowed when the `relativeSelector` option is disabled");
       }
       var shouldTestNextSiblings = false;
-      var query = token2.map(function(rules) {
+      var query = token.map(function(rules) {
         if (rules.length >= 2) {
           var first = rules[0], second = rules[1];
           if (first.type !== css_what_1.SelectorType.Pseudo || first.name !== "scope") {
@@ -14406,17 +14406,17 @@ var require_DOMTokenList = __commonJS({
         }
         return list4[index2];
       } },
-      contains: { value: function(token2) {
-        token2 = String(token2);
+      contains: { value: function(token) {
+        token = String(token);
         var list4 = getList(this);
-        return list4.indexOf(token2) > -1;
+        return list4.indexOf(token) > -1;
       } },
       add: { value: function() {
         var list4 = getList(this);
         for (var i = 0, len = arguments.length; i < len; i++) {
-          var token2 = handleErrors(arguments[i]);
-          if (list4.indexOf(token2) < 0) {
-            list4.push(token2);
+          var token = handleErrors(arguments[i]);
+          if (list4.indexOf(token) < 0) {
+            list4.push(token);
           }
         }
         this._update(list4);
@@ -14424,38 +14424,38 @@ var require_DOMTokenList = __commonJS({
       remove: { value: function() {
         var list4 = getList(this);
         for (var i = 0, len = arguments.length; i < len; i++) {
-          var token2 = handleErrors(arguments[i]);
-          var index2 = list4.indexOf(token2);
+          var token = handleErrors(arguments[i]);
+          var index2 = list4.indexOf(token);
           if (index2 > -1) {
             list4.splice(index2, 1);
           }
         }
         this._update(list4);
       } },
-      toggle: { value: function toggle(token2, force) {
-        token2 = handleErrors(token2);
-        if (this.contains(token2)) {
+      toggle: { value: function toggle(token, force) {
+        token = handleErrors(token);
+        if (this.contains(token)) {
           if (force === void 0 || force === false) {
-            this.remove(token2);
+            this.remove(token);
             return false;
           }
           return true;
         } else {
           if (force === void 0 || force === true) {
-            this.add(token2);
+            this.add(token);
             return true;
           }
           return false;
         }
       } },
-      replace: { value: function replace2(token2, newToken) {
+      replace: { value: function replace2(token, newToken) {
         if (String(newToken) === "") {
           utils.SyntaxError();
         }
-        token2 = handleErrors(token2);
+        token = handleErrors(token);
         newToken = handleErrors(newToken);
         var list4 = getList(this);
-        var idx = list4.indexOf(token2);
+        var idx = list4.indexOf(token);
         if (idx < 0) {
           return false;
         }
@@ -14507,15 +14507,15 @@ var require_DOMTokenList = __commonJS({
         clist[i] = void 0;
       }
     }
-    function handleErrors(token2) {
-      token2 = String(token2);
-      if (token2 === "") {
+    function handleErrors(token) {
+      token = String(token);
+      if (token === "") {
         utils.SyntaxError();
       }
-      if (/[ \t\r\n\f]/.test(token2)) {
+      if (/[ \t\r\n\f]/.test(token)) {
         utils.InvalidCharacterError();
       }
-      return token2;
+      return token;
     }
     function toArray(clist) {
       var length = clist._length;
@@ -16642,17 +16642,17 @@ var require_style_parser = __commonJS({
       let propStart = 0;
       let currentProp = null;
       while (i < len) {
-        const token2 = value.charCodeAt(i++);
+        const token = value.charCodeAt(i++);
         if (quote !== 0) {
-          if (token2 === 92) {
+          if (token === 92) {
             if (i < len) i++;
-          } else if (token2 === quote) {
+          } else if (token === quote) {
             quote = 0;
             urlState = 0;
           }
           continue;
         }
-        switch (token2) {
+        switch (token) {
           case 92:
             if (i < len) {
               const next = value.charCodeAt(i++);
@@ -16770,8 +16770,8 @@ var require_style_parser = __commonJS({
             urlState = 0;
             break;
           default:
-            if (token2 >= 97 && token2 <= 122 || token2 >= 65 && token2 <= 90 || token2 >= 48 && token2 <= 57 || token2 === 95 || token2 >= 128) {
-              const lower = token2 | 32;
+            if (token >= 97 && token <= 122 || token >= 65 && token <= 90 || token >= 48 && token <= 57 || token === 95 || token >= 128) {
+              const lower = token | 32;
               if (urlState === 0 && lower === 117) {
                 urlState = 1;
               } else if (urlState === 1 && lower === 114) {
@@ -30655,9 +30655,9 @@ var require_HTMLParser = __commonJS({
                   attrs[a[0]] = a[1];
                 }
               }
-              var token2 = ["StartTag", value, attrs];
-              if (arg4) token2.push(true);
-              tokens.push(token2);
+              var token = ["StartTag", value, attrs];
+              if (arg4) token.push(true);
+              tokens.push(token);
               break;
             case 3:
               tokens.push(["EndTag", value]);
@@ -32089,9 +32089,9 @@ var require_scan = __commonJS({
     var isPathSeparator = (code) => {
       return code === CHAR_FORWARD_SLASH || code === CHAR_BACKWARD_SLASH;
     };
-    var depth = (token2) => {
-      if (token2.isPrefix !== true) {
-        token2.depth = token2.isGlobstar ? Infinity : 1;
+    var depth = (token) => {
+      if (token.isPrefix !== true) {
+        token.depth = token.isGlobstar ? Infinity : 1;
       }
     };
     var scan2 = (input2, options) => {
@@ -32118,7 +32118,7 @@ var require_scan = __commonJS({
       let braces = 0;
       let prev;
       let code;
-      let token2 = { value: "", depth: 0, isGlob: false };
+      let token = { value: "", depth: 0, isGlob: false };
       const eos = () => index2 >= length;
       const peek = () => str.charCodeAt(index2 + 1);
       const advance = () => {
@@ -32129,7 +32129,7 @@ var require_scan = __commonJS({
         code = advance();
         let next;
         if (code === CHAR_BACKWARD_SLASH) {
-          backslashes = token2.backslashes = true;
+          backslashes = token.backslashes = true;
           code = advance();
           if (code === CHAR_LEFT_CURLY_BRACE) {
             braceEscaped = true;
@@ -32140,7 +32140,7 @@ var require_scan = __commonJS({
           braces++;
           while (eos() !== true && (code = advance())) {
             if (code === CHAR_BACKWARD_SLASH) {
-              backslashes = token2.backslashes = true;
+              backslashes = token.backslashes = true;
               advance();
               continue;
             }
@@ -32149,8 +32149,8 @@ var require_scan = __commonJS({
               continue;
             }
             if (braceEscaped !== true && code === CHAR_DOT && (code = advance()) === CHAR_DOT) {
-              isBrace = token2.isBrace = true;
-              isGlob = token2.isGlob = true;
+              isBrace = token.isBrace = true;
+              isGlob = token.isGlob = true;
               finished = true;
               if (scanToEnd === true) {
                 continue;
@@ -32158,8 +32158,8 @@ var require_scan = __commonJS({
               break;
             }
             if (braceEscaped !== true && code === CHAR_COMMA) {
-              isBrace = token2.isBrace = true;
-              isGlob = token2.isGlob = true;
+              isBrace = token.isBrace = true;
+              isGlob = token.isGlob = true;
               finished = true;
               if (scanToEnd === true) {
                 continue;
@@ -32170,7 +32170,7 @@ var require_scan = __commonJS({
               braces--;
               if (braces === 0) {
                 braceEscaped = false;
-                isBrace = token2.isBrace = true;
+                isBrace = token.isBrace = true;
                 finished = true;
                 break;
               }
@@ -32183,8 +32183,8 @@ var require_scan = __commonJS({
         }
         if (code === CHAR_FORWARD_SLASH) {
           slashes.push(index2);
-          tokens.push(token2);
-          token2 = { value: "", depth: 0, isGlob: false };
+          tokens.push(token);
+          token = { value: "", depth: 0, isGlob: false };
           if (finished === true) continue;
           if (prev === CHAR_DOT && index2 === start + 1) {
             start += 2;
@@ -32196,8 +32196,8 @@ var require_scan = __commonJS({
         if (opts.noext !== true) {
           const isExtglobChar = code === CHAR_PLUS || code === CHAR_AT || code === CHAR_ASTERISK || code === CHAR_QUESTION_MARK || code === CHAR_EXCLAMATION_MARK;
           if (isExtglobChar === true && peek() === CHAR_LEFT_PARENTHESES) {
-            isGlob = token2.isGlob = true;
-            isExtglob = token2.isExtglob = true;
+            isGlob = token.isGlob = true;
+            isExtglob = token.isExtglob = true;
             finished = true;
             if (code === CHAR_EXCLAMATION_MARK && index2 === start) {
               negatedExtglob = true;
@@ -32206,7 +32206,7 @@ var require_scan = __commonJS({
               let parens = 0;
               while (eos() !== true && (code = advance())) {
                 if (code === CHAR_BACKWARD_SLASH) {
-                  backslashes = token2.backslashes = true;
+                  backslashes = token.backslashes = true;
                   advance();
                   continue;
                 }
@@ -32225,8 +32225,8 @@ var require_scan = __commonJS({
           }
         }
         if (code === CHAR_ASTERISK) {
-          if (prev === CHAR_ASTERISK) isGlobstar = token2.isGlobstar = true;
-          isGlob = token2.isGlob = true;
+          if (prev === CHAR_ASTERISK) isGlobstar = token.isGlobstar = true;
+          isGlob = token.isGlob = true;
           finished = true;
           if (scanToEnd === true) {
             continue;
@@ -32234,7 +32234,7 @@ var require_scan = __commonJS({
           break;
         }
         if (code === CHAR_QUESTION_MARK) {
-          isGlob = token2.isGlob = true;
+          isGlob = token.isGlob = true;
           finished = true;
           if (scanToEnd === true) {
             continue;
@@ -32244,13 +32244,13 @@ var require_scan = __commonJS({
         if (code === CHAR_LEFT_SQUARE_BRACKET) {
           while (eos() !== true && (next = advance())) {
             if (next === CHAR_BACKWARD_SLASH) {
-              backslashes = token2.backslashes = true;
+              backslashes = token.backslashes = true;
               advance();
               continue;
             }
             if (next === CHAR_RIGHT_SQUARE_BRACKET) {
-              isBracket = token2.isBracket = true;
-              isGlob = token2.isGlob = true;
+              isBracket = token.isBracket = true;
+              isGlob = token.isGlob = true;
               finished = true;
               break;
             }
@@ -32261,17 +32261,17 @@ var require_scan = __commonJS({
           break;
         }
         if (opts.nonegate !== true && code === CHAR_EXCLAMATION_MARK && index2 === start) {
-          negated = token2.negated = true;
+          negated = token.negated = true;
           start++;
           continue;
         }
         if (opts.noparen !== true && code === CHAR_LEFT_PARENTHESES) {
-          isGlob = token2.isGlob = true;
+          isGlob = token.isGlob = true;
           if (scanToEnd === true) {
             let parens = 1;
             while (eos() !== true && (code = advance())) {
               if (code === CHAR_BACKWARD_SLASH) {
-                backslashes = token2.backslashes = true;
+                backslashes = token.backslashes = true;
                 advance();
                 continue;
               }
@@ -32345,7 +32345,7 @@ var require_scan = __commonJS({
       if (opts.tokens === true) {
         state.maxDepth = 0;
         if (!isPathSeparator(code)) {
-          tokens.push(token2);
+          tokens.push(token);
         }
         state.tokens = tokens;
       }
@@ -32714,9 +32714,9 @@ var require_parse4 = __commonJS({
         state.consumed += value2;
         state.index += num;
       };
-      const append = (token2) => {
-        state.output += token2.output != null ? token2.output : token2.value;
-        consume(token2.value);
+      const append = (token) => {
+        state.output += token.output != null ? token.output : token.value;
+        consume(token.value);
       };
       const negate = () => {
         let count3 = 1;
@@ -32766,25 +32766,25 @@ var require_parse4 = __commonJS({
         prev = tok;
       };
       const extglobOpen = (type, value2) => {
-        const token2 = { ...EXTGLOB_CHARS[value2], conditions: 1, inner: "" };
-        token2.prev = prev;
-        token2.parens = state.parens;
-        token2.output = state.output;
-        token2.startIndex = state.index;
-        token2.tokensIndex = tokens.length;
-        const output = (opts.capture ? "(" : "") + token2.open;
+        const token = { ...EXTGLOB_CHARS[value2], conditions: 1, inner: "" };
+        token.prev = prev;
+        token.parens = state.parens;
+        token.output = state.output;
+        token.startIndex = state.index;
+        token.tokensIndex = tokens.length;
+        const output = (opts.capture ? "(" : "") + token.open;
         increment("parens");
         push2({ type, value: value2, output: state.output ? "" : ONE_CHAR });
         push2({ type: "paren", extglob: true, value: advance(), output });
-        extglobs.push(token2);
+        extglobs.push(token);
       };
       const extglobClose = (token) => {
         const literal2 = input2.slice(token.startIndex, state.index + 1);
         const body = input2.slice(token.startIndex + 2, state.index);
         const analysis = analyzeRepeatedExtglob(body, opts);
-        if ((token2.type === "plus" || token2.type === "star") && analysis.risky) {
-          const safeOutput = analysis.safeOutput ? (token2.output ? "" : ONE_CHAR) + (opts.capture ? `(${analysis.safeOutput})` : analysis.safeOutput) : void 0;
-          const open = tokens[token2.tokensIndex];
+        if ((token.type === "plus" || token.type === "star") && analysis.risky) {
+          const safeOutput = analysis.safeOutput ? (token.output ? "" : ONE_CHAR) + (opts.capture ? `(${analysis.safeOutput})` : analysis.safeOutput) : void 0;
+          const open = tokens[token.tokensIndex];
           open.type = "text";
           open.value = literal2;
           open.output = safeOutput || utils.escapeRegex(literal2);
@@ -32793,27 +32793,27 @@ var require_parse4 = __commonJS({
             tokens[i].output = "";
             delete tokens[i].suffix;
           }
-          state.output = token2.output + open.output;
+          state.output = token.output + open.output;
           state.backtrack = true;
           push2({ type: "paren", extglob: true, value, output: "" });
           decrement("parens");
           return;
         }
-        let output = token2.close + (opts.capture ? ")" : "");
+        let output = token.close + (opts.capture ? ")" : "");
         let rest;
-        if (token2.type === "negate") {
+        if (token.type === "negate") {
           let extglobStar = star;
-          if (token2.inner && token2.inner.length > 1 && token2.inner.includes("/")) {
+          if (token.inner && token.inner.length > 1 && token.inner.includes("/")) {
             extglobStar = globstar(opts);
           }
           if (extglobStar !== star || eos() || /^\)+$/.test(remaining())) {
-            output = token2.close = `)$))${extglobStar}`;
+            output = token.close = `)$))${extglobStar}`;
           }
           if (token.inner.includes("*") && (rest = remaining()) && /^\.[^\\/.]+$/.test(rest)) {
             const expression = parse9(rest, { ...options, fastpaths: false }).output;
             output = token.close = `)${expression})${extglobStar})`;
           }
-          if (token2.prev.type === "bos") {
+          if (token.prev.type === "bos") {
             state.negatedExtglob = true;
           }
         }
@@ -33272,18 +33272,18 @@ var require_parse4 = __commonJS({
           consume(value);
           continue;
         }
-        const token2 = { type: "star", value, output: star };
+        const token = { type: "star", value, output: star };
         if (opts.bash === true) {
-          token2.output = ".*?";
+          token.output = ".*?";
           if (prev.type === "bos" || prev.type === "slash") {
-            token2.output = nodot + token2.output;
+            token.output = nodot + token.output;
           }
-          push2(token2);
+          push2(token);
           continue;
         }
         if (prev && (prev.type === "bracket" || prev.type === "paren") && opts.regex === true) {
-          token2.output = value;
-          push2(token2);
+          token.output = value;
+          push2(token);
           continue;
         }
         if (state.index === state.start || prev.type === "slash" || prev.type === "dot") {
@@ -33302,7 +33302,7 @@ var require_parse4 = __commonJS({
             prev.output += ONE_CHAR;
           }
         }
-        push2(token2);
+        push2(token);
       }
       while (state.brackets > 0) {
         if (opts.strictBrackets === true) throw new SyntaxError(syntaxError("closing", "]"));
@@ -33324,10 +33324,10 @@ var require_parse4 = __commonJS({
       }
       if (state.backtrack === true) {
         state.output = "";
-        for (const token2 of state.tokens) {
-          state.output += token2.output != null ? token2.output : token2.value;
-          if (token2.suffix) {
-            state.output += token2.suffix;
+        for (const token of state.tokens) {
+          state.output += token.output != null ? token.output : token.value;
+          if (token.suffix) {
+            state.output += token.suffix;
           }
         }
       }
@@ -39972,14 +39972,14 @@ function initializeContent(effects) {
     return lineStart(code);
   }
   function lineStart(code) {
-    const token2 = effects.enter("chunkText", {
+    const token = effects.enter("chunkText", {
       contentType: "text",
       previous: previous2
     });
     if (previous2) {
-      previous2.next = token2;
+      previous2.next = token;
     }
-    previous2 = token2;
+    previous2 = token;
     return data(code);
   }
   function data(code) {
@@ -40220,19 +40220,19 @@ function initializeDocument(effects) {
     effects.consume(code);
     return flowContinue;
   }
-  function writeToChild(token2, endOfFile) {
-    const stream = self.sliceStream(token2);
+  function writeToChild(token, endOfFile) {
+    const stream = self.sliceStream(token);
     if (endOfFile) {
       stream.push(null);
     }
-    token2.previous = childToken;
+    token.previous = childToken;
     if (childToken) {
-      childToken.next = token2;
+      childToken.next = token;
     }
-    childToken = token2;
-    childFlow.defineSkip(token2.start);
+    childToken = token;
+    childFlow.defineSkip(token.start);
     childFlow.write(stream);
-    if (self.parser.lazy[token2.start.line]) {
+    if (self.parser.lazy[token.start.line]) {
       let index2 = childFlow.events.length;
       while (index2--) {
         if (
@@ -40423,12 +40423,12 @@ function tokenizeAttention(effects, ok2) {
       effects.consume(code);
       return inside;
     }
-    const token2 = effects.exit("attentionSequence");
+    const token = effects.exit("attentionSequence");
     const after = classifyCharacter(code);
     const open = !after || after === 2 && before || attentionMarkers2.includes(code) && code !== 42 && code !== 95;
     const close = !before || before === 2 && after || attentionMarkers2.includes(previous2) && previous2 !== 42 && previous2 !== 95;
-    token2._open = Boolean(marker === 42 ? open : open && (before || !close));
-    token2._close = Boolean(marker === 42 ? close : close && (after || !open));
+    token._open = Boolean(marker === 42 ? open : open && (before || !close));
+    token._close = Boolean(marker === 42 ? close : close && (after || !open));
     return ok2(code);
   }
 }
@@ -40997,7 +40997,7 @@ function tokenizeCodeText(effects, ok2, nok) {
   const self = this;
   let sizeOpen = 0;
   let size;
-  let token2;
+  let token;
   return start;
   function start(code) {
     effects.enter("codeText");
@@ -41024,7 +41024,7 @@ function tokenizeCodeText(effects, ok2, nok) {
       return between;
     }
     if (code === 96) {
-      token2 = effects.enter("codeTextSequence");
+      token = effects.enter("codeTextSequence");
       size = 0;
       return sequenceClose(code);
     }
@@ -41056,7 +41056,7 @@ function tokenizeCodeText(effects, ok2, nok) {
       effects.exit("codeText");
       return ok2(code);
     }
-    token2.type = "codeTextData";
+    token.type = "codeTextData";
     return data(code);
   }
 }
@@ -41327,14 +41327,14 @@ function subtokenize(eventsArray) {
   return !more;
 }
 function subcontent(events, eventIndex) {
-  const token2 = events.get(eventIndex)[1];
+  const token = events.get(eventIndex)[1];
   const context = events.get(eventIndex)[2];
   let startPosition = eventIndex - 1;
   const startPositions = [];
-  let tokenizer = token2._tokenizer;
+  let tokenizer = token._tokenizer;
   if (!tokenizer) {
-    tokenizer = context.parser[token2.contentType](token2.start);
-    if (token2._contentTypeTextTrailing) {
+    tokenizer = context.parser[token.contentType](token.start);
+    if (token._contentTypeTextTrailing) {
       tokenizer._contentTypeTextTrailing = true;
     }
   }
@@ -41344,7 +41344,7 @@ function subcontent(events, eventIndex) {
   let stream;
   let previous2;
   let index2 = -1;
-  let current = token2;
+  let current = token;
   let adjust = 0;
   let start = 0;
   const breaks = [start];
@@ -41371,7 +41371,7 @@ function subcontent(events, eventIndex) {
     previous2 = current;
     current = current.next;
   }
-  current = token2;
+  current = token;
   while (++index2 < childEvents.length) {
     if (
       // Find a void token that includes a break.
@@ -42660,11 +42660,11 @@ function resolveAllLabelEnd(events) {
   let index2 = -1;
   const newEvents = [];
   while (++index2 < events.length) {
-    const token2 = events[index2][1];
+    const token = events[index2][1];
     newEvents.push(events[index2]);
-    if (token2.type === "labelImage" || token2.type === "labelLink" || token2.type === "labelEnd") {
-      const offset = token2.type === "labelImage" ? 4 : 2;
-      token2.type = "data";
+    if (token.type === "labelImage" || token.type === "labelLink" || token.type === "labelEnd") {
+      const offset = token.type === "labelImage" ? 4 : 2;
+      token.type = "data";
       index2 += offset;
     }
   }
@@ -42680,23 +42680,23 @@ function resolveToLabelEnd(events, context) {
   let close;
   let media;
   while (index2--) {
-    const token2 = events[index2][1];
+    const token = events[index2][1];
     if (open) {
-      if (token2.type === "link" || token2.type === "labelLink" && token2._inactive) {
+      if (token.type === "link" || token.type === "labelLink" && token._inactive) {
         break;
       }
-      if (events[index2][0] === "enter" && token2.type === "labelLink") {
-        token2._inactive = true;
+      if (events[index2][0] === "enter" && token.type === "labelLink") {
+        token._inactive = true;
       }
     } else if (close) {
-      if (events[index2][0] === "enter" && (token2.type === "labelImage" || token2.type === "labelLink") && !token2._balanced) {
+      if (events[index2][0] === "enter" && (token.type === "labelImage" || token.type === "labelLink") && !token._balanced) {
         open = index2;
-        if (token2.type !== "labelLink") {
+        if (token.type !== "labelLink") {
           offset = 2;
           break;
         }
       }
-    } else if (token2.type === "labelEnd") {
+    } else if (token.type === "labelEnd") {
       close = index2;
     }
   }
@@ -43360,7 +43360,7 @@ function resolveAllLineSuffixes(events, context) {
         size = 0;
       }
       if (size) {
-        const token2 = {
+        const token = {
           type: eventIndex === events.length || tabs || size < 2 ? "lineSuffix" : "hardBreakTrailing",
           start: {
             _bufferIndex: index2 ? bufferIndex : data.start._bufferIndex + bufferIndex,
@@ -43374,12 +43374,12 @@ function resolveAllLineSuffixes(events, context) {
           }
         };
         data.end = {
-          ...token2.start
+          ...token.start
         };
         if (data.start.offset === data.end.offset) {
-          Object.assign(data, token2);
+          Object.assign(data, token);
         } else {
-          editMap.add(eventIndex, 0, [["enter", token2, context], ["exit", token2, context]]);
+          editMap.add(eventIndex, 0, [["enter", token, context], ["exit", token, context]]);
         }
       }
       eventIndex++;
@@ -43516,11 +43516,11 @@ function createTokenizer(parser, initialize, from) {
     context.events = resolveAll(resolveAllConstructs, context.events, context);
     return context.events;
   }
-  function sliceSerialize(token2, expandTabs) {
-    return serializeChunks(sliceStream(token2), expandTabs);
+  function sliceSerialize(token, expandTabs) {
+    return serializeChunks(sliceStream(token), expandTabs);
   }
-  function sliceStream(token2) {
-    return sliceChunks(chunks, token2);
+  function sliceStream(token) {
+    return sliceChunks(chunks, token);
   }
   function now() {
     const {
@@ -43589,18 +43589,18 @@ function createTokenizer(parser, initialize, from) {
     consumed = true;
   }
   function enter(type, fields) {
-    const token2 = fields || {};
-    token2.type = type;
-    token2.start = now();
-    context.events.push(["enter", token2, context]);
-    stack.push(token2);
-    return token2;
+    const token = fields || {};
+    token.type = type;
+    token.start = now();
+    context.events.push(["enter", token, context]);
+    stack.push(token);
+    return token;
   }
   function exit3(type) {
-    const token2 = stack.pop();
-    token2.end = now();
-    context.events.push(["exit", token2, context]);
-    return token2;
+    const token = stack.pop();
+    token.end = now();
+    context.events.push(["exit", token, context]);
+    return token;
   }
   function onsuccessfulconstruct(construct, info) {
     addResult(construct, info.from);
@@ -43721,11 +43721,11 @@ function createTokenizer(parser, initialize, from) {
     }
   }
 }
-function sliceChunks(chunks, token2) {
-  const startIndex = token2.start._index;
-  const startBufferIndex = token2.start._bufferIndex;
-  const endIndex = token2.end._index;
-  const endBufferIndex = token2.end._bufferIndex;
+function sliceChunks(chunks, token) {
+  const startIndex = token.start._index;
+  const startBufferIndex = token.start._bufferIndex;
+  const endIndex = token.end._index;
+  const endBufferIndex = token.end._bufferIndex;
   let view;
   if (startIndex === endIndex) {
     view = [chunks[startIndex].slice(startBufferIndex, endBufferIndex)];
@@ -44136,10 +44136,10 @@ function compiler(options) {
     }
     return tree;
   }
-  function callListeners(listeners, context, token2) {
+  function callListeners(listeners, context, token) {
     let index2 = -1;
     while (++index2 < listeners.length) {
-      listeners[index2].call(context, token2);
+      listeners[index2].call(context, token);
     }
   }
   function prepareList(events, start) {
@@ -44245,9 +44245,9 @@ function compiler(options) {
   }
   function opener(create, and) {
     return open;
-    function open(token2) {
-      enter.call(this, create(token2), token2);
-      if (and) and.call(this, token2);
+    function open(token) {
+      enter.call(this, create(token), token);
+      if (and) and.call(this, token);
     }
   }
   function buffer() {
@@ -44256,43 +44256,43 @@ function compiler(options) {
       children: []
     });
   }
-  function enter(node2, token2, errorHandler) {
+  function enter(node2, token, errorHandler) {
     const parent = this.stack[this.stack.length - 1];
     const siblings = parent.children;
     siblings.push(node2);
     this.stack.push(node2);
-    this.tokenStack.push([token2, errorHandler || void 0]);
+    this.tokenStack.push([token, errorHandler || void 0]);
     node2.position = {
-      start: point2(token2.start),
+      start: point2(token.start),
       // @ts-expect-error: `end` will be patched later.
       end: void 0
     };
   }
   function closer(and) {
     return close;
-    function close(token2) {
-      if (and) and.call(this, token2);
-      exit3.call(this, token2);
+    function close(token) {
+      if (and) and.call(this, token);
+      exit3.call(this, token);
     }
   }
-  function exit3(token2, onExitError) {
+  function exit3(token, onExitError) {
     const node2 = this.stack.pop();
     const open = this.tokenStack.pop();
     if (!open) {
-      throw new Error("Cannot close `" + token2.type + "` (" + stringifyPosition({
-        start: token2.start,
-        end: token2.end
+      throw new Error("Cannot close `" + token.type + "` (" + stringifyPosition({
+        start: token.start,
+        end: token.end
       }) + "): it\u2019s not open");
     }
-    if (open[0].type !== token2.type) {
+    if (open[0].type !== token.type) {
       if (onExitError) {
-        onExitError.call(this, token2, open[0]);
+        onExitError.call(this, token, open[0]);
       } else {
         const handler = open[1] || defaultOnError;
-        handler.call(this, token2, open[0]);
+        handler.call(this, token, open[0]);
       }
     }
-    node2.position.end = point2(token2.end);
+    node2.position.end = point2(token.end);
   }
   function resume() {
     return toString(this.stack.pop());
@@ -44300,10 +44300,10 @@ function compiler(options) {
   function onenterlistordered() {
     this.data.expectingFirstListItemValue = true;
   }
-  function onenterlistitemvalue(token2) {
+  function onenterlistitemvalue(token) {
     if (this.data.expectingFirstListItemValue) {
       const ancestor = this.stack[this.stack.length - 2];
-      ancestor.start = Number.parseInt(this.sliceSerialize(token2), 10);
+      ancestor.start = Number.parseInt(this.sliceSerialize(token), 10);
       this.data.expectingFirstListItemValue = void 0;
     }
   }
@@ -44333,11 +44333,11 @@ function compiler(options) {
     const node2 = this.stack[this.stack.length - 1];
     node2.value = data2.replace(/(\r?\n|\r)$/g, "");
   }
-  function onexitdefinitionlabelstring(token2) {
+  function onexitdefinitionlabelstring(token) {
     const label = this.resume();
     const node2 = this.stack[this.stack.length - 1];
     node2.label = label;
-    node2.identifier = normalizeIdentifier(this.sliceSerialize(token2)).toLowerCase();
+    node2.identifier = normalizeIdentifier(this.sliceSerialize(token)).toLowerCase();
   }
   function onexitdefinitiontitlestring() {
     const data2 = this.resume();
@@ -44349,31 +44349,31 @@ function compiler(options) {
     const node2 = this.stack[this.stack.length - 1];
     node2.url = data2;
   }
-  function onexitatxheadingsequence(token2) {
+  function onexitatxheadingsequence(token) {
     const node2 = this.stack[this.stack.length - 1];
     if (!node2.depth) {
-      const depth = this.sliceSerialize(token2).length;
+      const depth = this.sliceSerialize(token).length;
       node2.depth = depth;
     }
   }
   function onexitsetextheadingtext() {
     this.data.setextHeadingSlurpLineEnding = true;
   }
-  function onexitsetextheadinglinesequence(token2) {
+  function onexitsetextheadinglinesequence(token) {
     const node2 = this.stack[this.stack.length - 1];
-    node2.depth = this.sliceSerialize(token2).codePointAt(0) === 61 ? 1 : 2;
+    node2.depth = this.sliceSerialize(token).codePointAt(0) === 61 ? 1 : 2;
   }
   function onexitsetextheading() {
     this.data.setextHeadingSlurpLineEnding = void 0;
   }
-  function onenterdata(token2) {
+  function onenterdata(token) {
     const node2 = this.stack[this.stack.length - 1];
     const siblings = node2.children;
     let tail = siblings[siblings.length - 1];
     if (!tail || tail.type !== "text") {
       tail = text6();
       tail.position = {
-        start: point2(token2.start),
+        start: point2(token.start),
         // @ts-expect-error: we’ll add `end` later.
         end: void 0
       };
@@ -44381,22 +44381,22 @@ function compiler(options) {
     }
     this.stack.push(tail);
   }
-  function onexitdata(token2) {
+  function onexitdata(token) {
     const tail = this.stack.pop();
-    tail.value += this.sliceSerialize(token2);
-    tail.position.end = point2(token2.end);
+    tail.value += this.sliceSerialize(token);
+    tail.position.end = point2(token.end);
   }
-  function onexitlineending(token2) {
+  function onexitlineending(token) {
     const context = this.stack[this.stack.length - 1];
     if (this.data.atHardBreak) {
       const tail = context.children[context.children.length - 1];
-      tail.position.end = point2(token2.end);
+      tail.position.end = point2(token.end);
       this.data.atHardBreak = void 0;
       return;
     }
     if (!this.data.setextHeadingSlurpLineEnding && config.canContainEols.includes(context.type)) {
-      onenterdata.call(this, token2);
-      onexitdata.call(this, token2);
+      onenterdata.call(this, token);
+      onexitdata.call(this, token);
     }
   }
   function onexithardbreak() {
@@ -44445,8 +44445,8 @@ function compiler(options) {
     }
     this.data.referenceType = void 0;
   }
-  function onexitlabeltext(token2) {
-    const string3 = this.sliceSerialize(token2);
+  function onexitlabeltext(token) {
+    const string3 = this.sliceSerialize(token);
     const ancestor = this.stack[this.stack.length - 2];
     ancestor.label = decodeString(string3);
     ancestor.identifier = normalizeIdentifier(string3).toLowerCase();
@@ -44479,18 +44479,18 @@ function compiler(options) {
   function onenterreference() {
     this.data.referenceType = "collapsed";
   }
-  function onexitreferencestring(token2) {
+  function onexitreferencestring(token) {
     const label = this.resume();
     const node2 = this.stack[this.stack.length - 1];
     node2.label = label;
-    node2.identifier = normalizeIdentifier(this.sliceSerialize(token2)).toLowerCase();
+    node2.identifier = normalizeIdentifier(this.sliceSerialize(token)).toLowerCase();
     this.data.referenceType = "full";
   }
-  function onexitcharacterreferencemarker(token2) {
-    this.data.characterReferenceType = token2.type;
+  function onexitcharacterreferencemarker(token) {
+    this.data.characterReferenceType = token.type;
   }
-  function onexitcharacterreferencevalue(token2) {
-    const data2 = this.sliceSerialize(token2);
+  function onexitcharacterreferencevalue(token) {
+    const data2 = this.sliceSerialize(token);
     const type = this.data.characterReferenceType;
     let value;
     if (type) {
@@ -44503,19 +44503,19 @@ function compiler(options) {
     const tail = this.stack[this.stack.length - 1];
     tail.value += value;
   }
-  function onexitcharacterreference(token2) {
+  function onexitcharacterreference(token) {
     const tail = this.stack.pop();
-    tail.position.end = point2(token2.end);
+    tail.position.end = point2(token.end);
   }
-  function onexitautolinkprotocol(token2) {
-    onexitdata.call(this, token2);
+  function onexitautolinkprotocol(token) {
+    onexitdata.call(this, token);
     const node2 = this.stack[this.stack.length - 1];
-    node2.url = this.sliceSerialize(token2);
+    node2.url = this.sliceSerialize(token);
   }
-  function onexitautolinkemail(token2) {
-    onexitdata.call(this, token2);
+  function onexitautolinkemail(token) {
+    onexitdata.call(this, token);
     const node2 = this.stack[this.stack.length - 1];
-    node2.url = "mailto:" + this.sliceSerialize(token2);
+    node2.url = "mailto:" + this.sliceSerialize(token);
   }
   function blockQuote2() {
     return {
@@ -44597,20 +44597,20 @@ function compiler(options) {
       position: void 0
     };
   }
-  function list4(token2) {
+  function list4(token) {
     return {
       type: "list",
-      ordered: token2.type === "listOrdered",
+      ordered: token.type === "listOrdered",
       start: null,
-      spread: token2._spread,
+      spread: token._spread,
       children: [],
       position: void 0
     };
   }
-  function listItem(token2) {
+  function listItem(token) {
     return {
       type: "listItem",
-      spread: token2._spread,
+      spread: token._spread,
       checked: null,
       children: [],
       position: void 0
@@ -44739,8 +44739,8 @@ function gfmTableFromMarkdown() {
     }
   };
 }
-function enterTable(token2) {
-  const align = token2._align;
+function enterTable(token) {
+  const align = token._align;
   ok(align, "expected `_align` on table");
   this.enter(
     {
@@ -44751,24 +44751,24 @@ function enterTable(token2) {
       children: [],
       position: void 0
     },
-    token2
+    token
   );
   this.data.inTable = true;
 }
-function exitTable(token2) {
-  this.exit(token2);
+function exitTable(token) {
+  this.exit(token);
   this.data.inTable = void 0;
 }
-function enterRow(token2) {
-  this.enter({ type: "tableRow", children: [], position: void 0 }, token2);
+function enterRow(token) {
+  this.enter({ type: "tableRow", children: [], position: void 0 }, token);
 }
-function exit2(token2) {
-  this.exit(token2);
+function exit2(token) {
+  this.exit(token);
 }
-function enterCell(token2) {
-  this.enter({ type: "tableCell", children: [], position: void 0 }, token2);
+function enterCell(token) {
+  this.enter({ type: "tableCell", children: [], position: void 0 }, token);
 }
-function exitCodeText(token2) {
+function exitCodeText(token) {
   let value = this.resume();
   if (this.data.inTable) {
     value = value.replace(/\\([\\|])/g, replace);
@@ -44776,7 +44776,7 @@ function exitCodeText(token2) {
   const node2 = this.stack[this.stack.length - 1];
   ok(node2.type === "inlineCode");
   node2.value = value;
-  this.exit(token2);
+  this.exit(token);
 }
 function replace($0, $1) {
   return $1 === "|" ? $1 : $0;
@@ -45141,9 +45141,9 @@ function resolveTable(events, context) {
   const map = new EditMap2();
   while (++index2 < events.length) {
     const event = events[index2];
-    const token2 = event[1];
+    const token = event[1];
     if (event[0] === "enter") {
-      if (token2.type === "tableHead") {
+      if (token.type === "tableHead") {
         afterHeadAwaitingFirstBodyRow = false;
         if (lastTableEnd !== 0) {
           flushTableEnd(map, context, lastTableEnd, currentTable, currentBody);
@@ -45152,12 +45152,12 @@ function resolveTable(events, context) {
         }
         currentTable = {
           type: "table",
-          start: Object.assign({}, token2.start),
+          start: Object.assign({}, token.start),
           // Note: correct end is set later.
-          end: Object.assign({}, token2.end)
+          end: Object.assign({}, token.end)
         };
         map.add(index2, 0, [["enter", currentTable, context]]);
-      } else if (token2.type === "tableRow" || token2.type === "tableDelimiterRow") {
+      } else if (token.type === "tableRow" || token.type === "tableDelimiterRow") {
         inFirstCellAwaitingPipe = true;
         currentCell = void 0;
         lastCell = [0, 0, 0, 0];
@@ -45166,14 +45166,14 @@ function resolveTable(events, context) {
           afterHeadAwaitingFirstBodyRow = false;
           currentBody = {
             type: "tableBody",
-            start: Object.assign({}, token2.start),
+            start: Object.assign({}, token.start),
             // Note: correct end is set later.
-            end: Object.assign({}, token2.end)
+            end: Object.assign({}, token.end)
           };
           map.add(index2, 0, [["enter", currentBody, context]]);
         }
-        rowKind = token2.type === "tableDelimiterRow" ? 2 : currentBody ? 3 : 1;
-      } else if (rowKind && (token2.type === "data" || token2.type === "tableDelimiterMarker" || token2.type === "tableDelimiterFiller")) {
+        rowKind = token.type === "tableDelimiterRow" ? 2 : currentBody ? 3 : 1;
+      } else if (rowKind && (token.type === "data" || token.type === "tableDelimiterMarker" || token.type === "tableDelimiterFiller")) {
         inFirstCellAwaitingPipe = false;
         if (cell2[2] === 0) {
           if (lastCell[1] !== 0) {
@@ -45183,7 +45183,7 @@ function resolveTable(events, context) {
           }
           cell2[2] = index2;
         }
-      } else if (token2.type === "tableCellDivider") {
+      } else if (token.type === "tableCellDivider") {
         if (inFirstCellAwaitingPipe) {
           inFirstCellAwaitingPipe = false;
         } else {
@@ -45195,10 +45195,10 @@ function resolveTable(events, context) {
           cell2 = [lastCell[1], index2, 0, 0];
         }
       }
-    } else if (token2.type === "tableHead") {
+    } else if (token.type === "tableHead") {
       afterHeadAwaitingFirstBodyRow = true;
       lastTableEnd = index2;
-    } else if (token2.type === "tableRow" || token2.type === "tableDelimiterRow") {
+    } else if (token.type === "tableRow" || token.type === "tableDelimiterRow") {
       lastTableEnd = index2;
       if (lastCell[1] !== 0) {
         cell2[0] = cell2[1];
@@ -45207,7 +45207,7 @@ function resolveTable(events, context) {
         currentCell = flushCell(map, context, cell2, rowKind, index2, currentCell);
       }
       rowKind = 0;
-    } else if (rowKind && (token2.type === "data" || token2.type === "tableDelimiterMarker" || token2.type === "tableDelimiterFiller")) {
+    } else if (rowKind && (token.type === "data" || token.type === "tableDelimiterMarker" || token.type === "tableDelimiterFiller")) {
       cell2[3] = index2;
     }
   }
