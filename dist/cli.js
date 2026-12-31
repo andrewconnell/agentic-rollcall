@@ -12107,7 +12107,7 @@ var require_text = __commonJS({
     var he_1 = require_he();
     var node_1 = __importDefault(require_node());
     var type_1 = __importDefault(require_type());
-    var TextNode4 = class _TextNode extends node_1.default {
+    var TextNode7 = class _TextNode extends node_1.default {
       clone() {
         return new _TextNode(this._rawText, null);
       }
@@ -12164,7 +12164,7 @@ var require_text = __commonJS({
         return this.rawText;
       }
     };
-    exports.default = TextNode4;
+    exports.default = TextNode7;
     function trimText(text6) {
       let i = 0;
       let startPos;
@@ -12407,16 +12407,16 @@ var require_html = __commonJS({
        */
       get structuredText() {
         let currentBlock = [];
-        const blocks = [currentBlock];
+        const blocks2 = [currentBlock];
         function dfs(node2) {
           if (node2.nodeType === type_1.default.ELEMENT_NODE) {
             if (kBlockElements.has(node2.rawTagName)) {
               if (currentBlock.length > 0) {
-                blocks.push(currentBlock = []);
+                blocks2.push(currentBlock = []);
               }
               node2.childNodes.forEach(dfs);
               if (currentBlock.length > 0) {
-                blocks.push(currentBlock = []);
+                blocks2.push(currentBlock = []);
               }
             } else {
               node2.childNodes.forEach(dfs);
@@ -12435,7 +12435,7 @@ var require_html = __commonJS({
           }
         }
         dfs(this);
-        return blocks.map((block2) => {
+        return blocks2.map((block2) => {
           return block2.join("").replace(/\s{2,}/g, " ");
         }).join("\n").replace(/\s+$/, "");
       }
@@ -22472,7 +22472,7 @@ var require_HTMLParser = __commonJS({
     var pushAll = Function.prototype.apply.bind(Array.prototype.push);
     var EOF = -1;
     var TEXT = 1;
-    var TAG = 2;
+    var TAG2 = 2;
     var ENDTAG = 3;
     var COMMENT3 = 4;
     var DOCTYPE = 5;
@@ -25833,7 +25833,7 @@ var require_HTMLParser = __commonJS({
           var tagname = tagnamebuf;
           tagnamebuf = "";
           lasttagname = tagname;
-          insertToken(TAG, tagname, attributes);
+          insertToken(TAG2, tagname, attributes);
         }
       }
       function emitSimpleTag() {
@@ -25852,14 +25852,14 @@ var require_HTMLParser = __commonJS({
         } else {
           nextchar += tagname.length + 1;
           lasttagname = tagname;
-          insertToken(TAG, tagname, NOATTRS);
+          insertToken(TAG2, tagname, NOATTRS);
         }
         return true;
       }
       function emitSelfClosingTag() {
         if (is_end_tag) insertToken(ENDTAG, tagnamebuf, null, true);
         else {
-          insertToken(TAG, tagnamebuf, attributes, true);
+          insertToken(TAG2, tagnamebuf, attributes, true);
         }
       }
       function emitDoctype() {
@@ -25881,10 +25881,10 @@ var require_HTMLParser = __commonJS({
         if (!current || current.namespaceURI === NAMESPACE.HTML) {
           parser(t, value, arg3, arg4);
         } else {
-          if (t !== TAG && t !== TEXT) {
+          if (t !== TAG2 && t !== TEXT) {
             insertForeignToken(t, value, arg3, arg4);
           } else {
-            if (isMathmlTextIntegrationPoint(current) && (t === TEXT || t === TAG && value !== "mglyph" && value !== "malignmark") || t === TAG && value === "svg" && current.namespaceURI === NAMESPACE.MATHML && current.localName === "annotation-xml" || isHTMLIntegrationPoint(current)) {
+            if (isMathmlTextIntegrationPoint(current) && (t === TEXT || t === TAG2 && value !== "mglyph" && value !== "malignmark") || t === TAG2 && value === "svg" && current.namespaceURI === NAMESPACE.MATHML && current.localName === "annotation-xml" || isHTMLIntegrationPoint(current)) {
               text_integration_mode = true;
               parser(t, value, arg3, arg4);
               text_integration_mode = false;
@@ -29033,7 +29033,7 @@ var require_HTMLParser = __commonJS({
                 return;
             }
         }
-        before_head_mode(TAG, "head", null);
+        before_head_mode(TAG2, "head", null);
         parser(t, value, arg3, arg4);
       }
       function in_head_mode(t, value, arg3, arg4) {
@@ -29228,7 +29228,7 @@ var require_HTMLParser = __commonJS({
               case "template":
               case "title":
                 stack.push(head_element_pointer);
-                in_head_mode(TAG, value, arg3);
+                in_head_mode(TAG2, value, arg3);
                 stack.removeElement(head_element_pointer);
                 return;
               case "head":
@@ -29248,7 +29248,7 @@ var require_HTMLParser = __commonJS({
             }
             break;
         }
-        after_head_mode(TAG, "body", null);
+        after_head_mode(TAG2, "body", null);
         frameset_ok = true;
         parser(t, value, arg3, arg4);
       }
@@ -29294,7 +29294,7 @@ var require_HTMLParser = __commonJS({
               case "style":
               case "template":
               case "title":
-                in_head_mode(TAG, value, arg3);
+                in_head_mode(TAG2, value, arg3);
                 return;
               case "body":
                 body = stack.elements[1];
@@ -29498,7 +29498,7 @@ var require_HTMLParser = __commonJS({
                 frameset_ok = false;
                 return;
               case "image":
-                in_body_mode(TAG, "img", arg3, arg4);
+                in_body_mode(TAG2, "img", arg3, arg4);
                 return;
               case "textarea":
                 insertHTMLElement(value, arg3);
@@ -29650,7 +29650,7 @@ var require_HTMLParser = __commonJS({
                 return;
               case "p":
                 if (!stack.inButtonScope(value)) {
-                  in_body_mode(TAG, value, null);
+                  in_body_mode(TAG2, value, null);
                   parser(t, value, arg3, arg4);
                 } else {
                   stack.generateImpliedEndTags(value);
@@ -29707,7 +29707,7 @@ var require_HTMLParser = __commonJS({
                 afe.clearToMarker();
                 return;
               case "br":
-                in_body_mode(TAG, value, null);
+                in_body_mode(TAG2, value, null);
                 return;
             }
             for (i = stack.elements.length - 1; i >= 0; i--) {
@@ -29787,7 +29787,7 @@ var require_HTMLParser = __commonJS({
                 parser = in_column_group_mode;
                 return;
               case "col":
-                in_table_mode(TAG, "colgroup", null);
+                in_table_mode(TAG2, "colgroup", null);
                 parser(t, value, arg3, arg4);
                 return;
               case "tbody":
@@ -29800,7 +29800,7 @@ var require_HTMLParser = __commonJS({
               case "td":
               case "th":
               case "tr":
-                in_table_mode(TAG, "tbody", null);
+                in_table_mode(TAG2, "tbody", null);
                 parser(t, value, arg3, arg4);
                 return;
               case "table":
@@ -30004,7 +30004,7 @@ var require_HTMLParser = __commonJS({
                 return;
               case "th":
               case "td":
-                in_table_body_mode(TAG, "tr", null);
+                in_table_body_mode(TAG2, "tr", null);
                 parser(t, value, arg3, arg4);
                 return;
               case "caption":
@@ -34139,6 +34139,7 @@ var rules_default = {
       id: "markdown-parity",
       title: "Markdown and HTML say the same thing",
       description: "The markdown version of a page contains the same substantive content as the HTML version.",
+      judging: "Rollcall's own check compares the words of the page's main content (the only <main> or else <article> or else the body, without navigation, sidebars, footers, forms, buttons, notices and hidden text) with those of the markdown. Each Chinese or Japanese character counts as a word. Up to 10% of those words may be missing from the markdown, and more than 50% fails; a markdown version that links a next part warns instead. Text that only the markdown has is not judged, and neither is a page with fewer than 100 words of content.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34240,6 +34241,7 @@ var rules_default = {
       id: "bulk-data-kept-out",
       title: "Bulk data does not swamp a page",
       description: "Large generated tables and data blobs do not make up most of an oversized page.",
+      judging: "Rollcall's own check counts tables of 50 or more even rows, and JSON or encoded data of 2,000 or more characters. When these are over half of the text, a page of more than 50,000 characters gives a warning and one of more than 100,000 fails.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34256,6 +34258,7 @@ var rules_default = {
       id: "tabbed-content-size",
       title: "Tabbed content stays small when expanded",
       description: "A page with tabs or accordions is still a readable size when every panel is written out in full.",
+      judging: "Up to 50,000 characters in all panels together pass, and more than 100,000 fail.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34272,6 +34275,7 @@ var rules_default = {
       id: "tabbed-content-headings",
       title: "Headings inside tabs name their variant",
       description: "A heading in a tab panel says which variant it belongs to, so it makes sense once the tabs are gone.",
+      judging: "Rollcall's own check looks for headings that repeat in several tabs without the name of the tab. Up to 25% of the headings may do so. More than 50% fail when at least two different headings repeat.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -37429,30 +37433,30 @@ function toMdUrls(url) {
     return [];
   }
   const pathname = parsed2.pathname.replace(/\/$/, "") || "";
-  const candidates = [];
+  const candidates2 = [];
   const directMd = new URL(parsed2.toString());
   directMd.pathname = pathname.replace(/\.html?$/, "") + ".md";
-  candidates.push(directMd.toString());
+  candidates2.push(directMd.toString());
   const indexMd = new URL(parsed2.toString());
   indexMd.pathname = pathname + "/index.md";
-  candidates.push(indexMd.toString());
-  return candidates;
+  candidates2.push(indexMd.toString());
+  return candidates2;
 }
 
 // node_modules/afdocs/dist/checks/content-discoverability/llms-txt-exists.js
 function getCandidateUrls(baseUrl, origin) {
-  const candidates = /* @__PURE__ */ new Set();
-  candidates.add(`${baseUrl}/llms.txt`);
-  candidates.add(`${origin}/llms.txt`);
-  candidates.add(`${origin}/docs/llms.txt`);
-  return Array.from(candidates);
+  const candidates2 = /* @__PURE__ */ new Set();
+  candidates2.add(`${baseUrl}/llms.txt`);
+  candidates2.add(`${origin}/llms.txt`);
+  candidates2.add(`${origin}/docs/llms.txt`);
+  return Array.from(candidates2);
 }
 async function checkLlmsTxtExists(ctx) {
   const explicitUrl = ctx.options.llmsTxtUrl;
-  const candidates = explicitUrl ? [explicitUrl] : getCandidateUrls(ctx.baseUrl, ctx.origin);
+  const candidates2 = explicitUrl ? [explicitUrl] : getCandidateUrls(ctx.baseUrl, ctx.origin);
   const discovered = [];
   const checkedUrls = [];
-  for (const url of candidates) {
+  for (const url of candidates2) {
     try {
       const response = await ctx.http.fetch(url);
       const contentType = response.headers.get("content-type") ?? "";
@@ -37581,7 +37585,7 @@ async function checkLlmsTxtExists(ctx) {
   }
   if (discovered.length === 0) {
     const redirectNote2 = redirectedOrigins.length > 0 ? `; candidates redirected cross-host to ${redirectedOrigins.join(", ")} (agents can't follow cross-host redirects)` : "";
-    const message2 = explicitUrl ? `No llms.txt found at the URL specified via --llms-txt-url (${explicitUrl})${redirectNote2}${suffix}` : `No llms.txt found at any candidate location (${candidates.join(", ")})${redirectNote2}${suffix}`;
+    const message2 = explicitUrl ? `No llms.txt found at the URL specified via --llms-txt-url (${explicitUrl})${redirectNote2}${suffix}` : `No llms.txt found at any candidate location (${candidates2.join(", ")})${redirectNote2}${suffix}`;
     return {
       id: "llms-txt-exists",
       category: "content-discoverability",
@@ -46168,13 +46172,13 @@ async function walkAggregateLinksWithOriginals(ctx, entries, sourceFiles) {
 }
 async function fetchLlmsTxtUrls(ctx) {
   const explicitUrl = ctx.options.llmsTxtUrl;
-  const candidates = explicitUrl ? [explicitUrl] : Array.from(/* @__PURE__ */ new Set([
+  const candidates2 = explicitUrl ? [explicitUrl] : Array.from(/* @__PURE__ */ new Set([
     `${ctx.baseUrl}/llms.txt`,
     `${ctx.origin}/llms.txt`,
     `${ctx.origin}/docs/llms.txt`
   ]));
   const discovered = [];
-  for (const url of candidates) {
+  for (const url of candidates2) {
     try {
       const response = await ctx.http.fetch(url);
       if (!response.ok)
@@ -46240,7 +46244,7 @@ async function discoverSitemapUrls(ctx, originOverride) {
     }
   }
   const fallbackOrigin = originOverride ?? ctx.origin;
-  const candidates = [
+  const candidates2 = [
     `${fallbackOrigin}/sitemap.xml`,
     `${fallbackOrigin}/sitemap-index.xml`,
     `${fallbackOrigin}/sitemap_index.xml`
@@ -46248,11 +46252,11 @@ async function discoverSitemapUrls(ctx, originOverride) {
   const baseUrlPath = new URL(ctx.baseUrl).pathname.replace(/\/$/, "");
   if (baseUrlPath && baseUrlPath !== "") {
     const subpathBase = `${fallbackOrigin}${baseUrlPath}`;
-    candidates.push(`${subpathBase}/sitemap.xml`);
-    candidates.push(`${subpathBase}/sitemap-index.xml`);
-    candidates.push(`${subpathBase}/sitemap_index.xml`);
+    candidates2.push(`${subpathBase}/sitemap.xml`);
+    candidates2.push(`${subpathBase}/sitemap-index.xml`);
+    candidates2.push(`${subpathBase}/sitemap_index.xml`);
   }
-  return candidates;
+  return candidates2;
 }
 function isGzipped(url) {
   return /\.gz($|\?)/i.test(url);
@@ -46280,21 +46284,21 @@ function filterLocaleSitemaps(subSitemapUrls, preferredLocale) {
   const pathLocalePattern = new RegExp(`/${LOCALE}/sitemap[^/]*\\.xml$`, "i");
   const infixLocaleTail = new RegExp(`^${LOCALE}(?:[_-]\\d+)?\\.xml$`, "i");
   function localeCandidates(pathname) {
-    const candidates = [];
+    const candidates2 = [];
     const filename = filenameLocalePattern.exec(pathname)?.[1];
     if (filename)
-      candidates.push(filename);
+      candidates2.push(filename);
     const segment = pathLocalePattern.exec(pathname)?.[1];
     if (segment)
-      candidates.push(segment);
+      candidates2.push(segment);
     for (let i = 0; i < pathname.length; i++) {
       if (pathname[i] !== "_" && pathname[i] !== "-")
         continue;
       const infix = infixLocaleTail.exec(pathname.slice(i + 1))?.[1];
       if (infix)
-        candidates.push(infix);
+        candidates2.push(infix);
     }
-    return candidates;
+    return candidates2;
   }
   const locales = /* @__PURE__ */ new Map();
   const nonLocale = [];
@@ -47159,8 +47163,8 @@ async function checkLlmsTxtLinksMarkdown(ctx) {
             } catch {
             }
           }
-          const candidates = toMdUrls(url);
-          for (const mdUrl of candidates) {
+          const candidates2 = toMdUrls(url);
+          for (const mdUrl of candidates2) {
             try {
               const mdResponse = await ctx.http.fetch(mdUrl, { method: "HEAD" });
               if (mdResponse.ok) {
@@ -47592,11 +47596,11 @@ function deriveParentCleanMd(pageUrl, originalMdUrl) {
     return null;
   }
 }
-function orderCandidates(candidates, preference) {
+function orderCandidates(candidates2, preference) {
   if (preference === "index") {
-    return [...candidates].reverse();
+    return [...candidates2].reverse();
   }
-  return candidates;
+  return candidates2;
 }
 async function check3(ctx) {
   const id = "markdown-url-support";
@@ -48065,8 +48069,8 @@ async function fetchMarkdownPages(ctx) {
   for (let i = 0; i < pageUrls.length; i += concurrency) {
     const batch = pageUrls.slice(i, i + concurrency);
     const batchResults = await Promise.all(batch.map(async (url) => {
-      const candidates = toMdUrls(url);
-      for (const candidateUrl of candidates) {
+      const candidates2 = toMdUrls(url);
+      for (const candidateUrl of candidates2) {
         try {
           const response = await ctx.http.fetch(candidateUrl);
           if (!response.ok)
@@ -48141,14 +48145,14 @@ async function fetchLlmsTxtLinkedMarkdownUncached(ctx) {
     }
   });
   const hasMdExtension = (url) => /\.mdx?$/i.test(new URL(url).pathname);
-  const candidates = [
+  const candidates2 = [
     ...scoped.filter((url) => hasMdExtension(url)),
     ...scoped.filter((url) => !hasMdExtension(url))
   ].slice(0, ctx.options.maxLinksToTest);
   const pages2 = [];
   const concurrency = ctx.options.maxConcurrency;
-  for (let i = 0; i < candidates.length; i += concurrency) {
-    const batch = candidates.slice(i, i + concurrency);
+  for (let i = 0; i < candidates2.length; i += concurrency) {
+    const batch = candidates2.slice(i, i + concurrency);
     const batchResults = await Promise.all(batch.map(async (url) => {
       try {
         const response = hasMdExtension(url) ? await ctx.http.fetch(url) : await ctx.http.fetch(url, { headers: { Accept: "text/markdown" } });
@@ -48991,11 +48995,11 @@ function detectPagination(content3, options) {
   const { baseUrl, pageUrl, linkHeader } = options;
   const bases = pageUrl && pageUrl !== baseUrl ? [baseUrl, pageUrl] : [baseUrl];
   const signals = [];
-  const candidates = [];
+  const candidates2 = [];
   const { textBlocks, visibleContent } = paginationContent(content3);
   const { links: links3, remainder } = collectLinks(visibleContent);
   const addCandidate = (url, offset) => {
-    candidates.push({
+    candidates2.push({
       url,
       resolvedUrl: resolveUrl(url, baseUrl),
       absolute: isAbsoluteUrl(url),
@@ -49076,8 +49080,8 @@ function detectPagination(content3, options) {
   }
   signals.sort((a, b) => (a.offset ?? Number.MAX_SAFE_INTEGER) - (b.offset ?? Number.MAX_SAFE_INTEGER));
   let continuation;
-  if (candidates.length > 0) {
-    continuation = candidates.reduce((a, b) => (b.offset ?? 0) < (a.offset ?? 0) ? b : a);
+  if (candidates2.length > 0) {
+    continuation = candidates2.reduce((a, b) => (b.offset ?? 0) < (a.offset ?? 0) ? b : a);
   } else if (headerNext) {
     continuation = {
       url: headerNext,
@@ -49504,7 +49508,7 @@ var genericAria = (root, claimed) => {
   return groups;
 };
 function findTabsBlocks(source) {
-  const blocks = [];
+  const blocks2 = [];
   const openRe = /<Tabs\b[^>]*>/gi;
   let match;
   while ((match = openRe.exec(source)) !== null) {
@@ -49522,14 +49526,14 @@ function findTabsBlocks(source) {
       } else {
         depth--;
         if (depth === 0) {
-          blocks.push(source.substring(startIdx, nextClose + 7));
+          blocks2.push(source.substring(startIdx, nextClose + 7));
           openRe.lastIndex = nextClose + 7;
         }
         pos = nextClose + 7;
       }
     }
   }
-  return blocks;
+  return blocks2;
 }
 var TAB_OPEN_RE = /<(Tab|TabItem)\b([^>]*)>/gi;
 var ATTR_RE = /(?:name|label|value)\s*=\s*"([^"]*)"/i;
@@ -49537,8 +49541,8 @@ var mdxTabs = (_root, _claimed, source) => {
   if (!source)
     return [];
   const groups = [];
-  const blocks = findTabsBlocks(source);
-  for (const block2 of blocks) {
+  const blocks2 = findTabsBlocks(source);
+  for (const block2 of blocks2) {
     const inner = block2.substring(block2.indexOf(">") + 1, block2.lastIndexOf("</"));
     const panels = [];
     TAB_OPEN_RE.lastIndex = 0;
@@ -49604,8 +49608,8 @@ function formatSize3(chars) {
   return `${Math.round(chars / 1e3)}K`;
 }
 async function tryMdFallback(ctx, pageUrl) {
-  const candidates = toMdUrls(pageUrl);
-  for (const mdUrl of candidates) {
+  const candidates2 = toMdUrls(pageUrl);
+  for (const mdUrl of candidates2) {
     try {
       const response = await ctx.http.fetch(mdUrl);
       if (!response.ok)
@@ -55335,6 +55339,8 @@ function pageHtml({ url, html }) {
 var tagOf = (element) => element.rawTagName?.toLowerCase() ?? "";
 var isBlock = (element) => BLOCKS.has(tagOf(element));
 var isHidden = (element) => element.hasAttribute("hidden") || element.getAttribute("aria-hidden")?.toLowerCase() === "true";
+var UNSHOWN = /(?:^|;)\s*display\s*:\s*none/i;
+var isUnshown = (element) => isHidden(element) || tagOf(element) === "dialog" && !element.hasAttribute("open") || UNSHOWN.test(element.getAttribute("style") ?? "");
 var roleOf = (element) => oneLine(element.getAttribute("role") ?? "").split(" ")[0].toLowerCase();
 var oneLine = (text6) => text6.replace(/\s+/g, " ").trim();
 var wordsOf = (element, name) => oneLine(element.getAttribute(name) ?? "").split(" ").filter((word) => word !== "");
@@ -56065,8 +56071,8 @@ function blockLines(block2) {
     ...resolution === "" ? [] : [`  - What to do: ${text4(resolution)}`]
   ])];
 }
-function detailMarkdown(blocks) {
-  return blocks.map((block2) => blockLines(block2).join("\n")).join("\n\n");
+function detailMarkdown(blocks2) {
+  return blocks2.map((block2) => blockLines(block2).join("\n")).join("\n\n");
 }
 
 // src/render/scorecard.ts
@@ -57601,10 +57607,10 @@ var authorAttribution = {
 
 // src/rules/aria-hidden-use.ts
 var FIELDS = /* @__PURE__ */ new Set(["button", "select", "textarea", "input"]);
-var UNSHOWN = /^(display:none|visibility:hidden)(!important)?$/;
+var UNSHOWN2 = /^(display:none|visibility:hidden)(!important)?$/;
 var ariaHidden = (element) => element.getAttribute("aria-hidden")?.toLowerCase() === "true";
 var closedDialog = (element) => ariaHidden(element) && (["dialog", "alertdialog"].includes(roleOf(element)) || element.hasAttribute("aria-modal"));
-var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || closedDialog(element) || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN.test(declaration));
+var outOfReach = (element) => element.hasAttribute("hidden") || element.hasAttribute("inert") || tagOf(element) === "dialog" && !element.hasAttribute("open") || closedDialog(element) || (element.getAttribute("style") ?? "").toLowerCase().replace(/\s+/g, "").split(";").some((declaration) => UNSHOWN2.test(declaration));
 function takesFocus(element, disabled) {
   const tag = tagOf(element);
   if (FIELDS.has(tag) && (disabled || element.hasAttribute("disabled"))) return false;
@@ -57668,6 +57674,117 @@ var botHttpAccess = {
     return plain2 >= 400 ? { status: "skip", message: `${site} fails for every client: ${bot} to ${BOT}, ${plain2} to a plain request` } : {
       status: "fail",
       message: `${site} answered ${BOT} with ${bot} and a plain request with ${plain2}. The request used the name of the crawler from an address that is not its own, so a site that admits only the verified crawler refuses it`
+    };
+  }
+};
+
+// src/rules/bulk-data-kept-out.ts
+var import_node_html_parser9 = __toESM(require_dist2(), 1);
+var FITS = 5e4;
+var TOO_MANY = 1e5;
+var ROWS = 50;
+var EVEN = 0.8;
+var BLOCK = 2e3;
+var KEYS = 10;
+var KEY_SPACE = 150;
+var CODE_CLASS = /highlight|code|hljs/i;
+var UNREAD = /* @__PURE__ */ new Set(["script", "style", "template", "noscript"]);
+function candidates(root) {
+  const found = [];
+  const left = [{ element: root }];
+  const rows = [];
+  for (let next = left.pop(); next !== void 0; next = left.pop()) {
+    const { element } = next;
+    let { outer, table: table3, row } = next;
+    const tag = tagOf(element);
+    if (tag === "table" || tag === "pre") {
+      const code = outer !== void 0 && (tagOf(outer.element) === "pre" || outer.code);
+      const candidate = {
+        element,
+        outer,
+        cells: [],
+        code: tag === "table" && (code || CODE_CLASS.test(element.getAttribute("class") ?? ""))
+      };
+      if (tag === "pre" && table3 !== void 0) table3.code = true;
+      found.push(candidate);
+      outer = candidate;
+      table3 = tag === "table" ? candidate : void 0;
+      row = void 0;
+    } else if (tag === "tr" && table3 !== void 0) {
+      row = { cells: 0, data: false };
+      rows.push({ table: table3, row });
+    } else if ((tag === "td" || tag === "th") && row !== void 0) {
+      row.cells += 1;
+      row.data ||= tag === "td";
+    }
+    for (let index2 = element.childNodes.length - 1; index2 >= 0; index2 -= 1) {
+      const child = element.childNodes[index2];
+      if (child instanceof import_node_html_parser9.TextNode || UNREAD.has(tagOf(child))) continue;
+      left.push({ element: child, outer, table: table3, row });
+    }
+  }
+  for (const { table: table3, row } of rows) if (row.data) table3.cells.push(row.cells);
+  return found;
+}
+function isEvenTable({ cells, code }) {
+  if (code || cells.length < ROWS) return false;
+  const counts2 = /* @__PURE__ */ new Map();
+  for (const count4 of cells) counts2.set(count4, (counts2.get(count4) ?? 0) + 1);
+  return [...counts2.values()].some((rows) => rows >= cells.length * EVEN);
+}
+function isJson(text6) {
+  if (!/^\s*[{[]/.test(text6)) return false;
+  if (readJson2({ body: text6 }) !== null) return true;
+  const keys = text6.match(/"[^"\\\n]*"[ \t]*:/g)?.length ?? 0;
+  return keys >= KEYS && keys * KEY_SPACE >= text6.length;
+}
+function blocks(root) {
+  const data = [];
+  const counted = /* @__PURE__ */ new Set();
+  const covered = /* @__PURE__ */ new Set();
+  for (const candidate of candidates(root)) {
+    const { element, outer } = candidate;
+    if (outer !== void 0 && covered.has(outer)) {
+      covered.add(candidate);
+      continue;
+    }
+    if (tagOf(element) === "table") {
+      if (!isEvenTable(candidate)) continue;
+      covered.add(candidate);
+      counted.add(element);
+      data.push({ name: `a table of ${candidate.cells.length} rows`, length: lengthOf(visibleText(element)) });
+      continue;
+    }
+    covered.add(candidate);
+    const text6 = visibleText(element);
+    const length = lengthOf(text6);
+    if (length < BLOCK || !isJson(text6)) continue;
+    counted.add(element);
+    data.push({ name: "a block of JSON", length });
+  }
+  return { data, counted };
+}
+var isEncoded = (run6) => run6.length >= BLOCK && /[A-Z]/.test(run6) && /[a-z]/.test(run6) && /\d/.test(run6);
+var bulkDataKeptOut = {
+  rule: "bulk-data-kept-out",
+  judges: "page",
+  async run(page) {
+    const root = pageHtml(page);
+    const all2 = lengthOf(pageText(root));
+    const found = `the page holds ${all2} characters of text`;
+    if (all2 <= FITS) return { status: "pass", message: found };
+    const body = elements(root).find((element) => tagOf(element) === "body") ?? root;
+    const { data, counted } = blocks(body);
+    for (const [run6] of pageText(root, (element) => counted.has(element)).matchAll(/[A-Za-z0-9+/=]+/g)) {
+      if (isEncoded(run6)) data.push({ name: "a run of encoded data", length: run6.length });
+    }
+    const total = data.reduce((sum, each) => sum + each.length, 0);
+    if (total <= all2 / 2) return { status: "pass", message: `${found}, and data is not most of it` };
+    const largest = data.reduce((one2, other) => other.length > one2.length ? other : one2);
+    const share = (length) => Math.round(length / all2 * 100);
+    return {
+      status: all2 > TOO_MANY ? "fail" : "warn",
+      message: `data makes up ${share(total)}% of the ${all2} characters of text; the largest is ${largest.name}, ${share(largest.length)}%`
     };
   }
 };
@@ -58142,16 +58259,16 @@ var htmlDownloadSize = {
 };
 
 // src/rules/html-text-size.ts
-var FITS = 5e4;
-var TOO_MANY = 1e5;
+var FITS2 = 5e4;
+var TOO_MANY2 = 1e5;
 var htmlTextSize = {
   rule: "html-text-size",
   judges: "page",
   async run(page) {
     const length = lengthOf(pageText(pageHtml(page)));
     const found = `the page holds ${length} characters of text`;
-    if (length <= FITS) return { status: "pass", message: found };
-    return length <= TOO_MANY ? { status: "warn", message: `${found}, more than ${FITS}` } : { status: "fail", message: `${found}, more than ${TOO_MANY}` };
+    if (length <= FITS2) return { status: "pass", message: found };
+    return length <= TOO_MANY2 ? { status: "warn", message: `${found}, more than ${FITS2}` } : { status: "fail", message: `${found}, more than ${TOO_MANY2}` };
   }
 };
 
@@ -58317,6 +58434,7 @@ function webAddresses(addresses, base) {
 var evenly = (items, limit) => items.length <= limit ? items : Array.from({ length: limit }, (_, index2) => items[Math.floor(index2 * items.length / limit)]);
 
 // src/own/markdown.ts
+var import_node_html_parser10 = __toESM(require_dist2(), 1);
 var FRONT_LINES = 200;
 var INDENT = 4;
 function splitLines2(text6) {
@@ -58330,10 +58448,11 @@ function splitLines2(text6) {
     start = ends.lastIndex;
   }
 }
+var KEY = /^(?:"[^"]*"|'[^']*'|[\p{L}\p{N}_$@]\S*):(?:\s|$)/u;
 function frontLines(lines) {
   if (lines[0].text.trimEnd() !== "---") return 0;
   const end = lines.slice(1, FRONT_LINES + 1).findIndex(({ text: text6 }) => /^(?:---|\.\.\.)\s*$/.test(text6));
-  return end === -1 ? 0 : end + 2;
+  return end !== -1 && lines.slice(1, end + 1).some(({ text: text6 }) => KEY.test(text6)) ? end + 2 : 0;
 }
 var MARKER = /(?:[-*+]|\d{1,9}[.)])(?=[ \t])/y;
 function leadOf(text6) {
@@ -58488,6 +58607,7 @@ function between(text6, open, close) {
   return spans;
 }
 var comments = (text6) => between(text6, /<!--/g, /-->/g);
+var scripts = (text6) => between(text6, /<(?:script|style)(?=[\s>])/gi, /<\/(?:script|style)\s*>/gi);
 function codeSpans(line) {
   const runs2 = [...line.matchAll(/`+/g)].map((run6) => [run6.index, run6.index + run6[0].length]);
   const lengthAt = (index2) => runs2[index2][1] - runs2[index2][0];
@@ -58599,6 +58719,42 @@ var linksOf2 = (markdown) => seenLines(markdown).flatMap(linksOfLine);
 var markdownLinks = (text6) => [...new Set(
   linksOf2(readMarkdown2(text6)).filter((link3) => link3.form === "inline").map((link3) => link3.address)
 )];
+var TAG = /<\/?([a-z][\w.-]*)(?=[\s/>])[^<>]*>/gi;
+var LABELS = /\s(?:title|label|name|alt|description)\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+function plainLine(shown, markup2) {
+  if (DEFINITION.test(markup2)) return "";
+  const cuts = [];
+  for (const { open, close, end, image } of inlineOf(markup2)) {
+    cuts.push({ from: image ? open - 1 : open, to: open + 1, instead: "" }, { from: close, to: end, instead: "" });
+  }
+  const labels = [];
+  for (const tag of markup2.matchAll(TAG)) {
+    const name = tag[1];
+    const to = tag.index + tag[0].length;
+    cuts.push({ from: tag.index, to, instead: BLOCKS.has(name.toLowerCase()) || /^[A-Z]/.test(name) ? " " : "" });
+    for (const label of shown.slice(tag.index, to).matchAll(LABELS)) labels.push(label[1] ?? label[2]);
+  }
+  let text6 = "";
+  let at = 0;
+  for (const { from, to, instead } of cuts.sort((one2, other) => one2.from - other.from)) {
+    if (from < at) continue;
+    text6 += shown.slice(at, from) + instead;
+    at = to;
+  }
+  return [text6 + shown.slice(at), ...labels].join(" ");
+}
+function plainText(markdown) {
+  const plain2 = new Map(seenLines(markdown).map(({ line, shown: shown2, markup: markup2 }) => [line, plainLine(shown2, markup2)]));
+  const raw = markdown.lines.filter((line) => line.kind === "raw");
+  let html = raw.map((line) => line.text).join("\n");
+  for (const hidden of [comments, scripts]) html = blanked(html, hidden(html));
+  const shown = html.split("\n");
+  for (const [index2, line] of raw.entries()) plain2.set(line, plainLine(shown[index2], shown[index2]));
+  return markdown.lines.map((line) => {
+    if (line.kind === "code") return line.text;
+    return new import_node_html_parser10.TextNode(plain2.get(line) ?? "").text;
+  }).join("\n");
+}
 function announcedMarkdown(page) {
   const all2 = elements(pageHtml(page));
   const link3 = all2.find((element) => tagOf(element) === "link" && element.getAttribute("rel")?.toLowerCase().split(/\s+/).includes("alternate") && element.getAttribute("type")?.split(";")[0].trim().toLowerCase() === "text/markdown");
@@ -58964,8 +59120,8 @@ var sameHostname = (a, b) => bare(a) === bare(b);
 var signInPath = ({ pathname }) => pathname.toLowerCase().split("/").some((segment) => SIGN_IN_PATHS.has(segment.replace(/\.[^.]*$/, "")));
 var signInHost = ({ hostname }) => SIGN_IN_DOMAINS.some((domain) => hostname === domain || hostname.endsWith(`.${domain}`)) || SIGN_IN_LABELS.has(hostname.split(".")[0]);
 var samePage = (a, b) => sameHostname(a.hostname, b.hostname) && a.pathname.replace(/\/$/, "") === b.pathname.replace(/\/$/, "") && a.search === b.search;
-var UNSHOWN2 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
-var unseen = (element) => isHidden(element) || UNSHOWN2.test(element.getAttribute("style") ?? "");
+var UNSHOWN3 = /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden)/i;
+var unseen = (element) => isHidden(element) || UNSHOWN3.test(element.getAttribute("style") ?? "");
 var hasPassword = (root) => elements(root, unseen).some((element) => tagOf(element) === "input" && element.getAttribute("type")?.trim().toLowerCase() === "password");
 function textBesideForms(root) {
   const wrappers = /* @__PURE__ */ new Set();
@@ -59180,8 +59336,8 @@ var markdownLinksPortable = copyCheck("markdown-links-portable", async ({ url, m
   });
   if (judged3.length === 0) return { status: "pass", message: `${url} has no link to judge` };
   const { origin } = new URL(ctx.site);
-  const candidates = webAddresses(judged3.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
-  const answers = await Promise.allSettled(evenly(candidates, TESTED2).map((link3) => test2(ctx, link3)));
+  const candidates2 = webAddresses(judged3.filter(({ form }) => form !== "other").map(({ address }) => address), url).filter((link3) => new URL(link3).origin === origin);
+  const answers = await Promise.allSettled(evenly(candidates2, TESTED2).map((link3) => test2(ctx, link3)));
   const read = answers.flatMap((answer2) => answer2.status === "fulfilled" ? [answer2.value] : []);
   const broken = read.filter(({ state }) => state === "broken");
   const pages2 = read.filter(({ state }) => state === "page");
@@ -59225,6 +59381,99 @@ var markdownNegotiation = {
     const asked2 = `${url} answers a request for text/markdown`;
     if (kind === "typed") return { status: "pass", message: `${asked2} with markdown` };
     return kind === "untyped" ? { status: "warn", message: `${asked2} with markdown as ${type}` } : { status: "fail", message: `${asked2} without markdown: ${response.status} and ${type}` };
+  }
+};
+
+// src/rules/markdown-parity.ts
+var RUN = 4;
+var LEAST = 100;
+var PASSES = 10;
+var FAILS = 50;
+var STRETCH = 8;
+var AROUND2 = /* @__PURE__ */ new Set(["nav", "header", "footer", "aside", "form", "button", "select", "svg"]);
+var AROUND_ROLES = /* @__PURE__ */ new Set(["navigation", "banner", "contentinfo", "complementary", "button", "tablist"]);
+var AROUND_CLASS = /breadcrumb|pagination|table-of-contents|tableofcontents|theme-doc-toc|feedback|sr-only|cookie-?(?:banner|consent|notice)/i;
+var AROUND_WORDS = /* @__PURE__ */ new Set([
+  "toc",
+  "gutter",
+  "linenos",
+  "linenodiv",
+  "lineno",
+  "line-numbers-wrapper",
+  "tabbed-labels",
+  "sd-tab-label"
+]);
+var isAround = (element) => isUnshown(element) || AROUND2.has(tagOf(element)) || AROUND_ROLES.has(roleOf(element)) || element.hasAttribute("data-markdown-ignore") || AROUND_CLASS.test(element.getAttribute("class") ?? "") || AROUND_CLASS.test(element.getAttribute("id") ?? "") || wordsOf(element, "class").some((word) => AROUND_WORDS.has(word.toLowerCase()));
+function contentOf(root) {
+  const shown = elements(root, isUnshown);
+  const only = (matches2) => {
+    const found = shown.filter(matches2);
+    return found.length === 1 ? found[0] : void 0;
+  };
+  const content3 = only((element) => tagOf(element) === "main" || roleOf(element) === "main") ?? only((element) => tagOf(element) === "article") ?? shown.find((element) => tagOf(element) === "body") ?? root;
+  return visibleText(content3, { skips: (element) => element !== content3 && isAround(element) });
+}
+var SPACELESS = ["Han", "Hiragana", "Katakana", "Thai", "Lao", "Khmer", "Myanmar"].map((name) => `\\p{Script_Extensions=${name}}`).join("");
+var WORD = new RegExp(
+  `(?=[\\p{L}\\p{M}\\p{N}])[${SPACELESS}]|(?:(?![${SPACELESS}])[\\p{L}\\p{M}\\p{N}])+`,
+  "gu"
+);
+var UNSEEN_MARKS = new RegExp("\\p{Cf}", "gu");
+function wordsIn(source) {
+  const text6 = source.normalize("NFKC").replace(UNSEEN_MARKS, "");
+  const words2 = [];
+  const spans = [];
+  for (const match of text6.matchAll(WORD)) {
+    words2.push(match[0].toLowerCase());
+    spans.push([match.index, match.index + match[0].length]);
+  }
+  return { text: text6, words: words2, spans };
+}
+var runAt = (words2, start) => words2.slice(start, start + RUN).join(" ");
+var REFERENCE = /\]\[[^[\]\n]*\]/g;
+var saidBy = (markdown) => [
+  plainText(markdown).replace(REFERENCE, " "),
+  ...markdown.lines.filter((line) => line.kind === "front").map((line) => line.text)
+];
+function missingFrom(page, markdown) {
+  const runs2 = /* @__PURE__ */ new Set();
+  for (const part of saidBy(markdown)) {
+    const { words: words2 } = wordsIn(part);
+    for (let start = 0; start + RUN <= words2.length; start += 1) runs2.add(runAt(words2, start));
+  }
+  const missing2 = page.map(() => true);
+  for (let start = 0; start + RUN <= page.length; start += 1) {
+    if (runs2.has(runAt(page, start))) missing2.fill(false, start, start + RUN);
+  }
+  return missing2;
+}
+function quoteOf({ text: text6, spans }, missing2) {
+  let length = 0;
+  for (const [index2, gone] of missing2.entries()) {
+    length = gone ? length + 1 : 0;
+    if (length === STRETCH) return `, such as "${cut(oneLine(text6.slice(spans[index2 - STRETCH + 1][0], spans[index2][1])))}"`;
+  }
+  return "";
+}
+var markdownParity = {
+  rule: "markdown-parity",
+  judges: "page",
+  async run(page, ctx) {
+    const { finalUrl } = page.response;
+    const copy = await markdownCopy(page, ctx);
+    if (copy === null) return { status: "skip", message: `${finalUrl} has no markdown version` };
+    const content3 = wordsIn(contentOf(pageHtml(page)));
+    const all2 = content3.words.length;
+    if (all2 < LEAST) {
+      return { status: "skip", message: `${finalUrl} has fewer than ${LEAST} words of content in its HTML: ${all2}` };
+    }
+    const missing2 = missingFrom(content3.words, copy.markdown);
+    const share = missing2.filter(Boolean).length / all2 * 100;
+    const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${all2} words of the page's content`;
+    if (share <= PASSES) return { status: "pass", message };
+    const found = `${message}${quoteOf(content3, missing2)}`;
+    if (share <= FAILS) return { status: "warn", message: found };
+    return nextPart(copy, finalUrl) === null ? { status: "fail", message: found } : { status: "warn", message: `${found}; it links a next part` };
   }
 };
 
@@ -59681,7 +59930,7 @@ var structuredDataLinked = {
 };
 
 // src/rules/structured-data-page-type.ts
-var FITS2 = {
+var FITS3 = {
   article: /* @__PURE__ */ new Set([
     ...ARTICLE_TYPES,
     "SocialMediaPosting",
@@ -59714,7 +59963,7 @@ var structuredDataPageType = {
       ...rdfaTypes(root)
     ])];
     const kind = pageKind(page);
-    const fitting = types.find((type) => kind === null ? ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type) : FITS2[kind.kind].has(type));
+    const fitting = types.find((type) => kind === null ? ARTICLE_TYPES.has(type) || PRODUCT_TYPES.has(type) : FITS3[kind.kind].has(type));
     if (fitting !== void 0) return { status: "pass", message: `the structured data has the type ${fitting}` };
     if (kind === null) return { status: "skip", message: "no sign that the page is an article or a product page" };
     const is = `the page is ${NAMED2[kind.kind]} (${kind.why})`;
@@ -59763,8 +60012,179 @@ var structuredDataValid = {
       const more = lacking.length === 1 ? "" : ` (${lacking.length} properties are missing)`;
       return { status: "warn", message: `${lacking[0]}${more}` };
     }
-    const blocks = data.blocks === 1 ? "block parses, and its" : "blocks parse, and their";
-    return { status: "pass", message: `${data.blocks} JSON-LD ${blocks} entities have their basic properties` };
+    const blocks2 = data.blocks === 1 ? "block parses, and its" : "blocks parse, and their";
+    return { status: "pass", message: `${data.blocks} JSON-LD ${blocks2} entities have their basic properties` };
+  }
+};
+
+// src/own/panels.ts
+var import_node_html_parser11 = __toESM(require_dist2(), 1);
+var MENUS = /* @__PURE__ */ new Set(["nav", "header", "footer", "aside"]);
+var UNJUDGED2 = /* @__PURE__ */ new Set(["template", "noscript"]);
+var childElements = (element) => element.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser11.TextNode));
+var hasClass = (element, name) => wordsOf(element, "class").includes(name);
+var isTabPanel = (element) => roleOf(element) === "tabpanel" || hasClass(element, "tabbed-block") || hasClass(element, "sd-tab-content");
+function noteTab(walk, tab, list4) {
+  for (const id of wordsOf(tab, "aria-controls")) walk.controls.set(id, tab);
+  if (list4 === void 0) return;
+  list4.tabs.push(tab);
+  walk.listOf.set(tab, list4);
+}
+function walkPage(root) {
+  const walk = { groups: [], byId: /* @__PURE__ */ new Map(), controls: /* @__PURE__ */ new Map(), listOf: /* @__PURE__ */ new Map() };
+  const tabsBy = /* @__PURE__ */ new Map();
+  const accordions = /* @__PURE__ */ new Map();
+  const accordion = /* @__PURE__ */ new Set();
+  let lastList;
+  const join3 = (map, key, kind, element) => {
+    let group = map.get(key);
+    if (group === void 0) {
+      group = { kind, elements: [], list: lastList };
+      map.set(key, group);
+      walk.groups.push(group);
+    }
+    group.elements.push(element);
+  };
+  const listFor = (panel) => {
+    const id = panel.getAttribute("id");
+    const tab = (id === void 0 ? void 0 : walk.controls.get(id)) ?? walk.byId.get(wordsOf(panel, "aria-labelledby")[0] ?? "");
+    return tab === void 0 ? void 0 : walk.listOf.get(tab);
+  };
+  const left = [{ element: root, list: void 0, out: false }];
+  for (let next = left.pop(); next !== void 0; next = left.pop()) {
+    const { element } = next;
+    let { list: list4, out } = next;
+    const id = element.getAttribute("id");
+    if (id !== void 0 && !walk.byId.has(id)) walk.byId.set(id, element);
+    const role = roleOf(element);
+    if (role === "tablist") {
+      list4 = { tabs: [] };
+      lastList = list4;
+    }
+    if (role === "tab") noteTab(walk, element, list4);
+    if (!out) {
+      const parent = element.parentNode;
+      if (accordion.has(element)) {
+        join3(accordions, parent, "accordion", element);
+        out = true;
+      } else if (element !== root && isTabPanel(element)) {
+        join3(tabsBy, listFor(element) ?? parent, "tabs", element);
+        out = true;
+      } else {
+        out = MENUS.has(tagOf(element)) || element !== root && isUnshown(element);
+      }
+    }
+    const children = childElements(element);
+    if (!out) {
+      const details2 = children.filter((child) => tagOf(child) === "details");
+      if (details2.length > 1) for (const each of details2) accordion.add(each);
+    }
+    for (let index2 = children.length - 1; index2 >= 0; index2 -= 1) {
+      const child = children[index2];
+      if (!UNJUDGED2.has(tagOf(child))) left.push({ element: child, list: list4, out });
+    }
+  }
+  return walk;
+}
+function besideLabels(elements2) {
+  const found = /* @__PURE__ */ new Map();
+  const parent = elements2[0].parentNode;
+  if (hasClass(elements2[0], "tabbed-block")) {
+    const row = childElements(parent.parentNode ?? parent).find((each) => hasClass(each, "tabbed-labels"));
+    if (row !== void 0) childElements(row).forEach((label, index2) => {
+      const panel = elements2[index2];
+      if (panel !== void 0) found.set(panel, label);
+    });
+  } else if (hasClass(elements2[0], "sd-tab-content")) {
+    let label;
+    for (const child of childElements(parent)) {
+      if (tagOf(child) === "label") label = child;
+      else if (label !== void 0) found.set(child, label);
+    }
+  }
+  return found;
+}
+function labelled(walk, { kind, elements: elements2, list: list4 }) {
+  if (kind === "accordion") {
+    return elements2.map((element) => {
+      const summary2 = childElements(element).find((each) => tagOf(each) === "summary");
+      return { element, label: summary2 === void 0 ? "" : cut(textOf3(summary2)) };
+    });
+  }
+  const beside = besideLabels(elements2);
+  const read = /* @__PURE__ */ new Map();
+  const textFor = (tab) => {
+    if (tab === void 0) return "";
+    const text6 = read.get(tab) ?? cut(textOf3(tab));
+    read.set(tab, text6);
+    return text6;
+  };
+  return elements2.map((element, index2) => {
+    const named3 = walk.byId.get(wordsOf(element, "aria-labelledby")[0] ?? "");
+    const label = textFor(walk.controls.get(element.getAttribute("id") ?? "")) || textFor(named3 !== void 0 && roleOf(named3) === "tab" ? named3 : void 0) || textFor(beside.get(element)) || textFor(list4?.tabs.length === elements2.length ? list4.tabs[index2] : void 0);
+    return { element, label };
+  });
+}
+function panelGroups(root) {
+  const walk = walkPage(root);
+  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group) }));
+}
+
+// src/rules/tabbed-content-headings.ts
+var PASSES2 = 0.25;
+var FAILS2 = 0.5;
+var isHeading = (element) => /^h[1-6]$/.test(tagOf(element)) || roleOf(element) === "heading";
+var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(textOf3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
+var tabbedContentHeadings = {
+  rule: "tabbed-content-headings",
+  judges: "page",
+  async run(page) {
+    let all2 = 0;
+    let generic = 0;
+    let judged3 = false;
+    const repeated = /* @__PURE__ */ new Map();
+    for (const group of panelGroups(pageHtml(page))) {
+      if (group.kind !== "tabs") continue;
+      const panels2 = group.panels.map((panel) => ({ label: panel.label.toLowerCase(), headings: headingsOf(panel) }));
+      judged3 ||= panels2.filter(({ headings }) => headings.length > 0).length > 1;
+      const inPanels = /* @__PURE__ */ new Map();
+      for (const { headings } of panels2) {
+        for (const text7 of new Set(headings)) inPanels.set(text7, (inPanels.get(text7) ?? 0) + 1);
+      }
+      for (const { label, headings } of panels2) {
+        all2 += headings.length;
+        for (const text7 of headings) {
+          if (inPanels.get(text7) < 2 || label !== "" && text7.includes(label)) continue;
+          generic += 1;
+          repeated.set(text7, inPanels.get(text7));
+        }
+      }
+    }
+    if (!judged3) return { status: "skip", message: "no tabs with headings in two or more of their panels" };
+    const found = `${generic} of ${all2} headings in tabs are the same in several tabs and name none`;
+    if (generic === 0) return { status: "pass", message: found };
+    const [text6, panels] = [...repeated].reduce((one2, other) => other[1] > one2[1] ? other : one2);
+    const share = generic / all2;
+    if (share <= PASSES2) return { status: "pass", message: found };
+    const message = `${found}; "${text6}" is in ${panels} panels`;
+    return { status: share > FAILS2 && repeated.size > 1 ? "fail" : "warn", message };
+  }
+};
+
+// src/rules/tabbed-content-size.ts
+var FITS4 = 5e4;
+var TOO_MANY3 = 1e5;
+var tabbedContentSize = {
+  rule: "tabbed-content-size",
+  judges: "page",
+  async run(page) {
+    const groups = panelGroups(pageHtml(page));
+    if (groups.length === 0) return { status: "skip", message: "the page has no tabs or accordions" };
+    const panels = groups.flatMap((group) => group.panels);
+    const length = panels.reduce((sum, { element }) => sum + lengthOf(visibleText(element)), 0);
+    const message = `the ${panels.length} panels of ${groups.length} groups of tabs and accordions hold ${length} characters in all`;
+    if (length <= FITS4) return { status: "pass", message };
+    return { status: length <= TOO_MANY3 ? "warn" : "fail", message };
   }
 };
 
@@ -60133,6 +60553,10 @@ var CHECKS = new Map([
   markdownCodeFences,
   markdownLinksPortable,
   markdownComplete,
+  markdownParity,
+  bulkDataKeptOut,
+  tabbedContentSize,
+  tabbedContentHeadings,
   llmsTxtPointerMarkdown,
   llmsTxtPointerHtml,
   structuredDataValid,

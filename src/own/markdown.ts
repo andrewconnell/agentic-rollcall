@@ -35,11 +35,15 @@ function splitLines(text: string): MarkdownLine[] {
   }
 }
 
-// how many lines the front matter takes, its two marks included
+// a key of the front matter, not indented, such as `title:`, `og:title:` or `"a key":`
+const KEY = /^(?:"[^"]*"|'[^']*'|[\p{L}\p{N}_$@]\S*):(?:\s|$)/u;
+
+// How many lines the front matter takes, its two marks included. Without a key between them, the marks are two
+// thematic breaks around ordinary text.
 function frontLines(lines: MarkdownLine[]): number {
   if (lines[0]!.text.trimEnd() !== '---') return 0;
   const end = lines.slice(1, FRONT_LINES + 1).findIndex(({ text }) => /^(?:---|\.\.\.)\s*$/.test(text));
-  return end === -1 ? 0 : end + 2;
+  return end !== -1 && lines.slice(1, end + 1).some(({ text }) => KEY.test(text)) ? end + 2 : 0;
 }
 
 // what comes before the text of a line

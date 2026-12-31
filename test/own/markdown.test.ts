@@ -49,7 +49,17 @@ describe('readMarkdown', () => {
     ['---\na: 1\n...  \n---', 'YYYt'],
     ['---\na\n```\nx\n```', 'ttFcF'],
     [`---\n${'a\n'.repeat(200)}---`, 't'.repeat(202)],
-    [`---\n${'a\n'.repeat(199)}---`, 'Y'.repeat(201)],
+    [`---\n${'a: 1\n'.repeat(199)}---`, 'Y'.repeat(201)],
+    // two thematic breaks around ordinary text are no front matter
+    ['---\ntext\n---\nt', 'tttt'],
+    ['---\n\n# Title\n\n---', 'ttttt'],
+    ['---\nsee https://a.test\nMore of this: that\n---', 'tttt'],
+    ['---\n  a: 1\n---', 'ttt'],
+    ['---\n# about\ntitle: a\ntags:\n  - b\n---\nt', 'YYYYYYt'],
+    ['---\n"og:title": a\n---', 'YYY'],
+    ['---\nÜberschrift: a\n---', 'YYY'],
+    ['---\n标题: a\n---', 'YYY'],
+    ['---\nsidebar_position:\t2\n---', 'YYY'],
     // raw blocks
     ['<!--\n```\n-->\nt', 'rrrt'],
     ['<!-- a -->\nt', 'rt'],

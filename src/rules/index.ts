@@ -7,6 +7,7 @@ import { aiTxt } from './ai-txt.ts';
 import { authorAttribution } from './author-attribution.ts';
 import { ariaHiddenUse } from './aria-hidden-use.ts';
 import { botHttpAccess } from './bot-http-access.ts';
+import { bulkDataKeptOut } from './bulk-data-kept-out.ts';
 import { cacheHeaders } from './cache-headers.ts';
 import { contentDates } from './content-dates.ts';
 import { contentSecurityPolicy } from './content-security-policy.ts';
@@ -36,6 +37,7 @@ import { markdownComplete } from './markdown-complete.ts';
 import { markdownLinksPortable } from './markdown-links-portable.ts';
 import { markdownSize } from './markdown-size.ts';
 import { markdownNegotiation } from './markdown-negotiation.ts';
+import { markdownParity } from './markdown-parity.ts';
 import { markdownUrlsCheck } from './markdown-urls.ts';
 import { missingPagesReturn404 } from './missing-pages-return-404.ts';
 import { nlwebAsk } from './nlweb-ask.ts';
@@ -54,6 +56,8 @@ import { sitemap } from './sitemap.ts';
 import { structuredDataLinked } from './structured-data-linked.ts';
 import { structuredDataPageType } from './structured-data-page-type.ts';
 import { structuredDataValid } from './structured-data-valid.ts';
+import { tabbedContentHeadings } from './tabbed-content-headings.ts';
+import { tabbedContentSize } from './tabbed-content-size.ts';
 import { tdmrep } from './tdmrep.ts';
 import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
 import { trustPages } from './trust-pages.ts';
@@ -66,7 +70,8 @@ export const CHECKS: ReadonlyMap<string, Check> = new Map([
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
   pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
-  markdownSize, markdownCodeFences, markdownLinksPortable, markdownComplete, llmsTxtPointerMarkdown, llmsTxtPointerHtml,
+  markdownSize, markdownCodeFences, markdownLinksPortable, markdownComplete, markdownParity, bulkDataKeptOut,
+  tabbedContentSize, tabbedContentHeadings, llmsTxtPointerMarkdown, llmsTxtPointerHtml,
   structuredDataValid, structuredDataPageType, structuredDataLinked, faqStructuredData, siteIdentity,
   contentDates, authorAttribution, trustPages,
   noLoginWall, loginWallAlternative, noBotInterference, redirectsAreSimple, cacheHeaders,

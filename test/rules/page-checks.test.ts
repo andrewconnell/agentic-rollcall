@@ -18,6 +18,7 @@ describe('page checks on malformed HTML', () => {
       'indexing-allowed', 'server-rendered-content', 'document-title', 'heading-order', 'semantic-landmarks',
       'page-language', 'image-alt-text', 'link-text', 'markdown-negotiation', 'markdown-urls',
       'markdown-size', 'markdown-code-fences', 'markdown-links-portable', 'markdown-complete',
+      'markdown-parity', 'bulk-data-kept-out', 'tabbed-content-size', 'tabbed-content-headings',
       'llms-txt-pointer-markdown', 'llms-txt-pointer-html',
       'structured-data-valid', 'structured-data-page-type', 'structured-data-linked', 'faq-structured-data', 'content-dates', 'author-attribution',
       'no-login-wall', 'redirects-are-simple', 'cache-headers',

@@ -9,7 +9,6 @@ api-catalog
 api-errors
 api-rate-limits
 auth-md
-bulk-data-kept-out
 button-names
 cors-policy
 developer-docs-linked
@@ -20,7 +19,6 @@ form-labels
 link-headers
 llms-txt-coverage
 llms-txt-links-markdown
-markdown-parity
 mcp-server-card
 mcp-server-card-complete
 mcp-server-responds
@@ -34,8 +32,6 @@ openapi-works
 personal-agent-protocol
 pricing-page
 sdk-or-cli
-tabbed-content-headings
-tabbed-content-size
 ucp
 webmcp-form-descriptions
 webmcp-safe-submit

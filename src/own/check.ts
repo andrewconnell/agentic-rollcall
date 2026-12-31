@@ -152,6 +152,13 @@ export const isBlock = (element: HTMLElement): boolean => BLOCKS.has(tagOf(eleme
 export const isHidden = (element: HTMLElement): boolean =>
   element.hasAttribute('hidden') || element.getAttribute('aria-hidden')?.toLowerCase() === 'true';
 
+const UNSHOWN = /(?:^|;)\s*display\s*:\s*none/i;
+
+/** True for an element that no reader sees as the page loads: a hidden one, a closed dialog, or one not displayed. */
+export const isUnshown = (element: HTMLElement): boolean => isHidden(element)
+  || (tagOf(element) === 'dialog' && !element.hasAttribute('open'))
+  || UNSHOWN.test(element.getAttribute('style') ?? '');
+
 /** The role that `role` gives an element, which is the first one it lists. */
 export const roleOf = (element: HTMLElement): string =>
   oneLine(element.getAttribute('role') ?? '').split(' ')[0]!.toLowerCase();

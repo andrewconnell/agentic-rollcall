@@ -36,7 +36,7 @@ const isFurther = (target: URL, own: URL): boolean => pageOf(target) > pageOf(ow
 
 interface Next { url: URL; from: 'early' | 'late' | 'header' }   // `early`: in the text, early and in full
 
-function nextPart({ url, response, text, markdown }: MarkdownCopy, pageUrl: string): Next | null {
+export function nextPart({ url, response, text, markdown }: MarkdownCopy, pageUrl: string): Next | null {
   const own = new URL(url);
   const documents = new Set([documentOf(own), documentOf(new URL(pageUrl))]);
   const partAt = (address: string): URL | null => {

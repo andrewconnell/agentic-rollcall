@@ -1,0 +1,155 @@
+// The panels of tabs and accordions, as the generators of documentation write
+// them.
+import { TextNode, type HTMLElement } from 'node-html-parser';
+import { cut, isUnshown, roleOf, tagOf, wordsOf } from './check.ts';
+import { textOf } from './labels.ts';
+
+export interface Panel { label: string; element: HTMLElement }          // '' when no label is found
+export interface PanelGroup { kind: 'tabs' | 'accordion'; panels: Panel[] }
+
+// the same markup makes menus in these
+const MENUS = new Set(['nav', 'header', 'footer', 'aside']);
+// their content is not part of the page
+const UNJUDGED = new Set(['template', 'noscript']);
+
+interface List { tabs: HTMLElement[] }
+interface Found { kind: PanelGroup['kind']; elements: HTMLElement[]; list: List | undefined }   // `list`: the one before
+
+interface Walk {
+  groups: Found[];
+  byId: Map<string, HTMLElement>;
+  controls: Map<string, HTMLElement>;          // the tab that names a panel's id
+  listOf: Map<HTMLElement, List>;              // the tab list of a tab
+}
+
+const childElements = (element: HTMLElement): HTMLElement[] =>
+  element.childNodes.filter((node) => !(node instanceof TextNode)) as HTMLElement[];
+
+const hasClass = (element: HTMLElement, name: string): boolean => wordsOf(element, 'class').includes(name);
+
+const isTabPanel = (element: HTMLElement): boolean => roleOf(element) === 'tabpanel'
+  || hasClass(element, 'tabbed-block') || hasClass(element, 'sd-tab-content');
+
+function noteTab(walk: Walk, tab: HTMLElement, list: List | undefined): void {
+  for (const id of wordsOf(tab, 'aria-controls')) walk.controls.set(id, tab);
+  if (list === undefined) return;
+  list.tabs.push(tab);
+  walk.listOf.set(tab, list);
+}
+
+// One pass over the page. Tabs and ids are read everywhere, panels only outside menus, hidden blocks and panels.
+function walkPage(root: HTMLElement): Walk {
+  const walk: Walk = { groups: [], byId: new Map(), controls: new Map(), listOf: new Map() };
+  const tabsBy = new Map<object, Found>();        // by their tab list, or else by their parent
+  const accordions = new Map<HTMLElement, Found>();
+  const accordion = new Set<HTMLElement>();       // the details that are panels of one
+  let lastList: List | undefined;
+
+  const join = (map: Map<object, Found>, key: object, kind: Found['kind'], element: HTMLElement): void => {
+    let group = map.get(key);
+    if (group === undefined) {
+      group = { kind, elements: [], list: lastList };
+      map.set(key, group);
+      walk.groups.push(group);
+    }
+    group.elements.push(element);
+  };
+  // the list of the tab that a panel names, or that names it
+  const listFor = (panel: HTMLElement): List | undefined => {
+    const id = panel.getAttribute('id');
+    const tab = (id === undefined ? undefined : walk.controls.get(id))
+      ?? walk.byId.get(wordsOf(panel, 'aria-labelledby')[0] ?? '');
+    return tab === undefined ? undefined : walk.listOf.get(tab);
+  };
+
+  // a stack of its own: a hostile page can nest deeper than a call stack
+  const left: Array<{ element: HTMLElement; list: List | undefined; out: boolean }> =
+    [{ element: root, list: undefined, out: false }];
+  for (let next = left.pop(); next !== undefined; next = left.pop()) {
+    const { element } = next;
+    let { list, out } = next;
+    const id = element.getAttribute('id');
+    if (id !== undefined && !walk.byId.has(id)) walk.byId.set(id, element);
+    const role = roleOf(element);
+    if (role === 'tablist') {
+      list = { tabs: [] };
+      lastList = list;
+    }
+    if (role === 'tab') noteTab(walk, element, list);
+    if (!out) {
+      const parent = element.parentNode as HTMLElement;
+      if (accordion.has(element)) {
+        join(accordions, parent, 'accordion', element);
+        out = true;
+      } else if (element !== root && isTabPanel(element)) {
+        join(tabsBy, listFor(element) ?? parent, 'tabs', element);
+        out = true;
+      } else {
+        out = MENUS.has(tagOf(element)) || (element !== root && isUnshown(element));
+      }
+    }
+    const children = childElements(element);
+    if (!out) {
+      const details = children.filter((child) => tagOf(child) === 'details');
+      if (details.length > 1) for (const each of details) accordion.add(each);
+    }
+    for (let index = children.length - 1; index >= 0; index -= 1) {
+      const child = children[index]!;
+      if (!UNJUDGED.has(tagOf(child))) left.push({ element: child, list, out });
+    }
+  }
+  return walk;
+}
+
+// The labels that stand beside the panels of a group, for the two generators that write them so.
+function besideLabels(elements: HTMLElement[]): Map<HTMLElement, HTMLElement> {
+  const found = new Map<HTMLElement, HTMLElement>();
+  const parent = elements[0]!.parentNode;
+  if (hasClass(elements[0]!, 'tabbed-block')) {
+    // MkDocs Material: a row of labels beside what holds the panels, in the order of the panels
+    const row = childElements(parent.parentNode ?? parent).find((each) => hasClass(each, 'tabbed-labels'));
+    if (row !== undefined) childElements(row).forEach((label, index) => {
+      const panel = elements[index];
+      if (panel !== undefined) found.set(panel, label);
+    });
+  } else if (hasClass(elements[0]!, 'sd-tab-content')) {
+    // sphinx-design: each label before its panel
+    let label: HTMLElement | undefined;
+    for (const child of childElements(parent)) {
+      if (tagOf(child) === 'label') label = child;
+      else if (label !== undefined) found.set(child, label);
+    }
+  }
+  return found;
+}
+
+function labelled(walk: Walk, { kind, elements, list }: Found): Panel[] {
+  if (kind === 'accordion') {
+    return elements.map((element) => {
+      const summary = childElements(element).find((each) => tagOf(each) === 'summary');
+      return { element, label: summary === undefined ? '' : cut(textOf(summary)) };
+    });
+  }
+  const beside = besideLabels(elements);
+  const read = new Map<HTMLElement, string>();    // a tab can name many panels
+  const textFor = (tab: HTMLElement | undefined): string => {
+    if (tab === undefined) return '';
+    const text = read.get(tab) ?? cut(textOf(tab));
+    read.set(tab, text);
+    return text;
+  };
+  return elements.map((element, index) => {
+    const named = walk.byId.get(wordsOf(element, 'aria-labelledby')[0] ?? '');
+    const label = textFor(walk.controls.get(element.getAttribute('id') ?? ''))
+      || textFor(named !== undefined && roleOf(named) === 'tab' ? named : undefined)
+      || textFor(beside.get(element))
+      || textFor(list?.tabs.length === elements.length ? list.tabs[index] : undefined);
+    return { element, label };
+  });
+}
+
+/** The outermost groups of tabs and accordions under `root`, in document order. Hidden panels are kept. */
+export function panelGroups(root: HTMLElement): PanelGroup[] {
+  const walk = walkPage(root);
+  return walk.groups.map((group) => ({ kind: group.kind, panels: labelled(walk, group) }));
+}
