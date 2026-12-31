@@ -12,6 +12,7 @@ The product rules:
 
 - Aggregate mode never judges: every verdict comes from one of the three scanners.
 - Own mode judges only through a check in `src/rules/` that is named by its rule id.
+- An add-on finding never changes a verdict or a count, and an add-on that is unavailable never fails a run.
 - No blended score or grade.
 - A scanner that is unavailable, or a check with status `error`, never fails the run and never fails `fail-on`.
 - A scanner check the catalog does not map is reported in `unmapped`, never dropped.
@@ -49,6 +50,7 @@ The project site has its own commands, run from `site/`: `npm run dev`, `npm run
 ```text
 src/               the action's and CLI's sources (main.ts and cli.ts are the entry points)
 src/own/           the own scanner's engine: config file, page selection, fetch layer, rule selection
+src/addons/        the add-ons: outside findings shown beside the rules of the own scanner
 src/rules/         the own scanner's checks, one file per rule id, and their registry (index.ts)
 test/              Vitest tests for src/
 dist/              the bundles and their licence notices (committed; CI fails when stale)

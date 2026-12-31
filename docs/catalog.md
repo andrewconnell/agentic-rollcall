@@ -4,6 +4,21 @@
 
 `parseCatalog` in [`src/catalog.ts`](../src/catalog.ts) validates the file and reports every problem at once. [`test/catalog-coverage.test.ts`](../test/catalog-coverage.test.ts) fails when a recorded scan has a check that no rule maps, or when a rule maps a check that the recorded scan no longer returns.
 
+## Sources
+
+`sources` lists each scanner and each add-on once. The reports take their names and links from it.
+
+```json
+{ "id": "ahrefs", "title": "Ahrefs", "link": "https://ahrefs.com/site-audit", "kind": "addon" }
+```
+
+| Field | Rule |
+| --- | --- |
+| `id` | The id of a scanner or an add-on in [`src/types.ts`](../src/types.ts). Each has one entry. |
+| `title` | The name that the reports show. |
+| `link` | An `https` link to the source's own site. |
+| `kind` | `scanner` or `addon`. |
+
 ## The shape of a rule
 
 ```json
@@ -40,11 +55,13 @@
 | `profiles` | The kinds of site the rule is for: `["base"]` for a rule that every site needs, otherwise one or more of `content`, `docs`, `ecommerce` and `app`. A `base` rule is in every profile. |
 | `reach` | Where the check of Rollcall's own scanner can run: `local` (any address the runner can fetch), `public` (only the deployed site, such as for headers, certificates and DNS records), `browser` (only with a rendered page) or `hosted` (only a service with stored data or a verified identity). |
 | `judges` | What that check judges: `page` (one answer per page) when the requirement is about what a page holds, such as its headings or image text, otherwise `site` (one answer for the site). It can differ from `scope`, which records how the other scanners answer. |
-| `checks` | The check ids of the other scanners, and of an add-on. An add-on's ids are the names that the source gives its issues, in lower case with single spaces. A check id belongs to one rule only. A rule may map one source only, or none. A rule without a scanner here is one that only Rollcall's own scanner checks. In aggregate mode, such a rule is a skipped row with empty cells. The field never names `rollcall`, whose check ids are the rule ids. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
+| `checks` | The check ids of the other scanners, and of an add-on. An add-on's ids are the names that the source gives its issues, in lower case with single spaces. They are no checks of a scanner: an accept file cannot pin them, and the canary does not watch them. See [Map an add-on's finding](#map-an-add-ons-finding). A check id belongs to one rule only. A rule may map one source only, or none. A rule without a scanner here is one that only Rollcall's own scanner checks. In aggregate mode, such a rule is a skipped row with empty cells. The field never names `rollcall`, whose check ids are the rule ids. Callers' pins depend on this mapping: see [Change a published rule](#change-a-published-rule). |
 
 ## What a hosted service would check
 
 A rule with `reach: hosted` needs data that a service stores over time, or an identity that another service has verified. No run on your own machine can judge it. The `hosted` rules in [`catalog/rules.json`](../catalog/rules.json) are the list of what such a service would check. Such a rule has no file in `src/rules/` and no line in [`scripts/unchecked-rules.txt`](../scripts/unchecked-rules.txt). Its `description` says which stored data the verdict needs, and own mode lists it under "Not checked".
+
+An [add-on](../README.md#add-outside-data-with-an-add-on) can supply a finding for such a rule. The rule stays "not checked", because a finding is no verdict.
 
 ## Rules without a check
 
@@ -153,6 +170,18 @@ The check of a rule is `src/rules/<rule-id>.ts`. Its type is `Check` in [`src/ow
 | The sitemaps of a site, and the pages that they list | [`sitemaps.ts`](../src/own/sitemaps.ts), and `sitemapPages` in [`pages.ts`](../src/own/pages.ts) |
 | Links to developer documentation, and whether a page or a site is one | [`developer.ts`](../src/own/developer.ts). Use `docsPage` to judge one page, and `docsSign` to ask whether the site has any. |
 | An address that no site has, to tell a catch-all answer from a real one | `MISSING_PATH` in [`check.ts`](../src/own/check.ts), and `missingBody` in [`markdown-copy.ts`](../src/own/markdown-copy.ts) for markdown |
+
+## Map an add-on's finding
+
+A finding of an add-on stands beside the rule whose `checks` hold its id. It changes no verdict ([ADR 0013](adrs/0013-add-on-findings-never-change-a-verdict.md)).
+
+1. Find the name of the issue in the report, under "Unmapped findings of" the add-on.
+1. Pick the rule that the same fix satisfies, as for a [scanner check](#when-two-checks-are-one-rule). When no rule fits, write a new one or leave the issue unmapped.
+1. Add the name to the `checks` of the rule, under the id of the add-on, in lower case with single spaces. `parseCatalog` refuses any other form.
+1. For Ahrefs, add the name to the list in [`test/addons/ahrefs-names.ts`](../test/addons/ahrefs-names.ts), to the answer in [`test/fixtures/ahrefs/issues.json`](../test/fixtures/ahrefs/issues.json) and to `MAPPED` in [`test/addons/ahrefs-mapping.test.ts`](../test/addons/ahrefs-mapping.test.ts). An issue that stays unmapped goes in `UNMAPPED` there, with the reason.
+1. Run `npm run build` and commit `dist/`.
+
+When the source renames an issue, its findings are listed as unmapped under the new name. The old id has no effect until someone replaces it. The `See also:` line of own mode names the mapped issues of a rule also in a run without the add-on, so a new id changes that line.
 
 ## Change a published rule
 

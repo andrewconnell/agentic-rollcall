@@ -20,6 +20,7 @@ Architecture decisions for Agentic Rollcall. Use the [template](0000-adr-templat
 | [0010](0010-the-site-uses-the-shared-consent-script.md) | The product site uses andrewconnell.com's shared consent script | Accepted |
 | [0011](0011-rollcall-has-an-own-scanner.md) | Rollcall has an own scanner, built rule-first | Accepted |
 | [0012](0012-profiles-select-rules-and-exclusions-remove-them.md) | Profiles select rules, and exclusions remove them | Accepted |
+| [0013](0013-add-on-findings-never-change-a-verdict.md) | Add-on findings never change a verdict | Accepted |
 
 ---
 

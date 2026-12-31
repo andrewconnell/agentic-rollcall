@@ -22,6 +22,7 @@ interface Step {
   uses?: string;
   if?: string;
   with?: Record<string, unknown>;
+  env?: Record<string, string>;
 }
 
 interface Workflow {
@@ -110,6 +111,20 @@ test('the README workflow steps pass only inputs action.yml declares', () => {
     .map((step) => step.with!);
   assert.ok(given.length > 0, 'the README shows no step that uses the action');
   for (const inputs of given) assert.deepEqual(undeclared(inputs), []);
+});
+
+test('the add-ons block of the README parses, and its step takes the key from a secret, in env', () => {
+  const blocks = [...read('README.md').matchAll(/^```yaml\n([\s\S]*?)^```$/gm)].map((m) => m[1]!);
+  const configs = blocks.filter((block) => /^addons:/m.test(block));
+  assert.equal(configs.length, 1);
+  assert.deepEqual(parseOwnConfig('README.md', configs[0]!, loadCatalog()).addons, { ahrefs: { project: 1234567 } });
+
+  const withKey = blocks.filter((block) => block.includes('AHREFS_API_KEY'));
+  assert.equal(withKey.length, 1);
+  const [step] = yamlLoad(withKey[0]!) as Step[];
+  assert.deepEqual(step!.env, { AHREFS_API_KEY: '${{ secrets.AHREFS_API_KEY }}' });
+  assert.equal(step!.with!['config'], 'rollcall.yml');
+  assert.ok(!JSON.stringify(step!.with).includes('AHREFS'));
 });
 
 test('the README inputs table matches action.yml', () => {

@@ -65,6 +65,8 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
 | `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and addresses that they name, also on other hosts. It can also ask a few operations of your API and send a few `POST` requests to your MCP servers. [Requests](#requests) says everything that it sends and how to stop it. |
 
+An [add-on](#add-outside-data-with-an-add-on) that the config file of `rollcall` names calls its own service. Ahrefs gets your API key and the id of your Ahrefs project at `api.ahrefs.com`, and no URL of your site. The run log names the host when it is called.
+
 To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that its pages, files and redirects name.
 
 ## Inputs
@@ -160,6 +162,7 @@ Give the file to the action as `config`, or to the CLI as `--config`. A copy to 
 | `pages.sitemap.sample` | Every match | How many of the matching pages to take |
 | `max-pages` | `200` | The most pages that one run scans, from `urls` too. The run takes `urls` or `pages.list` first, then the pages of the sitemap, in the order of the sitemap or of the `sample`. It does not scan the rest, and the run log and the report say how many there are. |
 | `exclude` | empty | A list of [rules to leave out](#exclude-a-rule), each with a `rule` and a `reason` |
+| `addons` | empty | The [add-ons](#add-outside-data-with-an-add-on) to run, each with its own keys. Ahrefs takes `project`. |
 
 A mistake in the file stops the run before any request: the action fails the step, and the CLI exits `2`. Examples are an unknown key, profile or rule, a page that is not on `site`, and a regular expression that is not valid. `config` or `profile` without `rollcall` among the `scanners` is also an input error.
 
@@ -350,6 +353,106 @@ Known limits:
 
 Three things stay. A page of the run that redirects to another host is followed there. A rule that follows links, such as `llms-txt-links-resolve`, still asks an address in this table that your site links to. Other rules still ask for `/auth.md` and for an address that does not exist on your site.
 
+### Add outside data with an add-on
+
+An add-on shows what an outside service found, beside the rules of the own scanner. Ahrefs is the first. An add-on runs only in a run with `rollcall` among the `scanners`, and only when the config file names it. Aggregate mode has no add-ons.
+
+A finding is information, not a result. It changes no verdict, row, count, badge, output, exit code or [fix prompt](#hand-a-fix-to-an-agent), and `fail-on` does not see it. A rule can pass here beside a finding that says otherwise. An add-on that is unavailable never fails a run.
+
+#### Ahrefs
+
+The add-on shows the issues of the category "AI Discoverability" from the latest crawl of one Ahrefs Site Audit project.
+
+> [!IMPORTANT]
+> The add-on needs an Ahrefs plan with access to its API, and spends API units of that plan on each run. It shows the state of Ahrefs' last crawl, not of this scan: a problem that you fixed stays listed until Ahrefs crawls the site again.
+
+Name the add-on and the number of your Site Audit project in the config file. `project` is its only key, and is required:
+
+```yaml
+site: https://example.com
+addons:
+  ahrefs:
+    project: 1234567
+```
+
+The add-on reads the API key from the environment variable `AHREFS_API_KEY`, and from nowhere else. In a workflow, take it from a repository secret, in the `env` of this one step, so that no other step sees it:
+
+```yaml
+- uses: andrewconnell/agentic-rollcall@<commit-sha> # vX.Y.Z
+  with:
+    scanners: rollcall
+    config: rollcall.yml
+  env:
+    AHREFS_API_KEY: ${{ secrets.AHREFS_API_KEY }}
+```
+
+- **Never write the key in the config file.** There is no key of the file and no input for it. One written under `addons` stops the run, and the error does not quote it, nor anything else that you wrote there.
+- Rollcall cannot tell whether the project belongs to `site`. Check the number.
+- GitHub gives no secrets to a workflow that a `pull_request` from a fork starts, so the add-on is unavailable there.
+
+#### What an add-on sends
+
+A run makes one `GET` request to `https://api.ahrefs.com`, with the key in the `Authorization` header and the id of the project in the address. It is not repeated, and no redirect is followed. It has 30 seconds, for an answer of at most 2 MB. Any add-on as a whole has 60 seconds.
+
+Ahrefs is not called, and no API unit is spent, in a run of a private or local site. That is a site whose host is one of these:
+
+- A private or local IP address, such as `127.0.0.1` or `192.168.0.1`.
+- `localhost`, or another name without a dot.
+- A name with [an ending that only private networks use](docs/own-scanner-requests.md#private-addresses), such as `.local`, `.internal`, `.corp` or `.lan`.
+- A public name that leads to a private address on the machine that runs the scan. A name that cannot be resolved there does not count as private.
+
+#### When an add-on is unavailable
+
+The run log, `report.json`, the scorecard and `report.html` say `unavailable` with the reason:
+
+| Reason | What it means |
+| --- | --- |
+| `needs the public site` | The site is private or local, as above |
+| `AHREFS_API_KEY is not set` | The variable is missing or empty |
+| `AHREFS_API_KEY holds a character that a key cannot have` | A character such as white space inside the key, or one outside ASCII |
+| `AHREFS_API_KEY is shorter than 20 characters or holds common words, so it is not used` | Rollcall removes text that holds a piece of the key. With such a key, it would remove ordinary findings. |
+| `api.ahrefs.com answered 401`, or another status | Ahrefs refused the request. For some statuses, the reason says what to check. |
+| `api.ahrefs.com could not be reached`, `no answer from api.ahrefs.com within 30 seconds`, `no result within the 60 second limit` | A network error or a time limit |
+| `unexpected answer of api.ahrefs.com: …`, `the answer of api.ahrefs.com is not JSON`, `the answer of api.ahrefs.com is larger than 2 MB` | The API gave something that the add-on does not read |
+| `unexpected error` | The add-on failed in another way |
+
+An add-on that is available can still have a **note**. It says why the findings may not be all that there is to say, so that no findings do not read as a clean site:
+
+| Note | What it means |
+| --- | --- |
+| `the answer held no issue at all` | Ahrefs may have no finished crawl of the project |
+| `the answer had no issue of the category this add-on reads` | Ahrefs may have renamed the category |
+| `some entries of the answer could not be read`, with how many | They are not among the findings |
+| `the answer had fields this add-on does not know` | The API may have changed |
+| `the list may be cut short` | The answer has a field that can mean that there are more issues |
+| `some text held the key and is left out` | See [below](#what-reportjson-holds-of-an-add-on) |
+
+#### Where the findings are
+
+- **Under its rule.** A finding of a rule that fails, warns or is accepted stands below what the scanner said. At most 10 are shown under one rule.
+- **Findings of Ahrefs.** A table of every finding that belongs to a rule, with what this scan says of that rule, such as `passes` or `not judged: needs a hosted service`.
+- **Unmapped findings of Ahrefs.** The findings that no rule of the [catalog](docs/catalog.md#map-an-add-ons-finding) covers.
+
+Each table shows at most 100 findings. The report says how many more there are in `report.json`, which has them all. The column `crawled` has the number that Ahrefs gives under that name.
+
+#### What report.json holds of an add-on
+
+`report.json` has `addons` only when the config file names one. Each entry has these fields:
+
+| Field | Value |
+| --- | --- |
+| `addon` | The id of the add-on, `ahrefs` |
+| `available` | Whether it gave a result |
+| `reason` | Why it is unavailable, else `null` |
+| `asOf` | What the findings are the state of, `null` when it is unavailable |
+| `note` | The notes above, joined with `; `, or `null` |
+| `findings` | One item for each finding: `id`, `message`, `level`, `count`, `countField` and `rule`. `countField` is the source's own name for `count`. `rule` is `null` when no rule covers the finding. |
+
+> [!WARNING]
+> `report.json`, the scorecard and `report.html` hold text that Ahrefs wrote about your site. It is as public as the place you put them. Each text is cut at 1,000 characters. The scorecard shows it as code, and `report.html` as plain text.
+
+A text of the source that holds your key, or 8 characters in a row of it, is left out. This is a precaution and not a guarantee: a service could repeat a key in a form that Rollcall does not recognize. If you find a key in a report, revoke it.
+
 ### Own mode beside other scanners
 
 Own mode is meant to run in place of the other scanners, not beside them. A run can name both, such as `scanners: afdocs,rollcall`. The run log and the reports then say that this is not the intended use. In such a run:
@@ -362,7 +465,7 @@ Own mode is meant to run in place of the other scanners, not beside them. A run 
 
 | Output | Value |
 | --- | --- |
-| `report-json` | Path of `report.json`: the rows, the tally and each scanner's raw response |
+| `report-json` | Path of `report.json`: the rows, the tally, each scanner's raw response and, in a run with [add-ons](#what-reportjson-holds-of-an-add-on), their findings |
 | `scorecard` | Path of `scorecard.md`, which the action also appends to the job summary. When it is too long for a job summary, the summary holds a short version that names this file. |
 | `report-html` | Path of `report.html`, the full report as one file that opens in a browser. See [Open the full report](#open-the-full-report) |
 | `badge` | Path of `badge.svg` |
@@ -382,7 +485,7 @@ Own mode is meant to run in place of the other scanners, not beside them. A run 
 
 ## Read the scorecard
 
-The top of the scorecard says how many rules fail, in how many jobs. Below that are the tally, where the full report is, one line per scanner, and **Fix first**: a table of the jobs, the most severe first. The CLI prints this part only.
+The top of the scorecard says how many rules fail, in how many jobs. Below that are the tally, where the full report is, one line per scanner and per [add-on](#add-outside-data-with-an-add-on), and **Fix first**: a table of the jobs, the most severe first. The CLI prints this part only.
 
 A job is a piece of work that fixes several rules, such as "Repair the markdown output". The [catalog](docs/catalog.md#jobs) gives every rule one job. A job is listed when at least one of its rules fails and is not [accepted](#accept-a-failure-you-chose), and its severity is that of its most severe failing rule.
 
@@ -397,14 +500,16 @@ The sections below the jobs are collapsed, and most titles have a count. Select 
 | **Excluded** | The rules that the `config` file [excludes](#exclude-a-rule), each with its reason |
 | **Not checked** | The rules that [no check of `rollcall` could judge](#what-can-be-checked-where), by reason |
 | **Could not be checked** | The checks of `rollcall` for the whole site that ended in an error, each with its message |
+| **Findings of Ahrefs** | What the [Ahrefs add-on](#add-outside-data-with-an-add-on) found for a rule, with what this scan says of the same rule. They are in no count. |
 | **All rules** | Every rule with each scanner's result, and a legend. In own mode, the rules that ran, with one result. |
 | **Unmapped checks** | The checks that the catalog does not map |
+| **Unmapped findings of Ahrefs** | What the add-on found that no rule of the catalog covers |
 | **Pages to fix** | The failing and warning pages of each rule, also when the rule passes, and the pages that `rollcall` could not check |
 | Detail of each scanner | What the scanner says beyond its checks, and the URLs that did not answer |
 
 A section with nothing to show is left out. A very long scanner message is cut and ends in `…`; `report.json` has all of it. A scorecard that is too long for a job summary is shortened there to its top and the accepted rules.
 
-A rule's title states what is true when the site passes. An entry under **Failing rules** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Failing rules** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only. Where Rollcall's own scanner judged the rule, a `How Rollcall judges it:` line under the goal can say by what thresholds. In own mode, a `See also:` line names the checks of the other scanners that the catalog maps to the rule.
+A rule's title states what is true when the site passes. An entry under **Failing rules** or **Warnings** puts `Failing:` or `Warning:` before the title. Below it are the goal of the rule, what each scanner that failed or warned found, and links. **Failing rules** links to those scanners' pages for the check and to the rule's references, **Warnings** to the scanners' pages only. Where Rollcall's own scanner judged the rule, a `How Rollcall judges it:` line under the goal can say by what thresholds. In own mode, a `See also:` line names the checks of the other scanners and the issues of Ahrefs that the catalog maps to the rule, also in a run without the add-on. Ahrefs is left out of that line when a finding of it stands under the rule.
 
 With several `urls`, the level of `isitagentready` belongs to the first URL, and its line says so. When some URLs did not answer, the line reads such as `2 of 3 URLs`, and the detail of `isitagentready` lists each of them with the reason. When the first URL did not answer, there is no level and no list of what the next level requires, and the line says so, such as `no score; the first URL did not answer (1 of 2 URLs)`. The rules below it then hold the results of the URLs that did answer. In `report.json`, the scanner's `unanswered` field holds the same list.
 
@@ -574,7 +679,7 @@ An empty file, or a file of comments only, accepts nothing.
 
 ## Fail a run
 
-`fail-on: fail` fails the step, and the CLI exits `1`, when at least one rule fails and is not [accepted](#accept-a-failure-you-chose). An error line states how many rules fail and names the scorecard file. An unavailable scanner, a check with an `error` status and an unmapped check never fail a run. A wrong input does, whatever `fail-on` is, except for the values in the `afdocs-config` file that [afdocs itself judges](#choose-the-pages-afdocs-reads).
+`fail-on: fail` fails the step, and the CLI exits `1`, when at least one rule fails and is not [accepted](#accept-a-failure-you-chose). An error line states how many rules fail and names the scorecard file. An unavailable scanner, an [add-on](#add-outside-data-with-an-add-on), a check with an `error` status and an unmapped check never fail a run. A wrong input does, whatever `fail-on` is, except for the values in the `afdocs-config` file that [afdocs itself judges](#choose-the-pages-afdocs-reads).
 
 > [!NOTE]
 > A run in which every scanner is unavailable also succeeds. Its `applicable` output is `0`. That output is also `0` when every rule with a verdict is accepted; `accepted` is then above `0`.
@@ -597,6 +702,7 @@ The action writes the file. Your workflow publishes it, for example in one of th
 - The two hosted scanners fetch your site themselves, so they need a public URL. For a preview or `localhost` build, use `scanners: afdocs` or `scanners: rollcall`.
 - The hosted scanners set their own rate limits. `isagentready.com` limits requests by address, and a shared GitHub runner address can already be at its limit. The scanner then shows as unavailable.
 - `isagentready.com` scans a site at most once an hour. To check a fix, wait until an hour after its last scan, which another run or another person may have started.
+- An [add-on](#add-outside-data-with-an-add-on) reports the state of its own last crawl. To see a fix there, wait for the next one.
 - [`accept-file`](#accept-a-failure-you-chose) takes a whole rule out of the counts. It does not change what is judged. `scanners`, and `checks` and `skipChecks` in the afdocs config file, narrow that. For `rollcall`, [profiles](#profiles) and [exclusions](#exclude-a-rule) do.
 
 ## Scanners and credits

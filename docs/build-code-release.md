@@ -97,6 +97,71 @@ The canary also runs the own scanner (`rollcall`). The job summary lists each ru
 
 [`.github/agentic-rollcall-canary.yml`](../.github/agentic-rollcall-canary.yml) excludes `mcp-server-responds`, `openapi-works`, `api-errors`, `api-rate-limits`, `cors-policy`, `x402`, `mpp`, `agent-checkout`, `nlweb-ask` and `agent-search` from that run. The canary compares verdicts on what a site publishes, so it sends no `POST` to an MCP server, no `GET` to an operation of the site's API, no question that can cost money and no search. A new rule whose check sends one of these belongs in that file.
 
+### Check the Ahrefs add-on with a real key
+
+No test calls Ahrefs, so some facts about its API are known only from a run with a real key. Run this once before the first release that has the add-on, and again after a change to [`src/addons/ahrefs.ts`](../src/addons/ahrefs.ts). Each request can spend API units of your plan. Commit neither the key nor the number of the project.
+
+1. Write `/tmp/rollcall-ahrefs/rollcall.yml` with your public site and the number of its Site Audit project:
+
+   ```yaml
+   site: https://example.com
+   addons:
+     ahrefs:
+       project: 1234567
+   ```
+
+1. From the root of the repository, in bash, run the scan and look for the key in all that it wrote:
+
+   ```bash
+   cd "$(git rev-parse --show-toplevel)"
+   read -rs AHREFS_API_KEY && export AHREFS_API_KEY
+   OUT=/tmp/rollcall-ahrefs
+   npx -y node@24 dist/cli.js scan --scanners rollcall --config $OUT/rollcall.yml --output-dir $OUT/with > $OUT/log.txt 2>&1
+   grep -rlFf <(printf '%s\n' "$AHREFS_API_KEY") $OUT    # must print nothing
+   grep ahrefs $OUT/log.txt
+   ```
+
+1. Ask the API once by hand, to see what the add-on does not keep. Put the number of the project in place of `1234567`:
+
+   ```bash
+   curl -sS -D $OUT/headers.txt -o $OUT/answer.json \
+     -H @<(printf 'Authorization: Bearer %s\n' "$AHREFS_API_KEY") \
+     'https://api.ahrefs.com/v3/site-audit/issues?project_id=1234567&output=json'
+   node -p "const a = require('$OUT/answer.json'); [Object.keys(a), a.issues?.length, a.issues?.[0]]"
+   grep -iE '^(HTTP|link|x-)' $OUT/headers.txt
+   ```
+
+1. Open the Site Audit page of the same project in Ahrefs, at its latest crawl, and compare:
+
+   | Look at | Expect | If not |
+   | --- | --- | --- |
+   | The count of each finding, `crawled` in the answer | The number of URLs that Ahrefs shows for that issue. **This must hold before a release.** | If it is the number of all crawled URLs, every issue is a finding with a false count. Read another field in `readEntry`. |
+   | The findings as a whole | Every issue under "AI Discoverability" with at least one URL, and no other | Compare the names and the `category` in `answer.json` |
+   | The category | Its name in `answer.json` is `AI Discoverability` | Change `CATEGORY_ID` |
+   | `importance` | `Error`, `Warning` or `Notice`, and the level that Ahrefs shows | Change `LEVELS` |
+   | The fields of the answer | `issues` alone. Any other field puts a note on every run. | Add a field that says nothing about completeness to those that `notesOf` knows |
+   | The number of `issues`, and a `link` header or a field about pages | The whole list in one answer, issues with 0 URLs included | The list is cut or paged. A header that says so is not noticed today. |
+   | `ahrefs:` lines in the log | One that says `calling api.ahrefs.com`, none that says `unavailable`, and no `note:` | See the note or the reason in the [README](../README.md#when-an-add-on-is-unavailable) |
+   | "Unmapped findings of Ahrefs" | Only names in `UNMAPPED` of `test/addons/ahrefs-mapping.test.ts` | [Map the new name](catalog.md#map-an-add-ons-finding) |
+   | The key is used | The reason is not `is shorter than 20 characters or holds common words` | Real keys share 8 characters in a row with the catalog. Change the rule in `readKey`. |
+   | The API units, on the usage page of your Ahrefs account | Note how many one run spends | |
+
+1. Run the scan again without the `addons` key, into `$OUT/without`. The two tallies are equal, unless the site changed between the runs:
+
+   ```bash
+   sed '/^addons:/,$d' $OUT/rollcall.yml > $OUT/plain.yml
+   npx -y node@24 dist/cli.js scan --scanners rollcall --config $OUT/plain.yml --output-dir $OUT/without --quiet
+   for run in with without; do node -p "JSON.stringify(require('$OUT/$run/report.json').tally)"; done
+   ```
+
+1. Repeat the request with `curl` for each case below, and compare its status with `HINTS` in [`src/addons/ahrefs.ts`](../src/addons/ahrefs.ts). Correct a hint that misleads.
+
+   - A wrong key, such as `Zq7Lw2Vb9Rt4Xc6Np8Ys`. Expected: 401.
+   - The number of a project that does not exist. Expected: 404.
+   - A project without a finished crawl, if you have one. An empty list gives the note `the answer held no issue at all`. An answer that lists issues with 0 URLs reads as a clean site.
+
+1. Remove the key and the files: `unset AHREFS_API_KEY; rm -r /tmp/rollcall-ahrefs`.
+
 ### Repository settings (one-time bootstrap)
 
 ```bash
