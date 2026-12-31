@@ -24,6 +24,22 @@ describe('tabbed-content-headings', () => {
       .resolves.toMatchObject({ status: 'pass' });
   });
 
+  it.each(['R', 'C', 'Go'])('does not take the letters of "%s" within a word for the label', async (label) => {
+    await expect(judge(tabs([label, 'Configure your Google server'], ['Zed', 'Configure your Google server'])))
+      .resolves.toMatchObject({ status: 'warn', message: expect.stringContaining('2 of 2') });
+  });
+
+  it.each([
+    ['C', 'Setup in C'], ['C#', 'Setup (C#)'], ['.NET', 'Setup for .NET'], ['中文', '安装中文版'], ['Python', 'Python에서 설치'],
+  ])('finds the label "%s" as a word of "%s"', async (label, heading) => {
+    await expect(judge(tabs([label, heading], [label, heading]))).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it('does not take the slides of a carousel for tabs', async () => {
+    const slide = '<div role="tabpanel" aria-roledescription="Slide"><h3>Read more</h3></div>';
+    await expect(judge(`<div>${slide}${slide}</div>`)).resolves.toMatchObject({ status: 'skip' });
+  });
+
   it('warns when one heading text repeats, however often', async () => {
     await expect(judge(tabs(['Python', 'Install'], ['Go', ' INSTALL ']))).resolves.toEqual({
       status: 'warn',

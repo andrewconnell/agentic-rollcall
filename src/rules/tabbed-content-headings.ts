@@ -16,6 +16,19 @@ const headingsOf = ({ element }: Panel): string[] => elements(element, (each) =>
   .map((heading) => cut(textOf(heading).replace(/\p{Cf}/gu, '').trim().toLowerCase()))
   .filter((text) => text !== '');
 
+// a letter or digit of a script that puts spaces between words, and takes no endings onto a name
+const LETTER = '(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]';
+const STARTS = new RegExp(`^${LETTER}`, 'u');
+const ENDS = new RegExp(`${LETTER}$`, 'u');
+
+/** True when `text` has `label` as a whole word, not as letters within one. */
+function names(text: string, label: string): boolean {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const before = STARTS.test(label) ? `(?<!${LETTER})` : '';
+  const after = ENDS.test(label) ? `(?!${LETTER})` : '';
+  return new RegExp(before + escaped + after, 'u').test(text);
+}
+
 export const tabbedContentHeadings: Check = {
   rule: 'tabbed-content-headings',
   judges: 'page',
@@ -35,7 +48,7 @@ export const tabbedContentHeadings: Check = {
       for (const { label, headings } of panels) {
         all += headings.length;
         for (const text of headings) {
-          if (inPanels.get(text)! < 2 || (label !== '' && text.includes(label))) continue;
+          if (inPanels.get(text)! < 2 || (label !== '' && names(text, label))) continue;
           generic += 1;
           repeated.set(text, inPanels.get(text)!);
         }

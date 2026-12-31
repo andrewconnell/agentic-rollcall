@@ -19,6 +19,12 @@ describe('tabbed-content-size', () => {
       .resolves.toMatchObject({ status: 'warn' });
   });
 
+  it('does not take the slides of a carousel for tabs', async () => {
+    const slide = `<div role="tabpanel" aria-roledescription="slide">${'x'.repeat(60_000)}</div>`;
+    await expect(judge(`<div role="tablist"><i role="tab">1</i><i role="tab">2</i></div><div>${slide}${slide}</div>`))
+      .resolves.toMatchObject({ status: 'skip' });
+  });
+
   it('skips a page without tabs', async () => {
     await expect(judge('<p>a</p>')).resolves.toEqual({ status: 'skip', message: 'the page has no tabs or accordions' });
   });

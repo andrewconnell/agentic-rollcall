@@ -27,6 +27,10 @@ const childElements = (element: HTMLElement): HTMLElement[] =>
 
 const hasClass = (element: HTMLElement, name: string): boolean => wordsOf(element, 'class').includes(name);
 
+// a slide of a carousel is written like a tab panel, and names no variant
+const isSlide = (element: HTMLElement): boolean =>
+  element.getAttribute('aria-roledescription')?.toLowerCase() === 'slide';
+
 const isTabPanel = (element: HTMLElement): boolean => roleOf(element) === 'tabpanel'
   || hasClass(element, 'tabbed-block') || hasClass(element, 'sd-tab-content');
 
@@ -82,7 +86,7 @@ function walkPage(root: HTMLElement): Walk {
         join(accordions, parent, 'accordion', element);
         out = true;
       } else if (element !== root && isTabPanel(element)) {
-        join(tabsBy, listFor(element) ?? parent, 'tabs', element);
+        if (!isSlide(element)) join(tabsBy, listFor(element) ?? parent, 'tabs', element);
         out = true;
       } else {
         out = MENUS.has(tagOf(element)) || (element !== root && isUnshown(element));

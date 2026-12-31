@@ -223,11 +223,12 @@ export interface Reading {
   skips?: (element: HTMLElement) => boolean;                 // left out, with all under it
   ends?: (element: HTMLElement) => boolean;                  // the text stops before it; never asked of `root`
   standsFor?: (element: HTMLElement) => string | undefined;  // text in place of its content
+  apart?: boolean;                                           // every element sets its text apart, not only a block
 }
 
 /** The text under `root` in document order, entities decoded, blocks set apart by a space. */
 export function visibleText(root: HTMLElement, reading: Reading = {}): string {
-  const { skips = () => false, ends = () => false, standsFor = () => undefined } = reading;
+  const { skips = () => false, ends = () => false, standsFor = () => undefined, apart: allApart = false } = reading;
   let text = '';
   let apart = false;            // a block began or ended since the last text
   let spaced = true;            // `text` is empty or ends in white space
@@ -247,7 +248,7 @@ export function visibleText(root: HTMLElement, reading: Reading = {}): string {
       const element = node as HTMLElement;
       if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
       if (element !== root && ends(element)) break;
-      if (isBlock(element)) {
+      if (allApart || isBlock(element)) {
         apart = true;
         left.push(null);
       }

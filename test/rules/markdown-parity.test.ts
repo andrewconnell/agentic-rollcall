@@ -41,6 +41,73 @@ describe('markdown-parity', () => {
     });
   });
 
+  const steps = (count: number, say: (index: number) => string): string[] =>
+    Array.from({ length: count }, (_, index) => say(index));
+
+  it.each([
+    ['numbered steps', '1. ', 60, 0],
+    ['prose and numbered steps', '2) ', 40, 6],
+    ['bulleted tasks', '- [ ] ', 40, 0],
+    ['nested quoted items', '> - 1. ', 40, 0],
+  ])('passes identical %s', async (_, marker, count, prose) => {
+    const items = steps(count, (index) => `Select item ${index}`);
+    const intro = steps(prose, (index) => `${words(12, index * 12).join(' ')}.`);
+    const html = `<main>${intro.map((each) => `<p>${each}</p>`).join('')}<ol>${items.map((each) => `<li>${each}</li>`).join('')}</ol></main>`;
+    const markdown = `${intro.join('\n\n')}\n\n${items.map((each) => `${marker}${each}`).join('\n')}`;
+    await expect(judge(html, markdown)).resolves.toMatchObject({ status: 'pass', message: expect.stringContaining('lacks 0%') });
+  });
+
+  it('passes numbers that the page writes as text and the markdown as a list', async () => {
+    const items = steps(40, (index) => `${index + 1}. Select the item`);
+    const html = `<main>${items.map((each) => `<p>${each}</p>`).join('')}</main>`;
+    await expect(judge(html, items.join('\n'))).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it('passes words that elements hold with no white space between them', async () => {
+    const entries = steps(40, (index) => String(index));
+    const html = `<main>${entries.map((n) => `<h3><code>field${n}</code><span>string</span><span>required</span></h3><p>Item ${n} name.</p>`).join('')}</main>`;
+    const markdown = entries.map((n) => `### \`field${n}\` string required\n\nItem ${n} name.`).join('\n\n');
+    await expect(judge(html, markdown)).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it.each([
+    ['inline', (line: string, n: number) => `<span><span class="ln">${n}</span><span>${line}\n</span></span>`],
+    ['inline, by their style', (line: string, n: number) => `<span><span style="-webkit-user-select:none;user-select: none">${n}</span><span>${line}\n</span></span>`],
+    ['in a table', (line: string) => `<span>${line}\n</span>`],
+  ])('does not count the line numbers of Hugo, %s', async (name, row) => {
+    const code = steps(60, (index) => `call step${index} now`);
+    const numbers = name === 'in a table'
+      ? `<table class="lntable"><tr><td><pre>${code.map((_, n) => `<span class="lnt">${n + 1}\n</span>`).join('')}</pre></td></tr></table>` : '';
+    const html = `<main>${numbers}<pre><code>${code.map((line, n) => row(line, n + 1)).join('')}</code></pre></main>`;
+    await expect(judge(html, `\`\`\`\n${code.join('\n')}\n\`\`\``)).resolves.toMatchObject({
+      status: 'pass', message: expect.stringContaining('lacks 0%'),
+    });
+  });
+
+  it('warns, not fails, when most words are missing but the markdown is not much shorter', async () => {
+    await expect(judge(asHtml(ALL), asMarkdown(words(200, 1000)))).resolves.toMatchObject({
+      status: 'warn', message: expect.stringContaining('lacks 100%'),
+    });
+  });
+
+  it('passes a short markdown version that lacks little', async () => {
+    const html = asHtml(ALL).replace('</main>', `<p>${'<b class="x"></b>'.repeat(5)}${'.'.repeat(5000)}</p></main>`);
+    await expect(judge(html, asMarkdown(ALL))).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it.each(['section id="pagination"', 'div id="x" class="y"', 'article id="feedback"', 'h2 id="pagination"'])(
+    'counts what <%s> holds', async (open) => {
+      const html = `<main><p>${words(100).join(' ')}</p><${open}>${words(100, 100).join(' ')}</${open.split(' ')[0]}></main>`;
+      await expect(judge(html, asMarkdown(words(100)))).resolves.toMatchObject({
+        message: expect.stringContaining('of the 200 words'),
+      });
+    });
+
+  it('leaves out a block that only its id names', async () => {
+    const html = `<main><p>${words(100).join(' ')}</p><div id="feedback">${words(100, 100).join(' ')}</div></main>`;
+    await expect(judge(html, asMarkdown(words(100)))).resolves.toMatchObject({ status: 'pass' });
+  });
+
   it('passes markdown with the sections in another order, and more of them', async () => {
     const markdown = asMarkdown([...words(100, 100), ...words(100), ...words(300, 500)]);
     await expect(judge(asHtml(ALL), markdown)).resolves.toMatchObject({ status: 'pass' });

@@ -15828,14 +15828,14 @@ var require_Element = __commonJS({
           filter = namespaceLocalNameElementFilter(ns, lname);
         return new FilteredElementList(this, filter);
       } },
-      getElementsByClassName: { value: function getElementsByClassName(names) {
-        names = String(names).trim();
-        if (names === "") {
+      getElementsByClassName: { value: function getElementsByClassName(names2) {
+        names2 = String(names2).trim();
+        if (names2 === "") {
           var result2 = new NodeList();
           return result2;
         }
-        names = names.split(/[ \t\r\n\f]+/);
-        return new FilteredElementList(this, classNamesElementFilter(names));
+        names2 = names2.split(/[ \t\r\n\f]+/);
+        return new FilteredElementList(this, classNamesElementFilter(names2));
       } },
       getElementsByName: { value: function getElementsByName(name) {
         return new FilteredElementList(this, elementNameFilter(String(name)));
@@ -16599,9 +16599,9 @@ var require_Element = __commonJS({
         return e.namespaceURI === ns && e.localName === lname;
       };
     }
-    function classNamesElementFilter(names) {
+    function classNamesElementFilter(names2) {
       return function(e) {
-        return names.every(function(n) {
+        return names2.every(function(n) {
           return e.classList.contains(n);
         });
       };
@@ -34141,7 +34141,7 @@ var rules_default = {
       id: "markdown-parity",
       title: "Markdown and HTML say the same thing",
       description: "The markdown version of a page contains the same substantive content as the HTML version.",
-      judging: "Rollcall's own check compares the words of the page's main content (the only <main> or else <article> or else the body, without navigation, sidebars, footers, forms, buttons, notices and hidden text) with those of the markdown. Each Chinese or Japanese character counts as a word. Up to 10% of those words may be missing from the markdown, and more than 50% fails; a markdown version that links a next part warns instead. Text that only the markdown has is not judged, and neither is a page with fewer than 100 words of content.",
+      judging: "Rollcall's own check compares the words of the page's main content (the only <main> or else <article> or else the body, without navigation, sidebars, footers, forms, buttons, notices and hidden text) with those of the markdown. Each Chinese or Japanese character counts as a word. Up to 10% of those words may be missing from the markdown, and more than 10% gives a warning. It fails only when two signs hold together: more than 50% of the words are missing, and the markdown's text is less than half as long as the page's content; a markdown version that links a next part warns instead. Text that only the markdown has is not judged, and neither is a page with fewer than 100 words of content.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -34277,7 +34277,7 @@ var rules_default = {
       id: "tabbed-content-headings",
       title: "Headings inside tabs name their variant",
       description: "A heading in a tab panel says which variant it belongs to, so it makes sense once the tabs are gone.",
-      judging: "Rollcall's own check looks for headings that repeat in several tabs without the name of the tab. Up to 25% of the headings may do so. More than 50% fail when at least two different headings repeat.",
+      judging: "Rollcall's own check looks for headings that repeat in several tabs without the name of the tab as a word. Up to 25% of the headings may do so. More than 50% fail when at least two different headings repeat.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -35885,10 +35885,10 @@ function compilePattern(pattern) {
 
 // src/own/config.ts
 var PROFILE_NAMES = [...PROFILE_IDS, "all"];
-function pickProfiles(names, refuse) {
-  const unknown = names.find((name) => !PROFILE_NAMES.includes(name));
+function pickProfiles(names2, refuse) {
+  const unknown = names2.find((name) => !PROFILE_NAMES.includes(name));
   if (unknown !== void 0) throw refuse(unknown);
-  return names.includes("all") ? "all" : PROFILE_IDS.filter((id) => names.includes(id));
+  return names2.includes("all") ? "all" : PROFILE_IDS.filter((id) => names2.includes(id));
 }
 var unknownProfile = (shown) => `unknown profile${shown}, use ${PROFILE_NAMES.join(", ")}`;
 function isTextList2(value) {
@@ -36042,14 +36042,14 @@ function list(value, separator) {
 }
 function parseScanners(value) {
   if (value.trim() === "") return [...DEFAULT_SCANNERS];
-  const names = list(value, /,/);
-  if (names.length === 0) throw new Error("scanners: name at least one");
-  for (const name of names) {
+  const names2 = list(value, /,/);
+  if (names2.length === 0) throw new Error("scanners: name at least one");
+  for (const name of names2) {
     if (!SCANNER_IDS.includes(name)) {
       throw new Error(`scanners: unknown scanner '${name}', use ${SCANNER_IDS.join(", ")}`);
     }
   }
-  return SCANNER_IDS.filter((id) => names.includes(id));
+  return SCANNER_IDS.filter((id) => names2.includes(id));
 }
 function parseUrls(value, hosted, ownRun2, site) {
   const urls = [];
@@ -36108,8 +36108,8 @@ function readAfdocsConfig(path, log) {
   }
   const unknown = Object.keys(config).filter((key) => !CONFIG_KEYS.some(([known]) => known === key));
   if (unknown.length > 0) {
-    const names = unknown.map((key) => `'${key}'`).join(", ");
-    log(`afdocs-config: warning: ${path} has unknown keys, which are ignored: ${names}`);
+    const names2 = unknown.map((key) => `'${key}'`).join(", ");
+    log(`afdocs-config: warning: ${path} has unknown keys, which are ignored: ${names2}`);
   }
   return config;
 }
@@ -36121,9 +36121,9 @@ function readOwnConfig(path) {
 }
 function parseProfileInput(value) {
   if (value.trim() === "") return null;
-  const names = list(value, /,/);
-  if (names.length === 0) throw new Error("profile: name at least one");
-  return pickProfiles(names, (name) => new Error(`profile: ${unknownProfile(` '${name}'`)}`));
+  const names2 = list(value, /,/);
+  if (names2.length === 0) throw new Error("profile: name at least one");
+  return pickProfiles(names2, (name) => new Error(`profile: ${unknownProfile(` '${name}'`)}`));
 }
 function ownOptions(urls, file, profiles) {
   const site = file?.site ?? `${new URL(urls[0]).origin}/`;
@@ -55349,7 +55349,7 @@ function elements(root, skips = () => false) {
   return found;
 }
 function visibleText(root, reading = {}) {
-  const { skips = () => false, ends = () => false, standsFor = () => void 0 } = reading;
+  const { skips = () => false, ends = () => false, standsFor = () => void 0, apart: allApart = false } = reading;
   let text6 = "";
   let apart2 = false;
   let spaced = true;
@@ -55367,7 +55367,7 @@ function visibleText(root, reading = {}) {
       const element = node2;
       if (UNSEEN.has(tagOf(element)) || skips(element)) continue;
       if (element !== root && ends(element)) break;
-      if (isBlock(element)) {
+      if (allApart || isBlock(element)) {
         apart2 = true;
         left.push(null);
       }
@@ -55993,10 +55993,10 @@ function titleOf(rules, id) {
   return rules.find((rule) => rule.id === id).title;
 }
 function profileWords({ profiles, leftOut, mixed }) {
-  const names = `Profiles: ${profiles === "all" ? "all" : profiles.join(", ")}`;
-  if (leftOut === 0) return names;
+  const names2 = `Profiles: ${profiles === "all" ? "all" : profiles.join(", ")}`;
+  if (leftOut === 0) return names2;
   const [are, were] = leftOut === 1 ? ["is", "was"] : ["are", "were"];
-  return `${names}. ${count(leftOut, "rule")} ${are} outside these profiles and ${were} not run${mixed ? BY_OWN : ""}.`;
+  return `${names2}. ${count(leftOut, "rule")} ${are} outside these profiles and ${were} not run${mixed ? BY_OWN : ""}.`;
 }
 function droppedWords({ pages: pages2, dropped = 0 }) {
   if (dropped === 0) return null;
@@ -56663,18 +56663,18 @@ function pages(report) {
       page[status].push({ row, reason });
     }
   }
-  const names = (rows2) => list3(rows2.map(
+  const names2 = (rows2) => list3(rows2.map(
     ({ row }) => `${text5(row.title)}${row.accepted === void 0 ? "" : ` ${ACCEPTED}`}`
   ));
-  const byReason = (rows2) => [...new Set(rows2.map(({ reason }) => reason))].map((why) => `${why === void 0 ? "" : text5(why)}${names(rows2.filter(({ reason }) => reason === why))}`).join("\n");
+  const byReason = (rows2) => [...new Set(rows2.map(({ reason }) => reason))].map((why) => `${why === void 0 ? "" : text5(why)}${names2(rows2.filter(({ reason }) => reason === why))}`).join("\n");
   const all2 = [...found.values()];
   const unchecked = all2.some(({ error }) => error.length > 0);
   const toFix = all2.filter(({ fail, warn }) => fail.length + warn.length > 0).length;
   const others = all2.length - toFix;
   const rows = all2.sort((a, b) => b.fail.length - a.fail.length || b.warn.length - a.warn.length).map(({ url, fail, warn, error }) => [
     anchor(pageLabel(report, url), url),
-    names(fail),
-    names(warn),
+    names2(fail),
+    names2(warn),
     ...unchecked ? [byReason(error)] : []
   ]);
   const title = toFix === 0 ? `${count(others, "page")} could not be checked` : `${count(toFix, "page")} to fix${others === 0 ? "" : `, ${others} could not be checked`}`;
@@ -56764,10 +56764,10 @@ function category(report, name, rows) {
 }
 function allRules(report) {
   const { rows } = report;
-  const names = [...new Set(rows.map((row) => row.category))];
+  const names2 = [...new Set(rows.map((row) => row.category))];
   return section("rules", `All ${count(rows.length, "rule")}`, rows.length === 0 ? [] : [
     `<p class="intro">One dot per rule, with its worst verdict. Open a category to see its rules. ${escapeHtml(legend(report, '"n of m pages"'))}</p>`,
-    ...names.map((name) => category(report, name, rows.filter((row) => row.category === name)))
+    ...names2.map((name) => category(report, name, rows.filter((row) => row.category === name)))
   ]);
 }
 function unmapped(report) {
@@ -59632,19 +59632,26 @@ var AROUND_WORDS = /* @__PURE__ */ new Set([
   "linenos",
   "linenodiv",
   "lineno",
+  "ln",
+  "lnt",
   "line-numbers-wrapper",
   "tabbed-labels",
   "sd-tab-label"
 ]);
-var isAround = (element) => isUnshown(element) || AROUND2.has(tagOf(element)) || AROUND_ROLES.has(roleOf(element)) || element.hasAttribute("data-markdown-ignore") || AROUND_CLASS.test(element.getAttribute("class") ?? "") || AROUND_CLASS.test(element.getAttribute("id") ?? "") || wordsOf(element, "class").some((word) => AROUND_WORDS.has(word.toLowerCase()));
+var UNSELECTABLE = /user-select\s*:\s*none/i;
+var CONTENT = /^(?:section|article|main|h[1-6])$/;
+var isAround = (element) => isUnshown(element) || AROUND2.has(tagOf(element)) || AROUND_ROLES.has(roleOf(element)) || element.hasAttribute("data-markdown-ignore") || AROUND_CLASS.test(element.getAttribute("class") ?? "") || UNSELECTABLE.test(element.getAttribute("style") ?? "") || !CONTENT.test(tagOf(element)) && AROUND_CLASS.test(element.getAttribute("id") ?? "") || wordsOf(element, "class").some((word) => AROUND_WORDS.has(word.toLowerCase()));
 function contentOf(root) {
   const shown = elements(root, isUnshown);
   const only = (matches2) => {
     const found = shown.filter(matches2);
     return found.length === 1 ? found[0] : void 0;
   };
-  const content3 = only((element) => tagOf(element) === "main" || roleOf(element) === "main") ?? only((element) => tagOf(element) === "article") ?? shown.find((element) => tagOf(element) === "body") ?? root;
-  return visibleText(content3, { skips: (element) => element !== content3 && isAround(element) });
+  return only((element) => tagOf(element) === "main" || roleOf(element) === "main") ?? only((element) => tagOf(element) === "article") ?? shown.find((element) => tagOf(element) === "body") ?? root;
+}
+function readingsOf(content3) {
+  const skips = (element) => element !== content3 && isAround(element);
+  return [false, true].map((apart2) => visibleText(content3, { skips, apart: apart2 }));
 }
 var SPACELESS = ["Han", "Hiragana", "Katakana", "Thai", "Lao", "Khmer", "Myanmar"].map((name) => `\\p{Script_Extensions=${name}}`).join("");
 var WORD = new RegExp(
@@ -59664,21 +59671,27 @@ function wordsIn(source) {
 }
 var runAt = (words2, start) => words2.slice(start, start + RUN).join(" ");
 var REFERENCE = /\]\[[^[\]\n]*\]/g;
-var saidBy = (markdown) => [
-  plainText(markdown).replace(REFERENCE, " "),
-  ...markdown.lines.filter((line) => line.kind === "front").map((line) => line.text)
-];
-function missingFrom(page, markdown) {
+var MARKS2 = /^\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+)*(?:\[[ xX]\]\s+)?/;
+function saidBy(markdown, plain2) {
+  const unmarked = plain2.split("\n").map((line, index2) => markdown.lines[index2]?.kind === "code" ? line : line.replace(MARKS2, ""));
+  const front = markdown.lines.filter((line) => line.kind === "front").map((line) => line.text);
+  return [plain2, unmarked.join("\n"), ...front];
+}
+function runsOf(parts) {
   const runs2 = /* @__PURE__ */ new Set();
-  for (const part of saidBy(markdown)) {
+  for (const part of parts) {
     const { words: words2 } = wordsIn(part);
     for (let start = 0; start + RUN <= words2.length; start += 1) runs2.add(runAt(words2, start));
   }
-  const missing2 = page.map(() => true);
-  for (let start = 0; start + RUN <= page.length; start += 1) {
-    if (runs2.has(runAt(page, start))) missing2.fill(false, start, start + RUN);
+  return runs2;
+}
+function compare2(text6, runs2) {
+  const content3 = wordsIn(text6);
+  const missing2 = content3.words.map(() => true);
+  for (let start = 0; start + RUN <= content3.words.length; start += 1) {
+    if (runs2.has(runAt(content3.words, start))) missing2.fill(false, start, start + RUN);
   }
-  return missing2;
+  return { content: content3, missing: missing2, share: missing2.filter(Boolean).length / missing2.length * 100 };
 }
 function quoteOf({ text: text6, spans }, missing2) {
   let length = 0;
@@ -59695,17 +59708,20 @@ var markdownParity = {
     const { finalUrl } = page.response;
     const copy = await markdownCopy(page, ctx);
     if (copy === null) return { status: "skip", message: `${finalUrl} has no markdown version` };
-    const content3 = wordsIn(contentOf(pageHtml(page)));
-    const all2 = content3.words.length;
+    const [written, apart2] = readingsOf(contentOf(pageHtml(page)));
+    const all2 = wordsIn(written).words.length;
     if (all2 < LEAST) {
       return { status: "skip", message: `${finalUrl} has fewer than ${LEAST} words of content in its HTML: ${all2}` };
     }
-    const missing2 = missingFrom(content3.words, copy.markdown);
-    const share = missing2.filter(Boolean).length / all2 * 100;
-    const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${all2} words of the page's content`;
+    const plain2 = plainText(copy.markdown).replace(REFERENCE, " ");
+    const runs2 = runsOf(saidBy(copy.markdown, plain2));
+    const one2 = compare2(written, runs2);
+    const other = compare2(apart2, runs2);
+    const { content: content3, missing: missing2, share } = other.share < one2.share ? other : one2;
+    const message = `${copy.url} lacks ${Math.ceil(share)}% of the ${content3.words.length} words of the page's content`;
     if (share <= PASSES) return { status: "pass", message };
     const found = `${message}${quoteOf(content3, missing2)}`;
-    if (share <= FAILS) return { status: "warn", message: found };
+    if (share <= FAILS || lengthOf(plain2) * 2 >= lengthOf(written)) return { status: "warn", message: found };
     return nextPart(copy, finalUrl) === null ? { status: "fail", message: found } : { status: "warn", message: `${found}; it links a next part` };
   }
 };
@@ -60216,7 +60232,7 @@ function asked({ id, top, properties }) {
   const described = Object.keys(properties).length > 0;
   return id === null ? top : described;
 }
-var missing = (entity) => entity.types.flatMap((type) => (NEEDS.get(type) ?? []).filter((names) => !names.some((name) => given(entity.properties[name]))).map((names) => `the ${type} entity has no ${names.join(" or ")}`));
+var missing = (entity) => entity.types.flatMap((type) => (NEEDS.get(type) ?? []).filter((names2) => !names2.some((name) => given(entity.properties[name]))).map((names2) => `the ${type} entity has no ${names2.join(" or ")}`));
 var structuredDataValid = {
   rule: "structured-data-valid",
   judges: "page",
@@ -60246,6 +60262,7 @@ var MENUS = /* @__PURE__ */ new Set(["nav", "header", "footer", "aside"]);
 var UNJUDGED2 = /* @__PURE__ */ new Set(["template", "noscript"]);
 var childElements = (element) => element.childNodes.filter((node2) => !(node2 instanceof import_node_html_parser11.TextNode));
 var hasClass = (element, name) => wordsOf(element, "class").includes(name);
+var isSlide = (element) => element.getAttribute("aria-roledescription")?.toLowerCase() === "slide";
 var isTabPanel = (element) => roleOf(element) === "tabpanel" || hasClass(element, "tabbed-block") || hasClass(element, "sd-tab-content");
 function noteTab(walk, tab, list4) {
   for (const id of wordsOf(tab, "aria-controls")) walk.controls.set(id, tab);
@@ -60291,7 +60308,7 @@ function walkPage(root) {
         join3(accordions, parent, "accordion", element);
         out = true;
       } else if (element !== root && isTabPanel(element)) {
-        join3(tabsBy, listFor(element) ?? parent, "tabs", element);
+        if (!isSlide(element)) join3(tabsBy, listFor(element) ?? parent, "tabs", element);
         out = true;
       } else {
         out = MENUS.has(tagOf(element)) || element !== root && isUnshown(element);
@@ -60358,6 +60375,15 @@ var PASSES2 = 0.25;
 var FAILS2 = 0.5;
 var isHeading = (element) => /^h[1-6]$/.test(tagOf(element)) || roleOf(element) === "heading";
 var headingsOf = ({ element }) => elements(element, (each) => tagOf(each) === "aside").filter(isHeading).map((heading) => cut(textOf3(heading).replace(new RegExp("\\p{Cf}", "gu"), "").trim().toLowerCase())).filter((text6) => text6 !== "");
+var LETTER = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}\\p{Script=Thai}])[\\p{L}\\p{N}]";
+var STARTS = new RegExp(`^${LETTER}`, "u");
+var ENDS = new RegExp(`${LETTER}$`, "u");
+function names(text6, label) {
+  const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const before = STARTS.test(label) ? `(?<!${LETTER})` : "";
+  const after = ENDS.test(label) ? `(?!${LETTER})` : "";
+  return new RegExp(before + escaped + after, "u").test(text6);
+}
 var tabbedContentHeadings = {
   rule: "tabbed-content-headings",
   judges: "page",
@@ -60377,7 +60403,7 @@ var tabbedContentHeadings = {
       for (const { label, headings } of panels2) {
         all2 += headings.length;
         for (const text7 of headings) {
-          if (inPanels.get(text7) < 2 || label !== "" && text7.includes(label)) continue;
+          if (inPanels.get(text7) < 2 || label !== "" && names(text7, label)) continue;
           generic += 1;
           repeated.set(text7, inPanels.get(text7));
         }

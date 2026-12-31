@@ -92,6 +92,11 @@ describe('panelGroups', () => {
     expect(read(`${open}<details>a</details><details>b</details></${open.slice(1).split(/[ >]/)[0]}>`)).toEqual([]);
   });
 
+  it('gives no group for the slides of a carousel', () => {
+    expect(read('<div><div role="tabpanel" aria-roledescription="slide"><details>a</details><details>b</details></div></div>'))
+      .toEqual([]);
+  });
+
   it('finds nothing on a page without tabs', () => {
     expect(read('<main><h1>a</h1><ul><li>b</li></ul></main>')).toEqual([]);
   });
