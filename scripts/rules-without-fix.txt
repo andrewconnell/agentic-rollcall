@@ -1,8 +1,6 @@
 acp
 agent-checkout
 agent-task-access
-ai-crawler-rules
-ai-txt
 ap2
 api-errors
 api-rate-limits
@@ -11,9 +9,7 @@ author-attribution
 bulk-data-kept-out
 button-names
 content-dates
-content-signals
 content-starts-early
-content-usage
 cors-policy
 developer-docs-linked
 dns-aid
@@ -52,10 +48,8 @@ openapi-published
 openapi-works
 page-language
 pricing-page
-robots-txt
 semantic-landmarks
 server-rendered-content
-shared-training-token
 site-identity
 sitemap
 structured-data-linked
@@ -63,10 +57,7 @@ structured-data-page-type
 structured-data-valid
 tabbed-content-headings
 tabbed-content-size
-tdmrep
-training-crawler-policy
 ucp
-web-bot-auth
 webmcp-coverage
 webmcp-form-descriptions
 webmcp-safe-submit
