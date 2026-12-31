@@ -63,9 +63,9 @@ A complete workflow that scans weekly and keeps the report: [`examples/weekly-sc
 | `isitagentready` | Each URL in `urls` goes to `isitagentready.com` |
 | `isagentready` | The first URL goes to `isagentready.com`, which scans that site |
 | `afdocs` | No URL is sent to a scanning service. It runs where the action or CLI runs and fetches the pages itself. |
-| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It follows redirects. |
+| `rollcall` | No URL is sent to a scanning service. It runs where the action or CLI runs. It requests the pages and files of your site, and each sitemap that your config file, `robots.txt` or a sitemap index names, also on another host. It asks some of the links in your `llms.txt`, also on other hosts. It follows redirects. |
 
-To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt` or a redirect names.
+To keep a scan local, set `scanners: afdocs` or `scanners: rollcall`. The run log names each scanning service that receives a URL, and what it is sent. For `rollcall`, it names the site only, not the other hosts that a sitemap, a sitemap index, `robots.txt`, `llms.txt` or a redirect names.
 
 ## Inputs
 
@@ -262,6 +262,8 @@ When no page could be judged, the run log and the reports say so, with the reaso
 | Time for the whole scan | 30 minutes, then the scanner is unavailable |
 
 Each URL is fetched once for each way of asking, and all checks share the response. The `User-Agent` is `agentic-rollcall/<version>` with the address of the project site. One check, `bot-http-access`, asks for the home page as `GPTBot` to see whether the site turns AI crawlers away. That request comes from your machine and not from an address of the crawler, so the check fails a site that admits only the verified crawler. The check `nlweb-ask` asks `/ask` one question, which can cost money on a site that answers it with a language model. The scanner does not obey `robots.txt`, because you scan your own site and some checks judge that file.
+
+The check `llms-txt-links-resolve` asks the links in `llms.txt`, also those to other hosts, up to the number in the rule's description. A link is broken only when it answers `404` or `410`. A host that refuses an automated client or limits its requests does not break a link.
 
 ### Own mode beside other scanners
 

@@ -16,8 +16,12 @@ import { https } from './https.ts';
 import { imageAltText } from './image-alt-text.ts';
 import { indexingAllowed } from './indexing-allowed.ts';
 import { linkText } from './link-text.ts';
+import { llmsTxtLinksResolve } from './llms-txt-links-resolve.ts';
+import { llmsTxtSize } from './llms-txt-size.ts';
 import { llmsTxtStructure } from './llms-txt-structure.ts';
 import { llmsTxt } from './llms-txt.ts';
+import { markdownNegotiation } from './markdown-negotiation.ts';
+import { markdownUrlsCheck } from './markdown-urls.ts';
 import { missingPagesReturn404 } from './missing-pages-return-404.ts';
 import { nlwebAsk } from './nlweb-ask.ts';
 import { nosniff } from './nosniff.ts';
@@ -33,10 +37,10 @@ import { trainingCrawlerPolicy } from './training-crawler-policy.ts';
 import { webBotAuth } from './web-bot-auth.ts';
 
 export const CHECKS: ReadonlyMap<string, Check> = new Map([
-  robotsTxt, sitemap, llmsTxt, llmsTxtStructure, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
+  robotsTxt, sitemap, llmsTxt, llmsTxtStructure, llmsTxtLinksResolve, llmsTxtSize, aiCrawlersAllowed, botHttpAccess, missingPagesReturn404,
   aiCrawlerRules, trainingCrawlerPolicy, sharedTrainingToken, contentSignals, contentUsage,
   tdmrep, aiTxt, webBotAuth, agentSearch, nlwebAsk,
   https, hsts, contentSecurityPolicy, nosniff, frameProtection, referrerPolicy,
   indexingAllowed, serverRenderedContent, documentTitle, headingOrder, semanticLandmarks,
-  pageLanguage, imageAltText, linkText,
+  pageLanguage, imageAltText, linkText, markdownNegotiation, markdownUrlsCheck,
 ].map((check) => [check.rule, check]));

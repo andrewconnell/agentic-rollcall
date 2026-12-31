@@ -1,4 +1,5 @@
 import type { Check, Finding } from '../own/check.ts';
+import { proseLines } from '../own/markdown.ts';
 import { readLlmsTxt } from './llms-txt.ts';
 
 // `[text](address`, looked for without a pattern that can backtrack
@@ -7,26 +8,8 @@ function holdsLink(line: string): boolean {
   return open !== -1 && /\]\([^\s)]/.test(line.slice(open));
 }
 
-// the lines with text, those of fenced code left out
-function prose(body: string): string[] {
-  const lines: string[] = [];
-  let fence: string | null = null;
-  for (const line of body.split('\n')) {
-    const text = line.trim();
-    const marker = /^(```|~~~)/.exec(text)?.[1];
-    if (fence !== null) {
-      if (marker === fence) fence = null;
-    } else if (marker !== undefined) {
-      fence = marker;
-    } else if (text !== '') {
-      lines.push(text);
-    }
-  }
-  return lines;
-}
-
 function judge(url: string, body: string): Finding {
-  const lines = prose(body);
+  const lines = proseLines(body);
   const titles = lines.filter((line) => line.startsWith('# ')).length;
   if (titles !== 1) {
     const found = titles === 0 ? 'no "# " heading' : `${titles} "# " headings`;

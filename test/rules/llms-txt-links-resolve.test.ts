@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { context, judge, SITE, type Canned } from './context.ts';
+import { CHECKS } from '../../src/rules/index.ts';
+
+const list = (addresses: string[]): string => addresses.map((each) => `- [a](${each})`).join('\n');
+const numbered = (count: number, base = '/p'): string[] => Array.from({ length: count }, (_, i) => `${base}${i}`);
+const served = (addresses: string[]): Record<string, Canned> =>
+  Object.fromEntries(addresses.map((each) => [each, {}]));
+
+const run = (addresses: string[], files: Record<string, Canned> = {}) =>
+  judge('llms-txt-links-resolve', { '/llms.txt': { body: list(addresses) }, ...files });
+
+const URL_OF = `${SITE}llms.txt`;
+
+describe('llms-txt-links-resolve', () => {
+  it('passes links that lead to pages, relative ones too', async () => {
+    const answers = { '/p': {}, '/q': { status: 403 }, '/r': { status: 401 }, 'https://b.test/x': {} };
+    await expect(run(['p', '/q#top', '/r', 'https://b.test/x', 'mailto:a@a.test', 'http://['], answers)).resolves.toEqual({
+      status: 'pass',
+      message: `${URL_OF}: 0 of 3 links on the site are broken (404 or 410), and 0 of 1 to other sites`,
+    });
+  });
+
+  it('asks each address once, without its fragment', async () => {
+    const { ctx, asked } = context({ '/llms.txt': { body: list(['/p#a', '/p#b']) }, '/p': {} });
+    const check = CHECKS.get('llms-txt-links-resolve')!;
+    await (check.judges === 'site' && check.run(ctx));
+    expect(asked).toEqual([URL_OF, `${SITE}p`]);
+  });
+
+  it('resolves links against the address that llms.txt is served from', async () => {
+    await expect(judge('llms-txt-links-resolve', {
+      '/llms.txt': { to: '/docs/llms.txt' }, '/docs/llms.txt': { body: list(['p']) }, '/docs/p': {},
+    })).resolves.toMatchObject({ status: 'pass' });
+  });
+
+  it('fails when 10% of the links on the site are broken', async () => {
+    const links = numbered(10);
+    await expect(run(links, served(links.slice(1)))).resolves.toEqual({
+      status: 'fail',
+      message: `${URL_OF}: 1 of 10 links on the site are broken (404 or 410), and 0 of 0 to other sites: ${SITE}p0`,
+    });
+  });
+
+  it('warns when fewer are broken', async () => {
+    const links = numbered(11);
+    await expect(run(links, { ...served(links.slice(1)), '/p0': { status: 410 } }))
+      .resolves.toMatchObject({ status: 'warn', message: expect.stringContaining('1 of 11 links') });
+  });
+
+  it('warns when only a link to another site is broken', async () => {
+    await expect(run(['/p', 'https://b.test/gone'], { '/p': {} })).resolves.toEqual({
+      status: 'warn',
+      message: `${URL_OF}: 0 of 1 links on the site are broken (404 or 410), and 1 of 1 to other sites: https://b.test/gone`,
+    });
+  });
+
+  it('names the first 5 broken addresses', async () => {
+    const { message } = await run(numbered(7));
+    expect(message).toContain(`${SITE}p4`);
+    expect(message).not.toContain(`${SITE}p5`);
+  });
+
+  it('leaves a link that could not be read out of the numbers, and says so', async () => {
+    const files = { '/p': {}, '/q': { status: 503 }, 'https://b.test/x': { status: 429 }, '/r': new Error('reset') };
+    await expect(run(['/p', '/q', '/r', 'https://b.test/x'], files)).resolves.toEqual({
+      status: 'pass',
+      message: `${URL_OF}: 0 of 1 links on the site are broken (404 or 410), and 0 of 0 to other sites; `
+        + '3 could not be read',
+    });
+  });
+
+  it('cannot judge when no link could be read', async () => {
+    await expect(run(['/p', '/q'], { '/p': { status: 500 }, '/q': new Error('reset') }))
+      .rejects.toThrow(`${SITE}p answered 500`);
+    await expect(run(['/p'], { '/p': new Error('reset') })).rejects.toThrow('reset');
+  });
+
+  it('tests 50 links on the site and 20 elsewhere, spread over the file', async () => {
+    const own = numbered(100);
+    const other = numbered(21, 'https://b.test/o');
+    const { ctx, asked } = context({ '/llms.txt': { body: list([...own, ...other]) } });
+    const check = CHECKS.get('llms-txt-links-resolve')!;
+    const finding = await (check.judges === 'site' ? check.run(ctx) : null);
+    expect(finding!.message).toContain('tested 50 of 100 on the site and 20 of 21 elsewhere');
+    expect(finding!.message).toContain('50 of 50 links on the site');
+    expect(asked.filter((url) => url.startsWith(`${SITE}p`))).toEqual(
+      numbered(50).map((_, i) => `${SITE}p${i * 2}`));
+    expect(asked.filter((url) => url.startsWith('https://b.test/'))).toHaveLength(20);
+  });
+
+  it('tests 50 of 51 links', async () => {
+    await expect(run(numbered(51))).resolves.toMatchObject({
+      message: expect.stringContaining('tested 50 of 51 on the site and 0 of 0 elsewhere'),
+    });
+  });
+
+  it.each([
+    [{ status: 404 }, 'no llms.txt to read'],
+    [{ body: '# T\nno links, [m](mailto:a@a.test)' }, 'no http(s) link'],
+  ])('skips %o', async (answer, why) => {
+    await expect(judge('llms-txt-links-resolve', { '/llms.txt': answer })).resolves.toMatchObject({
+      status: 'skip', message: expect.stringContaining(why),
+    });
+  });
+});

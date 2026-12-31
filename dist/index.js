@@ -1374,9 +1374,9 @@ ${indent}${start}${value}${end}`;
       const str = value.replace(/\n+/g, `$&
 ${indent}`);
       if (actualString) {
-        const test = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str);
+        const test2 = (tag) => tag.default && tag.tag !== "tag:yaml.org,2002:str" && tag.test?.test(str);
         const { compat, tags } = ctx.doc.schema;
-        if (tags.some(test) || compat?.some(test))
+        if (tags.some(test2) || compat?.some(test2))
           return quotedString(value, ctx);
       }
       return implicitKey ? str : foldFlowLines.foldFlowLines(str, indent, foldFlowLines.FOLD_FLOW, getFoldOptions(ctx, false));
@@ -6303,10 +6303,10 @@ var require_lexer = __commonJS({
         }
         return n;
       }
-      *pushUntil(test) {
+      *pushUntil(test2) {
         let i = this.pos;
         let ch = this.buffer[i];
-        while (!test(ch))
+        while (!test2(ch))
           ch = this.buffer[++i];
         return yield* this.pushToIndex(i, false);
       }
@@ -9614,16 +9614,16 @@ var require_querying = __commonJS({
     exports.existsOne = existsOne;
     exports.findAll = findAll;
     var domhandler_1 = require_lib2();
-    function filter(test, node2, recurse, limit) {
+    function filter(test2, node2, recurse, limit) {
       if (recurse === void 0) {
         recurse = true;
       }
       if (limit === void 0) {
         limit = Infinity;
       }
-      return find(test, Array.isArray(node2) ? node2 : [node2], recurse, limit);
+      return find(test2, Array.isArray(node2) ? node2 : [node2], recurse, limit);
     }
-    function find(test, nodes, recurse, limit) {
+    function find(test2, nodes, recurse, limit) {
       var result2 = [];
       var nodeStack = [Array.isArray(nodes) ? nodes : [nodes]];
       var indexStack = [0];
@@ -9637,7 +9637,7 @@ var require_querying = __commonJS({
           continue;
         }
         var elem = nodeStack[0][indexStack[0]++];
-        if (test(elem)) {
+        if (test2(elem)) {
           result2.push(elem);
           if (--limit <= 0)
             return result2;
@@ -9648,33 +9648,33 @@ var require_querying = __commonJS({
         }
       }
     }
-    function findOneChild(test, nodes) {
-      return nodes.find(test);
+    function findOneChild(test2, nodes) {
+      return nodes.find(test2);
     }
-    function findOne(test, nodes, recurse) {
+    function findOne(test2, nodes, recurse) {
       if (recurse === void 0) {
         recurse = true;
       }
       var searchedNodes = Array.isArray(nodes) ? nodes : [nodes];
       for (var i = 0; i < searchedNodes.length; i++) {
         var node2 = searchedNodes[i];
-        if ((0, domhandler_1.isTag)(node2) && test(node2)) {
+        if ((0, domhandler_1.isTag)(node2) && test2(node2)) {
           return node2;
         }
         if (recurse && (0, domhandler_1.hasChildren)(node2) && node2.children.length > 0) {
-          var found = findOne(test, node2.children, true);
+          var found = findOne(test2, node2.children, true);
           if (found)
             return found;
         }
       }
       return null;
     }
-    function existsOne(test, nodes) {
+    function existsOne(test2, nodes) {
       return (Array.isArray(nodes) ? nodes : [nodes]).some(function(node2) {
-        return (0, domhandler_1.isTag)(node2) && test(node2) || (0, domhandler_1.hasChildren)(node2) && existsOne(test, node2.children);
+        return (0, domhandler_1.isTag)(node2) && test2(node2) || (0, domhandler_1.hasChildren)(node2) && existsOne(test2, node2.children);
       });
     }
-    function findAll(test, nodes) {
+    function findAll(test2, nodes) {
       var result2 = [];
       var nodeStack = [Array.isArray(nodes) ? nodes : [nodes]];
       var indexStack = [0];
@@ -9688,7 +9688,7 @@ var require_querying = __commonJS({
           continue;
         }
         var elem = nodeStack[0][indexStack[0]++];
-        if ((0, domhandler_1.isTag)(elem) && test(elem))
+        if ((0, domhandler_1.isTag)(elem) && test2(elem))
           result2.push(elem);
         if ((0, domhandler_1.hasChildren)(elem) && elem.children.length > 0) {
           indexStack.unshift(0);
@@ -9769,15 +9769,15 @@ var require_legacy = __commonJS({
       return funcs.length === 0 ? null : funcs.reduce(combineFuncs);
     }
     function testElement(options, node2) {
-      var test = compileTest(options);
-      return test ? test(node2) : true;
+      var test2 = compileTest(options);
+      return test2 ? test2(node2) : true;
     }
     function getElements(options, nodes, recurse, limit) {
       if (limit === void 0) {
         limit = Infinity;
       }
-      var test = compileTest(options);
-      return test ? (0, querying_js_1.filter)(test, nodes, recurse, limit) : [];
+      var test2 = compileTest(options);
+      return test2 ? (0, querying_js_1.filter)(test2, nodes, recurse, limit) : [];
     }
     function getElementById(id, nodes, recurse) {
       if (recurse === void 0) {
@@ -12006,9 +12006,9 @@ var require_matcher = __commonJS({
       }
       return nodes;
     }
-    function existsOne(test, elems) {
+    function existsOne(test2, elems) {
       return elems.some((elem) => {
-        return isTag(elem) ? test(elem) || existsOne(test, getChildren(elem)) : false;
+        return isTag(elem) ? test2(elem) || existsOne(test2, getChildren(elem)) : false;
       });
     }
     function getSiblings(node2) {
@@ -12018,31 +12018,31 @@ var require_matcher = __commonJS({
     function hasAttrib(elem, name) {
       return getAttributeValue(elem, name) !== void 0;
     }
-    function findOne(test, elems) {
+    function findOne(test2, elems) {
       let elem = null;
       for (let i = 0, l = elems === null || elems === void 0 ? void 0 : elems.length; i < l && !elem; i++) {
         const el = elems[i];
-        if (test(el)) {
+        if (test2(el)) {
           elem = el;
         } else {
           const childs = getChildren(el);
           if (childs && childs.length > 0) {
-            elem = findOne(test, childs);
+            elem = findOne(test2, childs);
           }
         }
       }
       return elem;
     }
-    function findAll(test, nodes) {
+    function findAll(test2, nodes) {
       let result2 = [];
       for (let i = 0, j = nodes.length; i < j; i++) {
         if (!isTag(nodes[i]))
           continue;
-        if (test(nodes[i]))
+        if (test2(nodes[i]))
           result2.push(nodes[i]);
         const childs = getChildren(nodes[i]);
         if (childs)
-          result2 = result2.concat(findAll(test, childs));
+          result2 = result2.concat(findAll(test2, childs));
       }
       return result2;
     }
@@ -12673,16 +12673,16 @@ var require_html = __commonJS({
         const mapChild = /* @__PURE__ */ new Map();
         let el = this;
         let old = null;
-        function findOne(test, elems) {
+        function findOne(test2, elems) {
           let elem = null;
           for (let i = 0, l = elems.length; i < l && !elem; i++) {
             const el2 = elems[i];
-            if (test(el2)) {
+            if (test2(el2)) {
               elem = el2;
             } else {
               const child = mapChild.get(el2);
               if (child) {
-                elem = findOne(test, [child]);
+                elem = findOne(test2, [child]);
               }
             }
           }
@@ -14656,7 +14656,7 @@ var require_select = __commonJS({
     var truncateUrl = function(url, num) {
       return url.replace(/^(?:\w+:\/\/|\/+)/, "").replace(/(?:\/+|\/*#.*?)$/, "").split("/", num).join("/");
     };
-    var parseNth = function(param_, test) {
+    var parseNth = function(param_, test2) {
       var param = param_.replace(/\s+/g, ""), cap;
       if (param === "even") {
         param = "2n+0";
@@ -14671,13 +14671,13 @@ var require_select = __commonJS({
         offset: cap[4] ? cap[3] === "-" ? -cap[4] : +cap[4] : 0
       };
     };
-    var nth = function(param_, test, last) {
+    var nth = function(param_, test2, last) {
       var param = parseNth(param_), group = param.group, offset = param.offset, find2 = !last ? child : lastChild, advance = !last ? next : prev;
       return function(el) {
         if (!parentIsElement(el)) return;
         var rel = find2(el.parentNode), pos = 0;
         while (rel) {
-          if (test(rel, el)) pos++;
+          if (test2(rel, el)) pos++;
           if (rel === el) {
             pos -= offset;
             return group && pos ? pos % group === 0 && pos < 0 === group < 0 : !pos;
@@ -14777,9 +14777,9 @@ var require_select = __commonJS({
         return !el.firstChild;
       },
       ":not": function(sel) {
-        var test = compileGroup(sel);
+        var test2 = compileGroup(sel);
         return function(el) {
-          return !test(el);
+          return !test2(el);
         };
       },
       ":first-of-type": function(el) {
@@ -14836,8 +14836,8 @@ var require_select = __commonJS({
         return selectors[":is"](sel);
       },
       ":nth-match": function(param, last) {
-        var args = param.split(/\s*,\s*/), arg = args.shift(), test = compileGroup(args.join(","));
-        return nth(arg, test, last);
+        var args = param.split(/\s*,\s*/), arg = args.shift(), test2 = compileGroup(args.join(","));
+        return nth(arg, test2, last);
       },
       ":nth-last-match": function(param) {
         return selectors[":nth-match"](param, true);
@@ -14998,40 +14998,40 @@ var require_select = __commonJS({
       }
     };
     var combinators = {
-      " ": function(test) {
+      " ": function(test2) {
         return function(el) {
           while (el = el.parentNode) {
-            if (test(el)) return el;
+            if (test2(el)) return el;
           }
         };
       },
-      ">": function(test) {
+      ">": function(test2) {
         return function(el) {
           if (el = el.parentNode) {
-            return test(el) && el;
+            return test2(el) && el;
           }
         };
       },
-      "+": function(test) {
+      "+": function(test2) {
         return function(el) {
           if (el = prev(el)) {
-            return test(el) && el;
+            return test2(el) && el;
           }
         };
       },
-      "~": function(test) {
+      "~": function(test2) {
         return function(el) {
           while (el = prev(el)) {
-            if (test(el)) return el;
+            if (test2(el)) return el;
           }
         };
       },
-      "noop": function(test) {
+      "noop": function(test2) {
         return function(el) {
-          return test(el) && el;
+          return test2(el) && el;
         };
       },
-      "ref": function(test, name) {
+      "ref": function(test2, name) {
         var node2;
         function ref(el) {
           var doc = el.ownerDocument, nodes = doc.getElementsByTagName("*"), i = nodes.length;
@@ -15048,7 +15048,7 @@ var require_select = __commonJS({
           if (!node2 || !node2.getAttribute) return;
           var attr = node2.getAttribute(name) || "";
           if (attr[0] === "#") attr = attr.substring(1);
-          if (attr === el.id && test(node2)) {
+          if (attr === el.id && test2(node2)) {
             return node2;
           }
         };
@@ -15099,7 +15099,7 @@ var require_select = __commonJS({
     rules.ident = replace2(rules.ident, "cssid", rules.cssid);
     rules.str_escape = replace2(rules.str_escape, "escape", rules.escape);
     var compile = function(sel_) {
-      var sel = sel_.trim(), test, filter = [], buff = [], subject, qname, cap, op, ref;
+      var sel = sel_.trim(), test2, filter = [], buff = [], subject, qname, cap, op, ref;
       while (sel) {
         if (cap = rules.qname.exec(sel)) {
           sel = sel.substring(cap[0].length);
@@ -15146,23 +15146,23 @@ var require_select = __commonJS({
         filter.push(combinators[op](makeSimple(buff)));
         buff = [];
       }
-      test = makeTest(filter);
-      test.qname = qname;
-      test.sel = sel;
+      test2 = makeTest(filter);
+      test2.qname = qname;
+      test2.sel = sel;
       if (subject) {
-        subject.lname = test.qname;
-        subject.test = test;
+        subject.lname = test2.qname;
+        subject.test = test2;
         subject.qname = subject.qname;
-        subject.sel = test.sel;
-        test = subject;
+        subject.sel = test2.sel;
+        test2 = subject;
       }
       if (ref) {
-        ref.test = test;
-        ref.qname = test.qname;
-        ref.sel = test.sel;
-        test = ref;
+        ref.test = test2;
+        ref.qname = test2.qname;
+        ref.sel = test2.sel;
+        test2 = ref;
       }
-      return test;
+      return test2;
     };
     var tok = function(cap, qname) {
       if (qname) {
@@ -15232,12 +15232,12 @@ var require_select = __commonJS({
       return subject;
     };
     var compileGroup = function(sel) {
-      var test = compile(sel), tests = [test];
-      while (test.sel) {
-        test = compile(test.sel);
-        tests.push(test);
+      var test2 = compile(sel), tests = [test2];
+      while (test2.sel) {
+        test2 = compile(test2.sel);
+        tests.push(test2);
       }
-      if (tests.length < 2) return test;
+      if (tests.length < 2) return test2;
       return function(el) {
         var l = tests.length, i = 0;
         for (; i < l; i++) {
@@ -15246,17 +15246,17 @@ var require_select = __commonJS({
       };
     };
     var find = function(sel, node2) {
-      var results = [], test = compile(sel), scope = node2.getElementsByTagName(test.qname), i = 0, el;
+      var results = [], test2 = compile(sel), scope = node2.getElementsByTagName(test2.qname), i = 0, el;
       while (el = scope[i++]) {
-        if (test(el)) results.push(el);
+        if (test2(el)) results.push(el);
       }
-      if (test.sel) {
-        while (test.sel) {
-          test = compile(test.sel);
-          scope = node2.getElementsByTagName(test.qname);
+      if (test2.sel) {
+        while (test2.sel) {
+          test2 = compile(test2.sel);
+          scope = node2.getElementsByTagName(test2.qname);
           i = 0;
           while (el = scope[i++]) {
-            if (test(el) && indexOf.call(results, el) === -1) {
+            if (test2(el) && indexOf.call(results, el) === -1) {
               results.push(el);
             }
           }
@@ -15290,13 +15290,13 @@ var require_select = __commonJS({
     exports.operators = operators;
     exports.combinators = combinators;
     exports.matches = function(el, sel) {
-      var test = { sel };
+      var test2 = { sel };
       do {
-        test = compile(test.sel);
-        if (test(el)) {
+        test2 = compile(test2.sel);
+        if (test2(el)) {
           return true;
         }
-      } while (test.sel);
+      } while (test2.sel);
       return false;
     };
   }
@@ -33676,7 +33676,7 @@ var rules_default = {
     {
       id: "llms-txt-links-resolve",
       title: "Links in llms.txt work",
-      description: "Every link in llms.txt leads to a page that exists.",
+      description: "Every link in llms.txt leads to a page that exists. Rollcall's own check tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -33692,7 +33692,7 @@ var rules_default = {
     {
       id: "llms-txt-size",
       title: "llms.txt is short enough to read whole",
-      description: "The llms.txt file is small enough that an agent gets all of it in a single read.",
+      description: "The llms.txt file is small enough that an agent gets all of it in a single read. Up to 50,000 characters pass, and more than 100,000 fail.",
       category: "discovery",
       job: "llms-txt",
       severity: "medium",
@@ -34110,7 +34110,7 @@ var rules_default = {
     {
       id: "markdown-urls",
       title: "Pages have a markdown address",
-      description: "Each page has a markdown version at an address of its own that an agent can derive from the page address.",
+      description: "Each page has a markdown version at an address of its own that an agent can derive from the page address. Rollcall's own check tries the page address with .md added or in place of its extension, and an index.md or index.html.md file under it. It warns when the page only links to its markdown version at another address.",
       category: "content",
       job: "markdown-output",
       severity: "medium",
@@ -40614,7 +40614,7 @@ function tokenizeCharacterReference(effects, ok2, nok) {
   const self = this;
   let size = 0;
   let max;
-  let test;
+  let test2;
   return start;
   function start(code) {
     effects.enter("characterReference");
@@ -40632,7 +40632,7 @@ function tokenizeCharacterReference(effects, ok2, nok) {
     }
     effects.enter("characterReferenceValue");
     max = 31;
-    test = asciiAlphanumeric;
+    test2 = asciiAlphanumeric;
     return value(code);
   }
   function numeric(code) {
@@ -40642,18 +40642,18 @@ function tokenizeCharacterReference(effects, ok2, nok) {
       effects.exit("characterReferenceMarkerHexadecimal");
       effects.enter("characterReferenceValue");
       max = 6;
-      test = asciiHexDigit;
+      test2 = asciiHexDigit;
       return value;
     }
     effects.enter("characterReferenceValue");
     max = 7;
-    test = asciiDigit;
+    test2 = asciiDigit;
     return value(code);
   }
   function value(code) {
     if (code === 59 && size) {
       const token = effects.exit("characterReferenceValue");
-      if (test === asciiAlphanumeric && !decodeNamedCharacterReference(self.sliceSerialize(token))) {
+      if (test2 === asciiAlphanumeric && !decodeNamedCharacterReference(self.sliceSerialize(token))) {
         return nok(code);
       }
       effects.enter("characterReferenceMarker");
@@ -40662,7 +40662,7 @@ function tokenizeCharacterReference(effects, ok2, nok) {
       effects.exit("characterReference");
       return ok2;
     }
-    if (test(code) && size++ < max) {
+    if (test2(code) && size++ < max) {
       effects.consume(code);
       return value;
     }
@@ -47135,9 +47135,9 @@ async function checkLlmsTxtLinksMarkdown(ctx) {
     return out;
   }
   const results = await checkMarkdown(sameToTest);
-  const markdownLinks = results.filter((r) => r.hasMarkdownExtension || r.servesMarkdown).length;
+  const markdownLinks2 = results.filter((r) => r.hasMarkdownExtension || r.servesMarkdown).length;
   const mdVariantsAvailable = results.filter((r) => r.mdVariantAvailable).length;
-  const markdownRate = results.length > 0 ? markdownLinks / results.length : 0;
+  const markdownRate = results.length > 0 ? markdownLinks2 / results.length : 0;
   const fetchErrors = results.filter((r) => r.error).length;
   const rateLimited = results.filter((r) => r.status === 429).length;
   const linkLabel = wasSampled ? "sampled links" : "links";
@@ -47147,8 +47147,8 @@ async function checkLlmsTxtLinksMarkdown(ctx) {
     totalLinks,
     testedLinks: results.length,
     sampled: wasSampled,
-    markdownLinks,
-    htmlLinks: results.length - markdownLinks,
+    markdownLinks: markdownLinks2,
+    htmlLinks: results.length - markdownLinks2,
     mdVariantsAvailable,
     markdownRate: Math.round(markdownRate * 100),
     fetchErrors,
@@ -47169,7 +47169,7 @@ async function checkLlmsTxtLinksMarkdown(ctx) {
       id: "llms-txt-links-markdown",
       category: "content-discoverability",
       status: "pass",
-      message: `${markdownLinks}/${results.length} same-origin ${linkLabel} point to markdown content (${Math.round(markdownRate * 100)}%)${suffix}${crossNote}`,
+      message: `${markdownLinks2}/${results.length} same-origin ${linkLabel} point to markdown content (${Math.round(markdownRate * 100)}%)${suffix}${crossNote}`,
       details: details2
     };
   }
@@ -57400,11 +57400,99 @@ var linkText2 = {
   }
 };
 
+// src/own/markdown.ts
+function proseLines(text6) {
+  const lines = [];
+  let fence = null;
+  for (const line of text6.split("\n")) {
+    const trimmed = line.trim();
+    const marker = /^(```|~~~)/.exec(trimmed)?.[1];
+    if (fence !== null) {
+      if (marker === fence) fence = null;
+    } else if (marker !== void 0) {
+      fence = marker;
+    } else if (trimmed !== "") {
+      lines.push(trimmed);
+    }
+  }
+  return lines;
+}
+var ADDRESS = /\(\s*(?:<([^<>]*)>|((?:[^\s()]|\([^\s()]*\))+))(?=[\s)])/y;
+function markdownLinks(text6) {
+  const found = /* @__PURE__ */ new Set();
+  for (const prose of proseLines(text6)) {
+    const line = prose.replace(/`[^`]*`/g, "");
+    const images = [];
+    for (let index2 = 0; index2 < line.length; index2 += 1) {
+      if (line[index2] === "[") {
+        images.push(line[index2 - 1] === "!");
+      } else if (line[index2] === "]" && images.pop() === false) {
+        ADDRESS.lastIndex = index2 + 1;
+        const match = ADDRESS.exec(line);
+        const address = match?.[1] ?? match?.[2];
+        if (address) found.add(address);
+      }
+    }
+  }
+  return [...found];
+}
+var TYPED = ["text/markdown", "text/x-markdown"];
+var UNTYPED = ["text/plain", "text/html", "application/octet-stream", ""];
+function markdownKind(response) {
+  if (response.status !== 200 || response.body.trim() === "" || isHtml(response)) return null;
+  const type = typeOf(response);
+  if (TYPED.includes(type)) return "typed";
+  if (!UNTYPED.includes(type)) return null;
+  const start = proseLines(response.body).slice(0, 100);
+  return start.some((line) => /^#{1,6} /.test(line)) || markdownLinks(start.join("\n")).length > 0 ? "untyped" : null;
+}
+function markdownUrls(pageUrl) {
+  const url = new URL(pageUrl);
+  url.search = "";
+  url.hash = "";
+  const path = url.pathname;
+  let paths;
+  if (path.endsWith("/")) {
+    paths = [`${path}index.md`, ...path === "/" ? [] : [`${path.slice(0, -1)}.md`], `${path}index.html.md`];
+  } else if (/\.html?$/i.test(path)) {
+    paths = [path.replace(/\.html?$/i, ".md"), `${path}.md`];
+  } else {
+    paths = [`${path}.md`, `${path}/index.md`];
+  }
+  return paths.map((each) => {
+    url.pathname = each;
+    return url.href;
+  });
+}
+function requireWhole(response) {
+  requireAnswer(response);
+  if (response.status === 200 && response.truncated) throw new Error(`${response.url} is larger than 5 MB`);
+}
+async function markdownFrom(ctx, url, accept) {
+  const response = await ctx.fetcher.get(url, { accept });
+  requireWhole(response);
+  return { response, kind: markdownKind(response) };
+}
+var negotiated = (ctx, pageUrl) => markdownFrom(ctx, pageUrl, "text/markdown");
+async function markdownAt(ctx, pageUrl) {
+  let failed;
+  for (const url of markdownUrls(pageUrl)) {
+    try {
+      const { response, kind } = await markdownFrom(ctx, url);
+      if (kind !== null) return { url, response };
+    } catch (error) {
+      failed ??= { error };
+    }
+  }
+  if (failed !== void 0) throw failed.error;
+  return null;
+}
+
 // src/rules/llms-txt.ts
 async function readLlmsTxt(ctx) {
   const response = await readFile(ctx, "/llms.txt");
-  const { url, body } = response;
-  return { url, body, why: notTextFile(response) ?? (body.trim() === "" ? "is empty" : null) };
+  const { url, finalUrl, body } = response;
+  return { url, finalUrl, body, why: notTextFile(response) ?? (body.trim() === "" ? "is empty" : null) };
 }
 var llmsTxt = {
   rule: "llms-txt",
@@ -57415,29 +57503,82 @@ var llmsTxt = {
   }
 };
 
+// src/rules/llms-txt-links-resolve.ts
+var ON_SITE = 50;
+var ELSEWHERE = 20;
+var spread2 = (links3, limit) => links3.length <= limit ? links3 : Array.from({ length: limit }, (_, index2) => links3[Math.floor(index2 * links3.length / limit)]);
+function linksOf2(body, base) {
+  const found = markdownLinks(body).flatMap((address) => {
+    const url = URL.parse(address, base);
+    if (url === null || url.protocol !== "http:" && url.protocol !== "https:") return [];
+    url.hash = "";
+    return [url.href];
+  });
+  return [...new Set(found)];
+}
+async function test(ctx, links3) {
+  const answers = await Promise.allSettled(links3.map(async (link3) => {
+    const response = await ctx.fetcher.get(link3);
+    requireAnswer(response);
+    return { link: link3, broken: response.status === 404 || response.status === 410 };
+  }));
+  const read = answers.flatMap((answer2) => answer2.status === "fulfilled" ? [answer2.value] : []);
+  return {
+    judged: read.length,
+    broken: read.filter((answer2) => answer2.broken).map((answer2) => answer2.link),
+    unread: answers.flatMap((answer2) => answer2.status === "rejected" ? [reasonOf(answer2.reason)] : [])
+  };
+}
+var llmsTxtLinksResolve = {
+  rule: "llms-txt-links-resolve",
+  judges: "site",
+  async run(ctx) {
+    const { url, finalUrl, body, why } = await readLlmsTxt(ctx);
+    if (why !== null) return { status: "skip", message: `no llms.txt to read: ${url} ${why}` };
+    const links3 = linksOf2(body, finalUrl);
+    if (links3.length === 0) return { status: "skip", message: `${url} has no http(s) link` };
+    const { origin } = new URL(ctx.site);
+    const own3 = links3.filter((link3) => new URL(link3).origin === origin);
+    const other = links3.filter((link3) => new URL(link3).origin !== origin);
+    const ownTested = spread2(own3, ON_SITE);
+    const otherTested = spread2(other, ELSEWHERE);
+    const [site, elsewhere] = await Promise.all([test(ctx, ownTested), test(ctx, otherTested)]);
+    const unread = [...site.unread, ...elsewhere.unread];
+    if (site.judged + elsewhere.judged === 0) throw new Error(unread[0]);
+    const broken = [...site.broken, ...elsewhere.broken];
+    let message = `${url}: ${site.broken.length} of ${site.judged} links on the site are broken (404 or 410), and ${elsewhere.broken.length} of ${elsewhere.judged} to other sites`;
+    if (broken.length > 0) message += `: ${broken.slice(0, 5).map(cut).join(", ")}`;
+    if (ownTested.length < own3.length || otherTested.length < other.length) {
+      message += `; tested ${ownTested.length} of ${own3.length} on the site and ${otherTested.length} of ${other.length} elsewhere`;
+    }
+    if (unread.length > 0) message += `; ${unread.length} could not be read`;
+    if (site.broken.length > 0 && site.broken.length * 10 >= site.judged) return { status: "fail", message };
+    return { status: broken.length > 0 ? "warn" : "pass", message };
+  }
+};
+
+// src/rules/llms-txt-size.ts
+var PASS = 5e4;
+var FAIL = 1e5;
+var llmsTxtSize = {
+  rule: "llms-txt-size",
+  judges: "site",
+  async run(ctx) {
+    const { url, body, why } = await readLlmsTxt(ctx);
+    if (why !== null) return { status: "skip", message: `no llms.txt to read: ${url} ${why}` };
+    const { length } = [...body];
+    const status = length <= PASS ? "pass" : length <= FAIL ? "warn" : "fail";
+    return { status, message: `${url} has ${length} characters` };
+  }
+};
+
 // src/rules/llms-txt-structure.ts
 function holdsLink(line) {
   const open = line.indexOf("[");
   return open !== -1 && /\]\([^\s)]/.test(line.slice(open));
 }
-function prose(body) {
-  const lines = [];
-  let fence = null;
-  for (const line of body.split("\n")) {
-    const text6 = line.trim();
-    const marker = /^(```|~~~)/.exec(text6)?.[1];
-    if (fence !== null) {
-      if (marker === fence) fence = null;
-    } else if (marker !== void 0) {
-      fence = marker;
-    } else if (text6 !== "") {
-      lines.push(text6);
-    }
-  }
-  return lines;
-}
 function judge(url, body) {
-  const lines = prose(body);
+  const lines = proseLines(body);
   const titles = lines.filter((line) => line.startsWith("# ")).length;
   if (titles !== 1) {
     const found = titles === 0 ? 'no "# " heading' : `${titles} "# " headings`;
@@ -57464,6 +57605,47 @@ var llmsTxtStructure = {
   async run(ctx) {
     const { url, body, why } = await readLlmsTxt(ctx);
     return why === null ? judge(url, body) : { status: "skip", message: `no llms.txt to read: ${url} ${why}` };
+  }
+};
+
+// src/rules/markdown-negotiation.ts
+var markdownNegotiation = {
+  rule: "markdown-negotiation",
+  judges: "page",
+  async run(page, ctx) {
+    const url = page.response.finalUrl;
+    const { response, kind } = await negotiated(ctx, url);
+    const type = cut(typeOf(response)) || "no media type";
+    const asked = `${url} answers a request for text/markdown`;
+    if (kind === "typed") return { status: "pass", message: `${asked} with markdown` };
+    return kind === "untyped" ? { status: "warn", message: `${asked} with markdown as ${type}` } : { status: "fail", message: `${asked} without markdown: ${response.status} and ${type}` };
+  }
+};
+
+// src/rules/markdown-urls.ts
+function announced(page) {
+  const all2 = elements(pageHtml(page));
+  const link3 = all2.find((element) => tagOf(element) === "link" && element.getAttribute("rel")?.toLowerCase().split(/\s+/).includes("alternate") && element.getAttribute("type")?.split(";")[0].trim().toLowerCase() === "text/markdown");
+  const href = link3?.getAttribute("href");
+  if (!href) return null;
+  const base = all2.find((element) => tagOf(element) === "base")?.getAttribute("href") ?? "";
+  return URL.parse(href, URL.parse(base, page.response.finalUrl) ?? page.response.finalUrl);
+}
+var markdownUrlsCheck = {
+  rule: "markdown-urls",
+  judges: "page",
+  async run(page, ctx) {
+    const url = page.response.finalUrl;
+    const found = await markdownAt(ctx, url);
+    if (found !== null) return { status: "pass", message: `${found.url} is the markdown version` };
+    const link3 = announced(page);
+    if (link3?.origin === new URL(ctx.site).origin && (await markdownFrom(ctx, link3.href)).kind !== null) {
+      return { status: "warn", message: `no markdown address can be derived from ${url}; the page links to ${link3.href}` };
+    }
+    return {
+      status: "fail",
+      message: `no markdown version at an address derived from ${url}, such as ${markdownUrls(url)[0]}`
+    };
   }
 };
 
@@ -57765,6 +57947,8 @@ var CHECKS = new Map([
   sitemap,
   llmsTxt,
   llmsTxtStructure,
+  llmsTxtLinksResolve,
+  llmsTxtSize,
   aiCrawlersAllowed,
   botHttpAccess,
   missingPagesReturn404,
@@ -57791,7 +57975,9 @@ var CHECKS = new Map([
   semanticLandmarks,
   pageLanguage,
   imageAltText,
-  linkText2
+  linkText2,
+  markdownNegotiation,
+  markdownUrlsCheck
 ].map((check24) => [check24.rule, check24]));
 
 // src/run.ts

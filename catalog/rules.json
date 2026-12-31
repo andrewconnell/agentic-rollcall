@@ -89,7 +89,7 @@
     {
       "id": "llms-txt-links-resolve",
       "title": "Links in llms.txt work",
-      "description": "Every link in llms.txt leads to a page that exists.",
+      "description": "Every link in llms.txt leads to a page that exists. Rollcall's own check tests up to 50 links on the site and 20 to other sites. It fails when 10% or more of those on the site answer 404 or 410, and warns when fewer do or when a link to another site does.",
       "category": "discovery",
       "job": "llms-txt",
       "severity": "medium",
@@ -105,7 +105,7 @@
     {
       "id": "llms-txt-size",
       "title": "llms.txt is short enough to read whole",
-      "description": "The llms.txt file is small enough that an agent gets all of it in a single read.",
+      "description": "The llms.txt file is small enough that an agent gets all of it in a single read. Up to 50,000 characters pass, and more than 100,000 fail.",
       "category": "discovery",
       "job": "llms-txt",
       "severity": "medium",
@@ -523,7 +523,7 @@
     {
       "id": "markdown-urls",
       "title": "Pages have a markdown address",
-      "description": "Each page has a markdown version at an address of its own that an agent can derive from the page address.",
+      "description": "Each page has a markdown version at an address of its own that an agent can derive from the page address. Rollcall's own check tries the page address with .md added or in place of its extension, and an index.md or index.html.md file under it. It warns when the page only links to its markdown version at another address.",
       "category": "content",
       "job": "markdown-output",
       "severity": "medium",
