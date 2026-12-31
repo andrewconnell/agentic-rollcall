@@ -31,10 +31,10 @@ needs: files
 ## Check it worked
 
 ```sh
-curl -sSL https://example.com/llms.txt | LC_ALL=C.UTF-8 wc -m
+curl -sSfL -w '%{stderr}%{content_type}\n' https://example.com/llms.txt | LC_ALL=C.UTF-8 wc -m
 ```
 
-It prints 50000 or less. Each section file that it links answers 200 and is as small.
+It prints the type of the file, and 50000 or less. `curl` prints no error, and the type is not `text/html`, which means a web page in place of the file. Each section file that it links answers 200 and is as small.
 
 ## What we did here
 

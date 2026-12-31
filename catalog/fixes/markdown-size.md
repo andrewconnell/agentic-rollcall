@@ -22,10 +22,10 @@ Do not cut content off to fit the limit.
 ## Check it worked
 
 ```sh
-curl -sSL https://example.com/guide/setup.md | LC_ALL=C.UTF-8 wc -m
+curl -sSfL -w '%{stderr}%{content_type}\n' https://example.com/guide/setup.md | LC_ALL=C.UTF-8 wc -m
 ```
 
-It prints 50000 or less. Do the same for each new part.
+It prints the type of the file, and 50000 or less. `curl` prints no error, and the type is not `text/html`, which means a web page in place of the file. Do the same for each new part.
 
 ## What we did here
 

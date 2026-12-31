@@ -22,11 +22,11 @@ At least 95 percent of the counted pages must be listed to pass. Translations an
 In bash, this prints the sitemap pages that the root file does not list:
 
 ```bash
-comm -23 <(curl -sSL https://example.com/sitemap.xml | grep -oE '<loc>[^<]+' | cut -c6- | sed 's#/$##' | sort -u) \
-  <(curl -sSL https://example.com/llms.txt | grep -oE 'https?://[^) ]+' | sed -E 's#(index)?\.md$##; s#/$##' | sort -u)
+comm -23 <(curl -sSfL -w '%{stderr}%{content_type}\n' https://example.com/sitemap.xml | grep -oE '<loc>[^<]+' | cut -c6- | sed 's#/$##' | sort -u) \
+  <(curl -sSfL -w '%{stderr}%{content_type}\n' https://example.com/llms.txt | grep -oE 'https?://[^) ]+' | sed -E 's#(index)?\.md$##; s#/$##' | sort -u)
 ```
 
-It prints only pages left out on purpose, or not counted, such as blog posts. For a sitemap index or section files, run it on each of them.
+It prints the types of the two files, then only pages left out on purpose, or not counted, such as blog posts. `curl` prints no error, and neither type is `text/html`, which means a web page in place of the file. For a sitemap index or section files, run it on each of them.
 
 ## What we did here
 

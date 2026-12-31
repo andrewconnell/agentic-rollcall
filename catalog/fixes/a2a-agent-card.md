@@ -10,7 +10,7 @@ needs: server
 ## Fix
 
 1. Confirm that the site runs an agent that answers A2A calls. A chat widget is not one.
-1. Write the card in JSON: the name, description and version of the agent, each address under `supportedInterfaces` with its protocol and protocol version, its capabilities, the types it reads and writes by default, and one entry under `skills`, with a description and tags, for each task it can do. State how a caller signs in, if it must.
+1. Write the card in JSON: the name, description and version of the agent, each address under `supportedInterfaces` with its protocol and protocol version, its capabilities, the types it reads and writes by default, and one entry under `skills` for each task it can do, with an `id`, a `name`, a description and tags. State how a caller signs in, if it must.
 1. Serve it at `/.well-known/agent-card.json` on the domain of the agent, as `application/json`.
 1. Generate the card with the agent's own library where it offers that, so that it changes together with the agent.
 
@@ -20,7 +20,7 @@ needs: server
 curl -sSfL https://example.com/.well-known/agent-card.json | jq '.name, .skills[].id'
 ```
 
-It prints the name and the skills. Then point an A2A client at the domain and send one task: the agent must answer it.
+It prints the name and the skills. Then point an A2A client at a test copy of the agent and send one task that only reads: the agent must answer it.
 
 ## What we did here
 

@@ -23,13 +23,13 @@ At least 90 percent of the tested links on the site must give markdown to pass. 
 ## Check it worked
 
 ```sh
-curl -sSL https://example.com/llms.txt | grep -oE '\]\(https?://[^) ]+' | cut -c3- |
+curl -sSfL https://example.com/llms.txt | grep -oE '\]\(https?://[^) ]+' | cut -c3- |
   while read -r url; do
     got=$(curl -sSL -o /dev/null -H 'Accept: text/markdown' -w '%{http_code} %{content_type}' "$url"); echo "$got $url"
   done
 ```
 
-The links on the site print 200 and `text/markdown`.
+There is a line for each full address in the file. The links on the site print 200 and `text/markdown`.
 
 ## What we did here
 

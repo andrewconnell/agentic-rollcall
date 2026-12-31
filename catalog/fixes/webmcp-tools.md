@@ -19,7 +19,7 @@ WebMCP is a draft, and browsers support it only in part. Ask the owner whether t
 
 ## Check it worked
 
-With WebMCP turned on in the browser, open the page and call each tool with valid and with wrong input. The first does what the button does. The second gives an error that says what to correct. Then repeat the visit with WebMCP turned off: the console must show no error.
+Do this on a test copy of the site, never on the live site. With WebMCP turned on in the browser, open the page and list its tools. Call only those that read, such as a search, with valid and with wrong input. The first does what the button does. The second gives an error that says what to correct. Do not call a tool that buys, sends, deletes or changes something: read in its code that it asks the person first, and leave the rest of its test to the owner. Then repeat the visit with WebMCP turned off: the console must show no error.
 
 ## What we did here
 

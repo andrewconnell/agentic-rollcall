@@ -23,10 +23,10 @@ Links that depend on the folder of the page fail when there are two or more and 
 ## Check it worked
 
 ```sh
-curl -sSL https://example.com/docs/setup.md | grep -oE '\]\([^)]+\)' | grep -vE '\]\((https?://|mailto:|#)'
+curl -sSfL -w '%{stderr}%{content_type}\n' https://example.com/docs/setup.md | grep -oE '\]\([^)]+\)' | grep -vE '\]\((https?://|mailto:|#)'
 ```
 
-It prints nothing outside code examples. Open a few of the full links: each answers 200.
+It prints the type of the file, and no link outside code examples. `curl` prints no error, and the type is not `text/html`, which means a web page in place of the file. Open a few of the full links: each answers 200.
 
 ## What we did here
 

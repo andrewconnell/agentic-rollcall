@@ -20,7 +20,7 @@ See https://spec.commonmark.org/.
 ## Check it worked
 
 ```sh
-curl -sSL https://example.com/docs/setup.md | awk '{
+curl -sSfL -w '%{stderr}%{content_type}\n' https://example.com/docs/setup.md | awk '{
   sub(/\r$/, "")
   s = $0; sub(/^ */, "", s)
   if (!match(s, /^(```+|~~~+)/)) next
@@ -30,7 +30,7 @@ curl -sSL https://example.com/docs/setup.md | awk '{
 } END { print (open == "" ? "closed" : "open fence at line " line) }'
 ```
 
-It prints `closed`. The command does not read fences inside quotes.
+It prints the type of the file and `closed`. `curl` prints no error, and the type is not `text/html`, which means a web page in place of the file. The command does not read fences inside quotes.
 
 ## What we did here
 

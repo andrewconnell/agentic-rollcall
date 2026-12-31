@@ -13,7 +13,7 @@ Support for this protocol is a product decision: a personal agent acts for a cus
 
 1. Settle which tasks an agent may do, and which of them need the customer to sign in.
 1. Only if some tasks need sign-in: have an OAuth server that supports refresh tokens, revocation and one of the sign-in flows that the protocol allows.
-1. Serve `/.well-known/poppy.json` on the main domain. It needs `protocol_version`, `organization` with your domain, and one or more of `agent`, `apis` and `web`. With sign-in, also describe each scope in plain words under `auth`.
+1. Serve `/.well-known/poppy.json` on the main domain. It needs `protocol_version`, `organization` with your `name` and your `domain` (after a redirect, that of the last address), and one or more of `agent`, `apis` and `web`. With sign-in, also describe each scope in plain words under `auth`.
 1. With sign-in, serve `/.well-known/oauth-protected-resource` on the same domain, with `resource` set to `https://<your domain>`, and list that address under `protected_resources` in the metadata of the issuer.
 
 Do not publish a file with endpoints that do not work yet.
@@ -21,10 +21,10 @@ Do not publish a file with endpoints that do not work yet.
 ## Check it worked
 
 ```sh
-curl -sSfL https://example.com/.well-known/poppy.json | jq '.protocol_version, .organization.domain'
+curl -sSfL https://example.com/.well-known/poppy.json | jq '.protocol_version, .organization.name, .organization.domain'
 ```
 
-It prints the protocol version and your domain. Then complete one task as an agent would, with a test account if it needs sign-in.
+It prints the protocol version, your name and your domain. Then, on a test copy of the site, complete one task that only reads as an agent would, with a test account if it needs sign-in.
 
 ## What we did here
 

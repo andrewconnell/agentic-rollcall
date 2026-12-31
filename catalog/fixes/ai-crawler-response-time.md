@@ -1,6 +1,6 @@
 ---
 rule: ai-crawler-response-time
-description: Use when the server takes longer than about two seconds to begin its answer to an AI crawler.
+description: Use when the server takes longer than about 1.8 seconds to begin its answer to an AI crawler.
 applies: Public sites with pages that crawlers may read. The time depends on where it is measured, so an owner whose logs show quick answers can accept the warning.
 needs: server
 ---

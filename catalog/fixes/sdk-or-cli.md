@@ -21,10 +21,10 @@ Do not publish a package only to pass this rule. When the product has a command-
 This asks the npm registry for the package that the page names, and installs nothing:
 
 ```sh
-npm view <package-name> version
+npm view your-package version
 ```
 
-The command prints the published version. The install command on the page has the same package name. Trying that command and the example runs code from the registry, so leave it to the owner, in an empty folder.
+Replace `your-package`. The command prints the published version. For another registry, open the page of the package there. The install command on the page has the same package name. Trying that command and the example runs code from the registry, so leave it to the owner, in an empty folder.
 
 ## What we did here
 

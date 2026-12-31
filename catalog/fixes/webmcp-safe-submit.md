@@ -38,7 +38,7 @@ Run this in the console of each page that has such forms. It sends nothing:
   secret: [...f.elements].some(e => e.type === 'password' || /(^|\s)cc-/i.test(e.getAttribute('autocomplete') ?? '')) }))
 ```
 
-An empty list means that no form submits by itself. Each form that is left has `secret: false`, and its name, address and buttons show that it only reads. Then fill and send the changed forms by hand on a test copy: they work as before.
+An empty list means that no form submits by itself. Each form that is left has `secret: false`, and its name, address and buttons show that it only reads. The owner then fills and sends the changed forms by hand on a test copy of the site, never on the live one: they work as before.
 
 ## What we did here
 

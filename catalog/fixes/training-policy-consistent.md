@@ -13,12 +13,13 @@ needs: decision
 1. If it is not, ask for one answer: may AI models learn from this content? Do not choose for the owner. Say what else some names control:
    - `GPTBot`, `ClaudeBot` and `CCBot` are crawlers that collect content that models can be trained on.
    - `Amazonbot` and `meta-externalagent` also collect for other uses in the products of their operators.
+   - `Bytespider` is the crawler of ByteDance's Toutiao Search. Its operator's page (in Chinese) does not mention model training: https://zhanzhang.toutiao.com/docs/intro/26899. The scan compares it, so the owner decides by their own logs. Closing it can take the site out of that search.
    - `Google-Extended` and `Applebot-Extended` are not crawlers. They are names in `robots.txt` that say how content already crawled may be used. `Google-Extended` also covers grounding in Google AI products outside Search. Neither takes a site out of search results.
 1. Find where `/robots.txt` comes from: a file, a generator, a CMS setting, or a CDN that adds lines.
 1. Give each name the same answer.
    - **None may:** put every name in one group with `Disallow: /`, as below.
    - **All may:** remove the `Disallow: /` from their groups. A name that keeps a group ignores the `*` group, so repeat in it each `Disallow` line that must still hold, such as one for `/account/`.
-1. Do not write `Disallow: /` under `User-agent: *` for this: it also takes the site out of ordinary search engines.
+1. Do not write `Disallow: /` under `User-agent: *` for this: it takes the site out of ordinary search engines too.
 1. If the site states the same wish elsewhere, such as in a `Content-Signal` line or in its terms, make the two agree.
 
 ```text
@@ -33,7 +34,7 @@ User-agent: Applebot-Extended
 Disallow: /
 ```
 
-New names appear, so review the list from time to time.
+New names appear, so review the list now and then.
 
 ## Check it worked
 

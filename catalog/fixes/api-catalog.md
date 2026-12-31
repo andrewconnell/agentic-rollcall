@@ -33,9 +33,10 @@ needs: files
 ```sh
 curl -sSfL -o /dev/null -w '%{content_type}\n' https://example.com/.well-known/api-catalog
 curl -sSfL https://example.com/.well-known/api-catalog | jq -r '.linkset[]["service-desc"][]?.href' | xargs -n 1 curl -sSfL -o /dev/null -w '%{http_code}\n'
+curl -sSfIL https://example.com/.well-known/api-catalog | grep -iE '^(HTTP/|link:)'
 ```
 
-The first command prints `application/linkset+json`. The second prints 200 for each API description.
+The first command prints `application/linkset+json`. The second prints 200 for each API description; without a `service-desc` in the file, skip it. The third prints, after the last `HTTP` line, a link with `rel="api-catalog"`.
 
 ## What we did here
 
