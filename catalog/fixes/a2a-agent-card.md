@@ -20,7 +20,7 @@ needs: server
 curl -sSfL https://example.com/.well-known/agent-card.json | jq '.name, .skills[].id'
 ```
 
-It prints the name and the skills. Then point an A2A client at a test copy of the agent and send one task that only reads: the agent must answer it.
+It prints the name and the skills. Then point an A2A client at a test copy of the agent, never on the live site, and send one task that only reads: the agent must answer it.
 
 ## What we did here
 

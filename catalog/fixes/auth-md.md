@@ -21,7 +21,7 @@ needs: server
 curl -sSL -o /dev/null -w '%{http_code} %{content_type}\n' https://example.com/auth.md
 ```
 
-It prints 200 and a type other than `text/html`, which would be a web page in place of the file. Then, on a test copy of the site, give the address of the file to an agent, with a test account, and ask it to register. It must finish with a working token.
+It prints 200 and a type other than `text/html`, which would be a web page in place of the file. A registration writes, so try it only on a test copy of the site, never on the live site, and with a test account that the owner supplies: give the address of the file to an agent and ask it to register. It must finish with a working token.
 
 ## What we did here
 

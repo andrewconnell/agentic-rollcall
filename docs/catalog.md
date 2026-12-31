@@ -209,10 +209,11 @@ needs: headers
 A prompt gives these parts to an agent as instructions, so a reviewer must be able to see all of an entry:
 
 - **Headings:** none of level 3 or deeper, none without text, none indented, none in a quote or a list item, and none underlined with `=` or `-`.
-- **Code blocks:** fenced with three backticks, on a line of their own (not the line of a list marker), and closed.
+- **Code blocks:** fenced with three backticks, on a line of their own (not the line of a list marker), and closed. A fence is indented by at most three spaces, and an opening one has at most one word after it, the language.
+- **Links:** `[text](address)` on one line, without a title, or the bare address. No link definitions (`[label]: address`).
 - **Inline code:** closed on the line where it opens.
 - **HTML:** only in code. This includes comments, and a placeholder such as `<name>`.
-- **Characters:** no tab, no lone carriage return, no space other than the ordinary one, and no character that is invisible or turns the direction of the text. This is also true in code.
+- **Characters:** no tab, no lone carriage return, no space other than the ordinary one, and no character that is invisible or turns the direction of the text. No private-use or unassigned code point. No HTML entity for a hidden character or a special space, such as `&nbsp;`. All of this is also true in code.
 
 `npm run build` writes the two parts of every entry to [`catalog/fixes.generated.json`](../catalog/fixes.generated.json). Commit it with the entry, and never edit it by hand. [`scripts/fix-entries.test.mts`](../scripts/fix-entries.test.mts) fails when a rule has no entry, and when the file is older than the entries.
 
