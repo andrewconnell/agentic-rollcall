@@ -254,12 +254,14 @@ export async function run(options: Options, env: RunEnv): Promise<RunResult> {
     failingPages: join(options.outputDir, 'failing-pages.md'),
     fixPrompts: join(options.outputDir, 'fix-prompts.md'),
   };
+  const prompts = fixPrompts(report, { catalog: env.catalog, fixes: env.fixes });
   await env.writeFile(files.json, renderJson(report));
   await env.writeFile(files.scorecard, scorecard);
-  await env.writeFile(files.html, renderHtml(report, { detail, catalog: env.catalog, font: env.font }));
+  await env.writeFile(files.html, renderHtml(report, {
+    detail, catalog: env.catalog, font: env.font, prompts,
+  }));
   await env.writeFile(files.badge, renderBadge(report));
   await env.writeFile(files.failingPages, renderFailingPages(report));
-  const prompts = fixPrompts(report, { catalog: env.catalog, fixes: env.fixes });
   await env.writeFile(files.fixPrompts, renderFixPrompts(report, prompts));
 
   const brief = renderBrief(report, rendering);

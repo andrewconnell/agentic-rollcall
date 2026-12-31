@@ -44,7 +44,9 @@ describe('the recorded report', () => {
 
   it('renders the HTML report', async () => {
     const { detail } = await buildReport();
-    const html = renderHtml(recorded<Report>('report.json'), { detail, catalog: loadCatalog(), font: '' });
+    const report = recorded<Report>('report.json');
+    const prompts = fixPrompts(report, { catalog: loadCatalog(), fixes: FIXES });
+    const html = renderHtml(report, { detail, catalog: loadCatalog(), font: '', prompts });
 
     await expect(html).toMatchFileSnapshot('./__snapshots__/report.html');
   });

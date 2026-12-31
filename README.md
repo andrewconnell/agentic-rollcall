@@ -459,6 +459,8 @@ To open it from the page of a workflow run, upload it without a zip:
 
 Every run writes `fix-prompts.md`: for each rule that fails or warns, and for each job with several such rules, a prompt that you can give to an agent that can change the site.
 
+`report.html` has the same prompts, closed. There is one under each rule of "Fix first" and of the warnings, and one for a whole job under the job's title in "Fix first". The prompt for a job of rules that only warn is in `fix-prompts.md` alone. One click selects a whole prompt. A printed page leaves the prompts out.
+
 ## Accept a failure you chose
 
 A site can fail a rule on purpose, such as a `robots.txt` that shuts out one crawler. An accept file lists those rules with your reason for each, so that they stop counting against the site. The scanners' verdicts stay in the report.

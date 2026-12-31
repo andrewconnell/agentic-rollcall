@@ -56015,7 +56015,8 @@ details[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}
 .job>summary{padding:20px 24px}
 .job .number{flex:none;width:40px;font-size:24px;font-weight:800}
 .job .name{flex:1;font-size:18px;font-weight:700;line-height:1.35}
-.job>.rule{margin:0 24px 0 72px}
+.job>.rule,.job>.prompt{margin:0 24px 0 72px}
+.job>.prompt{padding-bottom:14px}
 .job>.rule:last-child{padding-bottom:28px}
 .tag{flex:none;padding:3px 8px;background:#F4F1EA;border:1px solid var(--line);border-radius:2px;font-size:12px;font-weight:700;color:var(--soft)}
 .tag.high{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
@@ -56026,6 +56027,9 @@ details[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}
 .rule b{color:var(--ink)}
 .rule .goal{margin-bottom:4px;font-style:normal}
 .links a{margin-left:6px;color:var(--ink)}
+.prompt{margin-top:8px}
+.prompt>summary{font-size:12px;font-weight:700;color:var(--soft)}
+.prompt pre{margin:8px 0 0;padding:12px 14px;background:#F4F1EA;border:1px solid var(--line);border-radius:8px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);white-space:pre-wrap;-webkit-user-select:all;user-select:all}
 .columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin-top:20px}
 .scroll{overflow-x:auto;background:#FFFFFF;border:1px solid var(--line);border-radius:12px}
 table{width:100%;min-width:600px;border-collapse:collapse}
@@ -56053,7 +56057,7 @@ h2{font-size:24px}
 .job .name{flex:1 0 calc(100% - 32px)}
 .job .number+.name+.tag{margin-left:32px}
 .job>summary::after{position:absolute;top:24px;right:16px}
-.job>.rule{margin:0 16px}
+.job>.rule,.job>.prompt{margin:0 16px}
 .category>summary{flex-wrap:wrap}
 .category .name{flex:1}
 .category .dots{order:1;flex:1 0 100%}
@@ -56063,6 +56067,7 @@ h2{font-size:24px}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 main{max-width:none;padding:0}
 details::details-content{content-visibility:visible;block-size:auto}
+.prompt{display:none}
 .scroll{overflow:visible}
 .rule,tr{break-inside:avoid}
 }
@@ -56740,6 +56745,14 @@ function said(id, message, counts2 = "") {
   const lead = `${SCANNERS[id].name}${counts2}`;
   return message.trim() === "" ? `<b>${lead}</b>` : `<b>${lead}:</b> ${text5(message)}`;
 }
+function promptBlock(label, prompt) {
+  return `<details class="prompt"><summary>${label}</summary><pre>${escapeHtml(prompt)}</pre></details>`;
+}
+function jobBlock(job) {
+  if (job === void 0 || job.text === null) return [];
+  const warned = job.rules.some(({ verdict: verdict2 }) => verdict2 === "warn") ? ", warnings included" : "";
+  return [promptBlock(`Prompt to fix the whole job (${count(job.rules.length, "rule")}${warned})`, job.text)];
+}
 function item(sign, row, lines) {
   return [
     `<div class="rule">${sign}<div>`,
@@ -56748,7 +56761,8 @@ function item(sign, row, lines) {
     "</div></div>"
   ].join("\n");
 }
-function problem(report, row, verdict2, rules) {
+function problem(report, row, verdict2, rules, texts) {
+  const prompt = texts.get(row.ruleId);
   const cells = cellsOf(row).filter(([, found2]) => found2.status === verdict2);
   const goal = rules.find(({ id }) => id === row.ruleId)?.description;
   const judging = judgingOf(row, rules);
@@ -56763,15 +56777,17 @@ ${list3([
       ...current.map((message) => `Now: ${quoted3(message)}`)
     ])}`),
     ...also === null ? [] : [`<p>${text5(also)}</p>`],
-    ...links2(row, cells)
+    ...links2(row, cells),
+    ...prompt === void 0 ? [] : [promptBlock("Prompt to fix this rule", prompt)]
   ]);
 }
-function fixFirst(report, open, rules) {
-  const jobs = open.map(({ title, severity: worst, rows }, index2) => [
+function fixFirst(report, open, rules, prompts, texts) {
+  const jobs = open.map(({ id, title, severity: worst, rows }, index2) => [
     `<details class="job"${index2 === 0 ? " open" : ""}>`,
     `<summary><span class="number">${index2 + 1}</span> <span class="name">${text5(title)}</span>`,
     `<span class="tag ${worst}">${SEVERITY_WORDS[worst]}</span> <span class="tag">${count(rows.length, "rule")}</span></summary>`,
-    ...rows.map((row) => problem(report, row, "fail", rules)),
+    ...jobBlock(prompts.find((job) => job.id === id)),
+    ...rows.map((row) => problem(report, row, "fail", rules, texts)),
     "</details>"
   ].join("\n"));
   return section("fix-first", "Fix first", jobs.length === 0 ? [] : [
@@ -56817,13 +56833,13 @@ function pages(report) {
     table2("Pages to fix", ["Page", "Fails", "Warns", ...unchecked ? ["Could not be checked"] : []], rows)
   ]);
 }
-function warnings2(report, rules) {
+function warnings2(report, rules, texts) {
   const rows = bySeverity(
     report.rows.filter((row) => row.verdict === "warn" && row.accepted === void 0)
   );
   return section("warnings", count(rows.length, "warning"), rows.length === 0 ? [] : [
     `<div class="columns">
-${rows.map((row) => problem(report, row, "warn", rules)).join("\n")}
+${rows.map((row) => problem(report, row, "warn", rules, texts)).join("\n")}
 </div>`
   ]);
 }
@@ -56977,10 +56993,11 @@ function fontFace(font) {
   return font === "" ? "" : `@font-face{font-family:Sora;font-weight:100 800;font-display:swap;src:url(data:font/woff2;base64,${font}) format("woff2")}
 `;
 }
-function renderHtml(report, { detail: detail4, catalog: catalog2, font }) {
+function renderHtml(report, { detail: detail4, catalog: catalog2, font, prompts }) {
   const { rows, tool, generatedAt } = report;
   const open = jobsOf(report, catalog2.jobs);
   const time = minute(generatedAt);
+  const texts = new Map(prompts.flatMap((job) => job.rules.map(({ ruleId, text: prompt }) => [ruleId, prompt])));
   return `${[
     "<!doctype html>",
     '<html lang="en">',
@@ -56995,9 +57012,9 @@ ${fontFace(font)}${STYLE}</style>`,
     "<body>",
     "<main>",
     summary(report, open),
-    ...fixFirst(report, open, catalog2.rules),
+    ...fixFirst(report, open, catalog2.rules, prompts, texts),
     ...pages(report),
-    ...warnings2(report, catalog2.rules),
+    ...warnings2(report, catalog2.rules, texts),
     ...accepted(report, catalog2.rules),
     ...disagreements2(rows),
     ...notRun2(report, catalog2.rules),
@@ -63143,12 +63160,17 @@ async function run5(options, env) {
     failingPages: join2(options.outputDir, "failing-pages.md"),
     fixPrompts: join2(options.outputDir, "fix-prompts.md")
   };
+  const prompts = fixPrompts(report, { catalog: env.catalog, fixes: env.fixes });
   await env.writeFile(files.json, renderJson(report));
   await env.writeFile(files.scorecard, scorecard);
-  await env.writeFile(files.html, renderHtml(report, { detail: detail4, catalog: env.catalog, font: env.font }));
+  await env.writeFile(files.html, renderHtml(report, {
+    detail: detail4,
+    catalog: env.catalog,
+    font: env.font,
+    prompts
+  }));
   await env.writeFile(files.badge, renderBadge(report));
   await env.writeFile(files.failingPages, renderFailingPages(report));
-  const prompts = fixPrompts(report, { catalog: env.catalog, fixes: env.fixes });
   await env.writeFile(files.fixPrompts, renderFixPrompts(report, prompts));
   const brief = renderBrief(report, rendering);
   const summary2 = renderSummary(report, {

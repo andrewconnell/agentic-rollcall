@@ -128,7 +128,10 @@ describe('run', () => {
     expect(Object.fromEntries(written)).toEqual({
       [files.json]: renderJson(report),
       [files.scorecard]: scorecard,
-      [files.html]: renderHtml(report, { detail, catalog: loadCatalog(), font: '' }),
+      [files.html]: renderHtml(report, {
+        detail, catalog: loadCatalog(), font: '',
+        prompts: fixPrompts(report, { catalog: loadCatalog(), fixes: {} }),
+      }),
       [files.badge]: renderBadge(report),
       [files.failingPages]: renderFailingPages(report),
       [files.fixPrompts]: renderFixPrompts(report, fixPrompts(report, { catalog: loadCatalog(), fixes: {} })),
@@ -146,6 +149,7 @@ describe('run', () => {
     const { files } = await run(OPTIONS, { ...env, fixes: { [ruleId]: { fix: 'Change it.', check: 'Look at it.' } } });
 
     expect(written.get(files.fixPrompts)).toContain('## How to fix it\n\nChange it.\n\n## Check it worked\n\nLook at it.');
+    expect(written.get(files.html)).toMatch(/<pre>[^<]*## How to fix it\n\nChange it\.\n\n## Check it worked[^<]*<\/pre>/);
     expect(written.get(files.json)).not.toMatch(/agent readiness problem|Change it\./);
   });
 

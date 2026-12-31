@@ -45,7 +45,8 @@ details[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}
 .job>summary{padding:20px 24px}
 .job .number{flex:none;width:40px;font-size:24px;font-weight:800}
 .job .name{flex:1;font-size:18px;font-weight:700;line-height:1.35}
-.job>.rule{margin:0 24px 0 72px}
+.job>.rule,.job>.prompt{margin:0 24px 0 72px}
+.job>.prompt{padding-bottom:14px}
 .job>.rule:last-child{padding-bottom:28px}
 .tag{flex:none;padding:3px 8px;background:#F4F1EA;border:1px solid var(--line);border-radius:2px;font-size:12px;font-weight:700;color:var(--soft)}
 .tag.high{background:var(--ink);border-color:var(--ink);color:#FFFFFF}
@@ -56,6 +57,9 @@ details[open]>summary::after{margin-bottom:-4px;transform:rotate(225deg)}
 .rule b{color:var(--ink)}
 .rule .goal{margin-bottom:4px;font-style:normal}
 .links a{margin-left:6px;color:var(--ink)}
+.prompt{margin-top:8px}
+.prompt>summary{font-size:12px;font-weight:700;color:var(--soft)}
+.prompt pre{margin:8px 0 0;padding:12px 14px;background:#F4F1EA;border:1px solid var(--line);border-radius:8px;font:12px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);white-space:pre-wrap;-webkit-user-select:all;user-select:all}
 .columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 40px;margin-top:20px}
 .scroll{overflow-x:auto;background:#FFFFFF;border:1px solid var(--line);border-radius:12px}
 table{width:100%;min-width:600px;border-collapse:collapse}
@@ -83,7 +87,7 @@ h2{font-size:24px}
 .job .name{flex:1 0 calc(100% - 32px)}
 .job .number+.name+.tag{margin-left:32px}
 .job>summary::after{position:absolute;top:24px;right:16px}
-.job>.rule{margin:0 16px}
+.job>.rule,.job>.prompt{margin:0 16px}
 .category>summary{flex-wrap:wrap}
 .category .name{flex:1}
 .category .dots{order:1;flex:1 0 100%}
@@ -93,6 +97,7 @@ h2{font-size:24px}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 main{max-width:none;padding:0}
 details::details-content{content-visibility:visible;block-size:auto}
+.prompt{display:none}
 .scroll{overflow:visible}
 .rule,tr{break-inside:avoid}
 }
