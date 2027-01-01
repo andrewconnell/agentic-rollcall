@@ -31,4 +31,4 @@ It prints each link after the last `HTTP` line. Every address in it answers 200.
 
 ## What we did here
 
-Not done yet. The site is on GitHub Pages, which does not let a site set its own response headers. The header rules wait for a Worker ([#33](https://github.com/andrewconnell/agentic-rollcall/issues/33)). The steps above are not tested here.
+The site stays on GitHub Pages, and a Cloudflare Worker in front of it, shared with the sibling project sites, sends the header on every page ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)). It links to the page's own markdown, to `llms.txt` and to the AI catalog. The Worker builds the markdown link from the path of the request. The `<link>` tags stay in the HTML.

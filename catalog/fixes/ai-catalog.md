@@ -50,4 +50,4 @@ The first command prints 200 for every resource. The second prints the link.
 
 ## What we did here
 
-The build writes the catalog with one entry, for the skill `add-agentic-rollcall`, and the head of the home page links to it. A test compares the whole file. GitHub Pages cannot send the `Link` header ([#33](https://github.com/andrewconnell/agentic-rollcall/issues/33)). Work: [#32](https://github.com/andrewconnell/agentic-rollcall/issues/32).
+The build writes the catalog with one entry, for the skill `add-agentic-rollcall`, and the head of the home page links to it. A test compares the whole file. GitHub Pages cannot send the `Link` header, so a Cloudflare Worker in front of it does ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)). Work: [#32](https://github.com/andrewconnell/agentic-rollcall/issues/32).

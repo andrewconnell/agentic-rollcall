@@ -27,6 +27,7 @@ Architecture decisions for Agentic Rollcall. Use the [template](0000-adr-templat
 | [0017](0017-a-fix-prompt-quotes-a-scan-only-as-data.md) | A fix prompt quotes text of a scan only as data | Accepted |
 | [0018](0018-every-rule-ships-a-fix-entry.md) | Every rule ships a fix entry, built into the bundles | Accepted |
 | [0019](0019-a-check-step-is-read-only-and-runs-no-downloaded-code.md) | A check step is read-only and never downloads and runs code | Accepted |
+| [0020](0020-response-headers-come-from-a-shared-worker.md) | The site's response headers come from a shared Worker | Accepted |
 
 ---
 

@@ -25,4 +25,4 @@ It prints `nosniff` after the last `HTTP` line. Repeat it for one script and one
 
 ## What we did here
 
-Not done yet. The site is on GitHub Pages, which does not let a site set its own response headers. The header rules wait for a Worker ([#33](https://github.com/andrewconnell/agentic-rollcall/issues/33)). The steps above are not tested here.
+Cloudflare sends the header on every response, from the same domain-wide setting as HSTS. The site stays on GitHub Pages, and its DNS record now goes through Cloudflare ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)). GitHub Pages already sent the right `Content-Type` for the scripts and styles, so nothing else changed.

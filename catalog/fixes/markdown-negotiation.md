@@ -28,4 +28,4 @@ After the last `HTTP` line, the first command prints `text/markdown` and `Vary: 
 
 ## What we did here
 
-Not done yet. The site is on GitHub Pages, which ignores the `Accept` header. Each page links to its markdown version instead. This rule waits for a Worker ([#33](https://github.com/andrewconnell/agentic-rollcall/issues/33)). The steps above are not tested here.
+The site stays on GitHub Pages, and a Cloudflare Worker in front of it, shared with the sibling project sites, reads the `Accept` header ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)). When the client prefers `text/markdown`, it returns the `index.md` that the build writes beside each page, and it returns HTML when there is none. Both versions send `Vary: Accept`. The HTML is sent with `Cache-Control: private, no-cache`.

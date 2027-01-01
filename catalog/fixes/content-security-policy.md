@@ -28,4 +28,4 @@ It prints the policy after the last `HTTP` line. Open each kind of page: the bro
 
 ## What we did here
 
-Not done yet. The site is on GitHub Pages, which does not let a site set its own response headers. The header rules wait for a Worker ([#33](https://github.com/andrewconnell/agentic-rollcall/issues/33)). The steps above are not tested here.
+The site stays on GitHub Pages, and a Cloudflare Worker in front of it, shared with the sibling project sites, sends the policy ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)). It is report-only for now, so the rule gives a warning. The Worker makes a new nonce for each response and puts it on every script, so an inline script can change without a change to the policy. The analytics hosts are listed by name. Violations are reported to an address of our own, and the policy is enforced once the reports are clean.
