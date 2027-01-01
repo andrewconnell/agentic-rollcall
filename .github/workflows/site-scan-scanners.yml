@@ -5,7 +5,8 @@ name: Scan site (three scanners)
 # scorecard goes to the job summary and the report files are kept as an
 # artifact. Runs by hand, and once a month from site-scan-monthly.yml.
 #
-# The site's URL goes to the two hosted scanners.
+# The site's URL goes to the two hosted scanners. afdocs reads every
+# page in the sitemap.
 #
 # Findings are reported, not gated: the step sets no `fail-on`, and an
 # unavailable scanner never fails the action. A site that does not
@@ -69,12 +70,31 @@ jobs:
             echo "::warning::${URL} did not answer, so it was not scanned."
           fi
 
+      # without a list afdocs picks a random sample of the pages. This
+      # fails the job rather than let a sample pass for the whole site. A
+      # run by hand for another URL keeps the sample
+      - name: 🗺️  List every page for afdocs
+        id: pages
+        if: steps.site.outputs.up == 'true' && env.URL == 'https://agentic-rollcall.andrewconnell.com/'
+        run: |
+          pages="$(curl -fsSL --max-time 30 --retry 3 "${URL}sitemap.xml" | grep -o '<loc>[^<]*</loc>' | sed -E 's|^<loc>(.*)</loc>$|  - "\1"|')"
+          {
+            echo "url: \"${URL}\""
+            echo 'pages:'
+            echo "$pages"
+            echo 'options:'
+            # afdocs tests 50 links by default
+            echo '  maxLinksToTest: 2000'
+          } | tee afdocs-config.yml
+          echo 'config=afdocs-config.yml' >> "$GITHUB_OUTPUT"
+
       - name: ✅  Scan the site
         if: steps.site.outputs.up == 'true'
         uses: ./
         with:
           urls: ${{ env.URL }}
           scanners: isitagentready,isagentready,afdocs
+          afdocs-config: ${{ steps.pages.outputs.config }}
           # the list is about this site only, and a run by hand can name
           # another URL
           accept-file: ${{ env.URL == 'https://agentic-rollcall.andrewconnell.com/' && '.github/agentic-rollcall-accept.yml' || '' }}

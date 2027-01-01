@@ -2,7 +2,9 @@ name: Scan site (own scanner)
 
 # Scans the live project site with Rollcall's own scanner, through this
 # repo's own action, built from the same commit: the scorecard goes to
-# the job summary and the report files are kept as an artifact. Runs by hand, and once a month from site-scan-monthly.yml.
+# the job summary and the report files are kept as an artifact. Runs by
+# hand, once a month from site-scan-monthly.yml, and after each push
+# that deploys the site, from site-pages.yml.
 #
 # It runs on the runner, so no URL goes to a scanning service.
 #

@@ -3,7 +3,7 @@ name: Scan site monthly
 # Scans the live project site once a month in both modes at the same
 # time: with the three scanners, and with Rollcall's own. Each scan is a
 # workflow of its own that also runs by hand, so this one holds only the
-# schedule. These are the only automatic scans of the site.
+# schedule. The own scanner also runs after a deploy (site-pages.yml).
 
 on:
   schedule:

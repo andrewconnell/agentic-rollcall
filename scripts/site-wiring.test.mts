@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load as yamlLoad } from 'js-yaml';
@@ -86,7 +86,14 @@ test('the only schedule that scans the live site is monthly, in both modes at on
     const { on } = workflow<{ on: Record<string, unknown> }>(file);
     assert.deepEqual(Object.keys(on).sort(), ['workflow_call', 'workflow_dispatch'], file);
   }
-  assert.deepEqual(Object.keys(workflow<Workflow>('site-pages.yml').jobs), ['build', 'deploy']);
+});
+
+test('the own scanner runs after a push deploys the site', () => {
+  const { jobs } = workflow<Workflow>('site-pages.yml');
+  assert.deepEqual(Object.keys(jobs), ['build', 'deploy', 'scan']);
+  assert.equal(jobs.scan!.uses, './.github/workflows/site-scan-rollcall.yml');
+  assert.equal(jobs.scan!.needs, 'deploy');
+  assert.equal(jobs.scan!.if, "github.event_name == 'push'");
 });
 
 test('each scan of the live site runs its own mode', () => {
@@ -175,4 +182,43 @@ for (const file of SCANS) test(`${file} uses the accept list only for a scan of 
 test('a fork does not scan the original site', () => {
   const only = "github.repository == 'andrewconnell/agentic-rollcall'";
   for (const file of SCANS) assert.equal(workflow<Workflow>(file).jobs.scan!.if, only);
+});
+
+const SITE = 'https://agentic-rollcall.andrewconnell.com/';
+
+// Runs the step that lists the pages, with a curl that prints `sitemap`.
+function listPages(sitemap: string) {
+  const dir = mkdtempSync(join(tmpdir(), 'site-scans-'));
+  writeFileSync(join(dir, 'sitemap.xml'), sitemap);
+  writeFileSync(join(dir, 'curl'), `#!/bin/sh\ncat '${dir}/sitemap.xml'\n`);
+  chmodSync(join(dir, 'curl'), 0o755);
+  const output = join(dir, 'output');
+  writeFileSync(output, '');
+  const { run } = workflow<Workflow>('site-scan-scanners.yml').jobs.scan!.steps.find((step) => step.id === 'pages')!;
+  const { status } = spawnSync('bash', ['-eo', 'pipefail', '-c', run!], {
+    cwd: dir,
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, URL: SITE, GITHUB_OUTPUT: output },
+  });
+  return { status, output: readFileSync(output, 'utf8'), config: () => yamlLoad(readFileSync(join(dir, 'afdocs-config.yml'), 'utf8')) };
+}
+
+test('afdocs gets every page in the sitemap', () => {
+  const { status, output, config } = listPages(
+    `<urlset><url><loc>${SITE}</loc></url><url><loc>${SITE}a/</loc><lastmod>2027-01-01</lastmod></url>\n<url><loc>${SITE}b/</loc></url></urlset>`,
+  );
+  assert.equal(status, 0);
+  assert.equal(output, 'config=afdocs-config.yml\n');
+  assert.deepEqual(config(), { url: SITE, pages: [SITE, `${SITE}a/`, `${SITE}b/`], options: { maxLinksToTest: 2000 } });
+  assert.equal(scanStep('site-scan-scanners.yml').with!['afdocs-config'], '${{ steps.pages.outputs.config }}');
+});
+
+test('a sitemap without pages fails the job, so a sample never passes for the whole site', () => {
+  const { status, output } = listPages('<html>not a sitemap</html>');
+  assert.notEqual(status, 0);
+  assert.equal(output, '');
+});
+
+test('a scan of another URL does not get the pages of this site', () => {
+  const list = workflow<Workflow>('site-scan-scanners.yml').jobs.scan!.steps.find((step) => step.id === 'pages')!;
+  assert.equal(list.if, `steps.site.outputs.up == 'true' && env.URL == '${SITE}'`);
 });

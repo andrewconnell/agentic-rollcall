@@ -59,7 +59,7 @@ Tests gate pull requests. Every PR and every push to `main` runs:
 | `test-scripts.yml` | `Audit workflows with zizmor` | zizmor at medium severity and above |
 | `test-scripts.yml` | `Verify workflow lockfile` | `gh actions-lock --verify` |
 
-`test-site.yml` type-checks, tests and builds the project site in `site/`, then runs its linux visual snapshots. It is path-filtered, so it is not a required check ([`site.md`](site.md#ci-deploy-and-scans)). `site-pages.yml` runs the unit gate again and deploys the site, and `site-scan-monthly.yml` scans the live site once a month in both modes.
+`test-site.yml` type-checks, tests and builds the project site in `site/`, then runs its linux visual snapshots. It is path-filtered, so it is not a required check ([`site.md`](site.md#ci-deploy-and-scans)). `site-pages.yml` runs the unit gate again and deploys the site, and scans it with Rollcall's own scanner after a push. `site-scan-monthly.yml` scans the live site once a month in both modes.
 
 `package-tests` is the roll-up of the test jobs in `test-package.yml`, so the required check keeps one name.
 

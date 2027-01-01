@@ -176,10 +176,10 @@ The site is built to `site/dist/` and published to GitHub Pages. Visitors reach 
 | Workflow | Runs on | Jobs |
 | --- | --- | --- |
 | `test-site.yml` | pull requests and pushes to `main` that touch `site/` or a file the page quotes (the root `package.json`, `README.md`, `action.yml` and `examples/`), and by hand | `unit`: `npm ci`, `typecheck`, `test` and `build` in `site/`. `visual`: builds, runs `build:analytics-test`, then `npm run test:visual:linux -- --no-build` in the official Playwright container. |
-| `site-pages.yml` | pushes to `main` that touch `site/`, the root `package.json` (a release changes the version the page shows) or the workflow, and by hand | `build`: the same unit gate, then builds with analytics and uploads `site/dist` as the Pages artifact. `deploy`: publishes it to the `github-pages` environment. |
+| `site-pages.yml` | pushes to `main` that touch `site/`, the root `package.json` (a release changes the version the page shows) or the workflow, and by hand | `build`: the same unit gate, then builds with analytics and uploads `site/dist` as the Pages artifact. `deploy`: publishes it to the `github-pages` environment. `scan`: after a push, calls `site-scan-rollcall.yml` against the live site. |
 | `site-scan-monthly.yml` | the 1st of each month, 14:17 UTC, and by hand | `scanners` and `rollcall`: call the two workflows below at the same time. |
 | `site-scan-scanners.yml` | by hand (input `url`), and from `site-scan-monthly.yml` | `scan`: runs this repo's own action against the site with the three scanners ([Agent scans](#agent-scans)). |
-| `site-scan-rollcall.yml` | by hand (inputs `url` and `profile`), and from `site-scan-monthly.yml` | `scan`: the same with Rollcall's own scanner. |
+| `site-scan-rollcall.yml` | by hand (inputs `url` and `profile`), from `site-scan-monthly.yml`, and from `site-pages.yml` after a push deploys the site | `scan`: the same with Rollcall's own scanner. |
 
 `test-site.yml` is path-filtered, so it is not a required check: a required check that never reports leaves every other pull request pending. `site-pages.yml` runs the unit gate again before it deploys. The facts test compares the page with the README, `action.yml` and the example workflow, so a change to any of them can fail it.
 
@@ -204,12 +204,14 @@ The run uses `--update-snapshots=all`, which also rewrites baselines carrying su
 
 ### Agent scans
 
-Both scan workflows run the action from the checked-out commit (`uses: ./`), so the site also tries out the action before a release. No scan follows a deploy: to scan a change, run one of them from the Actions tab.
+Both scan workflows run the action from the checked-out commit (`uses: ./`), so the site also tries out the action before a release. Rollcall's own scanner also runs after each push that deploys the site, as the last job of `site-pages.yml`.
 
 | Workflow | Judged by | Where the site's URL goes | Artifacts |
 | --- | --- | --- | --- |
 | `site-scan-scanners.yml` | the three scanners | the two hosted scanners | `agentic-rollcall-three-scanners`, `report-three-scanners.html` |
 | `site-scan-rollcall.yml` | Rollcall's own scanner, with the `content` profile unless `profile` names others | no scanning service | `agentic-rollcall-own-scanner`, `report-own-scanner.html` |
+
+afdocs reads every page in the sitemap. The workflow lists the pages just before the scan, and the job fails when it cannot. Otherwise afdocs would pick a random sample, which could pass for a full audit. A run by hand for another URL uses the sample.
 
 The scorecard goes to the job summary. The first artifact holds the report files, and the second is the readable report on its own, to open in a browser. Their names differ because the monthly run holds both.
 
