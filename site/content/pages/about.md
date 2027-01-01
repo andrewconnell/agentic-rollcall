@@ -1,6 +1,6 @@
 ---
 title: About Rollcall
-description: What Rollcall for Agent Readiness is, who maintains it, and how it relates to the scanners that others make.
+description: What Rollcall for Agent Readiness is, who maintains it, and how it relates to the three scanners that others make.
 type: AboutPage
 ---
 

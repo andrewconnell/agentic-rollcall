@@ -1,6 +1,6 @@
 ---
 title: Contact
-description: Where to ask a question, report a bug or report a security problem in Rollcall for Agent Readiness.
+description: Where to ask a question, report a bug or privately report a security problem in the Rollcall for Agent Readiness action and CLI.
 type: ContactPage
 ---
 
