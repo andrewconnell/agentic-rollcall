@@ -276,13 +276,40 @@ describe("robots.txt and sitemap.xml", () => {
   it("robots.txt points at the sitemap and carries the configured Content-Signal", () => {
     const robots = renderRobots(site);
     expect(robots.split("\n")[0]).toBe(`Sitemap: ${URL_}sitemap.xml`);
-    expect(robots).toMatch(/^User-agent: \*\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nAllow: \/$/m);
+    expect(robots).toMatch(/^User-agent: \*\nContent-Signal: search=yes, ai-input=yes, ai-train=no\nContent-Usage: .+\nAllow: \/$/m);
+  });
+
+  const withSignal = (contentSignal: string) => renderRobots({ ...site, meta: { ...site.meta, contentSignal } });
+
+  it("robots.txt closes the site to training crawlers, and to no crawler that searches or answers", () => {
+    const robots = renderRobots(site);
+    const group = robots.slice(robots.indexOf("User-agent: GPTBot"));
+    expect(group).toMatch(/^(User-agent: \S+\n)+Content-Signal: ai-train=no\nContent-Usage: train-ai=n\nDisallow: \/\n$/);
+    for (const agent of ["ClaudeBot", "CCBot", "Google-Extended", "__usage_ai-training"]) expect(group).toContain(`User-agent: ${agent}\n`);
+    for (const agent of ["OAI-SearchBot", "ChatGPT-User", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User", "Amzn-SearchBot", "Amzn-User"]) {
+      expect(robots).not.toContain(agent);
+    }
+  });
+
+  it("robots.txt says the same in Content-Usage as in Content-Signal", () => {
+    expect(renderRobots(site)).toMatch(/^Content-Signal: .*\nContent-Usage: search=y, ai-use=y, train-ai=n\nAllow: \/$/m);
   });
 
   it("robots.txt follows a flipped signal", () => {
-    expect(renderRobots({ ...site, meta: { ...site.meta, contentSignal: "search=yes, ai-input=yes, ai-train=yes" } })).toContain(
-      "Content-Signal: search=yes, ai-input=yes, ai-train=yes",
-    );
+    const robots = withSignal("search=yes,ai-input=no, ai-train=yes");
+    expect(robots).toContain("Content-Signal: search=yes,ai-input=no, ai-train=yes\nContent-Usage: search=y, ai-use=n, train-ai=y\nAllow: /\n");
+    expect(robots).toMatch(/User-agent: __usage_ai-training\nContent-Signal: ai-train=yes\nContent-Usage: train-ai=y\nAllow: \/\n$/);
+    expect(robots).not.toContain("Disallow");
+  });
+
+  it("robots.txt names no training crawler when the signal says nothing of training", () => {
+    const robots = withSignal("search=yes");
+    expect(robots).toContain("Content-Usage: search=y\n");
+    expect(robots).not.toContain("GPTBot");
+  });
+
+  it("robots.txt leaves out Content-Usage when no signal has a name there", () => {
+    expect(withSignal("other=yes")).not.toContain("Content-Usage: ");
   });
 
   it("sitemap.xml is a flat urlset with the canonical URL of every page", () => {

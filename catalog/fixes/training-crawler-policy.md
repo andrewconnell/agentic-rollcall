@@ -37,4 +37,4 @@ A group with an `Allow` or `Disallow` line names the training crawlers the owner
 
 ## What we did here
 
-Not done here: only the `Content-Signal` line of the live `robots.txt` speaks of training, with `ai-train=no`. No group names a training crawler.
+`robots.txt` already said `ai-train=no` in a `Content-Signal` line, which blocks nothing. We added a group that names the training crawlers, with `Disallow: /` ([#76](https://github.com/andrewconnell/agentic-rollcall/issues/76)). The build writes it from the same setting as the signal, so the two cannot disagree.

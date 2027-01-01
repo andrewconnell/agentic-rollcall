@@ -43,4 +43,4 @@ A group names each decided crawler and has an `Allow` or `Disallow` line that ma
 
 ## What we did here
 
-Not done here: the live `robots.txt` has one group, for all agents, and names no AI crawler.
+The owner decided to block training crawlers, so the live `robots.txt` names them in one group with `Disallow: /` ([#76](https://github.com/andrewconnell/agentic-rollcall/issues/76)). Search crawlers and agents that act for a user stay in the group for all agents, which allows everything.

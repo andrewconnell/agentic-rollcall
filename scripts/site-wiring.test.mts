@@ -145,18 +145,21 @@ for (const file of SCANS) test(`${file} does not scan a site that does not answe
 const ACCEPT_LIST = '.github/agentic-rollcall-accept.yml';
 
 // a rule that was only put off stays red, so it never belongs here
-test('the accept list of the site holds only the rules that cannot apply to it', () => {
+test('the accept list of the site holds only the rules that cannot apply or that the owner decided against', () => {
   const entries = parseAcceptFile(ACCEPT_LIST, read(ACCEPT_LIST), loadCatalog());
   assert.deepEqual(entries.map((entry) => entry.rule).sort(), [
     'a2a-agent-card',
     'agent-search',
+    'ai-txt',
     'api-catalog',
     'auth-md',
     'mcp-server-card',
+    'nlweb-ask',
     'oauth-protected-resource',
     'oauth-server-metadata',
     'personal-agent-protocol',
     'sdk-or-cli',
+    'tdmrep',
     'webmcp-tools',
   ]);
 });

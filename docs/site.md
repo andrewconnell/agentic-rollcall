@@ -8,7 +8,7 @@ The template comes from the companion projects, [Zonekeeper](https://github.com/
 
 | Path | What it is |
 | --- | --- |
-| `site/content/site.yml` | Metadata, links, the hero, the agent prompt, the report tour and the footer. Also the robots.txt content signal (`contentSignal`) and the privacy note ([Analytics](#analytics)). |
+| `site/content/site.yml` | Metadata, links, the hero, the agent prompt, the report tour and the footer. Also the crawler policy of `robots.txt` (`contentSignal`), from which the build writes the `Content-Signal` and `Content-Usage` lines and the group for training crawlers, and the privacy note ([Analytics](#analytics)). |
 | `site/content/sections/*.md` | The prose sections: `modes.md`, `how-it-works.md`, `features.md`, `quick-start.md`. A missing file drops its section and its header link. `modes.md` has no header link. |
 | `site/content/pages/*.md` | The pages of prose: `about.md`, `contact.md` and `privacy.md`. The file name is the path. |
 | `site/content/llms.txt` | The agent runbook, served at `/llms.txt` and as an Agent Skill ([The discovery files](#the-discovery-files)). |

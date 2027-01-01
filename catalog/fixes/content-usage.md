@@ -42,4 +42,4 @@ At least one command prints the preference the owner chose.
 
 ## What we did here
 
-Not done here: the live site has no `Content-Usage` line in `robots.txt` and no such header.
+The build writes the `Content-Usage` line in `robots.txt` from the same setting as `Content-Signal` ([#76](https://github.com/andrewconnell/agentic-rollcall/issues/76)): `search=y, ai-use=y, train-ai=n`. The group for training crawlers repeats `train-ai=n`, because they do not read the group for all agents.

@@ -32,4 +32,4 @@ It prints an id, a number above 0, and the address of a public page of your site
 
 ## What we did here
 
-Not done here: the site is static files on GitHub Pages, which cannot answer a question, and its few pages are short. The steps above are not tested here.
+Accepted. The site is static files on GitHub Pages, which cannot answer a question, and its few pages are short. We listed the rule in our accept file with that reason ([#76](https://github.com/andrewconnell/agentic-rollcall/issues/76)). The steps above are not tested here.

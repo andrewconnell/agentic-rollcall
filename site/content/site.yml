@@ -20,8 +20,9 @@ description: >-
   get one report.
 keywords: [agent-readiness, ai-agents, llms-txt, github-action, cli]
 
-# robots.txt Content-Signal for every crawler. Flip a value here, for
-# example ai-train=yes, and every generated file follows.
+# The crawler policy in robots.txt. ai-train=no also closes the site to
+# training crawlers. Flip a value here, for example ai-train=yes, and
+# every generated file follows.
 contentSignal: "search=yes, ai-input=yes, ai-train=no"
 
 # public/social.png is drawn by `npm run social-image` from this file.

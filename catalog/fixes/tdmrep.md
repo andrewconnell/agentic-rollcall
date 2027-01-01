@@ -36,4 +36,4 @@ The first prints the array, or the second prints the header or meta element, wit
 
 ## What we did here
 
-Not done here: the site publishes no file, header or meta element for TDMRep.
+Accepted. The reservation is a legal statement, and the owner chose not to make one. We listed the rule in our accept file with that reason ([#76](https://github.com/andrewconnell/agentic-rollcall/issues/76)). The steps above are not tested here.

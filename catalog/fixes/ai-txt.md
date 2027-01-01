@@ -40,4 +40,4 @@ The status is 200, the type is not HTML, and the body shows the policy the owner
 
 ## What we did here
 
-Not done here: neither `/ai.txt` nor `/.well-known/ai.txt` exists on the site.
+Accepted. Few systems read the file, and it would be a second copy of the policy in `robots.txt`. We listed the rule in our accept file with that reason ([#76](https://github.com/andrewconnell/agentic-rollcall/issues/76)). The steps above are not tested here.

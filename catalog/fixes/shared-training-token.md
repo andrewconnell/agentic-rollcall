@@ -34,4 +34,4 @@ It prints the token with an `Allow` or `Disallow` line that matches the owner's 
 
 ## What we did here
 
-Not done here: the live `robots.txt` has no group for the token.
+We added the token to the group that blocks the named training crawlers ([#76](https://github.com/andrewconnell/agentic-rollcall/issues/76)), so one `Disallow: /` covers both.

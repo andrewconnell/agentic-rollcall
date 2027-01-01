@@ -1,7 +1,8 @@
-# The rules that cannot apply to agentic-rollcall.andrewconnell.com, for
-# the scans in site-scan-scanners.yml and site-scan-rollcall.yml. A rule
-# that was only put off is not listed: it stays red. How to fix each rule
-# on a site it does apply to is in catalog/fixes/.
+# The rules that cannot apply to agentic-rollcall.andrewconnell.com, or
+# that its owner decided against, for the scans in site-scan-scanners.yml
+# and site-scan-rollcall.yml. A rule that was only put off is not listed:
+# it stays red. How to fix each rule on a site it does apply to is in
+# catalog/fixes/.
 accept:
   - rule: sdk-or-cli
     reason: The check wants an SDK and a CLI. Rollcall has a CLI and no SDK.
@@ -32,3 +33,12 @@ accept:
 
   - rule: personal-agent-protocol
     reason: The site has no accounts, orders or bookings that a personal agent could handle.
+
+  - rule: nlweb-ask
+    reason: The site is static files on GitHub Pages, which cannot answer a question.
+
+  - rule: ai-txt
+    reason: Few systems read ai.txt, and it would be a second copy of the policy in robots.txt.
+
+  - rule: tdmrep
+    reason: A TDMRep reservation is a legal statement, and the owner chose not to make one. The policy is in robots.txt.
