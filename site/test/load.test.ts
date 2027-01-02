@@ -12,6 +12,7 @@ describe("loadSite with the real content", () => {
     expect(content.howItWorks?.steps).toHaveLength(4);
     expect(content.features?.items).toHaveLength(6);
     expect(content.quickStart?.steps).toHaveLength(4);
+    expect(content.faq?.items).toHaveLength(6);
     expect(content.agent?.runbook.href).toBe("llms.txt");
     expect(content.usedOn).toBeUndefined();
   });
@@ -75,7 +76,7 @@ describe("loadSite with a version in site.yml", () => {
 describe("loadSite optional parts", () => {
   it("drops sections whose files are missing", () => {
     const c = contentCopy();
-    for (const s of ["modes", "how-it-works", "features", "quick-start"]) rmSync(`${c.root}/content/sections/${s}.md`);
+    for (const s of ["modes", "how-it-works", "features", "quick-start", "faq"]) rmSync(`${c.root}/content/sections/${s}.md`);
     c.edit("content/site.yml", /\nagent:\n(?: {2}.*\n|\n)*?(?=\S)/, "\n");
     c.edit("content/site.yml", /\nreportTour:\n(?: {2}.*\n)*/, "\n");
     const { content } = loadSite({ root: c.root });
@@ -83,6 +84,7 @@ describe("loadSite optional parts", () => {
     expect(content.howItWorks).toBeUndefined();
     expect(content.features).toBeUndefined();
     expect(content.quickStart).toBeUndefined();
+    expect(content.faq).toBeUndefined();
     expect(content.agent).toBeUndefined();
     expect(content.reportTour).toBeUndefined();
     expect(content.usedOn).toBeUndefined();
@@ -149,6 +151,12 @@ describe("loadSite rejects bad content with a clear message", () => {
       expect(() => loadSite({ root: c.root })).toThrow(message);
     });
   }
+
+  it("fails on a question without a question mark", () => {
+    const c = contentCopy();
+    c.edit("content/sections/faq.md", /^(## .+)\?$/m, "$1");
+    expect(() => loadSite({ root: c.root })).toThrow(/faq\.md.*must be a question/s);
+  });
 
   it("throws ContentError, so the build prints a content message and not a stack", () => {
     const c = contentCopy();

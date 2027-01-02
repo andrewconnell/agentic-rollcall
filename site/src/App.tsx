@@ -1,4 +1,5 @@
 import type { SiteContent, TextPage as TextPageContent } from "./content/types";
+import { Faq } from "./components/Faq";
 import { Features, FEATURES_ID } from "./components/Features";
 import { Footer } from "./components/Footer";
 import { Header, type NavItem } from "./components/Header";
@@ -23,7 +24,7 @@ export function buildNav(content: SiteContent, home = ""): NavItem[] {
 
 /** The home page, or the text page it is given. */
 export function App({ content, page }: { content: SiteContent; page?: TextPageContent | undefined }) {
-  const { product, hero, agent, reportTour, modes, howItWorks, features, quickStart, usedOn, footer, analytics } = content;
+  const { product, hero, agent, reportTour, modes, howItWorks, features, quickStart, usedOn, faq, footer, analytics } = content;
   return (
     <div id="top">
       <Header product={product} nav={buildNav(content, page ? "/" : "")} home={page ? "/" : "#top"} />
@@ -39,6 +40,7 @@ export function App({ content, page }: { content: SiteContent; page?: TextPageCo
             {features && <Features section={features} />}
             {quickStart && <QuickStart section={quickStart} agent={agent} />}
             {usedOn && usedOn.sites.length > 0 && <UsedOn section={usedOn} />}
+            {faq && <Faq section={faq} />}
           </>
         )}
       </main>
