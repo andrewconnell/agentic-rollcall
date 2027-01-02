@@ -28,4 +28,4 @@ It prints one or both after the last `HTTP` line. Then put the address in an `<i
 
 ## What we did here
 
-The site stays on GitHub Pages, and a Cloudflare Worker in front of it, shared with the sibling project sites, sends `X-Frame-Options: DENY` on every page ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)). The content policy has `frame-ancestors 'none'` too, but a browser ignores that while the policy is report-only.
+The site stays on GitHub Pages, and a Cloudflare Worker in front of it, shared with the sibling project sites, sends `X-Frame-Options: DENY` on every page ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)). The content policy is enforced and has `frame-ancestors 'none'` too.

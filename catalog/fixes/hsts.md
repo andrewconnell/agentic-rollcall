@@ -29,4 +29,4 @@ After the last `HTTP` line it prints the header, with a `max-age` of at least 31
 
 ## What we did here
 
-Cloudflare sends the header. The site stays on GitHub Pages, and its DNS record now goes through Cloudflare ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)), where the domain already sent `max-age=31536000` for its other sites. So we skipped the short period in step 2, and checked HTTPS through Cloudflare before the switch instead. `includeSubDomains` and `preload` stay off, because some subdomains belong to other services.
+Cloudflare sends the header. The site stays on GitHub Pages, and its DNS record now goes through Cloudflare ([#68](https://github.com/andrewconnell/agentic-rollcall/issues/68)), where the domain already sent `max-age=31536000` for its other sites. So we skipped the short period in step 2, and checked HTTPS through Cloudflare before the switch instead. `includeSubDomains` and `preload` stay off, because some subdomains belong to other services. One scanner warns about the missing `includeSubDomains`. We accepted that warning, pinned to its message ([#80](https://github.com/andrewconnell/agentic-rollcall/pull/80)).

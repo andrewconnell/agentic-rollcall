@@ -128,7 +128,7 @@ GitHub Pages holds the files, but it sends fixed response headers and ignores `A
 | Header | On | Value |
 | --- | --- | --- |
 | `Strict-Transport-Security`, `X-Content-Type-Options` | everything | one year; `nosniff`. Cloudflare sends these two for the whole domain. |
-| `Content-Security-Policy-Report-Only` | pages | one policy for all the project sites, with a new nonce for each response. It becomes `Content-Security-Policy` once its reports are clean. |
+| `Content-Security-Policy` | pages | one policy for all the project sites, with a new nonce for each response |
 | `X-Frame-Options` | pages | `DENY` |
 | `Referrer-Policy` | pages and their markdown | `strict-origin-when-cross-origin` |
 | `Link` | pages | the page's `index.md`, `/llms.txt` and the AI catalog |
@@ -140,7 +140,7 @@ A client that prefers `text/markdown` gets the page's `index.md` at the page's o
 ### What a change to the site must take into account
 
 - **Response headers** belong in the shared Worker. Do not add a `_headers` file or a `<meta>` policy: GitHub Pages ignores the first, and the second adds a policy on top of the Worker's.
-- **A new third-party host**, for a script, a style, an image, a font, a frame or a call, needs a change to the shared policy first. Once the policy is enforced, the browser blocks a host that it does not list.
+- **A new third-party host**, for a script, a style, an image, a font, a frame or a call, needs a change to the shared policy first. The browser blocks a host that the policy does not list.
 - **An inline script** needs nothing. The Worker puts the nonce on every `<script>` in the page.
 - **Each page needs an `index.md` beside it.** The build writes it.
 - **The custom domain** stays set in this repository's Pages settings. The Worker reads the site from GitHub Pages under that name.

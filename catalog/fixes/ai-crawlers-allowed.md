@@ -35,4 +35,4 @@ For each allowed agent, read its own group, or the `*` group when it has none. N
 
 ## What we did here
 
-Nothing to do: the live `robots.txt` has one group, for all agents, with `Allow: /`.
+No change to `robots.txt`: search crawlers and agents that act for a user are in the group for all agents, with `Allow: /`. Training crawlers have a group of their own with `Disallow: /`. One scanner fails the rule because that group names `Amazonbot`, which Amazon may use to train its models. We accepted that finding, pinned to its message, so that a block of any other crawler counts again ([#80](https://github.com/andrewconnell/agentic-rollcall/pull/80)).
