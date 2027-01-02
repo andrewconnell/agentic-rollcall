@@ -157,9 +157,11 @@ test('the accept list of the site holds only the rules that cannot apply or that
   assert.deepEqual(entries.map((entry) => entry.rule).sort(), [
     'a2a-agent-card',
     'agent-search',
+    'ai-crawlers-allowed',
     'ai-txt',
     'api-catalog',
     'auth-md',
+    'hsts',
     'mcp-server-card',
     'nlweb-ask',
     'oauth-protected-resource',

@@ -42,3 +42,15 @@ accept:
 
   - rule: tdmrep
     reason: A TDMRep reservation is a legal statement, and the owner chose not to make one. The policy is in robots.txt.
+
+  # Pinned, so a block of any other crawler counts again.
+  - rule: ai-crawlers-allowed
+    reason: Amazonbot may collect for model training, so robots.txt shuts it out on purpose. Amazon's search and user agents have other names and are allowed.
+    pin:
+      isagentready: "Some AI crawlers are disallowed at the root: Amazonbot. Full access: ChatGPT-User, Claude-User, PerplexityBot, Claude-SearchBot, OAI-SearchBot, *, Perplexity-User."
+
+  # Pinned, so a missing header or a shorter max-age counts again.
+  - rule: hsts
+    reason: The header is set for one year. includeSubDomains stays off, because some subdomains of the domain belong to other services.
+    pin:
+      isagentready: "HSTS active with max-age=31536000. If you serve content on subdomains, consider adding includeSubDomains."
